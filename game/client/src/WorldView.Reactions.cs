@@ -99,10 +99,8 @@ public sealed partial class WorldView
             parts.Add((m, mat, new Vector3(MathF.Cos(ang) * sp, 2.5f + (float)rng.NextDouble() * 1.5f, MathF.Sin(ang) * sp),
                        new Vector3((float)rng.NextDouble() * 14f, (float)rng.NextDouble() * 10f, 0f)));
         }
-        var ring = FxMesh(new TorusMesh { InnerRadius = 0.88f, OuterRadius = 1f, Rings = 24, RingSegments = 3 }, FxMat(Colors.White, 5));
-        ring.Position = new Vector3(0f, 0.08f, 0f);
-        root.AddChild(ring);
         float gain = FxGain;
+        AddFlash(at.X, -at.Z, radius, Colors.White with { A = 0.8f }, life);
         AddFx(root, life, (_, t) =>
         {
             float s = (float)(t * life);
@@ -113,56 +111,26 @@ public sealed partial class WorldView
                 node.Scale = Vector3.One * (1f - 0.6f * t);
                 mat.AlbedoColor = mat.AlbedoColor with { A = gain * (1f - MathF.Max(0f, (t - 0.55f) / 0.45f)) };
             }
-            float rr = radius * (0.3f + 0.7f * MathF.Sqrt(t));
-            ring.Scale = new Vector3(rr, 1f, rr);
-            ((StandardMaterial3D)ring.MaterialOverride).AlbedoColor = Colors.White with { A = 0.8f * gain * (1f - t) };
         });
     }
 
-    /// <summary>Combust: a round blast (white → first colour → second colour) and a ring out to the radius.</summary>
+    /// <summary>Combust: a burst of fire thrown out from the middle (the flamethrower's own puffs) over a wave out to the radius.</summary>
     private void Blast(Vector3 at, float radius, Color a, Color b, double life)
     {
-        var root = new Node3D { Position = at };
-        var ballMat = FxMat(Colors.White, 5);
-        var ball = FxMesh(new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 16, Rings = 8 }, ballMat);
-        ball.Position = new Vector3(0f, 0.3f, 0f);
-        root.AddChild(ball);
-        var ringMat = FxMat(b, 5);
-        var ring = FxMesh(new TorusMesh { InnerRadius = 0.86f, OuterRadius = 1f, Rings = 32, RingSegments = 3 }, ringMat);
-        ring.Position = new Vector3(0f, 0.1f, 0f);
-        root.AddChild(ring);
-        float gain = FxGain;
-        AddFx(root, life, (_, t) =>
+        AddFlash(at.X, -at.Z, radius, b, life);
+        for (int i = 0; i < 16; i++)
         {
-            // A quick hot flash that burns out by 60% of the life (a lingering ball reads as a muddy blob, B5 r2).
-            float k = MathF.Min(1f, t / 0.35f);
-            float s = radius * (0.2f + 0.35f * MathF.Sqrt(k));
-            ball.Scale = new Vector3(s, s * 0.7f, s);
-            ball.Visible = k < 1f;
-            // Stays bright while it fades (a mid-alpha orange over the dark floor reads brown).
-            Color c = Colors.White.Lerp(a.Lightened(0.35f), MathF.Min(1f, k * 1.6f));
-            ballMat.AlbedoColor = c with { A = gain * (0.95f - 0.35f * k) * (k < 0.7f ? 1f : (1f - k) / 0.3f) };
-            float rr = radius * (0.3f + 0.7f * MathF.Sqrt(t));
-            ring.Scale = new Vector3(rr, 1f, rr);
-            ringMat.AlbedoColor = b with { A = gain * 0.9f * (1f - t) };
-        });
+            Vector3 dir = new Basis(Vector3.Up, i * Mathf.Tau / 16f + PuffRand(-0.2f, 0.2f)) * Vector3.Forward;
+            AddPuff(new Puff { Kind = PuffKind.Flame, Start = at + Vector3.Up * 0.3f, Dir = dir, Dist = radius * PuffRand(0.15f, 0.6f), Rise = PuffRand(0.2f, 0.8f), Born = _time, Life = (float)life * PuffRand(0.7f, 1.1f), From = radius * 0.25f, To = radius * PuffRand(0.5f, 0.85f), Tint = a, Alpha = 0.95f * FxGain });
+        }
     }
 
-    /// <summary>Overload: hexagonal EMP rings expanding to the radius, the second one a beat behind.</summary>
+    /// <summary>Overload: soft six-sided EMP waves expanding to the radius, the second one a beat behind.</summary>
     private void HexRing(Vector3 at, float radius, Color a, Color b, double life)
     {
         var root = new Node3D { Position = at };
-        var hex = new TorusMesh { InnerRadius = 0.88f, OuterRadius = 1f, Rings = 6, RingSegments = 3 };
-        var rings = new List<(MeshInstance3D Node, StandardMaterial3D Mat, float Delay, Color C)>();
-        foreach ((float delay, Color c) in new[] { (0f, b), (0.18f, a) })
-        {
-            var mat = FxMat(c, 5);
-            var m = FxMesh(hex, mat);
-            m.Position = new Vector3(0f, 0.12f, 0f);
-            m.RotationDegrees = new Vector3(0f, 30f, 0f);
-            root.AddChild(m);
-            rings.Add((m, mat, delay, c));
-        }
+        AddFlash(at.X, -at.Z, radius, b, life, sides: 6);
+        AddFlash(at.X, -at.Z, radius, a, life * 0.85, sides: 6, delay: life * 0.18);
         var core = FxMesh(new QuadMesh { Size = Vector2.One }, new ShaderMaterial { Shader = _softDisc ??= GD.Load<Shader>("res://shaders/soft_disc.gdshader") });
         core.RotationDegrees = new Vector3(-90f, 0f, 0f);
         core.Position = new Vector3(0f, 0.06f, 0f);
@@ -170,14 +138,6 @@ public sealed partial class WorldView
         float gain = FxGain;
         AddFx(root, life, (_, t) =>
         {
-            foreach (var (node, mat, delay, c) in rings)
-            {
-                float k = Math.Clamp((t - delay) / (1f - delay), 0f, 1f);
-                float rr = radius * (0.15f + 0.85f * k);
-                node.Scale = new Vector3(rr, 1.5f, rr);
-                node.Visible = t >= delay;
-                mat.AlbedoColor = c.Lerp(Colors.White, 0.3f * (1f - k)) with { A = gain * (1f - k * k) };
-            }
             float cs = radius * 0.9f * (0.4f + 0.6f * t);
             core.Scale = new Vector3(cs * 2f, cs * 2f, 1f);
             ((ShaderMaterial)core.MaterialOverride).SetShaderParameter("tint", b.Lightened(0.4f) with { A = gain * 0.22f * (1f - t) });

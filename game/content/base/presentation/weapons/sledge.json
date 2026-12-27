@@ -6,7 +6,8 @@
   "yawDegrees": -90,
   "look": {
     "muzzle": "none",
-    "aim": "cone"
+    "aim": "cone",
+    "cone": "swing"
   },
   "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json), 2026-12-23; not reviewed by the user yet. Business end along -X, yaw -90 points it along the aim."
 }

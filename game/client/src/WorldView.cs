@@ -358,6 +358,7 @@ public sealed partial class WorldView
         ReadFills(world);
         RenderPlayers(world, alpha);
         RenderMuzzleFlashes(world);
+        RenderStreams(world, delta); // flames, sprays and swing dust (WorldView.Streams.cs)
         RenderEnemies(world, alpha);
         RenderProjectiles(world, alpha);
         RenderZones(world); // the plain zones and renderer/stripes features
@@ -631,7 +632,7 @@ public sealed partial class WorldView
         _shieldMM.VisibleInstanceCount = n;
     }
 
-    private readonly List<(MeshInstance3D Node, StandardMaterial3D Material, double Born, double Life, float Radius)> _flashes = [];
+    private readonly List<(MeshInstance3D Node, ShaderMaterial Material, double Born, double Life, float Radius)> _flashes = [];
 
     /// <summary>Call after every sim step: turns this step's events into short-lived effects (so none are missed).</summary>
     public void OnStep(World w)
@@ -685,28 +686,26 @@ public sealed partial class WorldView
         }
     }
 
-    /// <summary>A ring that grows and fades at ground level (greybox reaction burst; style guide §9).</summary>
+    /// <summary>A soft wave that runs out to its true radius at ground level and breaks up as it fades (style guide §9).</summary>
     private readonly int _pulseCue;
-    private TorusMesh? _flashRing;
+    private PlaneMesh? _flashRing;
 
-    private void AddFlash(float x, float y, float radius, Color color, double seconds)
+    private void AddFlash(float x, float y, float radius, Color color, double seconds, int sides = 0, double delay = 0)
     {
-        var material = new StandardMaterial3D
-        {
-            AlbedoColor = color,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            RenderPriority = 3,
-        };
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/pulse.gdshader"), RenderPriority = 3 };
+        material.SetShaderParameter("tint", color);
+        material.SetShaderParameter("seed", (float)_lookRng.NextDouble() * 40f);
+        material.SetShaderParameter("sides", (float)sides);
         var node = new MeshInstance3D
         {
-            Mesh = _flashRing ??= new TorusMesh { InnerRadius = 0.85f, OuterRadius = 1f, Rings = 32, RingSegments = 4 }, // one mesh for them all: pulses are frequent
+            Mesh = _flashRing ??= new PlaneMesh { Size = new Vector2(2f, 2f) }, // one mesh for them all: pulses are frequent
             MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Position = new Vector3(x, 0.15f, -y),
+            Position = new Vector3(x, 0.06f, -y),
         };
         _root.AddChild(node);
-        _flashes.Add((node, material, _time, seconds, radius));
+        node.Visible = delay <= 0;
+        _flashes.Add((node, material, _time + delay, seconds, radius));
     }
 
     private readonly List<(MeshInstance3D Node, StandardMaterial3D Material, double Born, double Life)> _streaks = [];
@@ -1233,7 +1232,7 @@ public sealed partial class WorldView
         }
         for (int i = _flashes.Count - 1; i >= 0; i--)
         {
-            (MeshInstance3D node, StandardMaterial3D material, double born, double life, float radius) = _flashes[i];
+            (MeshInstance3D node, ShaderMaterial material, double born, double life, float radius) = _flashes[i];
             float t = (float)((_time - born) / life);
             if (t >= 1f)
             {
@@ -1241,11 +1240,13 @@ public sealed partial class WorldView
                 _flashes.RemoveAt(i);
                 continue;
             }
-            float s = radius * (0.3f + 0.7f * t);
-            node.Scale = new Vector3(s, 0.3f, s);
+            node.Visible = t >= 0f;
+            if (t < 0f) continue;
+            node.Scale = new Vector3(radius, 1f, radius);
+            material.SetShaderParameter("t", t);
             // Flash reduction: peak 50% (§20.7.2); bigger rings are capped by the area rule (A11y.Flash).
             float peak = A11y.Flash("burst-ring", MathF.Min(1f, radius * radius * MathF.PI / 900f), A11y.FlashReduction ? 0.5f : 1f, 0f);
-            material.AlbedoColor = material.AlbedoColor with { A = peak * (1f - t) };
+            material.SetShaderParameter("gain", peak);
         }
     }
 
@@ -1692,14 +1693,23 @@ public sealed partial class WorldView
             if (upper < 0 || fore < 0) continue;
             // Smoothed toward the weapon's reachable direction, so switching targets swings the arm instead of snapping it.
             float target = HeldYaw(w, p, k, gait);
-            _armYaw[p, k] += Mathf.Wrap(target - _armYaw[p, k], -MathF.PI, MathF.PI) * Math.Min(1f, (Cinematic ? 9f : 18f) * (float)_animDt);
-            var want = new Basis(Vector3.Up, _armYaw[p, k]) * new Vector3(k == 0 ? -0.15f : 0.15f, -0.35f, 1f).Normalized(); // skeleton space: +Z is the model's front
+            float turn = Math.Min(1f, (Cinematic ? 9f : 18f) * (float)_animDt), lift = -0.35f;
+            if (HeldSlot(w, p, k) is int hs && hs >= 0 && IsSwung(w.WeaponAt(p, hs).Weapon))
+            {
+                SwingPose sw = SwingFor(w, p, hs);
+                target += sw.Yaw - _swingTwist[p];
+                lift = -0.35f + 0.8f * sw.Pitch;
+                if (sw.Moving) turn = 1f; // the arm is the swing: no easing behind it
+            }
+            _armYaw[p, k] += Mathf.Wrap(target - _armYaw[p, k], -MathF.PI, MathF.PI) * turn;
+            var want = new Basis(Vector3.Up, _armYaw[p, k]) * new Vector3(k == 0 ? -0.15f : 0.15f, lift, 1f).Normalized(); // skeleton space: +Z is the model's front
             float ease = grip * grip * (3f - 2f * grip);
             PointBlend(skel, upper, want, ease);
             PointBlend(skel, fore, want, ease);
         }
     }
 
+    private readonly float[] _swingTwist = new float[SimConstants.MaxPlayers];
     private readonly float[,] _armYaw = new float[SimConstants.MaxPlayers, 2], _armGrip = new float[SimConstants.MaxPlayers, 2];
     /// <summary>Orbiting weapons' shown heading (radians, Godot atan2(x, z)) per player and slot, eased toward their aim.</summary>
     private const int OrbitSlots = 8;
@@ -1796,7 +1806,7 @@ public sealed partial class WorldView
                 // foreshortened from 60 degrees above and reads as a short standing figure (M6 live-motion check).
                 if (isOut && rigged) _facing[p] = (1f, 0f);
                 (float fx, float fz) = _facing[p];
-                var facing = new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz));
+                var facing = new Basis(Vector3.Up, _swingTwist[p] = isOut || dashing ? 0f : SwingTwist(w, p)) * new Basis(new Vector3(fz, 0f, -fx), Vector3.Up, new Vector3(fx, 0f, fz));
                 Basis pose;
                 Vector3 lift;
                 if (rigged && _gaits[p] != null)
@@ -1887,6 +1897,7 @@ public sealed partial class WorldView
                 m.MaterialOverride = model == null ? _weaponMats[slot.Weapon] : null; // a model keeps its own materials
                 Vector3 dir;
                 Vector3 pos;
+                float stretch = 1f;
                 if (_weaponHeld[slot.Weapon])
                 {
                     dir = new Vector3(slot.AimX, 0f, -slot.AimY);
@@ -1904,8 +1915,22 @@ public sealed partial class WorldView
                     }
                     else
                         pos = centre + dir * (0.55f - 0.1f * MathF.Abs(lane)) + side * (0.4f * lane) + new Vector3(0f, -0.25f, 0f);
-                    heldIndex++;
-                    HoldLow(w, p, slot.Weapon, ref pos, ref dir); // Issue 23: Idle holds the weapon low
+                    if (IsSwung(slot.Weapon) && dir.LengthSquared() > 1e-6f)
+                    {
+                        // In a hand the arm has turned already: the wrist adds the rest. On its own spot it turns about the body.
+                        SwingPose sw = SwingFor(w, p, i);
+                        bool inHand = heldIndex < 2 && Hand(p, heldIndex == 0 ? "R" : "L") != null;
+                        Vector3 flat = new Basis(Vector3.Up, inHand ? sw.Wrist + _swingTwist[p] : sw.Yaw + sw.Wrist) * dir.Normalized();
+                        dir = flat * MathF.Cos(sw.Pitch) + Vector3.Up * MathF.Sin(sw.Pitch);
+                        stretch = sw.Stretch;
+                        pos = (inHand ? Hand(p, heldIndex == 0 ? "R" : "L")!.Value : centre + flat * 0.4f + new Vector3(0f, -0.1f, 0f)) + dir * 0.24f * stretch;
+                        heldIndex++;
+                    }
+                    else
+                    {
+                        heldIndex++;
+                        HoldLow(w, p, slot.Weapon, ref pos, ref dir); // Issue 23: Idle holds the weapon low
+                    }
                 }
                 else
                 {
@@ -1922,8 +1947,8 @@ public sealed partial class WorldView
                 }
                 PlaceWeapon(p, i, slot.Weapon, !_weaponHeld[slot.Weapon], centre, ref pos, ref dir); // face the shot, kick, note the muzzle
                 m.Position = pos;
-                if (dir.LengthSquared() > 1e-6f) m.Basis = Basis.LookingAt(dir.Normalized(), Vector3.Up) * fix;
-                m.MaterialOverlay = _weaponHeld[slot.Weapon] && !Cinematic ? ReadinessGlow(w, p, i, slot) : null;
+                if (dir.LengthSquared() > 1e-6f) m.Basis = (Basis.LookingAt(dir.Normalized(), Vector3.Up) * fix).Scaled(new Vector3(stretch, stretch, stretch));
+                m.MaterialOverlay = _weaponHeld[slot.Weapon] && !Cinematic && ReadinessGlow(w, p, i, slot) is var glow && !(IsSwung(slot.Weapon) && SwingFor(w, p, i).Moving) ? glow : null; // a swing isn't a glint
             }
         }
     }

@@ -184,9 +184,14 @@ public sealed record WeaponLookDef
     /// <summary>Muzzle flash: "burst" (glow), "cone" (wide spray), "ring" (a ring around the barrel), "star" (cross flare) or "none".</summary>
     public string Muzzle { get; init; } = "burst";
     public float MuzzleSize { get; init; } = 1f;
-    /// <summary>Beam, strike and arc streaks: "bar" (flat line), "beam" (hot core in a glow sheath), "bolt" (jagged arc). Cones always draw as a wedge.</summary>
+    /// <summary>Beam, strike and arc streaks: "bar" (flat line), "beam" (hot core in a glow sheath), "bolt" (jagged arc). Cones have their own look (<see cref="Cone"/>).</summary>
     public string Streak { get; init; } = "bar";
     public float StreakWidth { get; init; } = 1f;
+    /// <summary>
+    /// How a cone attack looks: "wedge" (a flat pulse of its true angle), "flame" or "spray" (a steady stream from the muzzle
+    /// while it fires) or "swing" (the weapon itself sweeps across the cone). Reach and angle always come from the attack.
+    /// </summary>
+    public string Cone { get; init; } = "wedge";
     /// <summary>
     /// Hand-aim indicator: "chevron", "laser" (sight line out to range), "cone" (the spray's width out to range) or "lob" (an
     /// arc to the landing ring). Range, cone width and landing radius come from the weapon's own content data, never from here.

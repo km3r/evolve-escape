@@ -96,7 +96,7 @@ public sealed partial class WorldView
                 }
             }
             float kick = _muzzle.RecoilSeconds > 0f ? 1f - Math.Clamp(since / _muzzle.RecoilSeconds, 0f, 1f) : 0f;
-            pos -= fire * (_muzzle.Recoil * kick * kick);
+            if (!IsSwung(weapon)) pos -= fire * (_muzzle.Recoil * kick * kick); // a hammer doesn't kick
         }
         _mzValid[p, i] = true;
         _mzWeapon[p, i] = weapon;
@@ -203,8 +203,9 @@ public sealed partial class WorldView
     /// A streak (beam, cone pulse, arc) from a player's body: the muzzle of the slot holding that weapon that fired this
     /// step (the highest cooldown), or null when it didn't come from a drawn weapon.
     /// </summary>
-    private Vector3? StreakMuzzle(World w, in SimEvent e)
+    private Vector3? StreakMuzzle(World w, in SimEvent e, out int slotFired)
     {
+        slotFired = -1;
         int p = e.Owner;
         if (p < 0 || p >= SimConstants.MaxPlayers || e.Weapon < 0 || !w.IsActive(p)) return null;
         (float px, float py) = w.Position(p);
@@ -219,6 +220,7 @@ public sealed partial class WorldView
             if (c > cd) { cd = c; best = i; }
         }
         if (best < 0) return null;
+        slotFired = best;
         var d = new Vector3(e.DX - e.X, 0f, -(e.DY - e.Y));
         if (d.LengthSquared() < 1e-6f) return null;
         d = d.Normalized();

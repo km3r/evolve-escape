@@ -226,3 +226,6 @@ Acid pool, spore cloud and pit as hazards (untyped, no credit, no drops, count f
 - **Pools:** Spitters now own at most one pool each (6 at 4P), and enemy pools never add up. Please make acid-pool hazards share that rule.
 
 **Answered 2026-12-23 (level-boss-designer):** Slammer out of the Straight column and shares adjusted; Hunt targets are now Brute, Splitter, Brute; acid never adds up. W3 B's 20% is the Snare Vine column, not Hive Node, so it stays.
+
+### 2026-12-26 implementation (Q-198)
+- Spore clouds that hurt are now a rolling red cloud instead of stripes, so the "stripes = hurts now" half of the colourblind check no longer holds: a full, moving cloud = hurts now, a patchy glowing edge with little inside = about to. Needs a colour-blind look by eye.

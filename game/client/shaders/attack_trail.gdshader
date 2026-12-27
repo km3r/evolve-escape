@@ -1,12 +1,12 @@
 // A sweeping beam's afterimage on the floor (F1, playtest 2026-11-16; vfx-language.md §4: hostile, fog-free, under the
-// attack itself): the arc it just crossed, brightest at the beam and fading behind it, with a hot rim where the beam's tip
+// attack itself): the arc it just crossed, brightest at the beam and fading behind it, with a soft swell where the beam's tip
 // passed. World space around the node (the beam's origin): `beam_angle` (sim radians, x right, y up = world -z), `trail` =
 // the swept angle behind the beam (signed: + when the beam turns counter-clockwise), `radius` = the beam's reach.
 // `fade` (0 → 1) runs it out when the attack ends. An afterimage only: never as bright as the hit itself.
 // With `sweep_turn` != 0 (playtest 2026-11-17 G3: "full sweep made out of multiple semi/quarter circles instead of one big
 // one"), the beam's whole sweep is drawn, so the beams of a twin sweep make one circle between them, not separate wedges:
 // behind the beam (swept since `sweep_from`) the afterimage fades over ~70 degrees to a faint fill; ahead of it (still to
-// come) a faint fill with chevrons crawling the way it turns (G4); one thin rim over the whole sweep.
+// come) a faint fill with chevrons crawling the way it turns (G4); one soft rim over the whole sweep.
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
@@ -30,7 +30,7 @@ float sweep_arrows(float rel, float r, float reach_r) {
 	float u = (fract(along / 3.0 - TIME * 0.45) - 0.5) * 3.0; // metres from the cell's middle, along the turn
 	float tip = 0.5 - abs(acr) * 1.4 - u;                     // > 0 behind the arrow's slanted front edges
 	float back = u + 0.5;                                      // > 0 ahead of its flat back
-	return smoothstep(0.0, 0.06, tip) * smoothstep(0.0, 0.06, back);
+	return smoothstep(0.0, 0.22, tip) * smoothstep(0.0, 0.22, back);
 }
 
 void vertex() {
@@ -51,7 +51,7 @@ void fragment() {
 		float prog = mod((beam_angle - sweep_from) * dir, 6.2831853);
 		if (prog > total) prog = prog - total < 6.2831853 - prog ? total : 0.0;
 		float inner = smoothstep(0.6, 1.6, r);
-		float rim = smoothstep(radius - 0.22, radius - 0.1, r) * (1.0 - smoothstep(radius - 0.08, radius, r));
+		float rim = smoothstep(radius - 1.1, radius - 0.2, r) * (1.0 - smoothstep(radius - 0.2, radius, r)); // a soft swell at the reach, no line
 		vec3 col = hostile;
 		float a;
 		if (rel <= prog) {
@@ -63,8 +63,8 @@ void fragment() {
 			a = max(0.07 * inner, 0.7 * chev);
 			col = mix(hostile, hot, chev);
 		}
-		a = max(a, rim * 0.6);
-		col = mix(col, hot, rim * 0.5);
+		a = max(a, rim * 0.3) * (1.0 - smoothstep(radius - 0.25, radius, r));
+		col = mix(col, hot, rim * 0.3);
 		ALBEDO = col;
 		ALPHA = a * (1.0 - fade);
 	} else {

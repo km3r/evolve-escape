@@ -12,6 +12,8 @@ public static class PresentationStyles
     public static readonly string[] Muzzle = ["burst", "cone", "ring", "star", "none"];
     public static readonly string[] Streak = ["bar", "beam", "bolt"];
     public static readonly string[] Aim = ["chevron", "laser", "cone", "lob"];
+    /// <summary>How a cone attack looks (WorldView.Looks.cs, .Streams.cs, .Swing.cs).</summary>
+    public static readonly string[] Cone = ["wedge", "flame", "spray", "swing"];
     /// <summary>Impact spark shapes (WorldView.Sparks.cs; interactions.md §16.3).</summary>
     public static readonly string[] Spark = ["tongues", "shard", "fork", "splat"];
 }
@@ -115,6 +117,7 @@ public static class PresentationLint
                 CheckStyle(look.Muzzle, PresentationStyles.Muzzle, "look.muzzle");
                 CheckStyle(look.Streak, PresentationStyles.Streak, "look.streak");
                 CheckStyle(look.Aim, PresentationStyles.Aim, "look.aim");
+                CheckStyle(look.Cone, PresentationStyles.Cone, "look.cone");
             }
             if (e.Spark is SparkDef spark)
             {

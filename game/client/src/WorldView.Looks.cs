@@ -55,6 +55,7 @@ public sealed partial class WorldView
             if (look.Shot != null && !shapes.ContainsKey(look.Shot)) problems.Add($"{def.Id}: shot shape '{look.Shot}'");
             if (Array.IndexOf(MuzzleStyles, look.Muzzle) < 0) problems.Add($"{def.Id}: muzzle '{look.Muzzle}'");
             if (Array.IndexOf(StreakStyles, look.Streak) < 0) problems.Add($"{def.Id}: streak '{look.Streak}'");
+            if (Array.IndexOf(PresentationStyles.Cone, look.Cone) < 0) problems.Add($"{def.Id}: cone '{look.Cone}'");
             if (Array.IndexOf(AimStyles, look.Aim) < 0) problems.Add($"{def.Id}: aim '{look.Aim}'");
         }
         return problems;
@@ -168,15 +169,21 @@ public sealed partial class WorldView
 
     // ---- Streaks --------------------------------------------------------------------------------------------------
 
-    /// <summary>One attack event as a streak in its weapon's style (a cone is always a wedge of its real half-angle).</summary>
+    /// <summary>One attack event as a streak in its weapon's style (a cone: its look's stream or swing, else a wedge of its real half-angle).</summary>
     private void AddAttackStreak(World w, in SimEvent e, Color core)
     {
-        Vector3? muzzle = StreakMuzzle(w, e);
+        Vector3? muzzle = StreakMuzzle(w, e, out int fired);
         WeaponLookDef look = e.Weapon >= 0 && e.Weapon < _look.Length ? _look[e.Weapon] : new WeaponLookDef();
         // Issue 23: an aimed weapon's idle pulse is a thin grey-edged streak; a hand one keeps its owner-colour edge.
         bool idle = IsModeAimed(e.Weapon) && (e.Flags & SimEventFlags.ByHand) == 0;
         bool hand = IsModeAimed(e.Weapon) && !idle;
         Color edge = idle ? Desaturate(core, AimCues.FallbackTrailSaturation) : hand && e.Owner >= 0 ? core.Lerp(PlayerColors[e.Owner], 0.5f) : core;
+        if (e.Amount > 0f && muzzle != null && e.Owner >= 0)
+            switch (look.Cone)
+            {
+                case "flame": case "spray": FeedStream(e.Owner, fired, e, !idle); return;
+                case "swing": StartSwing(e.Owner, fired, e, core, !idle); return;
+            }
         if (e.Amount > 0f) { AddWedge(e.X, e.Y, e.DX, e.DY, e.Amount, edge, 0.12, muzzle); return; }
         float width = 0.12f * look.StreakWidth * (idle ? AimCues.FallbackStreakWidth : 1f);
         switch (look.Streak)
@@ -333,17 +340,17 @@ public sealed partial class WorldView
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         float a = Mathf.DegToRad(degrees);
-        const int Segs = 12;
-        for (int s = 0; s < Segs; s++)
+        const int Segs = 24;
+        // Rings out from the hand: a faint fill that gathers into a soft glow at the reach and fades out just past it; no line.
+        (float R, float A)[] rings = [(0.1f, 0f), (0.3f, 0.12f), (0.7f, 0.07f), (0.86f, 0.18f), (0.95f, 0.5f), (1f, 0.42f), (1.05f, 0f)];
+        void V(int s, int k)
         {
-            float t0 = -a + 2f * a * s / Segs, t1 = -a + 2f * a * (s + 1) / Segs;
-            var d0 = new Vector3(MathF.Sin(t0), 0f, -MathF.Cos(t0));
-            var d1 = new Vector3(MathF.Sin(t1), 0f, -MathF.Cos(t1));
-            Color near = Colors.White with { A = 0.25f }, mid = Colors.White with { A = 0.06f }, edge = Colors.White with { A = 0.7f };
-            st.SetColor(near); st.AddVertex(Vector3.Zero); st.SetColor(mid); st.AddVertex(d0 * 0.93f); st.SetColor(mid); st.AddVertex(d1 * 0.93f);
-            st.SetColor(edge); st.AddVertex(d0 * 0.93f); st.SetColor(edge); st.AddVertex(d0); st.SetColor(edge); st.AddVertex(d1);
-            st.SetColor(edge); st.AddVertex(d0 * 0.93f); st.SetColor(edge); st.AddVertex(d1); st.SetColor(edge); st.AddVertex(d1 * 0.93f);
+            float t = -a + 2f * a * s / Segs, side = MathF.Min(s, Segs - s) / (Segs * 0.12f);
+            st.SetColor(Colors.White with { A = rings[k].A * Math.Clamp(side, 0f, 1f) }); // the sides fade too
+            st.AddVertex(new Vector3(MathF.Sin(t), 0f, -MathF.Cos(t)) * rings[k].R);
         }
+        for (int s = 0; s < Segs; s++)
+            for (int k = 0; k + 1 < rings.Length; k++) { V(s, k); V(s, k + 1); V(s + 1, k + 1); V(s, k); V(s + 1, k + 1); V(s + 1, k); }
         m = st.Commit();
         _aimCones[degrees] = m;
         return m;

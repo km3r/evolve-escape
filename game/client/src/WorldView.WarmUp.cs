@@ -46,7 +46,7 @@ public sealed partial class WorldView
     private static readonly string[] EffectShaders =
     [
         "attack_trail", "attack_volume", "conduit", "dirt_decal", "enemy_bullet", "force_field", "ground_effect", "outline", "panel_floor",
-        "projectile_core", "reaction_crack", "soft_disc", "telegraph",
+        "projectile_core", "puff", "pulse", "reaction_crack", "soft_disc", "swing", "telegraph",
     ];
 
     /// <summary>The overlays a model can wear in play: hostile rim, hit flash / frozen / hurt, each elite style, readiness glow.</summary>
