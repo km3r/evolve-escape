@@ -1,11 +1,11 @@
 {
   "notes": "Main menu rows (ui-ux §18, design-system §9 lists as data; N1 Issue 21; replaces the Items array). Each key is what choosing the row does: a screen ID (opens that screen) or an action ID (action/play, action/quit). order: list order. label / help: the row text and its help line (string keys once strings/en.json exists). shownWhen: a condition (cond/lab-host: the Lab has a host; cond/playtest-scenarios: playtest.json lists scenarios). badge: a small outlined tag after the label. hold: the row confirms with hold A or press twice. A row whose ID nothing in this build answers is skipped and reported by validate. runs: the runs character select offers in its run setup, by run ID; a run that isn't listed here never shows. label: the short name (default: the run file's display). badge: marks a run that isn't finished. The run in defaults.json is picked first.",
   "rows": {
-    "action/play":     { "order": 10, "label": "PLAY",     "help": "Join and pick your subjects · 1–4 players, one screen" },
-    "screen/lab":      { "order": 20, "label": "LAB",      "help": "Spend research data on new subjects and gear · ", "shownWhen": "cond/lab-host" },
-    "screen/playtest": { "order": 30, "label": "PLAYTEST", "help": "Guided scenarios for playtests: jump to a boss, a vote, a build sandbox", "shownWhen": "cond/playtest-scenarios", "badge": "TEMP" },
-    "screen/help":     { "order": 40, "label": "HELP",     "help": "Controls, and how the game's systems work" },
-    "screen/settings": { "order": 50, "label": "SETTINGS", "help": "Display, sound, accessibility and HUD" },
+    "action/play":     { "order": 10, "label": "PLAY",     "help": "" },
+    "screen/lab":      { "order": 20, "label": "LAB",      "help": "Research data to spend · ", "shownWhen": "cond/lab-host" },
+    "screen/playtest": { "order": 30, "label": "PLAYTEST", "help": "", "shownWhen": "cond/playtest-scenarios", "badge": "TEMP" },
+    "screen/help":     { "order": 40, "label": "HELP",     "help": "" },
+    "screen/settings": { "order": 50, "label": "SETTINGS", "help": "" },
     "action/quit":     { "order": 60, "label": "QUIT",     "help": "", "hold": true }
   },
   "runs": {

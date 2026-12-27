@@ -740,21 +740,12 @@ public sealed partial class MainMenu
     /// <summary>The hint bar, ending at y 776.</summary>
     private void HintBar(UiCanvas c, List<(string, string)> items) => Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, X1 - X0, HintH), items, Kb);
 
-    /// <summary>The help line (type.body, text.2), ending at y 728. Returns its top.</summary>
+    /// <summary>The help line (type.body, text.2), ending at y 728: only what the row and its hints don't say already (playtest 2026-12-26: "less is better"). Returns its top.</summary>
     private static float HelpLine(UiCanvas c, string s, float bottom = HelpEnd)
     {
         float y = bottom - Line(TBody);
         Ui.Text(c, new Vector2(X0, y), s, TBody, Ui.Txt2, null, X1 - X0);
         return y;
-    }
-
-    /// <summary>A help line for a hold: "Hold Ⓐ to quit", naming the glyph of the device used last.</summary>
-    private void HoldLine(UiCanvas c, bool again, string rest, string restAgain, float bottom = HelpEnd)
-    {
-        float y = bottom - Line(TBody), h = Line(TBody);
-        float x = X0 + Ui.TextMid(c, new Vector2(X0, y), h, again ? "Press" : "Hold", TBody, Ui.Txt2) + S2;
-        x += Ui.Button(c, new Vector2(x, y + (h - 28) / 2), "A", Kb, 28) + S2;
-        Ui.TextMid(c, new Vector2(x, y), h, again ? restAgain : rest, TBody, Ui.Txt2, null, X1 - x);
     }
 
     private void PaintTitle(UiCanvas c)
@@ -798,15 +789,14 @@ public sealed partial class MainMenu
             if (i == ScreenIds.Lab) LabItemBadges(c, cx, cy);
         }
         RowDef focused = Row(_focus);
-        if (focused.Hold) HoldLine(c, _tapAt > 0, "to quit to desktop", "again to quit");
-        else
+        if (!focused.Hold) // a hold says what to do on the button itself
         {
             float y = HelpLine(c, focused.Help);
             if (_focus == ScreenIds.Lab)
                 Research(c, new Vector2(X0 + Ui.Width(focused.Help, TBody), y), Lab!.Profile().ResearchData.ToString(CultureInfo.InvariantCulture) + (Lab.ReadOnly() ? " (read-only)" : ""), TBody, Ui.Txt2);
         }
         if (Notices.Count > 0) NoticeCard(c);
-        HintBar(c, focused.Hold ? [("hold A", focused.Label[..1] + focused.Label[1..].ToLowerInvariant()), ("↑↓", "Move")] : [("A", "Select"), ("↑↓", "Move")]);
+        HintBar(c, focused.Hold ? [("↑↓", "Move")] : [("A", "Select"), ("↑↓", "Move")]);
     }
 
     /// <summary>
@@ -933,9 +923,8 @@ public sealed partial class MainMenu
             HoldButton(c, reset, "Reset all settings", on ? _hold : 0f, on && _tapAt > 0, irreversible: true, focus: on, Kb);
             _hits.Add((reset, ResetRow, 0));
         }
-        if (on) HoldLine(c, _tapAt > 0, "to put every setting back (all pages). Controls per player are in select.", "again to put every setting back", hb);
-        else HelpLine(c, Rows[_row].Help, hb);
-        HintBar(c, on ? [("hold A", "Reset"), ("↑↓", "Move"), ("LB", ""), ("RB", "Page"), ("B", "Back")] : [("↑↓", "Move"), ("◀▶", "Change"), ("LB", ""), ("RB", "Page"), ("B", "Back")]);
+        if (!on) HelpLine(c, Rows[_row].Help, hb);
+        HintBar(c, on ? [("↑↓", "Move"), ("LB", ""), ("RB", "Page"), ("B", "Back")] : [("↑↓", "Move"), ("◀▶", "Change"), ("LB", ""), ("RB", "Page"), ("B", "Back")]);
         _hits.Add((new Rect2(900, Bottom - HintH, X1 - 900, HintH), -2, 0));
     }
 

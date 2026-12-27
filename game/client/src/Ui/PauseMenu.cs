@@ -474,11 +474,11 @@ public sealed class PauseMenu
         }
         PaintWords(c, new Rect2(x + rowsW + 32, y, w - rowsW - 32, ry - y - 8));
 
-        // Help only where the label isn't enough: NOTE, RESTART, ABANDON; and what View just changed.
+        // Help only where nothing else says it: NOTE, a blocked RESTART (the confirm cards say the rest); and what View just changed.
         string focused = _items[_focus];
         string help = _confirm == null && _time < _tipsNoteUntil ? _tipsNote
             : focused == CoreUi.Restart && blocked != null ? blocked + ": use ABANDON instead"
-            : focused is CoreUi.Note or CoreUi.Restart or CoreUi.Abandon ? Row(focused).Help : "";
+            : focused == CoreUi.Note ? Row(focused).Help : "";
         if (help.Length > 0) Ui.Text(c, new Vector2(x, helpY), help, TMin, Ui.Txt2, null, w);
         var hints = new List<(string, string)> { ("A", "Select"), ("B", "Resume") };
         if (_wordsPages > 1) hints.Add(("Y", "More"));

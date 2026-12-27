@@ -394,10 +394,7 @@ public sealed partial class MainMenu
         if (OnChallenges) { if (ChallengeAt(_labCard) is ChallengeStatus cs) ChallengePane(c, pane, cs); }
         else if (FocusedEntry is LabEntry fe) LabPane(c, pane, fe, ro);
 
-        bool canBuy = !ro && FocusedEntry is { State: LabState.Affordable };
-        var hints = new List<(string, string)>();
-        if (canBuy) hints.Add(("hold A", "Unlock"));
-        hints.AddRange([("↑↓◀▶", "Move"), ("LB", ""), ("RB", "Tab"), ("Y", "More"), ("B", "Back")]);
+        List<(string, string)> hints = [("↑↓◀▶", "Move"), ("LB", ""), ("RB", "Tab"), ("Y", "More"), ("B", "Back")]; // the unlock button says its own hold
         float chipsX = LabDeviceChips(c, Bottom - HintH);
         Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, chipsX - S4 - X0, HintH), hints, Kb);
         _hits.Add((new Rect2(X0, Bottom - HintH, 400, HintH), -2, 0));

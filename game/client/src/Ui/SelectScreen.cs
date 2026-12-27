@@ -326,12 +326,12 @@ public sealed class SelectScreen
     private string RunName(RunChoice r) => r.Label.Length > 0 ? r.Label : _content.Run(r.Id).Display;
     private string RunWords(RunChoice r) => r.Badge.Length > 0 ? $"{RunName(r)} · {r.Badge}" : RunName(r);
 
-    /// <summary>Run setup's help line for the difficulty (ui-ux §20.2): display · description · research × (hidden at ×1). All data.</summary>
+    /// <summary>Run setup's help line for the difficulty (ui-ux §20.2): description · research × (hidden at ×1). All data.</summary>
     private string DifficultyHelp()
     {
         if (_state.CurrentDifficulty is not DifficultyDef d) return "One team difficulty.";
         string research = d.ResearchMultiplier != 1f ? $" · research ×{d.ResearchMultiplier.ToString("0.##", CultureInfo.InvariantCulture)}" : "";
-        return $"{d.Display} · {d.Description}{research}";
+        return $"{d.Description}{research}";
     }
 
     private void Toast(string text)
@@ -419,14 +419,14 @@ public sealed class SelectScreen
         float room = bar.Size.X - n * (IconMin * 2 + S3) - 3 * S3;
         int[] left = [.. Enumerable.Range(0, SimConstants.MaxPlayers).Where(s => _state.IsJoined(s) && !_state.IsReady(s))];
         string words;
-        if (n == 0) words = "Press A or Enter to join";
+        if (n == 0) words = ""; // P1's column says how to join
         else if (_state.Launching)
         {
             string on = $"on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0}", start = Run is RunChoice run ? $"Starting {RunName(run)} {on}" : $"Starting {on}", keys = (n == 1 ? " · A now" : "") + " · B cancels";
             words = Ui.First(room, TMin, Ui.Bold, start + keys, start, $"Starting {on}");
         }
         else words = Ui.First(room, TMin, Ui.Bold, "waiting on " + string.Join(" ", left.Select(s => $"P{s + 1}")), $"waiting on {left.Length}", $"{left.Length} to go", "");
-        ReadyBar(c, bar, [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(_state.IsReady)], n, words);
+        if (n > 0) ReadyBar(c, bar, [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(_state.IsReady)], n, words);
         c.DrawLine(new Vector2(X0, at.Rule), new Vector2(X1, at.Rule), Ui.Rule, 1);
     }
 
@@ -461,7 +461,7 @@ public sealed class SelectScreen
         }
         string help = on switch
         {
-            FieldMenu => "Back to the main menu: everyone leaves.",
+            FieldMenu => "Everyone leaves.",
             FieldRun => Run?.Help ?? "",
             FieldDifficulty => DifficultyHelp(),
             _ => "Ascension unlocks later.",
