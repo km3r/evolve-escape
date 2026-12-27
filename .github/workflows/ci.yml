@@ -1,0 +1,171 @@
+# Checks every push and pull request, and puts a playable build of main on the repo's Releases page.
+#   check    the same steps as game/tools/check.ps1, on Linux (Windows minutes cost double on a private repo)
+#   build    Windows and Linux builds, exported on Linux; the Linux one runs its self-test there
+#   windows  the Windows build runs its self-test on Windows
+#   release  main -> the "Latest build" prerelease (tag `latest`, replaced each time); a tag v* -> its own release
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["docs/**", "**/*.md", "art-src/**", "tools/**", ".claude/**"]
+  pull_request:
+    paths-ignore: ["docs/playtests/**", "art-src/**", "tools/**", ".claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # a newer push replaces a run that hasn't finished
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.7.2-stable
+  GODOT_SHA: 129f82db7bafd54ae14bb5bb284041c73860e8c7a009a3a026ca5e946cbff247
+  TEMPLATES_SHA: 92f8681e349ef1f90891b792da95e3b2b0bd1ed610b78018c58feb2d87e15a9d
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      # Art and sound are in Git LFS, which has a monthly download limit: keep them in the cache between runs.
+      - &lfs-list
+        name: List LFS files
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-ids
+      - &lfs-cache
+        uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          restore-keys: lfs-
+      - &lfs-pull
+        name: Fetch LFS files
+        run: git lfs pull
+      - &dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - &godot-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_SHA }}-${{ env.TEMPLATES_SHA }}
+      - &godot
+        name: Install Godot
+        run: |
+          if [ ! -f ~/godot/ready ]; then
+            mkdir -p ~/godot/templates
+            base=https://github.com/godotengine/godot-builds/releases/download/$GODOT
+            cd "$RUNNER_TEMP"
+            curl -fsSL --retry 3 -o godot.zip $base/Godot_v${GODOT}_mono_linux_x86_64.zip
+            curl -fsSL --retry 3 -o templates.tpz $base/Godot_v${GODOT}_mono_export_templates.tpz
+            echo "$GODOT_SHA  godot.zip" | sha256sum -c
+            echo "$TEMPLATES_SHA  templates.tpz" | sha256sum -c
+            unzip -q godot.zip -d ~/godot
+            # Only the two platforms we ship: the whole set is over 1 GB.
+            unzip -q -j templates.tpz templates/version.txt 'templates/windows_release_x86_64*' templates/linux_release.x86_64 -d ~/godot/templates
+            rm godot.zip templates.tpz
+            touch ~/godot/ready
+          fi
+          mkdir -p ~/.local/share/godot/export_templates
+          ln -sfn ~/godot/templates ~/.local/share/godot/export_templates/${GODOT/-/.}.mono
+          exe=$(ls ~/godot/Godot_v${GODOT}_mono_linux_x86_64/Godot_v${GODOT}_mono_linux.x86_64)
+          "$exe" --version
+          echo "EVOLVE_GODOT=$exe" >> "$GITHUB_ENV"
+      - name: Check
+        shell: pwsh
+        run: ./game/tools/check.ps1 -Skip export,export-linux
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: check-logs
+          path: game/build/check-logs
+          retention-days: 7
+
+  build:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *lfs-list
+      - *lfs-cache
+      - *lfs-pull
+      - *dotnet
+      - *godot-cache
+      - *godot
+      - name: Export Windows
+        shell: pwsh
+        run: ./game/tools/export.ps1 -Platform Windows -Folder windows
+      - name: Export Linux and run its self-test
+        shell: pwsh
+        run: ./game/tools/export.ps1 -Platform Linux -Folder linux -RequireTemplates
+      - name: Zip
+        run: |
+          cd game/build
+          chmod +x linux/Evolve.x86_64
+          mv windows Evolve-windows && (zip -qr Evolve-windows.zip Evolve-windows)
+          mv linux Evolve-linux && (zip -qr Evolve-linux.zip Evolve-linux)
+          ls -lh *.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: builds
+          path: game/build/*.zip
+          compression-level: 0
+          retention-days: 3
+
+  windows:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: builds
+      - name: Run the Windows build's self-test
+        shell: pwsh
+        run: |
+          Expand-Archive Evolve-windows.zip -DestinationPath .
+          & ./Evolve-windows/Evolve.console.exe --headless -- --selftest
+          exit $LASTEXITCODE
+
+  release:
+    needs: [check, build, windows]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: builds
+      - name: Publish
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          {
+            echo "Commit ${GITHUB_SHA::7}: $(printf '%s' "$MESSAGE" | head -n 1)"
+            echo
+            echo "- **Evolve-windows.zip**: Windows PCs and handhelds. Unzip it and run \`Evolve.exe\`."
+            echo "- **Evolve-linux.zip**: Linux and Steam Deck. Unzip it and run \`Evolve.x86_64\`."
+            echo
+            echo "All checks passed, and both builds passed their own self-test."
+          } > notes.md
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evolve $GITHUB_REF_NAME" --notes-file notes.md *.zip
+          else
+            # One rolling release: moving its tag means making it again.
+            gh release delete latest --cleanup-tag --yes 2>/dev/null || true
+            gh release create latest --target "$GITHUB_SHA" --prerelease --title "Latest build ($(date -u +%F), ${GITHUB_SHA::7})" --notes-file notes.md *.zip
+          fi

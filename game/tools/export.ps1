@@ -7,7 +7,7 @@
 # export is skipped with a message and exit 0 (check.ps1 shows the step as skipped); exit 4 is reserved for that case
 # when -RequireTemplates is given.
 param(
-    [string]$Godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe",
+    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" }),
     [switch]$SkipSelfTest,
     [ValidateSet("Windows", "Linux")]
     [string]$Platform = "Windows",
@@ -24,9 +24,10 @@ $out = Join-Path $game (Join-Path "build" $Folder)
 $preset, $binary = if ($Platform -eq "Linux") { "Linux", "Evolve.x86_64" } else { "Windows Desktop", "Evolve.exe" }
 
 if ($Platform -eq "Linux") {
-    # Templates live in %APPDATA%\Godot\export_templates\<major.minor.patch.status>.mono (e.g. 4.7.2.stable.mono).
+    # Templates live in %APPDATA%\Godot\export_templates\<major.minor.patch.status>.mono (e.g. 4.7.2.stable.mono);
+    # on Linux (CI) in ~/.local/share/godot/export_templates.
     $version = ((& $Godot --version) -split "\.")[0..3] -join "."
-    $templates = Join-Path $env:APPDATA "Godot/export_templates/$version.mono"
+    $templates = Join-Path $(if ($IsLinux) { "$HOME/.local/share/godot" } else { "$env:APPDATA/Godot" }) "export_templates/$version.mono"
     if (-not (Test-Path (Join-Path $templates "linux_release.x86_64"))) {
         Write-Host "SKIPPED: no Linux export templates in $templates (install them from the Godot editor: Editor > Manage Export Templates)"
         exit $(if ($RequireTemplates) { 4 } else { 0 })
@@ -48,6 +49,12 @@ Copy-Item (Join-Path $game "content") (Join-Path $out "content") -Recurse
 Write-Host "exported: $out (content copied)"
 
 if ($SkipSelfTest) { exit 0 }
+if ($IsLinux) {
+    if ($Platform -eq "Windows") { Write-Host "exported only: a Windows build can't run its self-test on Linux (CI runs it on Windows)"; exit 0 }
+    & (Join-Path $out $binary) --headless -- --selftest
+    if ($LASTEXITCODE -ne 0) { throw "exported self-test failed ($LASTEXITCODE)" }
+    exit 0
+}
 if ($Platform -eq "Windows") {
     & (Join-Path $out "Evolve.console.exe") --headless -- --selftest
     if ($LASTEXITCODE -ne 0) { throw "exported self-test failed ($LASTEXITCODE)" }
