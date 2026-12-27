@@ -198,7 +198,6 @@
     "devices": [ "Steam Deck", "Xbox pad", "PS pad", "Keyboard" ],
     "toast": "Controller connected · PS pad",
     "wordmark": "EVOLVE",
-    "badge": "WORKING TITLE",
     "rows": [ "PLAY", "LAB", "PLAYTEST", "HELP", "SETTINGS", "QUIT" ],
     "help": "Join and pick your subjects · 1–4 players, one screen",
     "press": "Press any button",

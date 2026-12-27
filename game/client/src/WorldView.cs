@@ -173,14 +173,14 @@ public sealed partial class WorldView
     private readonly IReadOnlySet<string>? _only;
     private bool Wanted(string id) => _only == null || _only.Contains(id);
 
-    public WorldView(Node3D root, ContentSet content, bool cinematic = false, IReadOnlySet<string>? only = null)
+    public WorldView(Node3D root, ContentSet content, bool cinematic = false, IReadOnlySet<string>? only = null, Presentation? presentation = null)
     {
         _root = root;
         Cinematic = cinematic;
         _only = only;
         Feedback = new Feedback(root, content);
         _pulseCue = content.CueIndex(EngineCues.PlayerPulse);
-        Presentation = Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic);
+        Presentation = presentation ?? Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic); // the launch hands over one whose models are ready
         Feedback.Numbers = !cinematic;
         _enemyModel = new Mesh?[content.EnemyList.Count];
         for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Wanted(content.EnemyList[d].Id) ? Presentation.MeshFor(content.EnemyList[d].Id) : null;

@@ -87,7 +87,7 @@ public sealed class Feedback
     {
         _root = root;
         _content = content;
-        _def = FeedbackDef.Load(Path.Combine(ContentPaths.ContentRoot(), "base", "presentation", "feedback.json"));
+        (_def, byte[]?[] rendered) = Prepare().GetAwaiter().GetResult();
         HitStop = new HitStopLimiter(_def.HitStop);
         Shake = new Trauma(_def.Shake);
         _merger = new DamageNumberMerger(_def.DamageNumbersMergeAbovePerSecond);
@@ -111,7 +111,7 @@ public sealed class Feedback
             CueDef cue = _def.Cues[c];
             if (_map.Cues[c].Silent) { _cueFrames[c] = 1; continue; }
             // A real file when one exists; otherwise the synth recipe (missing files never break the mix).
-            _streams[c] = cue.File != null && ResourceLoader.Exists(cue.File) ? GD.Load<AudioStream>(cue.File) : Synth(cue.Synth!);
+            _streams[c] = cue.File != null && ResourceLoader.Exists(cue.File) ? GD.Load<AudioStream>(cue.File) : Synth(rendered[c] ?? Pcm(cue.Synth!));
             _cueFrames[c] = Math.Max(1, (int)(_streams[c]!.GetLength() * SimConstants.TickRate));
         }
     }
@@ -421,7 +421,30 @@ public sealed class Feedback
         player.Play();
     }
 
-    /// <summary>A synth recipe as a Godot stream (rendered once at load; <see cref="SfxSynth"/>).</summary>
-    private static AudioStreamWav Synth(SynthDef def) =>
-        new() { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = SfxSynth.SampleRate, Stereo = false, Data = SfxSynth.Pcm16(SfxSynth.Render(def)) };
+    private static (string Path, System.Threading.Tasks.Task<(FeedbackDef Def, byte[]?[] Rendered)> Work)? _prepared;
+
+    /// <summary>
+    /// Reads the cues and renders every synth recipe on worker threads, once per launch: call it early and the first
+    /// <see cref="Feedback"/> only waits for what is left (half a second of work, and the menu scene has its own Feedback).
+    /// </summary>
+    public static System.Threading.Tasks.Task<(FeedbackDef Def, byte[]?[] Rendered)> Prepare()
+    {
+        string path = Path.Combine(ContentPaths.ContentRoot(), "base", "presentation", "feedback.json");
+        if (_prepared is { } p && p.Path == path) return p.Work;
+        var work = System.Threading.Tasks.Task.Run(() =>
+        {
+            FeedbackDef def = FeedbackDef.Load(path);
+            var rendered = new byte[]?[def.Cues.Length];
+            System.Threading.Tasks.Parallel.For(0, rendered.Length, c => rendered[c] = def.Cues[c].Synth is SynthDef recipe ? Pcm(recipe) : null);
+            return (def, rendered);
+        });
+        _prepared = (path, work);
+        return work;
+    }
+
+    private static byte[] Pcm(SynthDef def) => SfxSynth.Pcm16(SfxSynth.Render(def));
+
+    /// <summary>A rendered recipe as a Godot stream (<see cref="SfxSynth"/>).</summary>
+    private static AudioStreamWav Synth(byte[] pcm) =>
+        new() { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = SfxSynth.SampleRate, Stereo = false, Data = pcm };
 }

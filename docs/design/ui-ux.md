@@ -1083,7 +1083,7 @@ Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 sho
 +--------------------------------------------------------------------------------------------+
 |                                                                                            |
 |                                       EVOLVE                 Bold 96, centred, top y 236   |
-|                                  [ WORKING TITLE ]           chip centred, y 352, h 32     |
+|                                                                                            |
 |                                                                                            |
 |                                  Press any button            Bold 36 Txt, centred, y 520   |
 |                            controller, keyboard or mouse     22 px Txt2, centred, y 572    |
@@ -1099,7 +1099,7 @@ Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 sho
 |                                                   [⊕ Xbox pad] [⊕ Xbox pad] [⌨ Keyboard]   |  y 56, h 32 (chips)
 |                                      (toast y 96–136)                                      |
 |  EVOLVE                                    x 80, y 136, Bold 96 px, Txt                    |
-|  [ WORKING TITLE ]                         chip x 84, y 252, h 32, 22 px Txt2, 1 px Rule   |
+|                                                                                            |
 | ┏━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                               |
 | ┃▸ PLAY                    ┃  y 360      item box x 64–424 (360 × 56), pitch 64             |
 | ┗━━━━━━━━━━━━━━━━━━━━━━━━━━┛             text Bold 36 px at x 104; ▸ 30 px at x 76         |
@@ -1114,7 +1114,7 @@ Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 sho
 ```
 | Part | Spec |
 |---|---|
-| **Wordmark** | "EVOLVE" Bold 96 px (12%), Txt, placeholder until a real title (CLAUDE.md); tag chip "WORKING TITLE" |
+| **Wordmark** | "EVOLVE" Bold 96 px (12%), Txt, placeholder until a real title (CLAUDE.md). No tag chip: the user asked for "working title" to go from every screen (2026-11-16, again 2026-12-27) |
 | **Items** | at y 360 + 64·i · unfocused: text Txt2, no box · **focused: `Card` fill, 2 px `Txt` frame, radius 6, ▸ marker, text Txt** (white frame = focus, as in the break) · PLAYTEST shows only while its data exists (§18.10); without it the others close up (QUIT y 552, help y 632) · M4 RESEARCH after PLAY: with PLAYTEST still there (6 items) items start at y 328 at a 60 px pitch (QUIT y 628, help y 708) |
 | **Item help** | one line, 24 px Txt2: PLAY "Join and pick your subjects · 1–4 players, one screen" · PLAYTEST "Guided test scenarios · test builds only" · HELP "Controls and how the game works" · SETTINGS "Display, sound, screen shake and HUD" · QUIT "Hold Ⓐ to quit to desktop" (glyph of the last device) |
 | **Hold ring** | 24 px, 3 px stroke, `Txt` over a `Rule` track, at the focused row's right end; fills clockwise over 0.5 s; release drains it at once (§15.3 pattern) |
@@ -2279,3 +2279,4 @@ Feedback: implants, implant element, weapon element and overall stats were hard 
 - **Picks name their strain (2026-12-26, user: "In 1p, The initial pick implant/serum screens are missing the strains info and details"; proposed for §19).** Every implant and serum card has its strain's mark at the right of the kind row, with the name where the row has room (1P). **1–2P:** a box under the cards says, for the card in focus, what it replaces or upgrades, the strain count before and after the pick, and what each set gives with its state; 1P adds the stat changes and what it does with your build ("Fits none of your weapons (shock weapons only)"). 2P cards now hold up to 7 lines, so they say what they do. **3–4P:** the starting picks add the strain count under the card; later picks have the mark and "About this". The words are the same ones "About this" uses.
 - **Less text in the menus (2026-12-26, user: "Some menu items have duplicate hover text and bottom text. Less is better here, to keep a crisp menu feel"; proposed for §18, §20).** One thing is said once. Hold buttons (QUIT, Reset all settings, Unlock) already say "hold Ⓐ", so their help line and their entry in the button bar are gone. A help line shows only what the row doesn't say: home keeps LAB's research total, settings keep five short ones. Select: "Press A or Enter to join" is only in P1's column, and the difficulty line no longer repeats its name. Pause: RESTART and ABANDON leave the details to their confirm cards.
 - **Wave end (2026-12-26, user: "Dont need 'coins left on ground' text at end of wave. Animation is enough"):** the banner no longer counts the coins pulled in.
+- **Loading screen (2026-12-26, main session, user: "Need a placeholder for while it loads. Can also use to build a better loading screen for game in general"; proposed, adds a step before §18.1's title).** Launch: picture (the splash; no engine logo) → same picture with the wordmark, one tip and a progress bar → same picture with "Press any button" → the live scene moves off from that picture. Nothing jumps: wordmark, scrim and picture keep their places. **Loading screen:** wordmark and chip where the title has them; TIP at x 80, y 470 (≤ 4 lines at 480 px, a new one every 7 s, no button names so it holds for any device); bar 480 × 6 at y 680 with the step in words under it. The bar shows real progress and never goes back. **Title and home while the scene still loads:** a 3 px line along the bottom edge, gone when it is ready; the menu works meanwhile. PLAY before the game is ready brings the loading screen back until it is. **Not used** for starting a run or changing biome: nothing loads there (longest frame about 60 ms), so it would only add a wait. Reduced motion: no change, only the bar and short fades move.

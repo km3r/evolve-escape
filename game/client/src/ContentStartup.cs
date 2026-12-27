@@ -13,11 +13,9 @@ namespace Evolve.Client;
 /// </summary>
 public static class ContentStartup
 {
-    public static LoadResult Load()
+    /// <summary>Runs on a worker thread at launch: no scene access here.</summary>
+    public static LoadResult Load(string root, string cache, bool release)
     {
-        string root = ContentPaths.ContentRoot();
-        string cache = ContentPaths.UserDir("content-last-valid");
-        bool release = !OS.IsDebugBuild();
         FallbackLoadResult r = ContentCache.LoadWithFallback(root, cache, allowFallback: release);
         if (r.UsedFallback)
         {

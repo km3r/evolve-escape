@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Evolve.Core.Simulation;
 using Godot;
 
 namespace Evolve.Client;
@@ -25,6 +26,22 @@ public partial class Main
         ulong now = Time.GetTicksMsec();
         GD.Print($"launch: {step,-28} +{now - _launchMark,5} ms  (at {now} ms)");
         _launchMark = now;
+    }
+
+    /// <summary><c>--hitch-log &lt;ms&gt;</c>: prints every frame longer than that, with what was on screen (loads that need a cover).</summary>
+    private readonly double _hitchLog = Arg(OS.GetCmdlineUserArgs(), "--hitch-log") is string h ? double.Parse(h, CultureInfo.InvariantCulture) : 0;
+    private string _hitchWas = "";
+
+    private long _hitchAt;
+
+    private void HitchLogFrame()
+    {
+        if (_hitchLog <= 0) return;
+        double ms = _hitchAt == 0 ? 0 : System.Diagnostics.Stopwatch.GetElapsedTime(_hitchAt).TotalMilliseconds; // the clock: the engine caps the delta it reports
+        _hitchAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (ms > _hitchLog) GD.Print(FormattableString.Invariant($"hitch: {ms:0} ms at {Time.GetTicksMsec()} ms, in {_hitchWas}"));
+        World? w = _session?.World;
+        _hitchWas = w == null ? _mode.ToString() : $"{_mode}, {w.Setup.Arena ?? "run"}, {(w.Run is RunView r ? $"slot {r.WaveIndex + 1} {r.Phase}" : "wave")}, tick {w.Tick}";
     }
 
     private void MenuProbeFrame(double delta)

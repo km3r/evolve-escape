@@ -27,7 +27,7 @@ public sealed record MenuSceneDef
     public LightDef Light { get; init; } = new();
 
     /// <summary>Distances in u, angles in degrees. ShiftRight: how far right of centre the character stands, as a share of
-    /// half the frame (the menu's items are on the left).</summary>
+    /// half a 16:9 frame (the menu's items are on the left).</summary>
     public sealed record CameraDef
     {
         public float Distance { get; init; } = 6f;
@@ -270,6 +270,9 @@ public sealed partial class MenuScene
         (game.Disable3D, game.Msaa3D, game.Scaling3DScale) = (true, Viewport.Msaa.Disabled, 0.25f);
     }
 
+    /// <summary>The scene as last drawn, without the menu: what the loading screen and the boot splash show.</summary>
+    public Image Picture() => _viewport.GetTexture().GetImage();
+
     /// <summary>Draws without showing (while <see cref="Prepare"/> runs).</summary>
     public void DrawHidden() => _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
 
@@ -490,8 +493,7 @@ public sealed partial class MenuScene
         (float x, float y) = _world.Position(0);
         _focus = _focus.Lerp(new Vector3(x, 0f, -y), 1f - MathF.Exp(-(float)(delta * _follow))); // a soft follow
         var from = new Vector3((float)Math.Sin(orbit), 0f, (float)Math.Cos(orbit));
-        Vector2I size = _viewport.Size;
-        float half = c.Distance * MathF.Tan(Mathf.DegToRad(c.Fov) / 2f) * size.X / Math.Max(1, size.Y);
+        float half = c.Distance * MathF.Tan(Mathf.DegToRad(c.Fov) / 2f) * 16f / 9f; // of a 16:9 frame whatever the window: the still picture crops the same way
         Camera3D cam = _view.Camera;
         cam.Projection = Camera3D.ProjectionType.Perspective;
         cam.Fov = c.Fov;

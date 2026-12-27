@@ -141,20 +141,30 @@ public partial class Main : Node3D
     private double _dropAt;
     private bool _stopped;
 
-    public override void _Ready()
+    /// <summary>
+    /// The whole launch, up to the first menu or scene. Each <c>yield</c> lets a frame draw (Main.Boot.cs), so keep long work
+    /// between them short, or off this thread.
+    /// </summary>
+    private IEnumerable<string> Boot(string[] args)
     {
-        string[] args = OS.GetCmdlineUserArgs();
-        LaunchMark("engine start");
+        // Content is read and checked on a worker, beside the models: neither holds a frame.
+        string root = ContentPaths.ContentRoot(), cache = ContentPaths.UserDir("content-last-valid");
+        bool release = !OS.IsDebugBuild();
+        var loading = System.Threading.Tasks.Task.Run(() => ContentStartup.Load(root, cache, release));
+        if (_loading != null) yield return "loading screen"; // on screen before anything on this thread takes long
+        _ = Feedback.Prepare(); // the sounds too
         if (Array.IndexOf(args, "--selftest") < 0) PreloadModels();
-        LoadResult load = ContentStartup.Load();
+        while (_loading != null && !loading.IsCompleted) { _loading.At(0.25f, "Reading content"); yield return "content"; }
+        LoadResult load = loading.GetAwaiter().GetResult();
         foreach (ValidationIssue w in load.Report.Warnings) GD.Print(w.ToString());
         if (!load.Ok)
         {
+            _stopped = true;
             ContentStartup.ShowErrors(this, load);
-            return;
+            yield break;
         }
         _content = load.Content!;
-        if (!ContentStartup.CheckPresentation(this, _content)) return; // N1 Issue 11: e.g. a typo'd field, a weapon with no model
+        if (!ContentStartup.CheckPresentation(this, _content)) { _stopped = true; yield break; } // N1 Issue 11: e.g. a typo'd field, a weapon with no model
         Ui.Ui.Content = _content;
         // Settings rows are data (presentation/settings.json, N1 Issue 20); load them before anything reads a setting.
         var settingsBook = Evolve.Ui.SettingsBook.Load(ContentPaths.ContentRoot());
@@ -166,7 +176,7 @@ public partial class Main : Node3D
         {
             _stopped = true; // _Process runs only the frame checks (text fit, flash rules) after the synchronous part.
             StartFrameChecks(SelfTest());
-            return;
+            yield break;
         }
 
         string? replayPath = Arg(args, "--replay");
@@ -193,8 +203,15 @@ public partial class Main : Node3D
         }
 
         LaunchMark("content");
-        _view = new WorldView(this, _content);
-        LaunchMark("game view and models");
+        foreach (string step in WaitForModels(0.3f, 0.5f)) yield return step;
+        LaunchMark("models read");
+        var presentation = Presentation.Load(ContentPaths.ContentRoot());
+        foreach (string step in StyleModels(presentation, 0.5f, 0.85f)) yield return step;
+        LaunchMark("models built");
+        _loading?.At(0.85f, "Setting up the lab");
+        yield return "game view";
+        _view = new WorldView(this, _content, presentation: presentation);
+        LaunchMark("game view");
         Ui.Portraits.Init(this, _view.Presentation); // live 3D models in character select and the Lab (Q-123)
         Ui.BuildModels.Init(this, _view); // the 3-4P BUILD screen's body and weapon pictures (Q-195)
         if (Array.IndexOf(args, "--no-gait") >= 0) _view.GaitEnabled = false; // art review: the old motion, for before/after
@@ -213,6 +230,8 @@ public partial class Main : Node3D
         WorldView.DirtOff = Array.IndexOf(args, "--no-dirt") >= 0; // stage dirt (G10) off, to compare screenshots
         _input = new GodotInput { CursorDirectionForSlot = CursorDirection };
         _input.Router.AimDeadzone = _content.Combat.AimDeadzone;
+        _loading?.At(0.95f, "Setting up the lab");
+        yield return "interface";
         _hud = Hud.Create(this);
         _objective = Hud.CreateObjective(this);
         _hud.Position = new Vector2(64, 230); // dev text, below the P1 corner panel and its build strip
@@ -258,14 +277,14 @@ public partial class Main : Node3D
             GD.PrintErr($"unknown run '{_runId}'");
             _stopped = true;
             GetTree().Quit(2);
-            return;
+            yield break;
         }
         if (_waveId != null && !_content.HasWave(_waveId))
         {
             GD.PrintErr($"unknown wave '{_waveId}'");
             _stopped = true;
             GetTree().Quit(2);
-            return;
+            yield break;
         }
         _consoleLines = Args(args, "--console");
         _consoleAt = [.. Args(args, "--console-at").Select(a => a.Split(':', 2)).Where(a => a.Length == 2)
@@ -275,7 +294,7 @@ public partial class Main : Node3D
             GD.PrintErr($"unknown arena '{_arenaId}'");
             _stopped = true;
             GetTree().Quit(2);
-            return;
+            yield break;
         }
         if (Arg(args, "--boss") is string bossArg) // N1 Issue 13: --boss <id> [--phase n]: the boss's own wave and arena, from phase n
         {
@@ -286,7 +305,7 @@ public partial class Main : Node3D
                 GD.PrintErr($"--boss {bossArg} --phase {_bossPhase}: {why}");
                 _stopped = true;
                 GetTree().Quit(2);
-                return;
+                yield break;
             }
             WorldSetup bossSetup = Evolve.Core.Runs.BossStart.Setup(_content, _bossId);
             _waveId = bossSetup.Wave;
@@ -300,7 +319,7 @@ public partial class Main : Node3D
                 GD.PrintErr($"unknown character '{character}'");
                 _stopped = true;
                 GetTree().Quit(2);
-                return;
+                yield break;
             }
             // P1's character in the demo; repeat the flag for P2..P4 (art lineups). In joined play the first overrides P1's pick.
             _characters = characters;
@@ -313,7 +332,7 @@ public partial class Main : Node3D
                 GD.PrintErr($"unknown difficulty '{difficulty}'");
                 _stopped = true;
                 GetTree().Quit(2);
-                return;
+                yield break;
             }
             _difficulty = difficulty;
         }
@@ -324,14 +343,14 @@ public partial class Main : Node3D
             GD.PrintErr($"unknown weapon '{weapon}'");
             _stopped = true;
             GetTree().Quit(2);
-            return;
+            yield break;
         }
         if (_loadout.Length > 4)
         {
             GD.PrintErr("at most 4 --weapon flags (4 weapon slots)");
             _stopped = true;
             GetTree().Quit(2);
-            return;
+            yield break;
         }
 
         StartWarmUp(args);
@@ -352,6 +371,8 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
+        HitchLogFrame();
+        if (StepBoot(delta)) return; // the launch, a step a frame (Main.Boot.cs)
         if (StepFrameChecks()) return;
         if (_stopped || _content == null) return;
         if (StepWarmUp(delta)) return; // BUG-0012: effects are drawn once before anything starts (behind the title, when that's what opens)
@@ -1050,9 +1071,9 @@ public partial class Main : Node3D
         Ui.Ui.Content = _content; // a tuned run's content stays with that run
         EnsureMenu();
         if (_menuPrepare == null) _menuScene?.Show(); // the first time, StepMenuScene builds it behind the title
-        _menu!.SceneBehind = () => _menuScene is { Visible: true };
+        _menu!.SceneBehind = () => _menuScene is { Visible: true } || _loading is { HasPicture: true } && MenuSceneComing; // the live scene, or its picture
         _menu.SceneComing = () => MenuSceneComing;
-        _menu.SceneShown = () => _menuScene?.Shown ?? 1f;
+        _menu.SceneProgress = () => MenuSceneProgress;
         if (title) _menu!.OpenTitle();
         else _menu!.Open();
         foreach (string keys in _menuKeys) _menu.Script(keys);
@@ -1137,12 +1158,14 @@ public partial class Main : Node3D
         // --fake-pads with --menu-keys: virtual pads show as connected devices (agents' 1–4 pad screenshots of the menu and Lab).
         var devices = _fakePads > 0 ? _input.Devices.Concat(Enumerable.Range(0, _fakePads).Select(i => DeviceId.Pad(90 + i))).ToList() : _input.Devices.ToList();
         StepMenuScene();
+        StepStill();
         _menuScene?.Update(delta);
         Ui.MenuAction action = _menu!.Update(delta, devices, _input.KeyboardSuppressed);
         if (action is Ui.MenuAction.Play or Ui.MenuAction.Playtest)
         {
             _menu.Close();
             _menuScene?.Hide();
+            if (_loading != null) _loading.Behind = 0f; // still loading: the picture belongs to the menu
             // The title's device joins as P1 (Q-104); the device that confirmed joins next if it's a different one (Q-105).
             _joinOnSelect.Clear();
             foreach (DeviceId? d in new[] { _menu.TitleDevice, _menu.ActedBy })
@@ -1218,6 +1241,7 @@ public partial class Main : Node3D
     {
         if (!_settingsDirty || !_saveSettings || _profilePath == "") return;
         _settingsDirty = false;
+        RememberWindowMode();
         _profile = _profile with { Settings = _settings.ToDictionary() };
         if (SaveProfile()) GD.Print("settings saved");
     }
@@ -1225,7 +1249,7 @@ public partial class Main : Node3D
     /// <summary>F11 / Alt+Enter toggles fullscreen anywhere and writes the setting (§18.5).</summary>
     public override void _Input(InputEvent e)
     {
-        if (_stopped || _content == null || e is not InputEventKey { Pressed: true, Echo: false } k) return;
+        if (_stopped || _boot != null || _content == null || e is not InputEventKey { Pressed: true, Echo: false } k) return;
         if (k.PhysicalKeycode != Key.F11 && !(k.AltPressed && k.PhysicalKeycode is Key.Enter or Key.KpEnter)) return;
         _settings.Set(GS.Fullscreen, _settings.On(GS.Fullscreen) ? "false" : "true");
         OnSettingChanged(GS.Fullscreen);
@@ -1271,7 +1295,7 @@ public partial class Main : Node3D
     {
         if (_settings.On(GS.Fullscreen))
         {
-            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); // borderless at the screen's own resolution
+            if (DisplayServer.WindowGetMode() != DisplayServer.WindowMode.Fullscreen) DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen); // borderless at the screen's own resolution
             return;
         }
         if (DisplayServer.WindowGetMode() != DisplayServer.WindowMode.Windowed) DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
@@ -1450,6 +1474,7 @@ public partial class Main : Node3D
     /// </summary>
     public override void _Notification(int what)
     {
+        if (_boot != null) return; // still launching: nothing to pause or save
         if (what == NotificationApplicationFocusOut && _settings.On(GS.PauseOnFocusLoss)) _autoPause = "window lost focus"; // also the Steam overlay today
         if (what != NotificationWMCloseRequest) return;
         if (_mode == Mode.Playing && _session?.World is World ew && ew.Run != null && !_runRecorded)
@@ -1461,6 +1486,7 @@ public partial class Main : Node3D
 
     public override void _ExitTree()
     {
+        if (_boot != null) return;
         SaveReplay();
         _recorder?.Close(); // the run in progress, the log and the reports
         SaveSettings(); // Alt+F4 / window close / Steam "Exit" (§18.7): only if something changed
@@ -1890,6 +1916,11 @@ public partial class Main : Node3D
 
     private bool SelfTestMenuScene(ContentSet content, double frame = 1.0 / 60.0)
     {
+        // The loading screen's picture, tips and boot splash belong together, and its bar only goes forward.
+        var loadingDef = Ui.LoadingDef.Load(MenuFile("loading.json"));
+        string? loadingProblem = Ui.LoadingScreen.Problem(loadingDef) ?? new Ui.LoadingScreen(this, loadingDef).Exercise();
+        GD.Print($"{(loadingProblem == null ? "PASS" : "FAIL")}  loading screen: {loadingProblem ?? $"{loadingDef.Tips.Length} tips fit, the boot splash is its picture"}");
+        if (loadingProblem != null) return false;
         if (MenuScene.Create(this, content, MenuFile("menu-scene.json")) is not { } scene) { GD.Print("FAIL  menu scene: not built"); return false; }
         scene.Show();
         // One whole lap, up to the moment it starts again: a fight all the way, then the floor clear and him on his mark.
