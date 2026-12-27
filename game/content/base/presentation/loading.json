@@ -1,0 +1,19 @@
+{
+  "notes": "The loading screen (client/src/Ui/LoadingScreen.cs): shown while the game starts, and when a player leaves the title before everything is ready. 'picture' is also the engine's boot splash (client/project.godot) and stands behind the title until the live menu scene takes over from it: after a change to menu-scene.json, take it again (game/README.md, Menu scene). One tip at a time, picked at random, a new one every 'tipSeconds'. Keep tips true for every device (no button names) and short enough for three lines at 480 px.",
+  "picture": "res://art/ui/menu_still.png",
+  "tipSeconds": 7,
+  "tips": [
+    "Two different elements on one enemy react. Your teammates' elements count too.",
+    "Aimed weapons keep firing when you don't aim, only slower. Aim them for full speed.",
+    "Two copies of a weapon at the same tier combine into the next tier.",
+    "Some pairs of weapons fuse into an Evolved one. Both must be tier 2 or higher.",
+    "Finish a wave early for the quick-clear bonus shown next to the limit.",
+    "Two mutations from one strain turn on its set bonus. A third turns on another.",
+    "Copies of the same serum stack, and each one counts for its strain.",
+    "An implant in a full body slot replaces the one that was there.",
+    "Failing a wave doesn't end the run. You keep your XP and currency.",
+    "Kills give XP to every player, whoever lands the last hit.",
+    "Dashing through an attack avoids it.",
+    "Leftover currency is pulled in to you when a wave ends."
+  ]
+}

@@ -130,8 +130,8 @@ public sealed partial class MainMenu
     /// <summary>The scene is on its way or here: the title and home stand at the left from the first frame, so nothing jumps when it appears.</summary>
     public Func<bool> SceneComing { get; set; } = () => false;
 
-    /// <summary>0–1: how far the scene has faded in.</summary>
-    public Func<float> SceneShown { get; set; } = () => 1f;
+    /// <summary>0–1: how near the scene is; under 1 a thin line along the bottom shows it.</summary>
+    public Func<float> SceneProgress { get; set; } = () => 1f;
 
     /// <summary>Launch: the "Press any button" title first.</summary>
     public void OpenTitle()
@@ -698,14 +698,11 @@ public sealed partial class MainMenu
     {
         using var text = Ui.TextFor(Players); // Q-182: only the pages opened from pause know a team
         _hits.Clear();
-        if (!_embedded && SceneBehind())
-        {
-            PaintScrim(c, reading: _page != ScreenIds.Title && _page != ScreenIds.Menu);
-            if (SceneShown() < 1f) c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), Ui.Surface0 with { A = 1f - SceneShown() });
-        }
+        if (!_embedded && SceneBehind()) PaintScrim(c, reading: _page != ScreenIds.Title && _page != ScreenIds.Menu);
         else Backdrop(c, new Vector2(Ui.W, Ui.H));
         if (_pages.TryGetValue(_page, out Action<UiCanvas>? paint)) paint(c); // the page's plug-in
         _router.FirstFrame(_page);
+        PaintProgress(c);
         if (_time < _toastUntil)
         {
             float w = Ui.Width(_toast, TBody) + 2 * S3 + 2;
@@ -717,7 +714,7 @@ public sealed partial class MainMenu
     /// Keeps text readable over the live scene: the title and home shade only the left column (where their text is) and
     /// thin bands at the top and bottom; the reading pages (help, settings, Lab, playtest) dim all of it.
     /// </summary>
-    private static void PaintScrim(UiCanvas c, bool reading)
+    public static void PaintScrim(UiCanvas c, bool reading)
     {
         var dark = Ui.Surface0;
         if (reading) { c.DrawRect(new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000), dark with { A = 0.92f }); return; }
@@ -757,8 +754,12 @@ public sealed partial class MainMenu
         bool scene = SceneBehind() || SceneComing();
         float tx = scene ? 80 : 0, tw = scene ? 560 : Ui.W, cw = ChipWidth(WorkingTitle);
         HorizontalAlignment ta = scene ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        Ui.TextMid(c, new Vector2(tx, scene ? 136 : 170), scene ? 108 : 132, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, tw, ta);
-        Chip(c, scene ? new Vector2(tx, 252) : new Vector2((Ui.W - cw) / 2, 302 + S3), ChipKind.Status, WorkingTitle);
+        if (scene) PaintWordmark(c);
+        else
+        {
+            Ui.TextMid(c, new Vector2(0, 170), 132, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, tw, ta);
+            Chip(c, new Vector2((Ui.W - cw) / 2, 302 + S3), ChipKind.Status, WorkingTitle);
+        }
         float a = A11y.Pulse(_time, 0.4f); // 60↔100% at 1 Hz, no flash; static with reduced motion (§20.7.3)
         float y = 520;
         Ui.Text(c, new Vector2(tx, y), "Press any button", TTitle, Ui.Txt with { A = a }, Ui.Bold, tw, ta);
@@ -767,6 +768,22 @@ public sealed partial class MainMenu
     }
 
     private const string WorkingTitle = "WORKING TITLE";
+
+    /// <summary>The title's wordmark over the picture or the live scene (the loading screen draws the same one).</summary>
+    public static void PaintWordmark(UiCanvas c)
+    {
+        Ui.TextMid(c, new Vector2(80, 136), 108, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, 560);
+        Chip(c, new Vector2(80, 252), ChipKind.Status, WorkingTitle);
+    }
+
+    /// <summary>What still loads behind the title and home: a thin line along the window's bottom edge, gone when it's done.</summary>
+    private void PaintProgress(UiCanvas c)
+    {
+        float done = SceneProgress();
+        if (_embedded || done >= 1f) return;
+        float x = -c.Offset.X / c.DesignScale, y = -c.Offset.Y / c.DesignScale + c.DesignSize.Y;
+        c.DrawRect(new Rect2(x, y - 3, c.DesignSize.X * done, 3), Ui.Txt2);
+    }
 
     private void PaintMain(UiCanvas c)
     {
