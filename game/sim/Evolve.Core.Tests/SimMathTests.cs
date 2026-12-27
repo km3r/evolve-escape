@@ -60,7 +60,7 @@ public class SimMathTests
         { "asinh", 2 }, { "acosh", 4 }, { "atanh", 3 },          // UCRT's acosh/atanh are themselves ~2 ulp off
         { "log", 2 }, { "log near 1", 2 }, { "log2", 2 }, { "log10", 2 },
         { "pow", 2 }, { "pow near overflow", 2 }, { "pow integer", 2 }, { "pow colour", 2 },
-        { "cbrt", 2 }, { "hypot", 2 },
+        { "cbrt", 4 }, { "hypot", 2 },                          // glibc's cbrt is itself 2-3 ulp off (ours 0.6 there)
     };
 
     [Theory]

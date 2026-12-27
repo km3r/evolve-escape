@@ -3,7 +3,7 @@
 #   pwsh game/tools/check.ps1 -Skip export        skip steps (names below); -Only goldens,size runs just those
 # Steps, in order: build, test, validate, rows, golden, goldens, selftest, export, export-linux, size.
 #   build     sim + runner (slnx) and the Godot client C# build
-#   test      dotnet test (sim; a hung test fails after 3 min)
+#   test      dotnet test in Release, as the game ships (half the time of Debug; a hung test fails after 3 min)
 #   validate  evolve-runner validate (content errors)
 #   rows      evolve-runner interactions-rows --check: docs/design/interactions-rows.md matches the content and
 #             interactions.md §12 (N1 Issue 12); after a tag or hand-note edit, run `evolve-runner interactions-rows` and commit
@@ -49,7 +49,7 @@ $steps = [ordered]@{
         if ($a.Code -ne 0) { return $a }
         Invoke-Logged "build-client" { dotnet build (Join-Path $client "Evolve.Client.csproj") -nologo -v q }
     }
-    test = { Invoke-Logged "test" { dotnet test (Join-Path $game "Evolve.slnx") --blame-hang-timeout 3m --nologo } }
+    test = { Invoke-Logged "test" { dotnet test (Join-Path $game "Evolve.slnx") -c Release --blame-hang-timeout 3m --nologo } }
     validate = { Invoke-Logged "validate" { dotnet @runner validate } }
     rows = { Invoke-Logged "rows" { dotnet @runner interactions-rows --check } }
     golden = { Invoke-Logged "golden" { dotnet @runner golden } }
@@ -75,7 +75,7 @@ $steps = [ordered]@{
         Push-Location $repo
         try {
             $big = git ls-files -z | ForEach-Object { $_ -split "`0" } | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
-                ForEach-Object { Get-Item -LiteralPath $_ } | Where-Object { $_.Length -gt $limit } |
+                ForEach-Object { Get-Item -Force -LiteralPath $_ } | Where-Object { $_.Length -gt $limit } |
                 ForEach-Object { "{0}  {1:N1} MB" -f (Resolve-Path -Relative $_.FullName), ($_.Length / 1MB) }
         } finally { Pop-Location }
         $text = if ($big) { @("files over $MaxFileMB MB (ADR-0005: keep masters outside the repo):") + $big } else { @("no tracked file over $MaxFileMB MB") }
