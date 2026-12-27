@@ -3,18 +3,33 @@
   "outline": 0,
   "segment": 2,
   "pieces": {
-    "wall": "res://art/kit/env_containment-wall.glb",
-    "cover": "res://art/kit/env_containment-cover.glb",
-    "pillar": "res://art/kit/env_containment-pillar.glb",
-    "breakable": "res://art/kit/env_containment-pillar.glb",
-    "crate": "res://art/kit/env_containment-crate.glb",
-    "door": "res://art/kit/env_containment-door.glb"
+    "wall": "res://art/kit/env_warehouse-wall.glb",
+    "cover": "res://art/kit/env_warehouse-cover.glb",
+    "pillar": "res://art/kit/env_warehouse-pillar.glb",
+    "breakable": "res://art/kit/env_warehouse-breakable.glb",
+    "breakable-b": "res://art/kit/env_warehouse-drums.glb",
+    "stack": "res://art/kit/env_warehouse-stack.glb",
+    "crate": "res://art/kit/env_warehouse-crate.glb",
+    "door": "res://art/kit/env_warehouse-door.glb",
+    "rail": "res://art/kit/env_warehouse-rail.glb",
+    "post": "res://art/kit/env_warehouse-post.glb",
+    "rack": "res://art/kit/env_warehouse-rack.glb",
+    "drums": "res://art/kit/env_warehouse-drums.glb"
   },
-  "notes": "Biome 3 prototype (docs/design/content/biomes/long-lift.md): Containment pieces, dark steel deck. Its own kit comes with the biome's art.",
+  "notes": "Biome 3, the lift itself: the warehouse kit's pieces on riveted deck plates (docs/art/warehouse-look.md; user 2026-12-27: 'industrial abandoned warehouse vibes'). Models: art-src/stage-kit/warehouse-kit.json. Not reviewed by the user yet.",
+  "light": {
+    "ambient": "#D2D4CE",
+    "ambientEnergy": 0.46,
+    "sun": "#FFF3DF",
+    "sunEnergy": 1.0,
+    "background": "#0A0B0C"
+  },
   "floor": {
-    "color": "#33383F",
-    "seam": "#262A30",
-    "panel": 2,
-    "checker": 0.05
+    "style": "plates",
+    "color": "#3B3D3C",
+    "seam": "#292A29",
+    "stain": "#4A3A30",
+    "wear": 0.7,
+    "panel": 4
   }
 }

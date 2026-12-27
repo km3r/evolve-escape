@@ -35,6 +35,7 @@ public partial class Main
         ["labs-hold"] = (["run goto 5"], 180, false), // Biome 2 ("labs-" scenes play run/labs): hatching nodes, menders, the sinking floor
         ["labs-escape"] = (["run goto 6"], 0, false),
         ["labs-boss"] = (["run goto 7"], 0, true), // Specimen Zero
+        ["lift-ascend"] = (["run goto 2"], 120, true), // Biome 3 (run/lift-test): the dressed deck, the shaft and three engines
         ["break"] = (["run goto 6", "wave win"], 0, false), // the break's PICKS tab (11 picks waiting each)
         ["break-shop"] = (["run goto 6", "wave win"], 0, false), // every panel on its SHOP tab
         ["break-loadout"] = (["run goto 6", "wave win"], 0, false), // every panel on its LOADOUT tab
@@ -56,7 +57,7 @@ public partial class Main
         bool light = def.Light;
         // The run, characters and late-game builds are data (presentation/defaults.json "bench", N1 Issue 10).
         Evolve.Core.Content.BenchDefaultsDef bench = _content.Defaults.Bench;
-        _runId = scene.StartsWith("labs-", StringComparison.Ordinal) ? "run/labs" : bench.Run.Length > 0 ? bench.Run : _content.Defaults.Run;
+        _runId = scene.StartsWith("labs-", StringComparison.Ordinal) ? "run/labs" : scene.StartsWith("lift-", StringComparison.Ordinal) ? "run/lift-test" : bench.Run.Length > 0 ? bench.Run : _content.Defaults.Run;
         _characters = bench.Characters;
         var lines = new List<string> { "god all on" };
         for (int p = 1; p <= 4 && !light; p++)

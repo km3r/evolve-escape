@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Simulation;
+using Evolve.Ui;
 using Godot;
 
 namespace Evolve.Client;
 
 /// <summary>
-/// <c>renderer/engine</c> (long-lift.md, build step 1; a stand-in look): a lift engine from <see cref="World.Guarded"/>. A row of
+/// <c>renderer/engine</c> (long-lift.md, build step 1; the warehouse kit's winch): a lift engine from <see cref="World.Guarded"/>. A row of
 /// lamps along its front is its health (playtest 2026-12-26: "wasn't sure how much health"), and its movement says the same: the flywheel spins while it runs, slows and rocks while it is being cut, smokes when it is nearly done, and
 /// slumps with a still, dark wheel when it stops. Also the lit landing on the side enemies are boarding from.
 /// </summary>
@@ -19,6 +21,9 @@ public sealed partial class WorldView
         public required Node3D Root, Body;
         public required Node3D Wheel;
         public required StandardMaterial3D Glow;
+        public Vector3 WheelAt;
+        public Node3D[] Pistons = [];
+        public float PistonY;
         public MeshInstance3D[] Smoke = [], Lamps = [];
         public float Angle, Speed = 1f, Slump;
     }
@@ -41,7 +46,7 @@ public sealed partial class WorldView
             foreach (GuardedState g in w.Guarded) _engines.Add(BuildEngine(g));
         }
         for (int i = 0; i < _engines.Count; i++) MoveEngine(_engines[i], w.Guarded[i], w, dt);
-        LandingLights(w);
+        if (_shaft == null) LandingLights(w); // a stage with a shaft lights the landing itself (WorldView.Stage.cs)
     }
 
     private static StandardMaterial3D Metal(string hex, bool outline = false) => new()
@@ -52,35 +57,44 @@ public sealed partial class WorldView
 
     private EngineView BuildEngine(in GuardedState g)
     {
-        float wd = g.HalfW * 2f, dp = g.HalfD * 2f, tall = MathF.Max(1f, dp / 3f * 0.8f); // a bigger engine is taller too
+        float wd = g.HalfW * 2f, dp = g.HalfD * 2f;
         var root = new Node3D { Position = new Vector3(g.X, 0f, -g.Y) };
         var body = new Node3D();
         root.AddChild(body);
         void Box(Vector3 size, Vector3 at, Material m) => body.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, Position = at, MaterialOverride = m });
-        StandardMaterial3D shell = Metal("#C9C0AE", outline: true), dark = Metal("#4A5563"), steel = Metal("#7E8794", outline: true);
-        Box(new Vector3(wd, 0.35f, dp), new Vector3(0f, 0.18f, 0f), dark);
-        Box(new Vector3(wd * 0.86f, 0.9f * tall, dp * 0.42f), new Vector3(0f, 0.3f + 0.45f * tall, -dp * 0.24f), shell);
-        foreach (float side in new[] { -1f, 1f })
-            body.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.28f * tall, BottomRadius = 0.28f * tall, Height = 1.5f * tall, RadialSegments = 10 }, Position = new Vector3(side * wd * 0.36f, 0.25f + 0.75f * tall, -dp * 0.24f), MaterialOverride = steel });
-        // The wheel lies flat, facing the camera: the one part that moves, and the biggest.
-        float r = MathF.Min(wd, dp) * 0.44f;
-        var wheel = new Node3D { Position = new Vector3(0f, 0.42f + 0.9f * tall, -dp * 0.04f) };
-        wheel.AddChild(new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = r * 0.78f, OuterRadius = r, Rings = 24, RingSegments = 6 }, MaterialOverride = steel });
-        for (int k = 0; k < 3; k++)
-            wheel.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(r * 1.7f, 0.12f, 0.2f) }, Rotation = new Vector3(0f, k * MathF.PI / 3f, 0f), MaterialOverride = steel });
+        StandardMaterial3D dark = Metal("#474B55");
+        // The model is an old winch, 7 x 5 (art-src/stage-kit/warehouse-kit.json): its wheel lies flat, facing the camera, and two pistons pump.
+        Node3D wheel = new();
+        PresentationEntry? look = Presentation.Entries.FirstOrDefault(e => e.Renderer == FeatureRenderers.Engine);
+        var pistons = new List<Node3D>();
+        if (look?.Model is string path && GD.Load<Resource>(path) is PackedScene scene)
+        {
+            var model = (Node3D)scene.Instantiate();
+            model.Scale = new Vector3(wd / 7f, dp / 5f, dp / 5f);
+            foreach (Node n in model.FindChildren("*", "MeshInstance3D", true, false))
+            {
+                if (n is not MeshInstance3D { Mesh: not null } mi) continue;
+                mi.Mesh = Presentation.StyledPart(mi.Mesh, look.Id);
+                string part = mi.Name;
+                if (part == "wheel") wheel = mi;
+                else if (part.StartsWith("piston", StringComparison.Ordinal)) pistons.Add(mi);
+            }
+            body.AddChild(model);
+        }
+        if (wheel.GetParent() == null) body.AddChild(wheel);
+        const float r = 1.88f; // the wheel's own size: these two ride on it
         var glow = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = Colors.White };
-        wheel.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = r * 0.24f, BottomRadius = r * 0.24f, Height = 0.22f, RadialSegments = 12 }, MaterialOverride = glow });
-        wheel.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.34f, 0.2f, 0.34f) }, Position = new Vector3(r * 0.88f, 0.05f, 0f), MaterialOverride = glow }); // one bright mark, so the turn shows
-        body.AddChild(wheel);
+        wheel.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.26f, BottomRadius = 0.26f, Height = 0.1f, RadialSegments = 12 }, Position = new Vector3(0f, 0.24f, 0f), MaterialOverride = glow });
+        wheel.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.34f, 0.1f, 0.34f) }, Position = new Vector3(r, 0.17f, 0f), MaterialOverride = glow }); // one bright mark, so the turn shows
         // Its health: lamps along the front edge, going out from the right.
         var lamps = new MeshInstance3D[Lamps];
         float cell = wd * 0.92f / Lamps;
-        Box(new Vector3(wd * 0.95f, 0.2f, 0.72f), new Vector3(0f, 0.4f, dp / 2f - 0.42f), dark);
+        Box(new Vector3(wd * 0.95f, 0.2f, 0.72f), new Vector3(0f, 0.62f, dp / 2f - 0.42f), dark);
         for (int i = 0; i < Lamps; i++)
         {
             lamps[i] = new MeshInstance3D
             {
-                Mesh = new BoxMesh { Size = new Vector3(cell * 0.74f, 0.14f, 0.46f) }, Position = new Vector3((i - (Lamps - 1) / 2f) * cell, 0.54f, dp / 2f - 0.42f),
+                Mesh = new BoxMesh { Size = new Vector3(cell * 0.74f, 0.14f, 0.46f) }, Position = new Vector3((i - (Lamps - 1) / 2f) * cell, 0.76f, dp / 2f - 0.42f),
                 MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = Colors.White }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             body.AddChild(lamps[i]);
@@ -96,7 +110,7 @@ public sealed partial class WorldView
             root.AddChild(smoke[i]);
         }
         _root.AddChild(root);
-        return new EngineView { Root = root, Body = body, Wheel = wheel, Glow = glow, Smoke = smoke, Lamps = lamps };
+        return new EngineView { Root = root, Body = body, Wheel = wheel, WheelAt = wheel.Rotation, Pistons = [.. pistons], PistonY = pistons.Count > 0 ? pistons[0].Position.Y : 0f, Glow = glow, Smoke = smoke, Lamps = lamps };
     }
 
     private void MoveEngine(EngineView v, in GuardedState g, World w, float dt)
@@ -107,7 +121,9 @@ public sealed partial class WorldView
         v.Speed += (want - v.Speed) * Math.Min(1f, dt * (g.Running ? 3f : 1.5f));
         v.Slump += ((g.Running ? 0f : 1f) - v.Slump) * Math.Min(1f, dt * 4f);
         v.Angle = (v.Angle + dt * v.Speed * 7f) % MathF.Tau;
-        v.Wheel.Rotation = new Vector3(0f, -v.Angle, 0f);
+        v.Wheel.Rotation = v.WheelAt + new Vector3(0f, -v.Angle, 0f);
+        for (int i = 0; i < v.Pistons.Length; i++) // one up, one down, twice a turn
+            v.Pistons[i].Position = v.Pistons[i].Position with { Y = v.PistonY + 0.24f * MathF.Sin(v.Angle * 2f + i * MathF.PI) };
         float t = (float)_time, shake = A11y.ReducedMotion ? 0f : cut ? bad ? 0.09f : 0.045f : 0f;
         v.Body.Rotation = new Vector3(0.10f * v.Slump + shake * MathF.Sin(t * 31f), 0f, 0.14f * v.Slump + (bad ? 0.05f : 0f) + shake * MathF.Cos(t * 23f));
         v.Body.Position = new Vector3(0f, -0.12f * v.Slump, 0f);

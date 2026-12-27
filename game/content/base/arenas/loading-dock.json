@@ -1,0 +1,104 @@
+{
+  "id": "arena/loading-dock",
+  "display": "Loading Dock",
+  "notes": "docs/design/content/biomes/long-lift.md, W2: two crate stacks, spawn gates all round. Added for the look (owner to accept): two pallets of drums in the south corners and a low row of pallets. The crane strip and the open north edge are build step 3.",
+  "width": 41,
+  "depth": 26,
+  "obstacles": [
+    {
+      "x": -9,
+      "y": -4,
+      "width": 3,
+      "depth": 2,
+      "hp": 160
+    },
+    {
+      "x": -15.5,
+      "y": -8.5,
+      "width": 2,
+      "depth": 2,
+      "hp": 120
+    },
+    {
+      "x": 9,
+      "y": -4,
+      "width": 3,
+      "depth": 2,
+      "hp": 160
+    },
+    {
+      "x": 15.5,
+      "y": -8.5,
+      "width": 2,
+      "depth": 2,
+      "hp": 120
+    },
+    {
+      "x": 0,
+      "y": -9,
+      "width": 4,
+      "depth": 1,
+      "blocksShots": false
+    }
+  ],
+  "playerSpawns": [
+    {
+      "x": -1.5,
+      "y": -3
+    },
+    {
+      "x": 1.5,
+      "y": -3
+    },
+    {
+      "x": -1.5,
+      "y": -5
+    },
+    {
+      "x": 1.5,
+      "y": -5
+    }
+  ],
+  "layouts": {
+    "gates": {
+      "points": [
+        [
+          -14,
+          12
+        ],
+        [
+          -7,
+          12
+        ],
+        [
+          0,
+          12
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          14,
+          12
+        ],
+        [
+          -19.5,
+          0
+        ],
+        [
+          19.5,
+          0
+        ],
+        [
+          -9,
+          -12
+        ],
+        [
+          9,
+          -12
+        ]
+      ]
+    }
+  }
+}

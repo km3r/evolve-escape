@@ -1,0 +1,3197 @@
+{
+ "_doc": "Biome 3 (The Long Lift) kit: an abandoned industrial warehouse (user, 2026-12-27). Primitives by tools/assetgen/blender/kit.py on the Containment kit's sizes; direction in docs/art/warehouse-look.md. Weathered steel, dry wood, bare concrete, rust as the trim. Blender frame: z up, front -Y, metres at game size. Not reviewed by the user yet.",
+ "_prefix": "env",
+ "warehouse-wall": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     2,
+     1,
+     0.14
+    ],
+    "at": [
+     0,
+     0,
+     0.07
+    ],
+    "colour": "grey-dark",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     2,
+     0.8,
+     0.94
+    ],
+    "at": [
+     0,
+     0,
+     0.6
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     -0.8,
+     -0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     -0.4,
+     -0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     0.0,
+     -0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     0.40000000000000013,
+     -0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     0.8,
+     -0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     -0.8,
+     0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     -0.4,
+     0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     0.0,
+     0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     0.40000000000000013,
+     0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.88
+    ],
+    "at": [
+     0.8,
+     0.42,
+     0.6
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     2,
+     0.46,
+     0.12
+    ],
+    "at": [
+     0,
+     0,
+     1.12
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     2,
+     0.72,
+     0.04
+    ],
+    "at": [
+     0,
+     0,
+     1.05
+    ],
+    "colour": "concrete"
+   },
+   {
+    "shape": "box",
+    "size": [
+     2,
+     1.0,
+     0.1
+    ],
+    "at": [
+     0,
+     0,
+     0.17
+    ],
+    "colour": "rust"
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-cover": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.84,
+     0.86,
+     0.4
+    ],
+    "at": [
+     0,
+     0,
+     0.22
+    ],
+    "colour": "wood-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.98,
+     0.98,
+     0.07
+    ],
+    "at": [
+     0,
+     0,
+     0.1
+    ],
+    "colour": "wood"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.98,
+     0.98,
+     0.07
+    ],
+    "at": [
+     0,
+     0,
+     0.27
+    ],
+    "colour": "wood"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.25,
+     1.0,
+     0.08
+    ],
+    "at": [
+     -0.84,
+     0,
+     0.46
+    ],
+    "colour": "wood",
+    "bevel": 0.015,
+    "bevel_segments": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.25,
+     1.0,
+     0.08
+    ],
+    "at": [
+     -0.504,
+     0,
+     0.46
+    ],
+    "colour": "wood",
+    "bevel": 0.015,
+    "bevel_segments": 1,
+    "rotate": [
+     0,
+     0,
+     1.5
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.25,
+     1.0,
+     0.08
+    ],
+    "at": [
+     -0.16799999999999993,
+     0,
+     0.46
+    ],
+    "colour": "wood",
+    "bevel": 0.015,
+    "bevel_segments": 1,
+    "rotate": [
+     0,
+     0,
+     -1
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.25,
+     1.0,
+     0.08
+    ],
+    "at": [
+     0.16800000000000004,
+     0,
+     0.46
+    ],
+    "colour": "wood",
+    "bevel": 0.015,
+    "bevel_segments": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.25,
+     1.0,
+     0.08
+    ],
+    "at": [
+     0.5040000000000001,
+     0,
+     0.46
+    ],
+    "colour": "wood",
+    "bevel": 0.015,
+    "bevel_segments": 1,
+    "rotate": [
+     0,
+     0,
+     2
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.25,
+     1.0,
+     0.08
+    ],
+    "at": [
+     0.8400000000000002,
+     0,
+     0.46
+    ],
+    "colour": "wood",
+    "bevel": 0.015,
+    "bevel_segments": 1,
+    "rotate": [
+     0,
+     0,
+     -1.5
+    ]
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-pillar": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.92,
+     1.92,
+     0.84
+    ],
+    "at": [
+     0,
+     0,
+     0.42
+    ],
+    "colour": "concrete",
+    "bevel": 0.08,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.4,
+     1.4,
+     0.08
+    ],
+    "at": [
+     0,
+     0,
+     0.88
+    ],
+    "colour": "grey-dark",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.16,
+     0.24,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.46,
+     1.05
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.16,
+     0.24,
+     0.3
+    ],
+    "at": [
+     0,
+     0.46,
+     1.05
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.22,
+     0.72,
+     0.3
+    ],
+    "at": [
+     0,
+     0,
+     1.05
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.09,
+    "length": 0.1,
+    "at": [
+     -0.56,
+     -0.18,
+     0.95
+    ],
+    "colour": "rust",
+    "segments": 6,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.09,
+    "length": 0.1,
+    "at": [
+     -0.56,
+     0.18,
+     0.95
+    ],
+    "colour": "rust",
+    "segments": 6,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.09,
+    "length": 0.1,
+    "at": [
+     0.56,
+     -0.18,
+     0.95
+    ],
+    "colour": "rust",
+    "segments": 6,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.09,
+    "length": 0.1,
+    "at": [
+     0.56,
+     0.18,
+     0.95
+    ],
+    "colour": "rust",
+    "segments": 6,
+    "axis": "z"
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-crate": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.9964,
+     0.9964,
+     0.9792
+    ],
+    "at": [
+     0.0,
+     0.0,
+     0.51
+    ],
+    "colour": "wood-dark",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.06,
+     1.06,
+     0.12
+    ],
+    "at": [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2236,
+     0.8480000000000001,
+     0.05
+    ],
+    "at": [
+     -0.26,
+     0.0,
+     1.01
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2236,
+     0.8480000000000001,
+     0.05
+    ],
+    "at": [
+     0.0,
+     0.0,
+     1.01
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2236,
+     0.8480000000000001,
+     0.05
+    ],
+    "at": [
+     0.26,
+     0.0,
+     1.01
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.06,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.0,
+     -0.46,
+     0.99
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.78,
+     0.16
+    ],
+    "at": [
+     -0.46,
+     0.0,
+     0.99
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.06,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.0,
+     0.46,
+     0.99
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.78,
+     0.16
+    ],
+    "at": [
+     0.46,
+     0.0,
+     0.99
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.918
+    ],
+    "at": [
+     -0.46,
+     -0.46,
+     0.51
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.918
+    ],
+    "at": [
+     -0.46,
+     0.46,
+     0.51
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.918
+    ],
+    "at": [
+     0.46,
+     -0.46,
+     0.51
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.918
+    ],
+    "at": [
+     0.46,
+     0.46,
+     0.51
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.2891970834593134,
+     0.13,
+     0.07
+    ],
+    "at": [
+     0.0,
+     0.0,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     45.0
+    ]
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-breakable": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.8423999999999998,
+     1.8423999999999998,
+     1.0176
+    ],
+    "at": [
+     0.0,
+     0.0,
+     0.53
+    ],
+    "colour": "wood-dark",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.96,
+     1.96,
+     0.12
+    ],
+    "at": [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.28895999999999994,
+     1.568,
+     0.05
+    ],
+    "at": [
+     -0.672,
+     0.0,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.28895999999999994,
+     1.568,
+     0.05
+    ],
+    "at": [
+     -0.336,
+     0.0,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.28895999999999994,
+     1.568,
+     0.05
+    ],
+    "at": [
+     -0.0,
+     0.0,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.28895999999999994,
+     1.568,
+     0.05
+    ],
+    "at": [
+     0.336,
+     0.0,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.28895999999999994,
+     1.568,
+     0.05
+    ],
+    "at": [
+     0.672,
+     0.0,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.96,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.0,
+     -0.91,
+     1.03
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     1.68,
+     0.16
+    ],
+    "at": [
+     -0.91,
+     0.0,
+     1.03
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.96,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.0,
+     0.91,
+     1.03
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     1.68,
+     0.16
+    ],
+    "at": [
+     0.91,
+     0.0,
+     1.03
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     -0.91,
+     -0.91,
+     0.53
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     -0.91,
+     0.91,
+     0.53
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     0.91,
+     -0.91,
+     0.53
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     0.91,
+     0.91,
+     0.53
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     2.383798380736089,
+     0.13,
+     0.07
+    ],
+    "at": [
+     0.0,
+     0.0,
+     1.09
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     45.0
+    ]
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-drums": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.96,
+     1.96,
+     0.13
+    ],
+    "at": [
+     0,
+     0,
+     0.065
+    ],
+    "colour": "wood",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.45,
+    "length": 1.0,
+    "at": [
+     -0.48,
+     0.48,
+     0.62
+    ],
+    "colour": "rust",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.485,
+    "length": 0.08,
+    "at": [
+     -0.48,
+     0.48,
+     0.67
+    ],
+    "colour": "rust",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.47000000000000003,
+    "length": 0.06,
+    "at": [
+     -0.48,
+     0.48,
+     1.12
+    ],
+    "colour": "rust",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.4,
+    "length": 0.05,
+    "at": [
+     -0.48,
+     0.48,
+     1.1400000000000001
+    ],
+    "colour": "galv",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.45,
+    "length": 1.0,
+    "at": [
+     0.48,
+     0.48,
+     0.62
+    ],
+    "colour": "machine",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.485,
+    "length": 0.08,
+    "at": [
+     0.48,
+     0.48,
+     0.67
+    ],
+    "colour": "machine",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.47000000000000003,
+    "length": 0.06,
+    "at": [
+     0.48,
+     0.48,
+     1.12
+    ],
+    "colour": "machine",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.4,
+    "length": 0.05,
+    "at": [
+     0.48,
+     0.48,
+     1.1400000000000001
+    ],
+    "colour": "galv",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.45,
+    "length": 1.0,
+    "at": [
+     -0.48,
+     -0.48,
+     0.62
+    ],
+    "colour": "machine",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.485,
+    "length": 0.08,
+    "at": [
+     -0.48,
+     -0.48,
+     0.67
+    ],
+    "colour": "machine",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.47000000000000003,
+    "length": 0.06,
+    "at": [
+     -0.48,
+     -0.48,
+     1.12
+    ],
+    "colour": "machine",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.4,
+    "length": 0.05,
+    "at": [
+     -0.48,
+     -0.48,
+     1.1400000000000001
+    ],
+    "colour": "galv",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.45,
+    "length": 1.0,
+    "at": [
+     0.48,
+     -0.48,
+     0.62
+    ],
+    "colour": "rust",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.485,
+    "length": 0.08,
+    "at": [
+     0.48,
+     -0.48,
+     0.67
+    ],
+    "colour": "rust",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.47000000000000003,
+    "length": 0.06,
+    "at": [
+     0.48,
+     -0.48,
+     1.12
+    ],
+    "colour": "rust",
+    "segments": 12,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.4,
+    "length": 0.05,
+    "at": [
+     0.48,
+     -0.48,
+     1.1400000000000001
+    ],
+    "colour": "galv",
+    "segments": 12,
+    "axis": "z"
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-stack": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     3.0,
+     2.0,
+     0.12
+    ],
+    "at": [
+     0,
+     0,
+     0.06
+    ],
+    "colour": "wood-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.5979999999999999,
+     1.7859999999999998,
+     1.0176
+    ],
+    "at": [
+     -0.62,
+     0.0,
+     0.63
+    ],
+    "colour": "wood-dark",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.7,
+     1.9,
+     0.12
+    ],
+    "at": [
+     -0.62,
+     0.0,
+     0.2
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.40706666666666663,
+     1.52,
+     0.05
+    ],
+    "at": [
+     -1.093,
+     0.0,
+     1.15
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.40706666666666663,
+     1.52,
+     0.05
+    ],
+    "at": [
+     -0.62,
+     0.0,
+     1.15
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.40706666666666663,
+     1.52,
+     0.05
+    ],
+    "at": [
+     -0.147,
+     0.0,
+     1.15
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.7,
+     0.14,
+     0.16
+    ],
+    "at": [
+     -0.62,
+     -0.88,
+     1.13
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     1.6199999999999999,
+     0.16
+    ],
+    "at": [
+     -1.4,
+     0.0,
+     1.13
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.7,
+     0.14,
+     0.16
+    ],
+    "at": [
+     -0.62,
+     0.88,
+     1.13
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     1.6199999999999999,
+     0.16
+    ],
+    "at": [
+     0.16,
+     0.0,
+     1.13
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     -1.4,
+     -0.88,
+     0.63
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     -1.4,
+     0.88,
+     0.63
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     0.16,
+     -0.88,
+     0.63
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.9540000000000001
+    ],
+    "at": [
+     0.16,
+     0.88,
+     0.63
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     2.1925783908448975,
+     0.13,
+     0.07
+    ],
+    "at": [
+     -0.62,
+     0.0,
+     1.19
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     48.18
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.0715999999999999,
+     1.034,
+     0.9408
+    ],
+    "at": [
+     0.86,
+     0.38,
+     0.59
+    ],
+    "colour": "wood-dark",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.14,
+     1.1,
+     0.12
+    ],
+    "at": [
+     0.86,
+     0.38,
+     0.2
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.36979999999999996,
+     0.8800000000000001,
+     0.05
+    ],
+    "at": [
+     0.646,
+     0.365,
+     1.07
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.36979999999999996,
+     0.8800000000000001,
+     0.05
+    ],
+    "at": [
+     1.074,
+     0.395,
+     1.07
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.14,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.893,
+     -0.099,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.8200000000000001,
+     0.16
+    ],
+    "at": [
+     0.361,
+     0.345,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.14,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.827,
+     0.859,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.8200000000000001,
+     0.16
+    ],
+    "at": [
+     1.359,
+     0.415,
+     1.05
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.882
+    ],
+    "at": [
+     0.395,
+     -0.134,
+     0.59
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.882
+    ],
+    "at": [
+     0.328,
+     0.824,
+     0.59
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.882
+    ],
+    "at": [
+     1.392,
+     -0.064,
+     0.59
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.882
+    ],
+    "at": [
+     1.325,
+     0.894,
+     0.59
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     4
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.034,
+     0.6204,
+     0.5952
+    ],
+    "at": [
+     0.86,
+     -0.58,
+     0.41
+    ],
+    "colour": "wood-dark",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.66,
+     0.12
+    ],
+    "at": [
+     0.86,
+     -0.58,
+     0.2
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3526,
+     0.528,
+     0.05
+    ],
+    "at": [
+     0.655,
+     -0.569,
+     0.71
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3526,
+     0.528,
+     0.05
+    ],
+    "at": [
+     1.065,
+     -0.591,
+     0.71
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.846,
+     -0.84,
+     0.69
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.38,
+     0.16
+    ],
+    "at": [
+     0.381,
+     -0.555,
+     0.69
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.14,
+     0.16
+    ],
+    "at": [
+     0.874,
+     -0.32,
+     0.69
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.38,
+     0.16
+    ],
+    "at": [
+     1.339,
+     -0.605,
+     0.69
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.558
+    ],
+    "at": [
+     0.367,
+     -0.815,
+     0.41
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.558
+    ],
+    "at": [
+     0.394,
+     -0.295,
+     0.41
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.558
+    ],
+    "at": [
+     1.326,
+     -0.865,
+     0.41
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.14,
+     0.14,
+     0.558
+    ],
+    "at": [
+     1.353,
+     -0.345,
+     0.41
+    ],
+    "colour": "wood",
+    "rotate": [
+     0,
+     0,
+     -3
+    ]
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-rail": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     2,
+     1,
+     0.08
+    ],
+    "at": [
+     0,
+     0,
+     0.0
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     2,
+     0.12,
+     0.24
+    ],
+    "at": [
+     0,
+     -0.3,
+     0.14
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     0.96
+    ],
+    "at": [
+     -0.86,
+     -0.3,
+     0.5
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     0.96
+    ],
+    "at": [
+     0.0,
+     -0.3,
+     0.5
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.86,
+     0.13,
+     0.13
+    ],
+    "at": [
+     -0.05,
+     -0.3,
+     0.98
+    ],
+    "colour": "galv",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.86,
+     0.08,
+     0.08
+    ],
+    "at": [
+     -0.05,
+     -0.3,
+     0.6
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.3,
+     0.07
+    ],
+    "at": [
+     -0.86,
+     -0.3,
+     0.06
+    ],
+    "colour": "rust"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.3,
+     0.07
+    ],
+    "at": [
+     0,
+     -0.3,
+     0.06
+    ],
+    "colour": "rust"
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-post": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.5,
+     1.5,
+     0.3
+    ],
+    "at": [
+     0,
+     0,
+     0.15
+    ],
+    "colour": "concrete",
+    "bevel": 0.06,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.0,
+     0.24,
+     2.6
+    ],
+    "at": [
+     0,
+     0.38,
+     1.5
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.0,
+     0.24,
+     2.6
+    ],
+    "at": [
+     0,
+     -0.38,
+     1.5
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.22,
+     0.6,
+     2.6
+    ],
+    "at": [
+     0,
+     0,
+     1.5
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.52,
+    "length": 0.24,
+    "at": [
+     0,
+     0,
+     3.0
+    ],
+    "colour": "rust",
+    "segments": 14,
+    "axis": "y"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.2,
+    "length": 0.4,
+    "at": [
+     0,
+     0,
+     3.0
+    ],
+    "colour": "grey-dark",
+    "segments": 8,
+    "axis": "y"
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-door": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.6,
+     2.7
+    ],
+    "at": [
+     -2.25,
+     0,
+     1.35
+    ],
+    "colour": "concrete",
+    "bevel": 0.04,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.6,
+     2.7
+    ],
+    "at": [
+     2.25,
+     0,
+     1.35
+    ],
+    "colour": "concrete",
+    "bevel": 0.04,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     5,
+     0.8,
+     0.5
+    ],
+    "at": [
+     0,
+     0,
+     2.85
+    ],
+    "colour": "galv",
+    "bevel": 0.05,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.1,
+     0.16
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.060000000000000005,
+     0.45999999999999996
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.1,
+     0.76
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.060000000000000005,
+     1.0599999999999998
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.1,
+     1.3599999999999999
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.060000000000000005,
+     1.66
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.1,
+     1.9599999999999997
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.060000000000000005,
+     2.2600000000000002
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.12,
+     0.3
+    ],
+    "at": [
+     0,
+     -0.1,
+     2.56
+    ],
+    "colour": "galv",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     4.0,
+     0.2,
+     0.14
+    ],
+    "at": [
+     0,
+     -0.12,
+     0.09
+    ],
+    "colour": "rust",
+    "bevel": 0.02,
+    "bevel_segments": 1
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-rack": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     2.4
+    ],
+    "at": [
+     -1.45,
+     -0.45,
+     1.2
+    ],
+    "colour": "steel-mid"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     2.4
+    ],
+    "at": [
+     -1.45,
+     0.45,
+     1.2
+    ],
+    "colour": "steel-mid"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     2.4
+    ],
+    "at": [
+     1.45,
+     -0.45,
+     1.2
+    ],
+    "colour": "steel-mid"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     2.4
+    ],
+    "at": [
+     1.45,
+     0.45,
+     1.2
+    ],
+    "colour": "steel-mid"
+   },
+   {
+    "shape": "box",
+    "size": [
+     3.0,
+     1.0,
+     0.1
+    ],
+    "at": [
+     0,
+     0,
+     0.25
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     3.0,
+     1.0,
+     0.1
+    ],
+    "at": [
+     0,
+     0,
+     1.3
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     3.0,
+     1.0,
+     0.1
+    ],
+    "at": [
+     0,
+     0,
+     2.35
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.9,
+     0.8,
+     0.7
+    ],
+    "at": [
+     -0.9,
+     0,
+     2.75
+    ],
+    "colour": "wood",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.0,
+     0.8,
+     0.5
+    ],
+    "at": [
+     0.7,
+     0,
+     2.65
+    ],
+    "colour": "wood-dark",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.1,
+     0.8,
+     0.75
+    ],
+    "at": [
+     -0.6,
+     0,
+     0.68
+    ],
+    "colour": "wood",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.8,
+     0.8,
+     0.6
+    ],
+    "at": [
+     0.8,
+     0,
+     0.6
+    ],
+    "colour": "wood-dark",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.2,
+     0.8,
+     0.7
+    ],
+    "at": [
+     0.5,
+     0,
+     1.7
+    ],
+    "colour": "wood",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ },
+ "warehouse-engine": {
+  "groups": {
+   "wheel": {
+    "origin": [
+     0,
+     0.1,
+     1.86
+    ]
+   },
+   "piston-l": {
+    "origin": [
+     -2.95,
+     1,
+     1.75
+    ]
+   },
+   "piston-r": {
+    "origin": [
+     2.95,
+     1,
+     1.75
+    ]
+   }
+  },
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     7,
+     5,
+     0.3
+    ],
+    "at": [
+     0,
+     0,
+     0.15
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     6.7,
+     4.7,
+     0.08
+    ],
+    "at": [
+     0,
+     0,
+     0.32
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     5.6,
+     2.3,
+     1.25
+    ],
+    "at": [
+     0,
+     1.1,
+     0.95
+    ],
+    "colour": "machine",
+    "bevel": 0.12,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     5.9,
+     0.3,
+     1.35
+    ],
+    "at": [
+     0,
+     2.15,
+     0.98
+    ],
+    "colour": "machine"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.16,
+     2.36,
+     1.32
+    ],
+    "at": [
+     -2.3,
+     1.1,
+     0.96
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.16,
+     2.36,
+     1.32
+    ],
+    "at": [
+     2.3,
+     1.1,
+     0.96
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.5,
+    "length": 1.3,
+    "at": [
+     -2.95,
+     1.0,
+     0.95
+    ],
+    "colour": "galv",
+    "segments": 10,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.5,
+    "length": 1.3,
+    "at": [
+     2.95,
+     1.0,
+     0.95
+    ],
+    "colour": "galv",
+    "segments": 10,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.6,
+    "length": 0.16,
+    "at": [
+     -2.95,
+     1.0,
+     0.42
+    ],
+    "colour": "umber",
+    "segments": 8,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.6,
+    "length": 0.16,
+    "at": [
+     2.95,
+     1.0,
+     0.42
+    ],
+    "colour": "umber",
+    "segments": 8,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.24,
+    "length": 1.5,
+    "at": [
+     -1.75,
+     2.2,
+     1.6
+    ],
+    "colour": "umber",
+    "segments": 8,
+    "axis": "z"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.24,
+    "length": 1.5,
+    "at": [
+     1.75,
+     2.2,
+     1.6
+    ],
+    "colour": "umber",
+    "segments": 8,
+    "axis": "z"
+   },
+   {
+    "shape": "box",
+    "size": [
+     6.65,
+     0.86,
+     0.34
+    ],
+    "at": [
+     0,
+     -2.05,
+     0.48
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.12
+    ],
+    "at": [
+     -3.1,
+     2.058,
+     0.37
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.12
+    ],
+    "at": [
+     3.1,
+     2.058,
+     0.37
+    ],
+    "colour": "galv"
+   },
+   {
+    "shape": "lathe",
+    "profile": [
+     [
+      1.66,
+      -0.16
+     ],
+     [
+      2.1,
+      -0.16
+     ],
+     [
+      2.1,
+      0.16
+     ],
+     [
+      1.66,
+      0.16
+     ]
+    ],
+    "closed": true,
+    "segments": 20,
+    "at": [
+     0,
+     0.1,
+     1.86
+    ],
+    "colour": "galv",
+    "group": "wheel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     3.5,
+     0.26,
+     0.16
+    ],
+    "at": [
+     0,
+     0.1,
+     1.86
+    ],
+    "colour": "galv",
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "group": "wheel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     3.5,
+     0.26,
+     0.16
+    ],
+    "at": [
+     0,
+     0.1,
+     1.86
+    ],
+    "colour": "galv",
+    "rotate": [
+     0,
+     0,
+     60
+    ],
+    "group": "wheel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     3.5,
+     0.26,
+     0.16
+    ],
+    "at": [
+     0,
+     0.1,
+     1.86
+    ],
+    "colour": "galv",
+    "rotate": [
+     0,
+     0,
+     120
+    ],
+    "group": "wheel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.62,
+    "length": 0.34,
+    "at": [
+     0,
+     0.1,
+     1.88
+    ],
+    "colour": "umber",
+    "segments": 14,
+    "axis": "z",
+    "group": "wheel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.08,
+    "at": [
+     0.42,
+     0.1,
+     2.08
+    ],
+    "colour": "galv",
+    "segments": 4,
+    "axis": "z",
+    "group": "wheel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.08,
+    "at": [
+     0.12978713763747793,
+     0.4994437368439645,
+     2.08
+    ],
+    "colour": "galv",
+    "segments": 4,
+    "axis": "z",
+    "group": "wheel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.08,
+    "at": [
+     -0.33978713763747787,
+     0.3468698059628388,
+     2.08
+    ],
+    "colour": "galv",
+    "segments": 4,
+    "axis": "z",
+    "group": "wheel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.08,
+    "at": [
+     -0.3397871376374779,
+     -0.14686980596283866,
+     2.08
+    ],
+    "colour": "galv",
+    "segments": 4,
+    "axis": "z",
+    "group": "wheel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.08,
+    "at": [
+     0.12978713763747785,
+     -0.2994437368439645,
+     2.08
+    ],
+    "colour": "galv",
+    "segments": 4,
+    "axis": "z",
+    "group": "wheel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.36,
+    "length": 0.7,
+    "at": [
+     -2.95,
+     1.0,
+     1.75
+    ],
+    "colour": "grey-dark",
+    "segments": 10,
+    "axis": "z",
+    "group": "piston-l"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.42,
+    "length": 0.14,
+    "at": [
+     -2.95,
+     1.0,
+     2.12
+    ],
+    "colour": "galv",
+    "segments": 10,
+    "axis": "z",
+    "group": "piston-l"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.36,
+    "length": 0.7,
+    "at": [
+     2.95,
+     1.0,
+     1.75
+    ],
+    "colour": "grey-dark",
+    "segments": 10,
+    "axis": "z",
+    "group": "piston-r"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.42,
+    "length": 0.14,
+    "at": [
+     2.95,
+     1.0,
+     2.12
+    ],
+    "colour": "galv",
+    "segments": 10,
+    "axis": "z",
+    "group": "piston-r"
+   }
+  ],
+  "defaults": {
+   "flat_faces": true
+  }
+ }
+}

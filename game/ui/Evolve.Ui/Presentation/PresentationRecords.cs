@@ -104,6 +104,10 @@ public sealed record PresentationEntry
     public float Segment { get; init; } = 2f;
     /// <summary>Kits: the arena floor, large panels with seams (style guide §3 layer 6: no high-frequency texture).</summary>
     public FloorDef? Floor { get; init; }
+    /// <summary>Kits: the light in these arenas (null = the game's neutral light).</summary>
+    public StageLight? Light { get; init; }
+    /// <summary>Arenas: how this one is dressed: its edges, floor paint, light on the floor and what is outside it.</summary>
+    public DressingDef? Dressing { get; init; }
     /// <summary>Arenas: the dirt set (<c>presentation/dirt/*.json</c>) this arena's floor and walls get each wave (G10, docs/art/stage-dirt.md). None = a clean floor.</summary>
     public string? DirtSet { get; init; }
     /// <summary>Dirt sets (<c>presentation/dirt/*.json</c>): what kinds of grime there are and how much. See <see cref="DirtDef"/>.</summary>
@@ -519,6 +523,75 @@ public sealed record FloorDef
     public string Seam { get; init; } = "#2A3033";
     public float Panel { get; init; } = 2f;
     public float Checker { get; init; } = 0.03f;
+    /// <summary>"panels" (the lab: square panels, every other one lighter), "concrete" (big cracked slabs) or "plates" (riveted steel).</summary>
+    public string Style { get; init; } = "panels";
+    /// <summary>Concrete and plates: damp or rusty patches, and how worn it all is (0-1).</summary>
+    public string Stain { get; init; } = "#2A2622";
+    public float Wear { get; init; } = 0.5f;
+
+    public static readonly string[] Styles = ["panels", "concrete", "plates"];
+}
+
+/// <summary>A kit's light: what the room does to every colour in it. Small steps only: players, elements and hostile red must keep their hue.</summary>
+public sealed record StageLight
+{
+    public string Ambient { get; init; } = "#CCD9E6";
+    public float AmbientEnergy { get; init; } = 0.5f;
+    public string Sun { get; init; } = "#FFFFFF";
+    public float SunEnergy { get; init; } = 1f;
+    public string Background { get; init; } = "#0F1214";
+}
+
+/// <summary>How one arena is dressed (docs/art/warehouse-look.md). Presentation only: nothing here blocks, hurts or moves the play area.</summary>
+public sealed record DressingDef
+{
+    /// <summary>Kit piece per side ("north", "east", "south", "west"); a side not named keeps the kit's plain wall.</summary>
+    public Dictionary<string, string> Edges { get; init; } = [];
+    /// <summary>Kit pieces outside the play area (racks, doors, drums).</summary>
+    public List<StageProp> Props { get; init; } = [];
+    /// <summary>Old paint on the floor.</summary>
+    public List<StageMark> Marks { get; init; } = [];
+    /// <summary>Lamp light on the floor: at most 8.</summary>
+    public List<StagePool> Pools { get; init; } = [];
+    /// <summary>Daylight through a roof window: X, Y, W, D and Strength.</summary>
+    public StagePool? Skylight { get; init; }
+    /// <summary>"" = dark; "shaft" = a lift shaft that slides past while the lift climbs, with a lit landing on the side enemies board from.</summary>
+    public string Outside { get; init; } = "";
+
+    public static readonly string[] Sides = ["north", "east", "south", "west"];
+    public static readonly string[] Outsides = ["", "shaft"];
+    public const int MaxPools = 8;
+}
+
+/// <summary>A kit piece outside the play area, in arena metres (y north), turned <c>Yaw</c> degrees (0 = faces south, the camera).</summary>
+public sealed record StageProp
+{
+    public string Piece { get; init; } = "";
+    public float X { get; init; }
+    public float Y { get; init; }
+    public float Yaw { get; init; }
+    public float Scale { get; init; } = 1f;
+}
+
+/// <summary>Floor paint: a bar <c>W</c> × <c>D</c>, or <c>Text</c> of letter height <c>D</c>.</summary>
+public sealed record StageMark
+{
+    public string? Text { get; init; }
+    public float X { get; init; }
+    public float Y { get; init; }
+    public float W { get; init; } = 1f;
+    public float D { get; init; } = 0.15f;
+    public float Yaw { get; init; }
+}
+
+public sealed record StagePool
+{
+    public float X { get; init; }
+    public float Y { get; init; }
+    public float Radius { get; init; } = 5f;
+    public float W { get; init; }
+    public float D { get; init; }
+    public float Strength { get; init; } = 0.3f;
 }
 
 /// <summary>One <see cref="PresentationEntry.Sites"/> rule: on objective zones of <c>Radius</c>, show <c>Model</c>

@@ -1,0 +1,35 @@
+{
+  "id": "kit/warehouse",
+  "outline": 0,
+  "segment": 2,
+  "pieces": {
+    "wall": "res://art/kit/env_warehouse-wall.glb",
+    "cover": "res://art/kit/env_warehouse-cover.glb",
+    "pillar": "res://art/kit/env_warehouse-pillar.glb",
+    "breakable": "res://art/kit/env_warehouse-breakable.glb",
+    "breakable-b": "res://art/kit/env_warehouse-drums.glb",
+    "stack": "res://art/kit/env_warehouse-stack.glb",
+    "crate": "res://art/kit/env_warehouse-crate.glb",
+    "door": "res://art/kit/env_warehouse-door.glb",
+    "rail": "res://art/kit/env_warehouse-rail.glb",
+    "post": "res://art/kit/env_warehouse-post.glb",
+    "rack": "res://art/kit/env_warehouse-rack.glb",
+    "drums": "res://art/kit/env_warehouse-drums.glb"
+  },
+  "notes": "Biome 3, the warehouse floors the lift stops at: bare cracked concrete, corrugated steel, pallets, crates and drums (docs/art/warehouse-look.md). Models: art-src/stage-kit/warehouse-kit.json. Not reviewed by the user yet.",
+  "light": {
+    "ambient": "#D2D4CE",
+    "ambientEnergy": 0.46,
+    "sun": "#FFF3DF",
+    "sunEnergy": 1.0,
+    "background": "#0A0B0C"
+  },
+  "floor": {
+    "style": "concrete",
+    "color": "#424341",
+    "seam": "#2C2B29",
+    "stain": "#36332F",
+    "wear": 0.6,
+    "panel": 4
+  }
+}

@@ -140,6 +140,36 @@
       }
     },
     {
+      "id": "playtest/warehouse",
+      "title": "Biome 3: the warehouse look",
+      "players": "1–4",
+      "minutes": 2,
+      "summary": "One short Purge on the Loading Dock, to see Biome 3's look. The lift itself is in \"guard the engine\" above.",
+      "try": [
+        "Walk to all four sides",
+        "Break the crates and drums"
+      ],
+      "watch": [
+        "Does it feel like an abandoned warehouse?",
+        "Do enemies, warnings and coins stand out on this floor?"
+      ],
+      "questions": [
+        {
+          "id": "warehouse-look",
+          "text": "The warehouse look is…",
+          "options": [
+            "Not it",
+            "Close",
+            "Right"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/warehouse-look",
+        "unlocks": "all"
+      }
+    },
+    {
       "id": "playtest/melee",
       "title": "Melee: hammer, shield, saws",
       "players": "1–4",

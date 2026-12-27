@@ -354,6 +354,7 @@ public sealed partial class WorldView
         A11y.Flash("status-glow", 0.002f, 0.6f, A11y.FlashReduction ? 0f : 2.7f);
         EnsureArena(world.Arena);
         EnsureDirt(world);
+        RenderShaft(world); // the lift shaft sliding past the deck (WorldView.Stage.cs)
         UpdateCover(world.Arena);
         ReadFills(world);
         RenderPlayers(world, alpha);
@@ -1306,12 +1307,15 @@ public sealed partial class WorldView
         _arena = new Node3D();
         _root.AddChild(_arena);
         _dirtKey = null; // the old dirt went with the old arena node
+        _shaft = null;
         PresentationEntry? kitEntry = layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kid && Presentation.Entry(kid) is { Pieces: not null } ke ? ke : null;
         if (kitEntry != null)
         {
+            StageLighting(kitEntry.Light);
             BuildKit(layout, kitEntry);
             return;
         }
+        StageLighting(null);
 
         // Ground: L* 15-35, low saturation (style guide §3, layer 6), with a faint 1 u grid for scale.
         _arena.AddChild(new MeshInstance3D
@@ -1377,13 +1381,16 @@ public sealed partial class WorldView
         Mesh? Piece(string role) => kit.Pieces!.TryGetValue(role, out string? path) ? Presentation.MeshAt(path, kit.Id) : null;
         // Floor: large panels with seams (kit data), or the greybox ground colour.
         FloorDef floor = kit.Floor ?? new FloorDef();
-        var floorMat = new ShaderMaterial { Shader = GD.Load<Shader>(FloorGloss > 0f ? "res://shaders/panel_floor_gloss.gdshader" : "res://shaders/panel_floor.gdshader") };
+        DressingDef? stage = layout.Id != null ? Presentation.Entry(layout.Id)?.Dressing : null;
+        bool plain = floor.Style == "panels" || FloorGloss > 0f;
+        ShaderMaterial floorMat = !plain ? StageFloor(floor, stage) : new ShaderMaterial { Shader = GD.Load<Shader>(FloorGloss > 0f ? "res://shaders/panel_floor_gloss.gdshader" : "res://shaders/panel_floor.gdshader") };
         if (FloorGloss > 0f) floorMat.SetShaderParameter("gloss", FloorGloss);
         floorMat.SetShaderParameter("base_color", new Color(floor.Color));
         floorMat.SetShaderParameter("seam_color", new Color(floor.Seam));
         floorMat.SetShaderParameter("panel", floor.Panel);
         floorMat.SetShaderParameter("checker", floor.Checker);
-        _arena!.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(_arenaW, _arenaD) }, MaterialOverride = floorMat, Layers = FloorGloss > 0f ? FloorLayer : 1u });
+        float rim = plain ? 0f : 2f; // a dressed stage's floor runs on under its edge pieces
+        _arena!.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(_arenaW + rim, _arenaD + rim) }, MaterialOverride = floorMat, Layers = FloorGloss > 0f ? FloorLayer : 1u });
         MeshInstance3D Place(Mesh mesh, Rect r, float lengthScale, float along, bool alongX)
         {
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY, cx = (r.MinX + r.MaxX) / 2f, cy = (r.MinY + r.MaxY) / 2f;
@@ -1423,10 +1430,12 @@ public sealed partial class WorldView
                 node.Scale = new Vector3(node.Scale.X, height / pieceHeight, node.Scale.Z);
             }
         }
-        Boundary(new Rect(-hw, hd, hw, hd + 1f, true), 1.2f);            // far (screen top; sim +y)
-        Boundary(new Rect(-hw, -hd - 1f, hw, -hd, true), 0.3f);          // near (screen bottom): low so it never hides anything
-        Boundary(new Rect(-hw - 1f, -hd - 1f, -hw, hd + 1f, true), 0.8f); // sides, full depth: they close the corners
-        Boundary(new Rect(hw, -hd - 1f, hw + 1f, hd + 1f, true), 0.8f);
+        bool Dressed(string side) => stage?.Edges.TryGetValue(side, out string? role) == true && Piece(role) is Mesh mesh && EdgePieces(mesh, side, kit.Segment);
+        if (!Dressed("north")) Boundary(new Rect(-hw, hd, hw, hd + 1f, true), 1.2f);            // far (screen top; sim +y)
+        if (!Dressed("south")) Boundary(new Rect(-hw, -hd - 1f, hw, -hd, true), 0.3f);          // near (screen bottom): low so it never hides anything
+        if (!Dressed("west")) Boundary(new Rect(-hw - 1f, -hd - 1f, -hw, hd + 1f, true), 0.8f); // sides, full depth: they close the corners
+        if (!Dressed("east")) Boundary(new Rect(hw, -hd - 1f, hw + 1f, hd + 1f, true), 0.8f);
+        DressStage(stage, Piece);
         foreach (Rect r in layout.Obstacles)
         {
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
@@ -1439,12 +1448,13 @@ public sealed partial class WorldView
         {
             Rect r = layout.Breakable(i);
             float w = r.MaxX - r.MinX, d = r.MaxY - r.MinY;
-            bool big = MathF.Min(w, d) >= 1.5f;
-            Mesh? mesh = Piece(big ? "breakable" : "crate");
-            float unit = big ? 2f : 1.1f;
+            bool big = MathF.Min(w, d) >= 1.5f, wide = big && w >= d * 1.4f && kit.Pieces!.ContainsKey("stack");
+            // A kit may bring a second square one ("breakable-b"), so a row of cover isn't four times the same crate.
+            Mesh? mesh = Piece(wide ? "stack" : !big ? "crate" : i % 2 == 1 && kit.Pieces!.ContainsKey("breakable-b") ? "breakable-b" : "breakable");
+            float unit = big ? 2f : 1.1f, unitW = wide ? 3f : unit;
             mesh ??= new BoxMesh { Size = new Vector3(unit, 1.1f, unit), Material = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.5f, 0.42f) } }; // keep _cover in step with the sim's breakables
             MeshInstance3D node = Place(mesh, r, 1f, 0f, true);
-            node.Scale = new Vector3(w / unit, 1f, d / unit);
+            node.Scale = new Vector3(w / unitW, 1f, d / unit);
             _cover.Add(node);
         }
     }

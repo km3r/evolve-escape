@@ -15,6 +15,7 @@ Owner: art-director · Status: Draft · Last updated: 2026-11-03
 | `style-guide.md` | camera proposal, shading, the readability hierarchy in 3D, the hostile/friendly edge rule, colors, elements, the projectile rule, enemies and elites, implants, Evolved weapons, biome palettes, animation, per-instance crowd data, the VFX budget and bench | Draft |
 | `pipeline.md` | the AI-assisted pipeline, style consistency, naming, budgets per class, content-volume estimate | Draft |
 | `licenses.md` | the provenance and license ledger, tool terms, the Steam AI disclosure | Draft |
+| `warehouse-look.md` | Biome 3: abandoned industrial warehouse (user, Q-199): palette, floors, kit, shaft and landings, what is left | Proposed |
 | `vfx-language.md` | telegraph vs attack (an outline warns, solid light hurts): fill, edge, motion, timing, 4-player rules, greybox vs model plan (M3 playtest F19) | Proposed |
 | `asset-list.md` | asset specs with greybox stand-ins: spawn vent damage stages, Lockdown core sealed/open, heal vs currency pickups (M3 playtest F06, F22, F11) | Proposed |
 | `m6-art-plan.md` | M6 art batches (B0 style anchors → B5 VFX), per-class acceptance checklist, B0 decisions, the review loop, revision tracking, done criteria; log in `reviews/` | Proposed |

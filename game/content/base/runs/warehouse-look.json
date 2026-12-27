@@ -1,0 +1,18 @@
+{
+  "id": "run/warehouse-look",
+  "display": "The Loading Dock (look test)",
+  "notes": "One Purge on the warehouse floor, a fresh start (docs/art/warehouse-look.md).",
+  "biomes": [
+    "biome/warehouse-look"
+  ],
+  "startingPicks": [
+    {
+      "kind": "mutation",
+      "only": "implant"
+    },
+    {
+      "kind": "mutation",
+      "only": "serum"
+    }
+  ]
+}

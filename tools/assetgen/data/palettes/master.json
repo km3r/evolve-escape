@@ -54,6 +54,11 @@
     { "id": "cream",        "hex": "#C9C0AE" },
     { "id": "bone", "hex": "#B9B39A", "notes": "Biome 2 solid growths, L* ~72 (style guide 13)" },
     { "id": "tile-grey", "hex": "#7E8378", "notes": "Biome 2 broken tile" },
-    { "id": "spore-violet", "hex": "#7A6C9E", "notes": "Biome 2 accent" }
+    { "id": "spore-violet", "hex": "#7A6C9E", "notes": "Biome 2 accent" },
+    { "id": "galv", "hex": "#A2A6A1", "notes": "Biome 3 weathered galvanised steel, L* ~68 (docs/art/warehouse-look.md)" },
+    { "id": "wood", "hex": "#B5A488", "notes": "Biome 3 dry pallet wood, L* ~68" },
+    { "id": "wood-dark", "hex": "#75654F", "notes": "Biome 3 wood in shadow, L* ~43" },
+    { "id": "concrete", "hex": "#93918A", "notes": "Biome 3 bare concrete, L* ~60" },
+    { "id": "machine", "hex": "#6C7F74", "notes": "Biome 3 old machine paint, grey-green, L* ~52" }
   ]
 }

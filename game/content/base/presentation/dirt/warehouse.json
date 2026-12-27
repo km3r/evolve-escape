@@ -1,0 +1,227 @@
+{
+  "id": "dirt/warehouse",
+  "notes": "Biome 3 (docs/art/warehouse-look.md): oil, tyre and trolley marks, damp, sawdust and splinters; no mud. Same schema and caps as dirt/containment.",
+  "dirt": {
+    "dirtiness": [
+      0.6,
+      1.2
+    ],
+    "moods": [
+      {
+        "name": "oily",
+        "weight": 1,
+        "kinds": {
+          "puddle": 2.4,
+          "skid": 1.8,
+          "stain": 1.2
+        }
+      },
+      {
+        "name": "dusty",
+        "weight": 1,
+        "kinds": {
+          "scuff": 2.4,
+          "chips": 1.6,
+          "puddle": 0.3
+        }
+      },
+      {
+        "name": "leaking",
+        "weight": 1,
+        "kinds": {
+          "puddle": 3.0,
+          "streak": 1.8,
+          "edge": 1.4
+        }
+      },
+      {
+        "name": "wreckage",
+        "weight": 1,
+        "kinds": {
+          "chips": 3.0,
+          "skid": 1.6,
+          "scorch": 1.8
+        }
+      }
+    ],
+    "kinds": [
+      {
+        "name": "edge",
+        "shape": "edge",
+        "place": "edge",
+        "count": [
+          0.9,
+          1.8
+        ],
+        "size": [
+          2.0,
+          5.5
+        ],
+        "elongation": [
+          0.4,
+          1.1
+        ],
+        "color": "#14130f",
+        "alpha": [
+          0.24,
+          0.42
+        ]
+      },
+      {
+        "name": "stain",
+        "shape": "stain",
+        "place": "floor",
+        "count": [
+          1.0,
+          2.4
+        ],
+        "size": [
+          1.2,
+          3.4
+        ],
+        "elongation": [
+          0.6,
+          1.0
+        ],
+        "color": "#24211d",
+        "alpha": [
+          0.16,
+          0.3
+        ]
+      },
+      {
+        "name": "puddle",
+        "shape": "puddle",
+        "place": "floor",
+        "count": [
+          0.3,
+          0.8
+        ],
+        "size": [
+          1.4,
+          3.6
+        ],
+        "elongation": [
+          0.45,
+          0.85
+        ],
+        "color": "#262a2b",
+        "alpha": [
+          0.24,
+          0.36
+        ]
+      },
+      {
+        "name": "scorch",
+        "shape": "scorch",
+        "place": "floor",
+        "count": [
+          0.2,
+          0.55
+        ],
+        "size": [
+          1.2,
+          3.0
+        ],
+        "elongation": [
+          0.7,
+          1.0
+        ],
+        "color": "#0a0a0a",
+        "alpha": [
+          0.32,
+          0.5
+        ]
+      },
+      {
+        "name": "scuff",
+        "shape": "scuff",
+        "place": "floor",
+        "count": [
+          0.7,
+          1.8
+        ],
+        "size": [
+          1.2,
+          3.0
+        ],
+        "elongation": [
+          0.14,
+          0.26
+        ],
+        "color": "#7d7f7a",
+        "alpha": [
+          0.14,
+          0.26
+        ]
+      },
+      {
+        "name": "skid",
+        "shape": "scuff",
+        "place": "floor",
+        "count": [
+          0.5,
+          1.2
+        ],
+        "size": [
+          1.4,
+          3.2
+        ],
+        "elongation": [
+          0.12,
+          0.22
+        ],
+        "color": "#0b0b0b",
+        "alpha": [
+          0.22,
+          0.36
+        ]
+      },
+      {
+        "name": "chips",
+        "shape": "chips",
+        "place": "floor",
+        "count": [
+          0.7,
+          1.6
+        ],
+        "size": [
+          0.25,
+          0.5
+        ],
+        "color": "#7a6f5e",
+        "alpha": [
+          0.34,
+          0.5
+        ],
+        "cluster": [
+          3,
+          7
+        ],
+        "spread": 1.0
+      },
+      {
+        "name": "streak",
+        "shape": "streak",
+        "place": "wall",
+        "count": [
+          0.6,
+          1.6
+        ],
+        "size": [
+          0.5,
+          1.1
+        ],
+        "elongation": [
+          0.25,
+          0.5
+        ],
+        "color": "#0d0d0c",
+        "alpha": [
+          0.28,
+          0.46
+        ]
+      }
+    ]
+  }
+}

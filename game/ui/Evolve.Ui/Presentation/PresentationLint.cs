@@ -49,6 +49,25 @@ public static class PresentationLint
         var issues = new List<ValidationIssue>(book.Issues);
         void Error(string file, string field, string msg) => issues.Add(new(Severity.Error, file, field, msg));
         void Warn(string file, string field, string msg) => issues.Add(new(Severity.Warning, file, field, msg));
+        void LintDressing(PresentationEntry e, DressingDef s, string file) // docs/art/warehouse-look.md
+        {
+            if (Array.IndexOf(DressingDef.Outsides, s.Outside) < 0) Error(file, "dressing.outside", $"unknown outside '{s.Outside}' (known: {string.Join(", ", DressingDef.Outsides)})");
+            if (s.Pools.Count > DressingDef.MaxPools) Error(file, "dressing.pools", $"{s.Pools.Count} pools; the floor shows at most {DressingDef.MaxPools}");
+            Dictionary<string, string>? pieces = e.Kit != null ? book.Entry(e.Kit)?.Pieces : null;
+            foreach ((string side, string piece) in s.Edges)
+            {
+                if (Array.IndexOf(DressingDef.Sides, side) < 0) Error(file, "dressing.edges", $"unknown side '{side}' (known: {string.Join(", ", DressingDef.Sides)})");
+                if (pieces?.ContainsKey(piece) != true) Error(file, $"dressing.edges.{side}", $"the kit has no piece '{piece}'");
+            }
+            ArenaDef? arena = content.HasArena(e.Id) ? content.Arena(e.Id) : null;
+            for (int i = 0; i < s.Props.Count; i++)
+            {
+                StageProp p = s.Props[i];
+                if (pieces?.ContainsKey(p.Piece) != true) Error(file, $"dressing.props[{i}].piece", $"the kit has no piece '{p.Piece}'");
+                if (arena != null && Math.Abs(p.X) < arena.Width / 2f && Math.Abs(p.Y) < arena.Depth / 2f)
+                    Error(file, $"dressing.props[{i}]", "inside the play area, where it would look solid but not be: use an arena obstacle");
+            }
+        }
 
         // ---- Coverage: everything that draws as a model has one, or is greybox on purpose.
         var needModel = new List<string>();
@@ -95,6 +114,9 @@ public static class PresentationLint
                 Error(file, "id", $"'{e.Id}' is not a loaded content ID (typo? the real one would then have no presentation)");
             if (e.Greybox && (e.Model != null || e.Kit != null))
                 Warn(file, "greybox", $"'{e.Id}' is greybox but has a {(e.Model != null ? "model" : "kit")}; drop \"greybox\" once the art is in");
+            if (e.Floor is FloorDef floor && Array.IndexOf(FloorDef.Styles, floor.Style) < 0)
+                Error(file, "floor.style", $"unknown floor style '{floor.Style}' (known: {string.Join(", ", FloorDef.Styles)})");
+            if (e.Dressing is DressingDef dressing) LintDressing(e, dressing, file);
             if (e.Kit != null && book.Entry(e.Kit)?.Pieces == null)
                 Error(file, "kit", $"'{e.Kit}' is not a kit entry (presentation/kits/*.json with \"pieces\")");
             if (e.Rig is RigDef rig) // N1 Issue 9: the part rig's drivers are a client registry; channels come from registries/channels.json
