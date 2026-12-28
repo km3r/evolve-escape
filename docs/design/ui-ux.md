@@ -14,7 +14,7 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 >
 > **N1: §23 Approved (user, 2026-12-04; N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Approved (user, 2026-12-11)**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
 >
-> **Codex: §25 Proposed (2026-12-28)**: the main menu's CODEX page. User question Q-200.
+> **Codex: §25 Proposed (2026-12-28)**: the main menu's CODEX page. Locked entries show "???" (Q-200, decided).
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -2131,7 +2131,7 @@ Unchanged from §19.7 and §7 (break). The only new state is the reveal (0.4 s):
 | Strains | always (HELP lists them too) | – |
 | Biomes, enemies, bosses | met in a run | "You haven't met this one yet." |
 
-- **Locked look (Q-200):** a dimmed "???" tile, with a lock when something unlocks it. `codex.json` `locked: "hidden"` leaves them out instead; the counts stay.
+- **Locked look (Q-200, decided 2026-12-28):** a dimmed "???" tile, with a lock when something unlocks it. `codex.json` `locked: "hidden"` leaves them out instead; the counts stay.
 - **Met** is a list of IDs in the profile (`met`), kept when content is missing (Q-102). Playtest scenarios, demos and debug runs don't count (Q-107). It's saved between fights.
 - **Old saves** have no list, so they get what they prove: a finished run = Containment and its first fight; a cleared run = every fixed fight there, both bosses included. The rest shows once it's met again.
 - **Listed** biomes are those of the runs players can pick (`menu.json`), and enemies are what those biomes' waves can bring, children included. Vents, nests and terminals aren't enemies here. The Long Lift appears when its run goes on the menu.
