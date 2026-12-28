@@ -260,6 +260,7 @@ public partial class Main : Node3D
             _aimSheet = list?.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Contains('/') ? x : "weapon/" + x).ToArray() ?? [];
             _demoPlayers = 4;
         }
+        ParseTrailerArgs(args); // --trailer, --quit-at (marketing/trailer capture)
         InitPlaytest(args); // playtest tools: session log, notes, surveys, stats, tuning (docs/tech/playtest-tools.md)
         if (Arg(args, "--demo-players") is string dp) _demoPlayers = Math.Clamp(int.Parse(dp, CultureInfo.InvariantCulture), 1, 4);
         // "--demo-aim 0.6,0.8": every demo player holds the right stick that way (agents' screenshots of hand-aim looks).
@@ -378,6 +379,7 @@ public partial class Main : Node3D
         if (_stopped || _content == null) return;
         if (StepWarmUp(delta)) return; // BUG-0012: effects are drawn once before anything starts (behind the title, when that's what opens)
         _elapsed += delta;
+        if (TrailerQuitDue()) return;
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!PlaytestOverlayOpen) _console.Update(); // a backquote typed into a note never opens the console
         _input.KeyboardSuppressed = _console.IsOpen;
@@ -1317,8 +1319,9 @@ public partial class Main : Node3D
             else if (_mode == Mode.Demo && _motionDemo) MotionDemo.Fill(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo && _enemyDemo) MotionDemo.FillCircle(_session.World.Tick, _commands);
             else if (_mode == Mode.Demo && _aimSheet != null) AimSheet.Fill(_session.World, _commands);
+            else if (_mode == Mode.Demo && _trailer) TrailerStep(_session.World); // --trailer: bots in every slot
             else if (_mode == Mode.Demo) SkeletonInput.Fill(_session.World.Tick, _commands);
-            if (_mode == Mode.Demo && _aimSheet != null) { }
+            if (_mode == Mode.Demo && (_aimSheet != null || _trailer)) { } // their own input, no device gather
             else if (_mode == Mode.Demo && _demoAim is (float dax, float day))
                 for (int i = 0; i < _commands.Length; i++) _commands[i] = _commands[i] with { AimX = dax, AimY = day };
             else _input.Gather(_commands);
@@ -1420,7 +1423,7 @@ public partial class Main : Node3D
                 if (_session?.World is World tw && TunedHudLine(tw, _runPatches) is string tl) sb.AppendLine(tl);
                 break;
             case Mode.Demo:
-                sb.AppendLine("DEMO (scripted input)");
+                if (!_trailer) sb.AppendLine("DEMO (scripted input)");
                 break;
             case Mode.Bench:
                 sb.AppendLine($"BENCH {_benchLabel}  {(_bench!.Recording ? "recording" : "warming up")}  {_bench.Elapsed:0.0}s  enemies {(_session?.World ?? _crowdWorld)?.Enemies.Length}  projectiles {(_session?.World ?? _crowdWorld)?.Projectiles.Length}");

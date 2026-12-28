@@ -1,0 +1,37 @@
+{
+  "_readme": "The trailer's edit list, read by edit.py. Times in seconds. The cut sits on the music's bar grid (96 BPM: one bar = 2.5 s). Change the title here: it only appears on the end card.",
+  "title": "EVOLVE",
+  "title_note": "",
+  "tagline": "1–4 PLAYERS · LOCAL CO-OP",
+  "end_line": "ONE SCREEN. NO ONE ESCAPES ALONE.",
+  "stills": {"still-hook": 9.0, "still-fusion": 36.3, "still-lockdown": 56.0, "still-end-card": 76.0},
+  "max_mb": 45,
+  "size": [1920, 1080],
+  "fps": 60,
+  "music": {
+    "bed": "game/client/audio/music/overgrown-labs-calm.ogg",
+    "drive": "game/client/audio/music/overgrown-labs.ogg",
+    "drive_in": 5.0,
+    "drive_gaps": [[43.75, 45.0]],
+    "drive_out": [72.5, 2.5],
+    "fade_out": [76.5, 3.5],
+    "game_sfx_volume": 0.3
+  },
+  "segments": [
+    {"clip": "hero", "in": 1.0, "dur": 5.0, "kicker": "", "text": "THEY GREW YOU IN A LAB.", "text_at": [0.5, 2.3], "text2": "TIME TO LEAVE.", "text2_at": [2.7, 4.8], "style": "center", "fade_in": 0.8},
+    {"clip": "hook", "in": 0.5, "dur": 7.5, "kicker": "CO-OP ACTION ROGUELITE", "text": "UP TO 4 PLAYERS ON ONE SCREEN", "flash": true},
+    {"clip": "auto", "in": 1.0, "dur": 5.0, "kicker": "AUTO WEAPONS", "text": "SOME FIRE ON THEIR OWN"},
+    {"clip": "aimed", "in": 1.0, "dur": 5.0, "kicker": "AIMED WEAPONS", "text": "OTHERS YOU AIM WITH THE RIGHT STICK"},
+    {"clip": "shop4", "in": 1.6, "dur": 3.75, "kicker": "BETWEEN WAVES", "text": "SHOP"},
+    {"clip": "picks", "in": 1.0, "dur": 3.75, "kicker": "SERUMS AND IMPLANTS", "text": "MUTATE"},
+    {"clip": "strains", "in": 1.0, "dur": 2.5, "kicker": "STRAINS", "text": "STACK SET BONUSES"},
+    {"clip": "loadout", "in": 3.0, "dur": 5.0, "crop": [0, 0, 960, 540], "kicker": "FUSION", "text": "EVOLVE YOUR WEAPONS"},
+    {"clip": "escape", "in": 1.0, "dur": 3.75, "kicker": "HAZARDS", "text": "THE LAB FIGHTS BACK", "flash": true},
+    {"clip": "labs", "in": 2.0, "dur": 3.75, "kicker": "3 BIOMES", "text": "EVERY ARENA PLAYS DIFFERENTLY"},
+    {"clip": "warden", "in": 1.2, "dur": 7.5, "kicker": "MINI-BOSS", "text": "THE WARDEN", "flash": true},
+    {"clip": "lockdown", "in": 4.5, "dur": 7.5, "kicker": "BIOME BOSS", "text": "LOCKDOWN AI"},
+    {"clip": "revive", "in": 0.5, "dur": 7.5, "kicker": "CO-OP", "text": "STAND ON THE MARKER TO REVIVE"},
+    {"clip": "hold", "in": 2.0, "dur": 2.5, "kicker": "", "text": "SPLIT UP. HOLD THE ZONES."},
+    {"clip": "hero", "in": 10.0, "dur": 10.0, "end_card": true}
+  ]
+}
