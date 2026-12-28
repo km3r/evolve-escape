@@ -124,6 +124,9 @@ public sealed partial class MainMenu
 
     public bool Visible => _layer.Visible;
 
+    /// <summary>Trailer capture (<c>--trailer</c> without <c>--demo</c>): the live backdrop alone, no title or menu on top.</summary>
+    internal void HideForCapture() => _layer.Visible = false;
+
     /// <summary>The live 3D scene is showing behind the menu (MenuScene.cs): paint scrims over it instead of the flat background.</summary>
     public Func<bool> SceneBehind { get; set; } = () => false;
 
