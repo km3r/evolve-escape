@@ -283,6 +283,11 @@ public sealed partial class ObjectiveHud
         Vector2 d = c.DesignSize;
         float top = MathF.Round(d.Y * 0.05f);
         bool running = !w.InBreak && w.Wave is WaveView wv && wv.Status == ObjectiveStatus.Running;
+        if (WaveHud.WorldOnly) // trailer capture: only what sits in the arena, nothing pinned to the screen
+        {
+            if (running && w.BossLink == null && w.BossBar == null) Markers(c, w);
+            return;
+        }
         if (running)
         {
             SecondWind(c, w);

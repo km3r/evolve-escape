@@ -13,6 +13,7 @@ import argparse
 import json
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -65,14 +66,17 @@ def segment_filter(i, seg, cfg, accent):
                 a, b = seg[f"{k}_at"]
                 f.append(draw(text_file(f"{i:02d}-{k}", seg[k]), "BarlowSemiCondensed-Bold.ttf", 96, "white",
                               "(w-text_w)/2", "(h-text_h)/2+250", fade(a, b, 0.3)))
+    elif seg.get("style") == "menu":  # one line in the break panel's free bottom-right corner, clear of its text
+        f.append(draw(text_file(f"{i:02d}-text", seg["text"]), "BarlowSemiCondensed-Bold.ttf", 60, accent,
+                      "w-text_w-150", "h-98", fade(0.2, d + 1)))
     else:
-        a, b = 0.2, d - 0.25
+        a, b = 0.2, min(d - 0.25, seg.get("caption_s", 2.8))  # low, and gone early: the action stays clear
         if seg.get("kicker"):
             f.append(draw(text_file(f"{i:02d}-kicker", seg["kicker"]), "BarlowSemiCondensed-SemiBold.ttf", 36, accent,
-                          "(w-text_w)/2", "h-262", fade(a, b), box=True))
+                          "(w-text_w)/2", "h-192", fade(a, b), box=True))
         if seg.get("text"):
             f.append(draw(text_file(f"{i:02d}-text", seg["text"]), "BarlowSemiCondensed-Bold.ttf", 66, "white",
-                          "(w-text_w)/2", "h-200", fade(a + 0.08, b), box=True))
+                          "(w-text_w)/2", "h-130", fade(a + 0.08, b), box=True))
     if seg.get("fade_in"):
         f.append(f"fade=t=in:st=0:d={seg['fade_in']}")
     if seg.get("flash"):
@@ -127,10 +131,11 @@ def main():
     starts, t = [], 0.0
     for i, seg in enumerate(cfg["segments"]):
         starts.append(t)
-        render_segment(i, seg, cfg, seg_dir / f"{i:02d}.mkv")
         t += seg["dur"]
         print(f"{i:02d} {seg['clip']:9} {starts[-1]:6.2f}-{t:6.2f}  {seg.get('kicker', '')} {seg.get('text', '')}")
     total = t
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(lambda x: render_segment(x[0], x[1], cfg, seg_dir / f"{x[0]:02d}.mkv"), enumerate(cfg["segments"])))
     (seg_dir / "list.txt").write_text("".join(f"file '{i:02d}.mkv'\n" for i in range(len(cfg["segments"]))), encoding="utf-8")
 
     m = cfg["music"]

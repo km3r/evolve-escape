@@ -19,8 +19,8 @@ namespace Evolve.Client.Ui;
 /// </summary>
 public sealed class WaveHud
 {
-    /// <summary>Trailer capture (<c>--trailer</c>): god mode keeps the bots up without a "GOD" tag on their panels.</summary>
-    internal static bool HideGodTag;
+    /// <summary>Trailer capture (<c>--trailer</c>): draw only what sits in the arena (health bars, zones, revive markers), nothing pinned to the screen.</summary>
+    internal static bool WorldOnly;
 
     public const float LowHp = 0.3f; // ui-ux §4 "lowHpFraction ~25–30%" (TBD: move to data with the HUD settings)
     private const double ShowAfterChange = 2.0, LagSeconds = 0.4, ChipSeconds = 2.0;
@@ -187,6 +187,7 @@ public sealed class WaveHud
                 c.DrawRect(new Rect2(bx, by, bw * Math.Clamp(ObjectiveProgress, 0f, 1f), 6), Ui.Txt);
             }
         }
+        if (WorldOnly) return;
         int n = w.Setup.PlayerCount;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -239,7 +240,7 @@ public sealed class WaveHud
             return;
         }
         if (w.Setup.PlayerCount == 1 && w.Run != null) { ObjectiveHud.Pip(c, w, new Vector2(tx, y + lh / 2 - 13)); tx += 20 + S2; } // solo second wind (§14)
-        if (w.IsGod(p) && !HideGodTag) Ui.Text(c, new Vector2(tx, y), "GOD", TMin, Ui.Txt2, Ui.Bold); // debug console only
+        if (w.IsGod(p)) Ui.Text(c, new Vector2(tx, y), "GOD", TMin, Ui.Txt2, Ui.Bold); // debug console only
         string money = w.Currency(p).ToString("#,0", CultureInfo.InvariantCulture);
         float mx = r.End.X - 8 - Ui.Width(money, TMin, Ui.Bold);
         Ui.Text(c, new Vector2(mx, y), money, TMin, Ui.Txt, Ui.Bold);

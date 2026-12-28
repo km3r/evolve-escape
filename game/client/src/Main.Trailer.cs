@@ -9,8 +9,8 @@ namespace Evolve.Client;
 /// <summary>
 /// Trailer capture (marketing/trailer): <c>--demo --trailer</c> lets the bots play every demo slot for real (moving,
 /// hand-aiming aimed weapons, dashing), hides the "DEMO" dev line (and, without <c>--demo</c>, the menu over its live backdrop), and <c>--quit-at &lt;s&gt;</c> ends the run at that
-/// game time so Godot's Movie Maker (<c>--write-movie</c>) closes its file cleanly. Under <c>--trailer</c> the HUD drops the
-/// "GOD" debug tag, so god mode can hold a shot. Off unless the flag is given.
+/// game time so Godot's Movie Maker (<c>--write-movie</c>) closes its file cleanly. Under <c>--trailer</c> the wave HUD
+/// keeps only what sits in the arena (health bars, zones, revive markers): the panels and bars pinned to the screen are left out. Off unless the flag is given.
 /// </summary>
 public partial class Main
 {
@@ -20,7 +20,7 @@ public partial class Main
     private void ParseTrailerArgs(string[] args)
     {
         _trailer = Array.IndexOf(args, "--trailer") >= 0;
-        Ui.WaveHud.HideGodTag = _trailer; // god mode holds a shot; the debug tag stays off camera
+        Ui.WaveHud.WorldOnly = _trailer; // corner panels, objective and boss bars would cover the action (and show "GOD")
         if (Arg(args, "--quit-at") is string q) _quitAt = double.Parse(q, CultureInfo.InvariantCulture);
     }
 
