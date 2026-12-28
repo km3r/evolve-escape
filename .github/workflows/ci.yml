@@ -1,8 +1,11 @@
 # Checks every push and pull request, and puts a playable build of main on the repo's Releases page.
-#   check    the same steps as game/tools/check.ps1, on Linux (Windows minutes cost double on a private repo)
+#   check    the same steps as game/tools/check.ps1, on Linux (Windows minutes cost double on a private repo). The engine
+#            self-test runs here on pull requests only: elsewhere the build job runs it on the finished build.
 #   build    Windows and Linux builds, exported on Linux; the Linux one runs its self-test there
 #   windows  the Windows build runs its self-test on Windows
-#   release  main -> the "Latest build" prerelease (tag `latest`, replaced each time); a tag v* -> its own release
+#   release  main -> the "Latest build" prerelease (tag `latest`, replaced each time); a tag v* -> its own release.
+#            Then it deletes the run's own copy of the builds, which counts against the account's storage.
+# Each job is billed in whole minutes, so check a job's length before splitting it or adding to it.
 name: CI
 
 on:
@@ -52,6 +55,21 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - &nuget-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('game/**/*.csproj', 'game/Directory.Build.props') }}
+          restore-keys: nuget-
+      # Imported art: Godot checks each file's checksum and imports again only what changed.
+      - &import-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            game/client/.godot/imported
+            game/client/.godot/uid_cache.bin
+          key: import-${{ env.GODOT }}-${{ hashFiles('.lfs-ids', 'game/client/**/*.import', 'game/client/**/*.svg', 'game/client/**/*.ttf') }}
+          restore-keys: import-${{ env.GODOT }}-
       - &godot-cache
         uses: actions/cache@v6
         with:
@@ -81,7 +99,7 @@ jobs:
           echo "EVOLVE_GODOT=$exe" >> "$GITHUB_ENV"
       - name: Check
         shell: pwsh
-        run: ./game/tools/check.ps1 -Skip export,export-linux
+        run: ./game/tools/check.ps1 -Skip ${{ github.event_name == 'pull_request' && 'export,export-linux' || 'selftest,export,export-linux' }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -99,27 +117,37 @@ jobs:
       - *lfs-cache
       - *lfs-pull
       - *dotnet
+      - *nuget-cache
+      - *import-cache
       - *godot-cache
       - *godot
       - name: Export Windows
         shell: pwsh
         run: ./game/tools/export.ps1 -Platform Windows -Folder windows
-      - name: Export Linux and run its self-test
+      - name: Export Linux
         shell: pwsh
-        run: ./game/tools/export.ps1 -Platform Linux -Folder linux -RequireTemplates
-      - name: Zip
+        run: ./game/tools/export.ps1 -Platform Linux -Folder linux -RequireTemplates -SkipSelfTest
+      - name: Zip both and run the Linux build's self-test
+        shell: bash # with pipefail: a failing self-test fails the step
         run: |
           cd game/build
           chmod +x linux/Evolve.x86_64
-          mv windows Evolve-windows && (zip -qr Evolve-windows.zip Evolve-windows)
-          mv linux Evolve-linux && (zip -qr Evolve-linux.zip Evolve-linux)
+          mv windows Evolve-windows
+          mv linux Evolve-linux
+          # The self-test runs in a copy that also has the test fixtures (74 more screens), so they don't get in the zip.
+          cp -r Evolve-linux selftest && cp -r ../fixtures selftest/
+          (zip -qr Evolve-windows.zip Evolve-windows && zip -qr Evolve-linux.zip Evolve-linux) & zips=$!
+          selftest/Evolve.x86_64 --headless -- --selftest 2>&1 | tee selftest.log
+          wait $zips
           ls -lh *.zip
+          # An exception while drawing doesn't stop Godot, so the self-test can say PASS over it.
+          ! grep -E "^ERROR: System\.|Unhandled exception" selftest.log
       - uses: actions/upload-artifact@v7
         with:
           name: builds
           path: game/build/*.zip
           compression-level: 0
-          retention-days: 3
+          retention-days: 1 # the release job deletes it; this is for runs that stop before that
 
   windows:
     needs: build
@@ -132,9 +160,11 @@ jobs:
       - name: Run the Windows build's self-test
         shell: pwsh
         run: |
-          Expand-Archive Evolve-windows.zip -DestinationPath .
-          & ./Evolve-windows/Evolve.console.exe --headless -- --selftest
-          exit $LASTEXITCODE
+          tar -xf Evolve-windows.zip
+          & ./Evolve-windows/Evolve.console.exe --headless -- --selftest 2>&1 | Tee-Object selftest.log
+          $code = $LASTEXITCODE
+          if (Select-String -Path selftest.log -Pattern "^ERROR: System\.|Unhandled exception" -Quiet) { exit 1 }
+          exit $code
 
   release:
     needs: [check, build, windows]
@@ -143,6 +173,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: write # to delete the run's copy of the builds
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -169,3 +200,7 @@ jobs:
             gh release delete latest --cleanup-tag --yes 2>/dev/null || true
             gh release create latest --target "$GITHUB_SHA" --prerelease --title "Latest build ($(date -u +%F), ${GITHUB_SHA::7})" --notes-file notes.md *.zip
           fi
+      - name: Delete this run's copy of the builds
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "builds") | .id' |
+            xargs -I{} gh api -X DELETE "repos/$GH_REPO/actions/artifacts/{}"
