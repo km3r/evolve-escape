@@ -82,8 +82,8 @@ public class RouterTests
         Assert.Empty(menu.Errors);
         Assert.Empty(pause.Errors);
         Assert.Equal(["action/play", "screen/help", "screen/settings", "action/quit"], menu.Shown(conds, new FlagView()).Select(r => r.Id));
-        Assert.Equal(["action/play", "screen/lab", "screen/playtest", "screen/help", "screen/settings", "action/quit"],
-            menu.Shown(conds, new FlagView().Set(RowConds.LabHost, true).Set(RowConds.PlaytestScenarios, true)).Select(r => r.Id));
+        Assert.Equal(["action/play", "screen/lab", "screen/codex", "screen/playtest", "screen/help", "screen/settings", "action/quit"],
+            menu.Shown(conds, new FlagView().Set(RowConds.LabHost, true).Set(RowConds.CodexHost, true).Set(RowConds.PlaytestScenarios, true)).Select(r => r.Id));
         Assert.True(menu.Get("action/quit")!.Hold);
         Assert.Equal("TEMP", menu.Get("screen/playtest")!.Badge);
         Assert.Equal(6, pause.Shown(conds, new FlagView()).Count);
@@ -118,38 +118,38 @@ public class RouterTests
     {
         using var copy = new TestData.Copy();
         // The add-on pack: a manifest entry, one screens.json entry, one break-sections.json entry, one menu row.
-        string addon = copy.Path_("codex-addon");
+        string addon = copy.Path_("atlas-addon");
         Directory.CreateDirectory(Path.Combine(addon, "presentation"));
-        File.WriteAllText(copy.Path_("manifest.json"), """{ "format": 1, "packs": ["base", "codex-addon"] }""");
-        File.WriteAllText(Path.Combine(addon, "presentation", "screens.json"), """{ "screens": { "screen/codex": { "layer": 6, "input": "per-player", "backdrop": "surface.0" } } }""");
+        File.WriteAllText(copy.Path_("manifest.json"), """{ "format": 1, "packs": ["base", "atlas-addon"] }""");
+        File.WriteAllText(Path.Combine(addon, "presentation", "screens.json"), """{ "screens": { "screen/atlas": { "layer": 6, "input": "per-player", "backdrop": "surface.0" } } }""");
         File.WriteAllText(Path.Combine(addon, "presentation", "break-sections.json"),
-            """{ "sections": { "section/codex": { "order": 45, "label": "CODEX", "glyph": "flag", "shownWhen": "cond/codex-unlocked", "enabledWhen": "cond/not-prep-break" } } }""");
-        File.WriteAllText(Path.Combine(addon, "presentation", "menu.json"), """{ "rows": { "screen/codex": { "order": 45, "label": "CODEX", "help": "Everything you've found." } } }""");
+            """{ "sections": { "section/atlas": { "order": 45, "label": "ATLAS", "glyph": "flag", "shownWhen": "cond/atlas-unlocked", "enabledWhen": "cond/not-prep-break" } } }""");
+        File.WriteAllText(Path.Combine(addon, "presentation", "menu.json"), """{ "rows": { "screen/atlas": { "order": 45, "label": "ATLAS", "help": "Everything you've found." } } }""");
 
         // The add-on's code: one module registering its plug-ins and its condition. Core code is untouched.
         var registry = new UiRegistry();
         registry.Add(new CoreModule());
-        registry.Add(new CodexModule());
+        registry.Add(new AtlasModule());
 
         ScreenBook screens = ScreenBook.Load(copy.Root, UiTheme.Load(copy.Root));
         Assert.Empty(screens.Errors);
-        Assert.Equal(InputScopes.PerPlayer, screens.Get("screen/codex").Input);
+        Assert.Equal(InputScopes.PerPlayer, screens.Get("screen/atlas").Input);
         var router = new UiRouter(registry.Screens.Has);
         Assert.True(router.Go(ScreenIds.Menu));
-        Assert.True(router.Go("screen/codex"));
-        Assert.Equal("screen/codex", router.Top);
+        Assert.True(router.Go("screen/atlas"));
+        Assert.Equal("screen/atlas", router.Top);
 
         BreakSectionBook sections = BreakSectionBook.Load(copy.Root, registry.BreakConditions, registry.BreakSections.Has);
         Assert.Empty(sections.Errors);
         Assert.Empty(sections.Warnings);
-        Assert.Equal([SectionIds.Picks, SectionIds.Shop, SectionIds.Loadout, "section/codex", SectionIds.Ready],
-            sections.Shown(new View(flags: "codex"), 0).Select(d => d.Id));
-        Assert.DoesNotContain(sections.Shown(new View(), 0), d => d.Id == "section/codex");
-        Assert.Equal("section/codex", sections.Step(SectionIds.Loadout, +1, new View(flags: "codex"), 0));
+        Assert.Equal([SectionIds.Picks, SectionIds.Shop, SectionIds.Loadout, "section/atlas", SectionIds.Ready],
+            sections.Shown(new View(flags: "atlas"), 0).Select(d => d.Id));
+        Assert.DoesNotContain(sections.Shown(new View(), 0), d => d.Id == "section/atlas");
+        Assert.Equal("section/atlas", sections.Step(SectionIds.Loadout, +1, new View(flags: "atlas"), 0));
 
         RowBook menu = RowBook.Load(copy.Root, "menu.json", id => registry.Screens.Has(id) || registry.Actions.Has(id), registry.RowConditions);
         Assert.Empty(menu.Errors);
-        Assert.Contains(menu.Shown(registry.RowConditions, new FlagView()), r => r.Id == "screen/codex");
+        Assert.Contains(menu.Shown(registry.RowConditions, new FlagView()), r => r.Id == "screen/atlas");
     }
 
     [Fact]
@@ -200,13 +200,13 @@ public class RouterTests
         }
     }
 
-    private sealed class CodexModule : IUiModule
+    private sealed class AtlasModule : IUiModule
     {
         public void Register(UiRegistry r)
         {
-            r.Screens.Register("screen/codex", new object());
-            r.BreakSections.Register("section/codex", new object());
-            r.BreakConditions.Register("cond/codex-unlocked", v => v.Flag("codex"));
+            r.Screens.Register("screen/atlas", new object());
+            r.BreakSections.Register("section/atlas", new object());
+            r.BreakConditions.Register("cond/atlas-unlocked", v => v.Flag("atlas"));
         }
     }
 }

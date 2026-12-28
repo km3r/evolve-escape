@@ -369,9 +369,7 @@ public sealed partial class BreakScreen
     /// <summary>What a weapon does; one with no text of its own: how it reaches, how it's delivered, how fast.</summary>
     private static string WeaponWords(World w, WeaponDef wd)
     {
-        if (wd.Description.Length > 0) return wd.Description;
-        string reach = Ui.Reach(w.Content, wd.Tags).ToLowerInvariant();
-        return FormattableString.Invariant($"{Cap(reach)} {Delivery(wd)} · {wd.Stats.AttacksPerSecond:0.##} attacks per second · reaches {wd.Stats.Range:0.#} m");
+        return wd.Description.Length > 0 ? wd.Description : Ui.WeaponStats(w.Content, wd);
     }
 
     /// <summary>What buying the weapon changes: "≈ 22 → 33 DPS (est.)" when it goes into one you hold, else beside your best of its kind. Longest first.</summary>

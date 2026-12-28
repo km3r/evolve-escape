@@ -6,6 +6,7 @@
     "screen/help":       { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
     "screen/settings":   { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
     "screen/lab":        { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
+    "screen/codex":      { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
     "screen/playtest":   { "layer": 6, "input": "any-device", "backdrop": "surface.0", "transition": "base" },
     "screen/select":     { "layer": 4, "input": "per-player", "backdrop": "surface.0", "transition": "base" },
     "screen/run":        { "layer": 2, "input": "per-player" },

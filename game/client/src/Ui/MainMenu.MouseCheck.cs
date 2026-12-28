@@ -125,6 +125,31 @@ public sealed partial class MainMenu
             Want(_page == ScreenIds.Menu, "the Lab's Back does nothing");
         }
 
+        // The codex: each category, each entry drawn, a page on and back.
+        if (Codex != null)
+        {
+            Click(Array.IndexOf(Shown, ScreenIds.Codex), 0); yield return true;
+            Want(_page == ScreenIds.Codex, "CODEX doesn't open");
+            for (int t = CodexCats.Count - 1; t >= 0; t--)
+            {
+                Click(CodexCatHit + t, 0); yield return true;
+                Want(_codexCat == t, $"codex category {t} doesn't open");
+                foreach (int card in _hits.Where(h => h.Item is >= 0 and < CodexCatHit).Select(h => h.Item).ToArray())
+                {
+                    Click(card, 0); yield return true;
+                    Want(_codexCard == card, $"codex category {t} entry {card} isn't picked");
+                }
+                if (CodexPages < 2) continue;
+                int from = _codexCard / CodexPerPage;
+                Click(-1, +1); yield return true;
+                Want(_codexCard / CodexPerPage == from + 1, "the codex's next arrow does nothing");
+                Click(-1, -1); yield return true;
+                Want(_codexCard / CodexPerPage == from, "the codex's previous arrow does nothing");
+            }
+            Click(-2, 0); yield return true;
+            Want(_page == ScreenIds.Menu, "the codex's Back does nothing");
+        }
+
         Click(Array.IndexOf(Shown, CoreUi.Quit), 0, 2f); yield return true;
         Want(got == MenuAction.Quit, "holding QUIT doesn't quit");
         Click(Array.IndexOf(Shown, CoreUi.Play), 0); yield return true;

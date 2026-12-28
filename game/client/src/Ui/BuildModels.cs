@@ -65,12 +65,15 @@ public static partial class BuildModels
         return _bodies[p] = Build(view, w, p, id, key, back);
     }
 
+    /// <summary>The presentation ID of a strain's piece for a body slot ("implant/cryo-torso").</summary>
+    public static string KitPiece(string strain, string slot) => $"implant/{strain[(strain.IndexOf(':') + 1)..]}-{slot[(slot.IndexOf(':') + 1)..]}";
+
     /// <summary>The kit piece a player wears on a body slot (the override's with <c>--implant-kit</c>), or null: nothing there, or no model yet.</summary>
     private static string? Kit(WorldView view, World w, int p, string slot)
     {
         string? strain = view.ImplantKitOverride is string kit ? kit : w.ImplantIn(p, slot) is string id ? w.Content.Mutation(id).Strain : null;
         if (strain == null) return null;
-        string piece = $"implant/{strain[(strain.IndexOf(':') + 1)..]}-{slot[(slot.IndexOf(':') + 1)..]}";
+        string piece = KitPiece(strain, slot);
         return view.Presentation.MeshFor(piece) != null && view.Presentation.Entry(piece)?.Mount != null ? piece : null;
     }
 
@@ -84,11 +87,14 @@ public static partial class BuildModels
         return _view?.Presentation.Entries.FirstOrDefault(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal) && e.Id.EndsWith(end, StringComparison.Ordinal) && _view.Presentation.MeshFor(e.Id) != null)?.Id;
     }
 
-    /// <summary>A weapon's picture, or null (no model).</summary>
-    public static Texture2D? Weapon(string id)
+    /// <summary>
+    /// A weapon's picture, or null (no model). <paramref name="alone"/> (the codex): it stands by itself, so the frame leaves
+    /// room for the outline, and an implant's kit piece, too small for one, goes without.
+    /// </summary>
+    public static Texture2D? Weapon(string id, bool alone = false)
     {
         if (_host == null || _view == null) return null;
-        if (!_weapons.TryGetValue(id, out SubViewport? vp)) _weapons[id] = vp = BuildWeapon(id);
+        if (!_weapons.TryGetValue(id, out SubViewport? vp)) _weapons[id] = vp = BuildWeapon(id, alone);
         return vp?.GetTexture();
     }
 
@@ -284,13 +290,18 @@ public static partial class BuildModels
 
     // ------------------------------------------------------------------ weapons
 
-    private static SubViewport? BuildWeapon(string id)
+    private static SubViewport? BuildWeapon(string id, bool alone)
     {
         if (_view!.Presentation.MeshFor(id) is not Mesh mesh || _view.Presentation.Entry(id) is not PresentationEntry pe) return null;
         SubViewport vp = Studio(240 * _detail, (int)(240 * _detail / WeaponAspect), out Camera3D cam);
         // Business end to the upper right, seen a little from above: long barrels use the tile's diagonal, discs show their face.
         Basis turn = Basis.FromEuler(new Vector3(0f, Mathf.DegToRad(205f), 0f)) * pe.Fix();
-        vp.AddChild(new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(turn, Vector3.Zero) });
+        var model = new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(turn, Vector3.Zero) };
+        vp.AddChild(model);
+        bool bare = alone && pe.Mount != null;
+        if (bare)
+            for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+                if (mesh.SurfaceGetMaterial(s)?.Duplicate() is Material plain) { plain.NextPass = null; model.SetSurfaceOverrideMaterial(s, plain); }
         Basis view = Basis.FromEuler(new Vector3(Mathf.DegToRad(-28f), 0f, 0f)) * Basis.FromEuler(new Vector3(0f, 0f, Mathf.DegToRad(-20f)));
         Vector2 min = new(float.MaxValue, float.MaxValue), max = -min;
         foreach (Vector3 v in ReadOf(mesh).Verts)
@@ -300,7 +311,7 @@ public static partial class BuildModels
             max = max.Max(new Vector2(at.X, at.Y));
         }
         if (min.X > max.X) (min, max) = (new Vector2(-0.5f, -0.5f), new Vector2(0.5f, 0.5f));
-        cam.Size = MathF.Max(MathF.Max(max.Y - min.Y, (max.X - min.X) / WeaponAspect), 0.05f) * 1.08f;
+        cam.Size = MathF.Max(MathF.Max(max.Y - min.Y, (max.X - min.X) / WeaponAspect), 0.05f) * 1.08f + (alone && !bare ? 2f * pe.Outline : 0f);
         cam.Transform = new Transform3D(view, view * new Vector3((min.X + max.X) / 2, (min.Y + max.Y) / 2, 20f));
         return vp;
     }

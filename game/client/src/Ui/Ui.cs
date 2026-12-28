@@ -475,6 +475,17 @@ public static partial class Ui
         return reaches.Count == 0 ? "RANGED" : string.Join(" + ", reaches).ToUpperInvariant();
     }
 
+    /// <summary>How the weapon hits ("beam", "orbit"): its delivery tag.</summary>
+    public static string Delivery(WeaponDef wd) =>
+        wd.Tags.FirstOrDefault(x => x.StartsWith("delivery:", StringComparison.Ordinal))?[9..] ?? "projectile";
+
+    /// <summary>"Ranged beam · 1.5 attacks per second · reaches 15 m" (the shop's line for a weapon with no text, and the codex).</summary>
+    public static string WeaponStats(ContentSet c, WeaponDef wd)
+    {
+        string reach = Reach(c, wd.Tags).ToLowerInvariant();
+        return FormattableString.Invariant($"{char.ToUpperInvariant(reach[0])}{reach[1..]} {Delivery(wd)} · {wd.Stats.AttacksPerSecond:0.##} attacks per second · reaches {wd.Stats.Range:0.#} m");
+    }
+
     /// <summary>The weapon's family words ("Tech", "Bio + Melee").</summary>
     public static string FamilyWord(ContentSet c, IReadOnlyCollection<string> tags) =>
         string.Join(" + ", tags.Where(t => t.StartsWith("family:", StringComparison.Ordinal))

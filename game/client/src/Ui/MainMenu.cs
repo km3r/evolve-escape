@@ -26,12 +26,12 @@ public sealed partial class MainMenu
 {
     /// <summary>
     /// The pages are screens on a router (design-system §9, N1 Issue 21): <c>screen/title</c>, <c>screen/menu</c>,
-    /// <c>screen/help</c>, <c>screen/playtest</c>, <c>screen/settings</c>, <c>screen/lab</c>, each painted by the plug-in
+    /// <c>screen/help</c>, <c>screen/playtest</c>, <c>screen/settings</c>, <c>screen/lab</c>, <c>screen/codex</c>, each painted by the plug-in
     /// registered under its ID in <see cref="_pages"/>. The list's items are rows in <c>presentation/menu.json</c>, whose
     /// IDs say what choosing them does: LAB after PLAY when the Lab has a host (M4, §20.5, <c>cond/lab-host</c>); PLAYTEST
     /// only while playtest.json has scenarios (dropping the file removes it, §18.10, <c>cond/playtest-scenarios</c>).
     /// </summary>
-    private string[] Shown => [.. UiHost.MenuRows.Shown(UiHost.Registry.RowConditions, _rowView.Set(RowConds.LabHost, Lab != null).Set(RowConds.PlaytestScenarios, Playtest.Scenarios.Length > 0)).Select(r => r.Id)];
+    private string[] Shown => [.. UiHost.MenuRows.Shown(UiHost.Registry.RowConditions, _rowView.Set(RowConds.LabHost, Lab != null).Set(RowConds.CodexHost, Codex != null).Set(RowConds.PlaytestScenarios, Playtest.Scenarios.Length > 0)).Select(r => r.Id)];
 
     private readonly FlagView _rowView = new();
     private readonly UiRouter _router = new(UiHost.Registry.Screens.Has);
@@ -83,6 +83,7 @@ public sealed partial class MainMenu
         _pages[ScreenIds.Playtest] = PaintPlaytest;
         _pages[ScreenIds.Settings] = PaintSettings;
         _pages[ScreenIds.Lab] = PaintLab;
+        _pages[ScreenIds.Codex] = PaintCodex;
         foreach (string p in _router.Problems) GD.PrintErr(p);
     }
 
@@ -96,6 +97,7 @@ public sealed partial class MainMenu
         _focus = Shown.Contains(id) ? id : _focus;
         if (id == ScreenIds.Help) OpenHelp();
         else if (id == ScreenIds.Lab && Lab != null) OpenLab();
+        else if (id == ScreenIds.Codex && Codex != null) OpenCodex();
         else if (id == ScreenIds.Playtest) { Go(id); _ptRow = 0; _ptPage = 0; }
         else if (id == ScreenIds.Settings) { Go(id); _row = 0; _setPage = 0; }
         return true;
@@ -349,6 +351,9 @@ public sealed partial class MainMenu
             case ScreenIds.Lab:
                 LabInput(e, back);
                 break;
+            case ScreenIds.Codex:
+                CodexInput(e, back);
+                break;
             case ScreenIds.Settings:
                 if (e.StepY != 0) MoveRow(e.StepY);
                 else if (e.StepX != 0) StepRow(e.StepX);
@@ -368,6 +373,7 @@ public sealed partial class MainMenu
             case ScreenIds.Playtest: Go(ScreenIds.Playtest); _ptRow = 0; _ptPage = 0; break;
             case ScreenIds.Help: OpenHelp(); break;
             case ScreenIds.Lab: OpenLab(); break;
+            case ScreenIds.Codex: OpenCodex(); break;
             case ScreenIds.Settings: Go(ScreenIds.Settings); _row = 0; _setPage = 0; break;
             default:
                 if (Row(_focus).Hold) return StartHold(e);
@@ -388,7 +394,8 @@ public sealed partial class MainMenu
     {
         if (_page == ScreenIds.Settings) LeftSettings();
         if (_embedded) { _embeddedResult = MenuAction.Back; CancelHold(); return; }
-        _focus = _page switch { ScreenIds.Help => ScreenIds.Help, ScreenIds.Playtest => ScreenIds.Playtest, ScreenIds.Lab => ScreenIds.Lab, _ => ScreenIds.Settings };
+        if (_page == ScreenIds.Codex) CloseCodex();
+        _focus = Shown.Contains(_page) ? _page : CoreUi.Play; // a page's ID is its row's
         Go(ScreenIds.Menu);
         CancelHold();
     }
@@ -521,6 +528,7 @@ public sealed partial class MainMenu
                 case ScreenIds.Menu: MoveFocus(Shown[t.Item]); break;
                 case ScreenIds.Settings when _row != t.Item && Enabled(t.Item): _row = t.Item; CancelHold(); break;
                 case ScreenIds.Lab: LabMouse(t.Item, t.Dir, false); break;
+                case ScreenIds.Codex: CodexMouse(t.Item, t.Dir, false); break;
             }
         if (!click) return MenuAction.None;
         if (Notices.Count > 0 && _page == ScreenIds.Menu) { Notices.Clear(); return MenuAction.None; }
@@ -542,6 +550,9 @@ public sealed partial class MainMenu
                 break;
             case ScreenIds.Lab:
                 LabMouse(t.Item, t.Dir, true);
+                break;
+            case ScreenIds.Codex:
+                CodexMouse(t.Item, t.Dir, true);
                 break;
             case ScreenIds.Settings:
                 if (t.Item >= SettingsTabHit) SettingsPage(t.Item - SettingsTabHit - _setPage);
@@ -567,7 +578,7 @@ public sealed partial class MainMenu
 
     /// <summary>
     /// Text-fit probe (self-test): every page state to draw once: title, home, each Help topic page, each Playtest entry,
-    /// both Settings pages with each row focused, and each Lab tab (when the Lab has a host).
+    /// both Settings pages with each row focused, each Lab tab and every codex entry (when they have a host).
     /// </summary>
     internal List<(string Name, Action Show)> ProbeStates(IEnumerable<DeviceId> devices)
     {
@@ -609,6 +620,7 @@ public sealed partial class MainMenu
                 int tt = t;
                 states.Add(($"lab tab {t}", () => { Open(); OpenLab(); _labTab = tt; _labCard = -1; FocusLabCard(0); }));
             }
+        if (Codex != null) states.AddRange(CodexProbeStates());
         return states;
     }
 
@@ -721,7 +733,7 @@ public sealed partial class MainMenu
 
     /// <summary>
     /// Keeps text readable over the live scene: the title and home shade only the left column (where their text is) and
-    /// thin bands at the top and bottom; the reading pages (help, settings, Lab, playtest) dim all of it.
+    /// thin bands at the top and bottom; the reading pages (help, settings, Lab, codex, playtest) dim all of it.
     /// </summary>
     public static void PaintScrim(UiCanvas c, bool reading)
     {

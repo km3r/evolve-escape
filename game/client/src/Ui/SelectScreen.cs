@@ -754,7 +754,7 @@ public sealed class SelectScreen
     }
 
     private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
-    private static string Short(string display) => display.Contains('"') ? display.Split('"')[1] : display;
+    internal static string Short(string display) => display.Contains('"') ? display.Split('"')[1] : display;
     private string RoleWord(CharacterDef ch) => RoleDisplay(ch).ToUpperInvariant(); // registries/roles.json
 
     private string RoleDisplay(CharacterDef ch) => _content.Role(ch.Role)?.Display ?? ch.Role;

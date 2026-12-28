@@ -113,6 +113,7 @@ public partial class Main
                     return r;
                 },
             },
+            Codex = NewCodex(content, () => mouseProfile),
         };
         var mouseBad = new List<string>();
         int mouseSteps = 0;
@@ -177,6 +178,7 @@ public partial class Main
             Unavailable = sc => sc.Unavailable(content),
             BuildLine = "v0.0.0 · M4 · content 00000000",
             Lab = new Ui.LabHost { Content = content, Profile = () => labProfile, Buy = id => LabRules.Purchase(content, labProfile, id, _ => true) },
+            Codex = NewCodex(content, () => labProfile),
         };
         DeviceId[] pads = [.. Enumerable.Range(0, 4).Select(i => DeviceId.Pad(90 + i)), DeviceId.KeyboardMouse];
         foreach ((string name, Action show) in menu.ProbeStates(pads))
@@ -185,6 +187,11 @@ public partial class Main
         yield return new Shot("menu settings from pause 4P", () => { menu.OpenPage(settings: true, 4); menu.Redraw(); });
         yield return new Shot("menu help from pause 4P", () => { menu.OpenPage(settings: false, 4); menu.Redraw(); });
         menu.Close();
+        // The codex again with everything found: every entry's own text.
+        ProfileData full = EverythingFound(content);
+        var found = new Ui.MainMenu(this, new GS()) { Codex = NewCodex(content, () => full) };
+        foreach ((string name, Action show) in found.CodexProbeStates()) yield return new Shot("menu full " + name, () => { show(); found.Redraw(); });
+        found.Close();
 
         // Select at 1–4 joined, P1 on a locked subject (its unlock box).
         for (int n = 1; n <= 4; n++)
