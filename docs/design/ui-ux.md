@@ -1,6 +1,6 @@
 # UI / UX
 
-Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-21
+Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 2026-12-28
 
 > **M3 addition: §11–§17 Approved (user, 2026-11-07)**, including the ~20 s vote-board timer and the 2 s results countdown (M3 Issue 1: objective line, choice-point vote, boss UI, solo second wind, results screen). §1–§10 stay Approved as they are; where §11–§17 would change an approved line, they say so and the approved text stands until the user signs off.
 >
@@ -13,6 +13,8 @@ Status: Approved (user, 2026-11-06) · Owner: ui-ux-designer · Last updated: 20
 > **M5 co-op: §22 Proposed (2026-11-17, M5 Issue 1)**: revive marker and charge counter, team charge buys, the Exchange TRADE section and request banner, continue without Pn (+ `ui/pause-menu.md` §9), the proc-chain debug overlay. Draft questions Q-157 to Q-159.
 >
 > **N1: §23 Approved (user, 2026-12-04; N1 Issue 1 → Issue 29)**: new-game load order (picks before any stage frame). **§24 Approved (user, 2026-12-11)**: the UI design system (tokens, type, components, router, `ui-matrix`, icon atlas, font, gallery) lives in [`ui/design-system.md`](ui/design-system.md) (N1 Issues 19–22).
+>
+> **Codex: §25 Proposed (2026-12-28)**: the main menu's CODEX page. User question Q-200.
 
 Covers the in-wave HUD, the between-wave **break** (picks, shop, loadout crafting, ready; trades and vote later), **title, join and character select**, devices and accessibility for 1–4 players on one shared screen. Per-screen specs split out into `docs/design/ui/` once a screen is Approved. Numbers here are intent and ranges; tunable values live in data (`registries/`, run definitions).
 
@@ -2103,6 +2105,43 @@ Unchanged from §19.7 and §7 (break). The only new state is the reveal (0.4 s):
 
 ## 24. UI design system (N1 Issues 19–22)
 **Status: Approved** (user, 2026-12-11; written by ui-ux-designer 2026-11-24). Spec: [`ui/design-system.md`](ui/design-system.md). It covers the tokens and their data home (`game/content/base/presentation/ui-theme.json`), the type scale with the 22 px floor, the lab-terminal look (Q-167 (a)), string keys, the components for Issue 21, the screen router and break section registry (rule 9), the `ui-matrix`, the icon atlas (Q-169 (d)), font candidates and the gallery. It changes no approved section; the 22 px floor replaces the 18 px floor that the 2026-11-16 text-fit pass proposed (Review notes).
+
+## 25. Codex (main menu › CODEX)
+**Status: Proposed** (2026-12-28; user: "create a codex menu page, showing all the unlocked weapons, items, implants, serums, biomes, etc"). Built; written by the implementing session, for `ui-ux-designer` to fold in.
+
+**Purpose:** look up anything you have, and see how much is left to find. **Priority:** (1) the entry in focus, (2) what's in this category, (3) the counts, (4) how to get a locked one. It only reads: buying stays in the LAB (§20.5), rules stay in HELP (§18.4).
+
+**Main menu:** CODEX sits after LAB. Seven rows share the room above the help line, so each is a little lower.
+
+### 25.1 Layout (1280×800)
+| Part | Where | What |
+|---|---|---|
+| Header | y 24 | CODEX · right: "117 / 135 found" |
+| Categories | x 38–292 | One row each with its count ("Weapons 15 / 15"). A white bar marks the current one; the white focus frame stays on the grid, so there is only ever one focus |
+| Grid | x 306–766 | 3 × 4 tiles, paged with dots, never scrolled (Q-084). Picture, name (≤ 2 lines), and the marks its card carries elsewhere: weapon mode and element, mutation strain, item rarity |
+| Detail pane | x 782–1242 | The Lab's pane: name, kind, picture (a model up to 240 px, an icon 128), text; Ⓨ turns its pages |
+
+**Input:** ✥ entry (past the edge = next page) · LB/RB category · Ⓨ More · Ⓑ back to CODEX. Mouse: hover focuses an entry, click a category, arrows page. One shared focus for every connected device (Q-105), the same at 1–4 pads.
+
+### 25.2 What counts as found
+| Category | Found when | Locked entry says |
+|---|---|---|
+| Subjects, weapons, items, implants, serums | usable in a run (starts unlocked, or unlocked) | its research cost or challenge; an exclusive says it comes with a subject |
+| Evolved | its recipe is discovered (fused once) | its two parents **by their tags** ("a Shock tech weapon"), never by name or result (progression §4); if a parent is locked, only that one is |
+| Strains | always (HELP lists them too) | – |
+| Biomes, enemies, bosses | met in a run | "You haven't met this one yet." |
+
+- **Locked look (Q-200):** a dimmed "???" tile, with a lock when something unlocks it. `codex.json` `locked: "hidden"` leaves them out instead; the counts stay.
+- **Met** is a list of IDs in the profile (`met`), kept when content is missing (Q-102). Playtest scenarios, demos and debug runs don't count (Q-107). It's saved between fights.
+- **Old saves** have no list, so they get what they prove: a finished run = Containment and its first fight; a cleared run = every fixed fight there, both bosses included. The rest shows once it's met again.
+- **Listed** biomes are those of the runs players can pick (`menu.json`), and enemies are what those biomes' waves can bring, children included. Vents, nests and terminals aren't enemies here. The Long Lift appears when its run goes on the menu.
+- Elements and reactions stay in HELP, which already builds them from the registries.
+
+### 25.3 Data (rule 9)
+`presentation/codex.json`: categories (order, label, source plug-in, locked line) and one line of text per enemy, boss and biome, which have no player-facing text of their own. New weapons, items, mutations, strains, characters, enemies and biomes show with no edit; `validate` warns when a listed enemy, boss or biome has no line. The 27 lines are drafts by the implementing session.
+
+### 25.4 Missing art
+Biomes (a flag), items and serums (one shared icon each). Implants show their strain's kit piece for that body slot, so two implants of the same strain and slot look alike.
 
 ## Open / TBD
 - Colorblind check of the adopted player colors (art + ui); amber vs pickup gold. **→ done in §20.7.5 (Proposed); fix is Q-116.**

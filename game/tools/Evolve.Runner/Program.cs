@@ -138,6 +138,7 @@ static int Validate(string[] args)
     // Build-icon colours (ui-ux §21, F14): element and strain colours live with their content, thresholds in palette.json.
     if (result.Content is ContentSet built)
     {
+        foreach (string w in Evolve.Ui.CodexBook.Load(root).Gaps(built, Evolve.Ui.Router.RunBook.Load(root).All.Select(r => r.Id))) Console.WriteLine($"WARNING {w}");
         var bl = Evolve.Core.Feedback.PaletteDef.Load(palette).BuildLint;
         var groups = new[]
         {

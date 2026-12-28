@@ -27,6 +27,8 @@ public sealed record ProfileData
     public string[] SeenWaveTypes { get; init; } = [];
     /// <summary>Contextual hints this profile has shown (Q-168 (b): once per profile; N1 Issue 24 H1), by hint ID.</summary>
     public string[] SeenHints { get; init; } = [];
+    /// <summary>Biomes, enemies and bosses this profile has met, by ID (the codex, ui-ux §25). Old saves have none: <see cref="Codex.View"/> fills in what they prove.</summary>
+    public string[] Met { get; init; } = [];
     /// <summary>Research data to spend (never negative).</summary>
     public int ResearchData { get; init; }
     /// <summary>Research earned over the profile's life (v1 → v2 sets it to the v1 balance).</summary>

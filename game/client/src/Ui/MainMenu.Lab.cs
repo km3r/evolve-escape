@@ -40,7 +40,7 @@ public sealed partial class MainMenu
     /// <summary>The Lab's data and actions; null hides LAB from the menu.</summary>
     public LabHost? Lab { get; set; }
 
-    private int _labTab, _labCard, _labPane;
+    private int _labTab, _labCard, _panePage;
     private string[][] _labOrder = []; // per tab: the IDs in the order fixed on entry (a purchase never moves cards)
     private readonly HashSet<string> _labSeenNow = new(StringComparer.Ordinal); // NEW cleared this visit but still focused
     private double _labGuardUntil, _labCountAt = -99;
@@ -81,7 +81,7 @@ public sealed partial class MainMenu
         int to = LabCount == 0 ? 0 : Math.Clamp(i, 0, LabCount - 1);
         if (to != _labCard) CancelHold();
         _labCard = to;
-        _labPane = 0;
+        _panePage = 0;
         _labSeenNow.RemoveWhere(id => FocusedEntry?.Id != id);
         if (FocusedEntry is { IsNew: true } e)
         {
@@ -99,30 +99,27 @@ public sealed partial class MainMenu
         FocusLabCard(0);
     }
 
-    /// <summary>✥ on the 3 × 2 grid; past the right / left edge of a row = the next / previous page (no wrap at the ends).</summary>
     private void MoveLabCard(int dx, int dy)
     {
-        if (LabCount == 0) return;
-        int page = LabPageOf, local = _labCard % LabPerPage, col = local % 3, row = local / 3;
-        int onPage = Math.Min(LabPerPage, LabCount - page * LabPerPage);
+        if (LabCount > 0 && GridStep(_labCard, LabCount, LabPerPage / 3, dx, dy) is int to && to != _labCard) FocusLabCard(to);
+    }
+
+    /// <summary>
+    /// ✥ on a paged grid, 3 across and <paramref name="rows"/> down (the Lab, the codex): past the right / left edge of a row =
+    /// the next / previous page (no wrap at the ends). Returns the card it lands on.
+    /// </summary>
+    private static int GridStep(int at, int count, int rows, int dx, int dy)
+    {
+        int perPage = rows * 3, page = at / perPage, local = at % perPage, col = local % 3, row = local / 3, first = page * perPage;
+        int onPage = Math.Min(perPage, count - first);
         if (dy != 0)
         {
-            int target = (row + dy) * 3 + col;
-            if (row + dy is >= 0 and <= 1 && target < onPage) FocusLabCard(page * LabPerPage + target);
-            else if (row + dy == 1 && onPage > 3) FocusLabCard(page * LabPerPage + onPage - 1); // the lower row is shorter
-            return;
+            int to = row + dy;
+            return to < 0 || to >= rows || to * 3 >= onPage ? at : first + Math.Min(to * 3 + col, onPage - 1); // a shorter row: its last card
         }
-        if (dx > 0 && (col == 2 || local + 1 >= onPage))
-        {
-            if (page + 1 < LabPages) FocusLabCard(Math.Min(LabCount - 1, (page + 1) * LabPerPage + row * 3));
-            return;
-        }
-        if (dx < 0 && col == 0)
-        {
-            if (page > 0) FocusLabCard((page - 1) * LabPerPage + row * 3 + 2);
-            return;
-        }
-        FocusLabCard(_labCard + dx);
+        if (dx > 0 && (col == 2 || local + 1 >= onPage)) return first + perPage < count ? Math.Min(count - 1, first + perPage + row * 3) : at;
+        if (dx < 0 && col == 0) return page > 0 ? first - perPage + row * 3 + 2 : at;
+        return at + dx;
     }
 
     private void TurnLabPage(int dir)
@@ -172,7 +169,7 @@ public sealed partial class MainMenu
         if (e.StepX != 0 || e.StepY != 0) MoveLabCard(e.StepX, e.StepY);
         else if (e.Pressed(Btn.RB)) MoveLabTab(+1);
         else if (e.Pressed(Btn.LB)) MoveLabTab(-1);
-        else if (e.Pressed(Btn.Y)) _labPane++;
+        else if (e.Pressed(Btn.Y)) _panePage++;
         else if (e.Pressed(Btn.A)) LabConfirm(e);
         else if (back) Back();
     }
@@ -183,7 +180,7 @@ public sealed partial class MainMenu
         if (!click) return;
         if (item >= LabTabHit && item < LabUnlockHit) { _labTab = item - LabTabHit; _labCard = -1; FocusLabCard(0); }
         else if (item == LabUnlockHit) { LabConfirm(null); _mouseHoldItem = LabUnlockHit; }
-        else if (item == LabPaneHit) _labPane++;
+        else if (item == LabPaneHit) _panePage++;
         else if (item == -1) TurnLabPage(dir);
     }
 
@@ -379,14 +376,7 @@ public sealed partial class MainMenu
         }
         if (LabCount == 0) Ui.Text(c, new Vector2(X0, 260), "Nothing to unlock here.", TBody, Ui.Txt2, null, LabListW, HorizontalAlignment.Center);
         if (LabPages > 1) // dots, with arrows for the mouse
-        {
-            float my = end - 6, dx = X0 + 28;
-            Arrow(c, new Vector2(X0 + 10, my), -1, page > 0 ? Ui.Txt : Ui.Off);
-            dx += PageDots(c, new Vector2(dx, my - 6), page, LabPages);
-            Arrow(c, new Vector2(dx + 14, my), +1, page + 1 < LabPages ? Ui.Txt : Ui.Off);
-            _hits.Add((new Rect2(X0 - 6, my - 14, 32, 28), -1, -1));
-            _hits.Add((new Rect2(dx, my - 14, 32, 28), -1, +1));
-        }
+            Pager(c, X0, end - 6, page, LabPages);
 
         // The detail pane: a shared surface (corner ticks).
         var pane = new Rect2(PaneLX, top, X1 - PaneLX, end - top);
@@ -398,6 +388,17 @@ public sealed partial class MainMenu
         float chipsX = LabDeviceChips(c, Bottom - HintH);
         Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, chipsX - S4 - X0, HintH), hints, Kb);
         _hits.Add((new Rect2(X0, Bottom - HintH, 400, HintH), -2, 0));
+    }
+
+    /// <summary>A grid's page dots with an arrow each side for the mouse, centred on <paramref name="my"/>.</summary>
+    private void Pager(UiCanvas c, float x, float my, int page, int pages)
+    {
+        float dx = x + 28;
+        Arrow(c, new Vector2(x + 10, my), -1, page > 0 ? Ui.Txt : Ui.Off);
+        dx += PageDots(c, new Vector2(dx, my - 6), page, pages);
+        Arrow(c, new Vector2(dx + 14, my), +1, page + 1 < pages ? Ui.Txt : Ui.Off);
+        _hits.Add((new Rect2(x - 6, my - 14, 32, 28), -1, -1));
+        _hits.Add((new Rect2(dx, my - 14, 32, 28), -1, +1));
     }
 
     /// <summary>The connected devices, small, right of the hint bar (any of them drives the Lab, Q-105). Returns the left x.</summary>
@@ -489,34 +490,33 @@ public sealed partial class MainMenu
         }
     }
 
-    /// <summary>The pane body from data (§20.5): never fusion partners (recipes stay discovered, not listed).</summary>
-    private List<string> LabBody(LabEntry e)
+    /// <summary>A character's, weapon's, mutation's or item's words from data (the Lab's and the codex's pane; §20.5): never fusion partners.</summary>
+    private static List<string> EntryBody(ContentSet content, string entry)
     {
-        ContentSet content = Lab!.Content;
         var lines = new List<string>();
-        switch (e.Kind)
+        switch (LabRules.KindOf(entry))
         {
             case "character":
-                CharacterDef cd = content.CharacterList.First(ch => ch.Id == e.Id);
+                CharacterDef cd = content.Character(entry);
                 if (cd.Rule.Length > 0) lines.Add(cd.Rule);
                 if (cd.Description.Length > 0) lines.Add(cd.Description);
                 lines.Add("Starts with " + string.Join(", ", cd.StartingWeapons.Where(content.HasWeapon).Select(w => content.Weapon(w).Display)));
-                foreach (MutationDef m in content.MutationList.Where(m => m.Exclusive == e.Id)) lines.Add($"Own implant: {m.Display}");
+                foreach (MutationDef m in content.MutationList.Where(m => m.Exclusive == entry)) lines.Add($"Own {(m.Kind == MutationKind.Serum ? "serum" : "implant")}: {m.Display}");
                 break;
             case "weapon":
-                WeaponDef wd = content.Weapon(e.Id);
+                WeaponDef wd = content.Weapon(entry);
                 if (wd.Description.Length > 0) lines.Add(wd.Description);
                 lines.Add($"{Ui.ModeWord(wd.Tags)} · {Ui.Reach(content, wd.Tags)} · {Ui.FamilyWord(content, wd.Tags)}");
                 if (Ui.FamilyLine(content, wd.Tags) is { Length: > 0 } fl) lines.Add(fl);
                 break;
             case "mutation":
-                MutationDef md = content.Mutation(e.Id);
+                MutationDef md = content.Mutation(entry);
                 if (md.Description.Length > 0) lines.Add(md.Description);
                 string strain = content.StrainList.FirstOrDefault(s => s.Id == md.Strain || s.Tag == md.Strain)?.Display ?? "";
                 lines.Add(md.Kind == MutationKind.Serum ? $"Serum · {strain} strain" : $"Implant ({Ui.SlotWord(md.Slot).ToLowerInvariant()}) · {strain} strain");
                 break;
             case "item":
-                ItemDef id = content.Item(e.Id);
+                ItemDef id = content.Item(entry);
                 if (id.Description.Length > 0) lines.Add(id.Description);
                 lines.Add($"Rarity {id.Rarity.ToString(CultureInfo.InvariantCulture)}");
                 break;
@@ -526,9 +526,9 @@ public sealed partial class MainMenu
 
     /// <summary>
     /// The pane's top: name, kind, an optional picture; then the wrapped body in the room above <paramref name="bottom"/>, paged by Ⓨ
-    /// (dots by the name). Returns the y under the body, the same on every page.
+    /// (dots by the name). <paramref name="big"/>: the picture's largest size. Returns the y under the body, the same on every page.
     /// </summary>
-    private float PaneBody(UiCanvas c, Rect2 pane, string title, string kind, Action<Rect2>? picture, IEnumerable<string> paragraphs, float bottom)
+    private float PaneBody(UiCanvas c, Rect2 pane, string title, string kind, Action<Rect2>? picture, IEnumerable<string> paragraphs, float bottom, float big = 128)
     {
         float x = pane.Position.X + S4, w = pane.Size.X - 2 * S4, y = pane.Position.Y + S3;
         float nameY = y;
@@ -537,21 +537,21 @@ public sealed partial class MainMenu
         var wrapped = paragraphs.SelectMany(p => Ui.Wrap(p, TBody, w)).ToList();
         if (picture != null)
         {
-            float ps = MathF.Min(128, bottom - y - S2 - Math.Min(6, wrapped.Count) * Line(TBody));
+            float ps = MathF.Min(big, bottom - y - S2 - Math.Min(6, wrapped.Count) * Line(TBody));
             if (ps >= 64) { picture(new Rect2(x, y, ps, ps)); y += ps + S2; }
         }
         int perPage = Math.Max(1, (int)((bottom - y) / Line(TBody)));
         int pages = Math.Max(1, (wrapped.Count + perPage - 1) / perPage);
-        if (_labPane >= pages) _labPane = 0; // Y cycles through the pane's pages
+        if (_panePage >= pages) _panePage = 0; // Y cycles through the pane's pages
         float dots = pages > 1 ? pages * 16 + S2 : 0;
         Ui.Text(c, new Vector2(x, nameY), title.ToUpperInvariant(), TNum, Ui.Txt, Ui.Bold, w - dots);
         if (pages > 1)
         {
-            PageDots(c, new Vector2(pane.End.X - S4 - dots + S2, nameY + (Line(TNum) - 12) / 2), _labPane, pages);
+            PageDots(c, new Vector2(pane.End.X - S4 - dots + S2, nameY + (Line(TNum) - 12) / 2), _panePage, pages);
             _hits.Add((new Rect2(pane.End.X - 90, pane.Position.Y + 6, 84, 40), LabPaneHit, 0));
         }
         float ly = y;
-        foreach (string line in wrapped.Skip(_labPane * perPage).Take(perPage))
+        foreach (string line in wrapped.Skip(_panePage * perPage).Take(perPage))
         {
             Ui.Text(c, new Vector2(x, ly), line, TBody, Ui.Txt);
             ly += Line(TBody);
@@ -567,7 +567,7 @@ public sealed partial class MainMenu
         string kind = KindWord(content, e);
         if (e.Kind == "character" && content.CharacterList.FirstOrDefault(ch => ch.Id == e.Id) is CharacterDef cd)
             kind += " · " + (content.Role(cd.Role)?.Display ?? "").ToUpperInvariant();
-        float Body(float below) => PaneBody(c, pane, e.Display, kind, r => Picture(c, e, r, Ui.Txt), LabBody(e), end - below - S3) + S3;
+        float Body(float below) => PaneBody(c, pane, e.Display, kind, r => Picture(c, e, r, Ui.Txt), EntryBody(content, e.Id), end - below - S3) + S3;
         void Lead(float y, string glyph, string words)
         {
             Ui.Draw(c, glyph, new Vector2(x, y + (Line(TBody) - IconMin) / 2), IconMin, Ui.Txt);

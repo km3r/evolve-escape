@@ -10,7 +10,7 @@ namespace Evolve.Ui.Router;
 public static class ScreenIds
 {
     public const string Title = "screen/title", Menu = "screen/menu", Help = "screen/help", Settings = "screen/settings",
-        Lab = "screen/lab", Playtest = "screen/playtest", Select = "screen/select", Run = "screen/run", Prep = "screen/prep",
+        Lab = "screen/lab", Codex = "screen/codex", Playtest = "screen/playtest", Select = "screen/select", Run = "screen/run", Prep = "screen/prep",
         Break = "screen/break", Vote = "screen/vote", Pause = "screen/pause", Results = "screen/results",
         Disconnect = "screen/disconnect", Gallery = "screen/gallery";
 }

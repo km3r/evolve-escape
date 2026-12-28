@@ -104,8 +104,7 @@ public sealed partial class BreakScreen
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
-    private static string Delivery(WeaponDef wd) =>
-        wd.Tags.FirstOrDefault(x => x.StartsWith("delivery:", StringComparison.Ordinal))?[9..] ?? "projectile";
+    private static string Delivery(WeaponDef wd) => Ui.Delivery(wd);
 
     private static bool IsEvolved(World w, int weapon) => Ui.IsEvolved(w.Content.WeaponList[weapon].Tags);
 

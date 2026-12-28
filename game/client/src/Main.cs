@@ -701,8 +701,9 @@ public partial class Main : Node3D
         {
             if (e.Type != SimEventType.Fused) continue;
             if (Evolve.Core.Runs.RecipeHints.MadeBy(_content, _content.WeaponList[e.EntityId].Id) is not RecipeDef r || !_breaks.Discovered.Add(r.Id)) continue;
+            if (_mode == Mode.Demo || _scenario != null) continue; // Q-107: scenarios don't count (and the codex reads the profile)
             _profile = _profile with { DiscoveredRecipes = [.. _profile.DiscoveredRecipes.Union(_breaks.Discovered).Distinct().OrderBy(x => x, StringComparer.Ordinal)] }; // keeps dormant IDs
-            if (_mode != Mode.Demo && _scenario == null) SaveProfile(); // Q-107: scenarios don't count
+            SaveProfile();
         }
     }
 
@@ -987,6 +988,7 @@ public partial class Main : Node3D
         _disconnect.Hide();
         _pause.Hide();
         SaveReplay();
+        SaveMet();
         _results.Close();
         _breaks.Close(); // a run left from its shop: the panels go with it
         _session = null;
@@ -1120,6 +1122,7 @@ public partial class Main : Node3D
                 Buy = LabBuy,
                 Seen = MarkSeen,
             };
+            _menu.Codex = NewCodex(_content, () => _profile);
         }
         return _menu;
     }
@@ -1330,6 +1333,7 @@ public partial class Main : Node3D
                 _session.Step(_commands);
                 _view.OnStep(_session.World);
                 NoteDiscoveries(_session.World);
+                NoteMet(_session.World);
                 WatchHints(_session.World);
                 if (_bossPhasePending && Evolve.Core.Runs.BossStart.TryEnterPhase(_session, _bossPhase)) // --boss <id> --phase n (N1 Issue 13): once the boss is in
                 {
@@ -1781,6 +1785,18 @@ public partial class Main : Node3D
             };
             bool readOnlyOk = new Ui.MainMenu(this, new GS()) { Lab = Refusing(true) }.ExerciseLabRefusal(Evolve.Core.Profile.LabRules.Reason(Evolve.Core.Profile.BuyStatus.ReadOnly, 0));
             bool saveFailOk = new Ui.MainMenu(this, new GS()) { Lab = Refusing(false) }.ExerciseLabRefusal(Evolve.Core.Profile.LabRules.Reason(Evolve.Core.Profile.BuyStatus.SaveFailed, 0));
+            // The codex (ui-ux §25): walked at 0-4 pads on a fresh profile and one that has everything: every category, its last
+            // entry, and no locked entry that names itself.
+            int codexes = 0, codexChecks = 0;
+            foreach (var codexProfile in new[] { new Evolve.Core.Profile.ProfileData(), EverythingFound(content) })
+                for (int pads = 0; pads <= 4; pads++)
+                {
+                    (int got, int want) = new Ui.MainMenu(this, new GS()) { Codex = NewCodex(content, () => codexProfile) }.ExerciseCodex(pads);
+                    codexChecks += got;
+                    if (got == want && want > 20) codexes++;
+                }
+            issues.AddRange(NewCodex(content, () => new()).Book.Errors);
+            GD.Print($"{(codexes == 10 ? "PASS" : "FAIL")}  ui: the codex walked in {codexes}/10 states (0-4 pads, a fresh and a full profile), {codexChecks} checks");
             bool labOk = labs == 4 && readOnlyOk && saveFailOk;
             GD.Print($"{(labOk ? "PASS" : "FAIL")}  ui: the Lab walked at {labs}/4 pad counts (1–4), {labChecks} checks; read-only refuses {readOnlyOk}; a failed save spends nothing {saveFailOk}");
             // ui-ux §21.1: every pictogram name content may use is drawn (else it falls back to a letter).
@@ -1795,7 +1811,7 @@ public partial class Main : Node3D
             if (!atlasOk) issues.Add($"glyph atlas: {rastered}/{Ui.Theme.Glyphs.Glyphs.Count} glyphs rasterized, {Ui.GlyphAtlas.Failures} SVG failures");
             if (!Ui.Theme.FontsLoaded) issues.Add("the bundled UI font didn't load (ui-theme.json font, assets/fonts/)");
             GD.Print($"{(atlasOk && Ui.Theme.FontsLoaded ? "PASS" : "FAIL")}  ui tokens: {Ui.Theme.Data.Colors.Count} colours, {Ui.Theme.Data.Type.Count} type styles (floor {Ui.Ui.MinPx} px); font {(Ui.Theme.FontsLoaded ? "Barlow loaded" : "MISSING")}; glyph atlas {rastered}/{Ui.Theme.Glyphs.Glyphs.Count} glyphs from SVG at 26 and 70 px in a {Ui.GlyphAtlas.Side}² texture, {Ui.GlyphAtlas.Failures} failures");
-            bool menuOk = menus == 5 && issues.Count == 0 && labOk;
+            bool menuOk = menus == 5 && issues.Count == 0 && labOk && codexes == 10;
             GD.Print($"{(menuOk ? "PASS" : "FAIL")}  ui: title + main menu walked at {menus}/5 pad counts (0–4), {menuChecks} checks; help {topics.Count} topics / {topics.Sum(t => t.Pages.Count)} pages; playtest {playtest.Scenarios.Length} scenarios{(issues.Count > 0 ? "; " + string.Join("; ", issues) : "")}");
             bool ok = checks > 50 && launched && select.State.Picks.Length == 4 && m3Ok && menuOk && mouseOk && runOk;
             GD.Print($"{(ok ? "PASS" : "FAIL")}  ui: break screen {checks} checks at 1–4P; select joined 4, readied and launched ({string.Join(", ", select.State.Picks)})");

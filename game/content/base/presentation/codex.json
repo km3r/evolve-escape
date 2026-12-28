@@ -1,0 +1,47 @@
+{
+  "notes": "The main menu's CODEX (ui-ux §25). locked: what an entry the player doesn't have yet looks like: \"unknown\" (a dimmed ??? tile that says how to get it) or \"hidden\" (left out; the count still shows how many there are). categories: the list on the left. order: list order. label: its name. one: the word over an entry. source: the code plug-in that lists its entries (Codex.Sources); it reads the content, so new content shows with no edit here. lockedText: what a locked entry says under its unlock condition. text: a line or two by content ID, for content with no player-facing text of its own (enemies, bosses, biomes); an add-on pack ships its own codex.json with its lines. validate warns about a listed enemy, boss or biome with no line.",
+  "locked": "unknown",
+  "categories": {
+    "codex/subjects": { "order": 10,  "label": "Subjects", "one": "SUBJECT", "source": "codex-source/characters", "lockedText": "" },
+    "codex/weapons":  { "order": 20,  "label": "Weapons",  "one": "WEAPON",  "source": "codex-source/weapons",    "lockedText": "" },
+    "codex/evolved":  { "order": 30,  "label": "Evolved",  "one": "EVOLVED WEAPON", "source": "codex-source/evolved", "lockedText": "Fuse it once and it's recorded here." },
+    "codex/items":    { "order": 40,  "label": "Items",    "one": "ITEM",    "source": "codex-source/items",      "lockedText": "" },
+    "codex/implants": { "order": 50,  "label": "Implants", "one": "IMPLANT", "source": "codex-source/implants",   "lockedText": "" },
+    "codex/serums":   { "order": 60,  "label": "Serums",   "one": "SERUM",   "source": "codex-source/serums",     "lockedText": "" },
+    "codex/strains":  { "order": 70,  "label": "Strains",  "one": "STRAIN",  "source": "codex-source/strains",    "lockedText": "" },
+    "codex/biomes":   { "order": 80,  "label": "Biomes",   "one": "BIOME",   "source": "codex-source/biomes",     "lockedText": "You haven't been here yet." },
+    "codex/enemies":  { "order": 90,  "label": "Enemies",  "one": "ENEMY",   "source": "codex-source/enemies",    "lockedText": "You haven't met this one yet." },
+    "codex/bosses":   { "order": 100, "label": "Bosses",   "one": "BOSS",    "source": "codex-source/bosses",     "lockedText": "You haven't met this one yet." }
+  },
+  "text": {
+    "biome/containment": "Cell blocks and security checkpoints. This is where you wake up.",
+    "biome/overgrown-labs": "Research wings the experiments have taken over. The floor changes under you.",
+    "biome/long-lift": "A huge freight lift, and the way out. It climbs only while its engines run.",
+
+    "enemy/crawler": "Runs straight at you. Harmless alone, never alone.",
+    "enemy/guard": "Keeps its distance. An aim line, then a short burst.",
+    "enemy/lunger": "Marks a line on the floor, then dashes along it. Step aside.",
+    "enemy/stalker": "Circles to your side or back, then rushes. Turn to face it and it starts over.",
+    "enemy/bloater": "Swells and bursts when it touches you or dies. Kill it from a distance.",
+    "enemy/brute": "Slow and armored. Sweeps a wide arc, then needs a moment to recover.",
+    "enemy/sentry": "Doesn't move. Spins up, then fires a fan of shots and turns slowly. Get behind it.",
+    "enemy/shield-projector": "Stays behind a pack and puts shields on it. Take it out first.",
+    "enemy/sniper-drone": "Hovers near the edge. Its laser follows you, locks, then fires one heavy shot. Walls stop it.",
+    "enemy/burrower": "Tunnels under a trail of dirt and bursts out below you. Then it sits there, exposed.",
+    "enemy/hatchling": "Born from a Hive Node. Kill the node and they stop coming.",
+    "enemy/hive-node": "Never moves, never attacks. Keeps making Hatchlings until you break it.",
+    "enemy/mender": "Hides behind the others and heals the most hurt one through a cord. A push, freeze or stun breaks it.",
+    "enemy/slammer": "Marks where you stand, leaps there and slams. Stuck for a moment after. A push knocks it out of the air.",
+    "enemy/snare-vine": "Lashes in a line and keeps whoever it hits on a leash. Dash to break free.",
+    "enemy/spitter": "Lobs acid that stays on the floor. Goes quiet when you get close.",
+    "enemy/splitter": "Slow. Leaves three Splitlings when it dies.",
+    "enemy/splitling": "What's left of a Splitter: fast, and gone in one hit.",
+    "enemy/cutter": "After the lift's engine, not you. Hit it and it turns on you for a moment.",
+
+    "enemy/warden-unit": "Walks out of the yard gate to put you back in your cell. Bait its charge into a wall.",
+    "enemy/lockdown-core": "Seals the room into sectors. Override its terminals together to open the core.",
+    "enemy/brood-claw": "Charges and rakes. Its charge ends in a wall, and it's stuck there for a moment.",
+    "enemy/brood-maw": "Stays back, spits and lobs. It stands still after each attack.",
+    "enemy/specimen-zero": "The first experiment, out of its tank. Acid floods the room, and it wades after you."
+  }
+}

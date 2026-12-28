@@ -1,6 +1,6 @@
 # Open questions (decision queue)
 
-Owner: game-director · Last updated: 2026-12-22
+Owner: game-director · Last updated: 2026-12-28
 
 Decisions that need the user. Agents add entries here instead of deciding big things themselves. **Bold** items block the most work.
 
@@ -61,6 +61,7 @@ Decisions that need the user. Agents add entries here instead of deciding big th
 | **Q-190** | **Spore clouds** (`docs/design/content/biomes/overgrown-labs.md`). (a) damage only; (b) damage and a slow | Hydroponics arena | **(a)**: nothing slows players today. Built that way for now | Open |
 | **Q-191** | **How big is the first step up in Biome 2?** The spec offered 1.5× or 1.8× the threat of the same Biome 1 wave. **Measured: both are far too easy** (bots lose 5–7 times less health per wave than in Biome 1, `docs/balance/2026-12-23-overgrown-labs.md`). (a) **2.8–4.2× by wave, enemy HP ×2**: about as hard as a calm Biome 1 wave; (b) gentler; (c) harder | Every Biome 2 wave | **(a)**, in the game now; revisit after a playtest | Open |
 | **Q-196** | **The Long Lift's rules** (`docs/design/content/biomes/long-lift.md`, `bosses/retriever.md`). 1. Final boss runs out of time: (a) "survived, not escaped", as today; (b) a loss; (c) no limit. 2. Enemies pushed off the lift: (a) pay in full; (b) pay nothing, like hazard kills. 3. One engine stopped with 2+ players: (a) the lift slows; (b) it stops. 4. Engine in trouble: (a) shown only by the engine's own movement and hum; (b) a health bar too. 5. The car park ending's text and tone | Biome 3 beyond the first prototype | **(a) for all four; keep the ending text.** None of them blocks the first prototype | Open (added 2026-12-25) |
+| **Q-200** | **What the codex shows for things you don't have yet** (ui-ux §25). You asked for the unlocked ones; the page also has to do something with the rest. (a) **a dimmed "???"** that says how to get it, never what it is; (b) leave them out: only what you have, with "12 / 20" on the category; (c) name them, dimmed, as the LAB already does for what it sells (enemies, bosses and Evolved weapons stay "???") | Nothing: (a) is built, (b) is one word in `codex.json`, (c) is a small change | **(a)**: you see how much is left and what to do about it, and nothing is spoiled. (b) looks bare early on: on a new save Evolved, Biomes, Enemies and Bosses would be empty pages | Open |
 
 Smaller numbers (tax rates, channel times, dash distances, prices) are not user questions. The owning agent proposes them and the balance-analyst tunes them.
 

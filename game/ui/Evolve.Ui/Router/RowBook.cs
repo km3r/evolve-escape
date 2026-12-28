@@ -67,13 +67,13 @@ public sealed class RowBook
 /// </summary>
 public static class RowConds
 {
-    public const string LabHost = "cond/lab-host", PlaytestScenarios = "cond/playtest-scenarios", InWave = "cond/in-wave", Multiplayer = "cond/multiplayer",
+    public const string LabHost = "cond/lab-host", CodexHost = "cond/codex-host", PlaytestScenarios = "cond/playtest-scenarios", InWave = "cond/in-wave", Multiplayer = "cond/multiplayer",
         NotesEnabled = "cond/notes-enabled"; // playtest tools: the pause NOTE row (docs/tech/playtest-tools.md)
 
     public static Conditions<IRowView> Core()
     {
         var c = new Conditions<IRowView>();
-        foreach (string id in new[] { LabHost, PlaytestScenarios, InWave, Multiplayer, NotesEnabled }) c.Register(id, v => v.Flag(id));
+        foreach (string id in new[] { LabHost, CodexHost, PlaytestScenarios, InWave, Multiplayer, NotesEnabled }) c.Register(id, v => v.Flag(id));
         return c;
     }
 }
@@ -105,7 +105,7 @@ public static class CoreUi
 
     public static readonly string[] Actions = [Play, Quit, Resume, Builds, Wave, Players, Restart, Abandon, Note];
 
-    public static readonly string[] Screens = [ScreenIds.Title, ScreenIds.Menu, ScreenIds.Help, ScreenIds.Settings, ScreenIds.Lab, ScreenIds.Playtest, ScreenIds.Gallery];
+    public static readonly string[] Screens = [ScreenIds.Title, ScreenIds.Menu, ScreenIds.Help, ScreenIds.Settings, ScreenIds.Lab, ScreenIds.Codex, ScreenIds.Playtest, ScreenIds.Gallery];
 
     public static readonly string[] Sections = [Break.SectionIds.Picks, Break.SectionIds.Shop, Break.SectionIds.Loadout, Break.SectionIds.Trade, Break.SectionIds.Ready];
 
@@ -128,6 +128,7 @@ public static class CoreUi
             warnings.AddRange(rows.Warnings);
         }
         errors.AddRange(RunBook.Load(contentRoot).Errors);
+        errors.AddRange(CodexBook.Load(contentRoot).Errors);
         return (errors, warnings);
     }
 }
