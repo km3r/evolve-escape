@@ -4,7 +4,7 @@ Status: Draft
 Owner: main session (marketing)
 Last updated: 2026-12-28
 
-A 76-second gameplay trailer, 1920×1080 at 60 fps: `evolve-trailer.mp4`. Every shot is real footage from the game in `game/client`: bots play every slot, and console lines set up each scene. Stills from the finished cut are in `stills/`.
+A 76-second gameplay trailer: `evolve-trailer.mp4` (720p, 9.4 MB). `edit.py` also makes a 1080p60 cut in `build/`, which is not in git. Every shot is real footage from the game in `game/client`: bots play every slot, and console lines set up each scene. Stills from the finished cut are in `stills/`.
 
 > "Evolve" is a working title, and nothing here is cleared for publishing. The title appears only on the end card. To change it, edit `title` in `edit.json` and run `edit.py` again; there's no need to capture again.
 
@@ -37,7 +37,7 @@ Needs Python 3, ffmpeg on the PATH, Godot 4.7.2 .NET at the path in `capture.py`
 
 ```powershell
 python marketing/trailer/capture.py            # every shot -> marketing/trailer/build/clips/<shot>.mp4 (~8 min, three at a time)
-python marketing/trailer/edit.py --stills      # the cut -> marketing/trailer/evolve-trailer.mp4 and stills/ (~1.5 min)
+python marketing/trailer/edit.py --stills      # the cut -> evolve-trailer.mp4 (720p), build/evolve-trailer-1080p.mp4 and stills/ (~1.5 min)
 ```
 
 - `python marketing/trailer/capture.py --list` lists the shots. `capture.py hook warden` captures only those two.
@@ -46,9 +46,9 @@ python marketing/trailer/edit.py --stills      # the cut -> marketing/trailer/ev
 
 ## The player in the repo README
 
-GitHub shows a video player only for files uploaded through its website, not for files in the repo. `edit.py` also makes `build/evolve-trailer-embed.mp4` (720p, under the 10 MB limit for free accounts; `embed_mb` in `edit.json`). After a new cut:
+GitHub shows a video player only for files uploaded through its website, not for files in the repo. `evolve-trailer.mp4` fits the 10 MB upload limit for free accounts (`embed_mb` in `edit.json`). After a new cut:
 
-1. On GitHub, open a new issue in this repo and drag the embed file into the text box. Wait for the `https://github.com/user-attachments/assets/…` link; don't submit the issue.
+1. On GitHub, open a new issue in this repo and drag `evolve-trailer.mp4` into the text box. Wait for the `https://github.com/user-attachments/assets/…` link; don't submit the issue.
 2. Paste that link on a line of its own at the top of the root `README.md`, in place of the old one.
 
 The upload has the repo's visibility: while the repo is private, only people with access can play it.
@@ -67,4 +67,4 @@ Client hooks (both off unless the flag is given; see `game/client/src/Main.Trail
 - `--demo --trailer`: bots play every demo slot for real (moving, dodging, hand-aiming), the "DEMO" line goes away, and the wave HUD keeps only what sits in the arena (health bars, zones, revive markers). The corner panels, objective line and boss bars pinned to the screen are left out, because they covered the action (the Warden fights right under its bar). Without `--demo`, it shows the main menu's live backdrop without the menu.
 - `--quit-at <s>`: ends the run at that game time, so Movie Maker closes its file.
 
-Raw frames, clips, segments and the high-quality master (`build/evolve-trailer-master.mp4`, CRF 18, about 67 MB) live in `build/`, which is not in git. The committed `evolve-trailer.mp4` is a two-pass encode that fits `max_mb` (45 MB) and is stored in Git LFS (`.gitattributes` here).
+Raw frames, clips, segments, the high-quality master (`build/evolve-trailer-master.mp4`, CRF 18, about 67 MB) and the 1080p60 cut (`build/evolve-trailer-1080p.mp4`, a two-pass encode that fits `max_mb`, 45 MB) live in `build/`, which is not in git. The committed `evolve-trailer.mp4` stays under the 10 MB file limit in ADR-0005, which `check.ps1` enforces, and is stored in Git LFS (`.gitattributes` here).

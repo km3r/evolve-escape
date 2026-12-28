@@ -4,7 +4,7 @@ A couch co-op action roguelite for 1–4 players. You play escaped test subjects
 
 https://github.com/user-attachments/assets/b9bedc2f-d87c-4f22-a8cf-6b378b17e796
 
-The trailer in full quality (1080p60, 45 MB): [marketing/trailer/evolve-trailer.mp4](marketing/trailer/evolve-trailer.mp4)
+If the player doesn't load, [download the trailer](marketing/trailer/evolve-trailer.mp4) (720p, 9.4 MB).
 
 Built with Godot 4.7 and C# for PC and Steam Deck.
 

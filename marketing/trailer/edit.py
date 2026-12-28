@@ -1,8 +1,8 @@
 """Assemble the trailer from the captured clips (build/clips/*.mp4) and the game's music, per edit.json.
 
-    python marketing/trailer/edit.py                 # -> marketing/trailer/evolve-trailer.mp4
+    python marketing/trailer/edit.py                 # -> marketing/trailer/evolve-trailer.mp4 (720p) and build/evolve-trailer-1080p.mp4
     python marketing/trailer/edit.py --stills        # also save stills from the finished video (stills/)
-    python marketing/trailer/edit.py --out x.mp4     # somewhere else
+    python marketing/trailer/edit.py --out x.mp4     # the 1080p cut somewhere else
 
 Each segment becomes one 1920x1080 / 60 fps piece (trimmed, optionally cropped and scaled, with its captions and the
 game's own sound effects), the pieces are joined with hard cuts, and the two music stems (the calm bed and the drive)
@@ -117,22 +117,22 @@ def render_segment(i, seg, cfg, out):
 
 
 def embed_copy(master, seconds, cfg):
-    """A small 720p30 copy for GitHub: its README player only takes files uploaded through the site, 10 MB at most on a free plan."""
-    out = BUILD / "evolve-trailer-embed.mp4"
+    """The committed copy, 720p30: under the repo's 10 MB file limit (ADR-0005), which is also GitHub's upload limit for its README player."""
+    out = HERE / "evolve-trailer.mp4"
     kbps = int(cfg.get("embed_mb", 9.5) * 8000 / seconds) - 115
     common = ["-i", str(master), "-vf", "fps=30,scale=1280:720:flags=lanczos", "-c:v", "libx264", "-preset", "slower",
               "-b:v", f"{kbps}k", "-maxrate", f"{kbps * 3}k", "-bufsize", f"{kbps * 6}k", "-pix_fmt", "yuv420p",
               "-profile:v", "high", "-passlogfile", "x264embed"]
     ff([*common, "-pass", "1", "-an", "-f", "mp4", "NUL"])
     ff([*common, "-pass", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(out)])
-    print(f"embed: {out} ({out.stat().st_size / 1e6:.1f} MB, video {kbps} kb/s)")
+    print(f"committed copy: {out} ({out.stat().st_size / 1e6:.1f} MB, video {kbps} kb/s)")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(HERE / "evolve-trailer.mp4"))
+    ap.add_argument("--out", default=str(BUILD / "evolve-trailer-1080p.mp4"))
     ap.add_argument("--stills", action="store_true")
-    ap.add_argument("--embed-only", action="store_true", help="only remake the small GitHub copy from the last master")
+    ap.add_argument("--embed-only", action="store_true", help="only remake the small committed copy from the last master")
     a = ap.parse_args()
     cfg = json.loads((HERE / "edit.json").read_text(encoding="utf-8"))
     if a.embed_only:
@@ -168,14 +168,14 @@ def main():
         "-filter_complex", audio, "-map", "0:v", "-map", "[a]", "-t", f"{total}",
         "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-profile:v", "high",
         "-movflags", "+faststart", "-c:a", "aac", "-b:a", "320k", str(master)])
-    # The committed copy: two-pass x264 at the bitrate that fits max_mb (edit.json), audio copied from the master.
+    # The 1080p cut, out of git: two-pass x264 at the bitrate that fits max_mb (edit.json), audio copied from the master.
     kbps = int(cfg.get("max_mb", 45) * 8000 / total) - 330
     common = ["-i", str(master), "-c:v", "libx264", "-preset", "slow", "-b:v", f"{kbps}k", "-maxrate", f"{kbps * 2}k",
               "-bufsize", f"{kbps * 4}k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-passlogfile", "x264pass"]
     ff([*common, "-pass", "1", "-an", "-f", "mp4", "NUL"])
     ff([*common, "-pass", "2", "-c:a", "copy", "-movflags", "+faststart", a.out])
     mb = Path(a.out).stat().st_size / 1e6
-    print(f"master: {master}\ntrailer: {a.out} ({total:.1f} s, {mb:.1f} MB, video {kbps} kb/s)")
+    print(f"master: {master}\n1080p: {a.out} ({total:.1f} s, {mb:.1f} MB, video {kbps} kb/s)")
     embed_copy(master, total, cfg)
     if a.stills:
         sd = HERE / "stills"
