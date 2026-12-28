@@ -13,6 +13,7 @@ import argparse
 import json
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -65,14 +66,17 @@ def segment_filter(i, seg, cfg, accent):
                 a, b = seg[f"{k}_at"]
                 f.append(draw(text_file(f"{i:02d}-{k}", seg[k]), "BarlowSemiCondensed-Bold.ttf", 96, "white",
                               "(w-text_w)/2", "(h-text_h)/2+250", fade(a, b, 0.3)))
+    elif seg.get("style") == "menu":  # one line in the break panel's free bottom-right corner, clear of its text
+        f.append(draw(text_file(f"{i:02d}-text", seg["text"]), "BarlowSemiCondensed-Bold.ttf", 60, accent,
+                      "w-text_w-150", "h-98", fade(0.2, d + 1)))
     else:
-        a, b = 0.2, d - 0.25
+        a, b = 0.2, min(d - 0.25, seg.get("caption_s", 2.8))  # low, and gone early: the action stays clear
         if seg.get("kicker"):
             f.append(draw(text_file(f"{i:02d}-kicker", seg["kicker"]), "BarlowSemiCondensed-SemiBold.ttf", 36, accent,
-                          "(w-text_w)/2", "h-262", fade(a, b), box=True))
+                          "(w-text_w)/2", "h-192", fade(a, b), box=True))
         if seg.get("text"):
             f.append(draw(text_file(f"{i:02d}-text", seg["text"]), "BarlowSemiCondensed-Bold.ttf", 66, "white",
-                          "(w-text_w)/2", "h-200", fade(a + 0.08, b), box=True))
+                          "(w-text_w)/2", "h-130", fade(a + 0.08, b), box=True))
     if seg.get("fade_in"):
         f.append(f"fade=t=in:st=0:d={seg['fade_in']}")
     if seg.get("flash"):
@@ -112,12 +116,27 @@ def render_segment(i, seg, cfg, out):
         "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", str(out)])
 
 
+def embed_copy(master, seconds, cfg):
+    """A small 720p30 copy for GitHub: its README player only takes files uploaded through the site, 10 MB at most on a free plan."""
+    out = BUILD / "evolve-trailer-embed.mp4"
+    kbps = int(cfg.get("embed_mb", 9.5) * 8000 / seconds) - 115
+    common = ["-i", str(master), "-vf", "fps=30,scale=1280:720:flags=lanczos", "-c:v", "libx264", "-preset", "slower",
+              "-b:v", f"{kbps}k", "-maxrate", f"{kbps * 3}k", "-bufsize", f"{kbps * 6}k", "-pix_fmt", "yuv420p",
+              "-profile:v", "high", "-passlogfile", "x264embed"]
+    ff([*common, "-pass", "1", "-an", "-f", "mp4", "NUL"])
+    ff([*common, "-pass", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(out)])
+    print(f"embed: {out} ({out.stat().st_size / 1e6:.1f} MB, video {kbps} kb/s)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(HERE / "evolve-trailer.mp4"))
     ap.add_argument("--stills", action="store_true")
+    ap.add_argument("--embed-only", action="store_true", help="only remake the small GitHub copy from the last master")
     a = ap.parse_args()
     cfg = json.loads((HERE / "edit.json").read_text(encoding="utf-8"))
+    if a.embed_only:
+        return embed_copy(BUILD / "evolve-trailer-master.mp4", sum(x["dur"] for x in cfg["segments"]), cfg)
     (BUILD / "fonts").mkdir(parents=True, exist_ok=True)
     for ttf in FONTS.rglob("*.ttf"):
         shutil.copy(ttf, BUILD / "fonts" / ttf.name)
@@ -127,10 +146,11 @@ def main():
     starts, t = [], 0.0
     for i, seg in enumerate(cfg["segments"]):
         starts.append(t)
-        render_segment(i, seg, cfg, seg_dir / f"{i:02d}.mkv")
         t += seg["dur"]
         print(f"{i:02d} {seg['clip']:9} {starts[-1]:6.2f}-{t:6.2f}  {seg.get('kicker', '')} {seg.get('text', '')}")
     total = t
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(lambda x: render_segment(x[0], x[1], cfg, seg_dir / f"{x[0]:02d}.mkv"), enumerate(cfg["segments"])))
     (seg_dir / "list.txt").write_text("".join(f"file '{i:02d}.mkv'\n" for i in range(len(cfg["segments"]))), encoding="utf-8")
 
     m = cfg["music"]
@@ -156,6 +176,7 @@ def main():
     ff([*common, "-pass", "2", "-c:a", "copy", "-movflags", "+faststart", a.out])
     mb = Path(a.out).stat().st_size / 1e6
     print(f"master: {master}\ntrailer: {a.out} ({total:.1f} s, {mb:.1f} MB, video {kbps} kb/s)")
+    embed_copy(master, total, cfg)
     if a.stills:
         sd = HERE / "stills"
         sd.mkdir(exist_ok=True)
