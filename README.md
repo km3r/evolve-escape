@@ -1,209 +1,264 @@
 # Evolve
 
-A local co-op action roguelite for 1–4 players, in the spirit of Brotato: short arena waves, a shop after every wave, and builds that grow through a run.
+A couch co-op action roguelite for 1–4 players. You play escaped test subjects fighting your way out of a research facility: survive short arena waves, then spend what you earned on weapons, serums and implants between them.
 
-## What the project is
+[![Trailer: four players fighting on one screen](marketing/trailer/stills/still-hook.png)](marketing/trailer/evolve-trailer.mp4)
 
-You play escaped test subjects fighting out of a research facility. You survive short waves, then spend what you earned on weapons, stat picks and mutations (stolen serums and implants). Three things set it apart:
+[Watch the trailer](marketing/trailer/evolve-trailer.mp4) (80 seconds, 45 MB)
 
-1. **Second-stick aiming.** Each weapon is `auto` or `aimed`. Aimed weapons follow the right stick (or the mouse while the fire button is held) and auto-fire at a reduced rate when the stick is idle. The auto/aimed mix is a build choice.
-2. **Character and weapon growth mixed together.** Level-ups alternate stat picks and mutation picks. Mutations belong to strains (families) with set bonuses, and they boost every weapon that shares their tag. In the shop, specific weapon pairs fuse into an Evolved weapon.
-3. **Levels and bosses with depth.** Waves have mixed objectives, the team votes at choice points, and each biome has a mini-boss and a biome boss with phases and co-op mechanics.
+Built with Godot 4.7 and C# for PC and Steam Deck.
+
+Biome 1 (Containment) is playable from start to finish with up to four players on one screen. Biomes 2 and 3 are in progress; the plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Each push to `main` publishes Windows and Linux builds on the [Releases page](https://github.com/km3r/evolveAssault/releases/tag/latest).
+
+---
+
+## Contents
+
+- [Features](#features)
+- [How a run plays](#how-a-run-plays)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [Building and running](#building-and-running)
+- [How the project is made](#how-the-project-is-made)
+- [Repository map](#repository-map)
+
+---
+
+## Features
+
+- **Auto and aimed weapons.** Some weapons pick their own targets. Others follow your right stick (or the mouse while you hold fire), and keep shooting at a lower rate when you let go. How many of each you carry is part of your build, so one player can play hands-off while a friend aims every shot.
+- **Mutations that touch everything.** Level-ups alternate between a stat pick and a mutation. Serums stack without limit; implants fill four body slots and show up on your character. Each mutation belongs to a strain with set bonuses, and it boosts every weapon that shares its tag.
+- **Weapon fusion.** Two copies of a weapon combine into the next tier. Certain pairs fuse into an Evolved weapon that keeps both parents' tags, so it benefits from more of your mutations.
+- **Elements and reactions.** Thermal, Cryo, Shock and Toxic. Put two on the same enemy for a reaction like Shatter or Overload, including when the two elements come from different players.
+- **Arenas and bosses with something to learn.** Six wave objectives, hazards and layouts that change how you move, team votes on which path to take, and a mini-boss and boss in every biome with phases built around co-op.
+- **Co-op on one screen.** Everyone shares the camera. Money and shops are per player; XP goes to the whole team. When you drop, you leave a marker, and a teammate standing on it brings you back by spending one of the team's revive charges. Playing solo, you get one second wind instead.
+
+### Controls
+
+| Action | Gamepad | Keyboard and mouse |
+|---|---|---|
+| Move | Left stick | WASD |
+| Aim (aimed weapons) | Right stick; hold RT to keep the current aim | Mouse, while the left button is held |
+| Dash | LT | Space |
+| Interact | LB | E |
+| Pause | Start | Esc |
+
+---
+
+## How a run plays
+
+A run is a string of short waves, each a minute or so, with a break after every one.
+
+**Waves** each have an objective: survive the timer, clear every enemy, hunt marked targets, hold a zone, destroy the spawn vents, or reach the exit before the gas does. Every enemy attack is marked on the floor before it lands, so watch the ground.
+
+**Breaks** are where you build. Every player gets their own panel at the same time: take your level-up picks, then shop for weapons and items. You can reroll the shop, lock a card to buy later, sell weapons, and combine or fuse them. The shop hints at which weapons fuse.
+
+Twice per biome the team votes on which path to take next, each with its own reward. Each biome has a mini-boss partway through and a boss at the end.
+
+| Biome | Mini-boss | Boss |
+|---|---|---|
+| Containment | Warden Unit | Lockdown AI |
+| Overgrown Labs | The Brood | Specimen Zero |
+| The Long Lift | *In progress* | *In progress* |
+
+Every run earns research data, which you spend in the Lab to unlock new characters, weapons and mutations.
+
+---
+
+## Screenshots
+
+![Four players holding off a Survive wave, with element reactions going off](docs/media/readme/wave4p.jpg)
 
 | | |
 |---|---|
-| Setting | Sci-fi lab escape; enemies are security forces and failed experiments. Light story |
-| Players | 1–4 local, one shared screen (hard camera wall at max zoom-out). Player count is locked at run start |
-| Platforms | PC (Steam) + Steam Deck; consoles maybe later. Online: Steam Remote Play Together at launch |
-| Run | ~35 min: 3 biomes × 6 waves, 2 choice points per biome, a mini-boss and a biome boss |
-| Look | Low-poly 3D, top-down camera; assets mostly AI-generated under a style guide |
-| Engine | Godot 4.7 .NET, C# (.NET 10), with an engine-free C# sim core |
-| Ambition | Passion / learning project |
+| ![The title screen with a live fight behind the menu](docs/media/readme/title.jpg) | ![Four players choosing characters](docs/media/readme/select.jpg) |
+| Title screen | Character select |
+| ![The between-wave shop for four players](docs/media/readme/shop.jpg) | ![Four players' builds: implants, weapons and fusion hints](docs/media/readme/build.jpg) |
+| Shopping between waves | Builds, with implants on each character |
+| ![The Warden Unit's sweep telegraph](docs/media/readme/warden.jpg) | ![The Lockdown AI boss fight](docs/media/readme/lockdownai.jpg) |
+| The Warden Unit winds up a sweep | The Lockdown AI |
+| ![An Escape wave: open the bulkheads ahead of the gas](docs/media/readme/escape.jpg) | ![Specimen Zero, the Biome 2 boss](docs/media/readme/specimen-zero.jpg) |
+| An Escape wave | Specimen Zero |
 
-More: [docs/vision.md](docs/vision.md) (pitch, pillars, non-goals) and the Decided table in [docs/open-questions.md](docs/open-questions.md).
-
-## Status and roadmap
-
-The project is building the **first playable**: a Biome 1 vertical slice, planned in [docs/plan/first-playable-prd.md](docs/plan/first-playable-prd.md) as milestones M0–M6 ([milestones](docs/plan/milestones.md), [issues](docs/plan/issues/)).
-
-**Now:** M0–M3 are built. The M3 playtest build is exported and waits on the creative director's playtest ([guide](docs/playtests/2026-11-07-m3-playtest-guide.md)). That playtest also runs the M2 checklist, which was folded into it.
-
-| Milestone | Players | Status | What it covers |
-|---|---|---|---|
-| M0 Foundation | bots 1–4 | Done (14/14 issues) | Content data + validator, stats and damage formula, effects queue, replays, 4-slot input, camera, instanced rendering, bot runner, debug console, bench mode, expandability proof |
-| M1 Combat feel | solo | Built; playtested 2026-11-04 | Aiming states, dash with i-frames, telegraphs, 4 elements + 6 reactions, 12 weapons, 8 enemies + 3 elite traits, 4 characters, Survive waves, hit feedback, AI art pipeline proof. Some M1 content specs are still `Proposed` |
-| M2 Build-craft | solo | Done (playtest folded into M3's) | XP and levels, stat picks, mutations (serums + implants), 4 strains, shop (buy/sell/reroll/lock), combine, fusion with 6 Evolved weapons, recipe hints, 10 items, stat preview, economy simulator |
-| M3 Run structure | solo | Built; playtest (Issue 18) waiting on the user | Biome 1 Containment, 6 wave types, soft/hard limits, 2 choice points with branch rewards, special shop, solo second wind, Warden Unit mini-boss, Lockdown AI boss, results screen |
-| M4 Meta + difficulty | solo | Planned | Profile save/load with versioning, research data per run, 2 locked characters + locked weapons/mutations/items, one challenge, Easy/Normal/Hard, settings + accessibility subset |
-| M5 Co-op | 1–4 | Planned | Join flow, revives with team charges, simultaneous break panels, choice-point vote, the Exchange (trading), cross-player reactions, adaptive boss mechanics, unplug pause, player identity |
-| M6 Art + polish | 1–4 | Planned | AI art for all slice content, VFX and SFX passes, 60 fps on an integrated GPU at 800p with 4 players, done-criteria playtest |
-
-**Architecture debt (Q-101):** the post-M3 architecture review's refactors become prerequisite issues of the milestone that needs them. R1 (state-coverage guard) is done; R2 (spawning out of `World`) and the quick wins open M4; R3 (generic arena features) and R4 (run controller) come before the M5 co-op and boss work.
-
-**Decided, but after the first playable:** Biomes 2–3 (Overgrown Labs, Core: placeholder names) with their bosses, ~20 characters and ~30 base weapons at launch, ascension levels, wave modifiers, endless mode, and online netcode (the code is built so it can be added later).
-
-## Feature breakdown
-
-✅ built · 🟡 built with gaps · ⬜ planned. Gaps come from [docs/qa/known-issues.md](docs/qa/known-issues.md) and the "Left:" notes in the [issue files](docs/plan/issues/).
-
-### Combat and aiming
-| Feature | State |
-|---|---|
-| Auto vs aimed weapons; right-stick aim, 12-tick grace, RT focus, 45% fallback auto-fire | ✅ |
-| Mouse aims only while the fire button is held | ✅ |
-| Universal dash with i-frames; hit damage vs zone damage | ✅ |
-| Telegraphs (line, circle, arc, fan) gate all enemy attack damage; 24-frame floor | ✅ |
-| Hit feedback: hit-stop, merged damage numbers, hurt flash, capped shake, placeholder sound cues | ✅ |
-| Shared camera with framing and hard wall in the sim | ✅ |
-| Attack audio and VFX beyond telegraphs; final art | ⬜ M6 |
-
-### Weapons and elements
-| Feature | State |
-|---|---|
-| 13 base weapons in four families (firearm, melee, bio, tech), from `game/content/base/weapons` | ✅ |
-| 6 Evolved weapons (Coilgun, Napalm Lance, Rot Grinder, Gunship Drone, Shatter Baton, Cryoflare Beacon) plus 3 hybrid parts | 🟡 a few listed gaps (e.g. Rot Grinder cloud timing) |
-| 4 weapon slots per player; tiers 1–4 with a shared damage curve | ✅ |
-| 4 elements (Thermal, Cryo, Shock, Toxic) and 6 reactions (Shatter, Combust, Thermal shock, Conduct, Overload, Frostbite) | ✅ |
-| Cross-player reactions and kill credit | ⬜ M5 |
-
-### Enemies
-| Feature | State |
-|---|---|
-| 8 enemies: Crawler, Lunger, Bloater, Brute, Guard, Sniper drone, Shield projector, Sentry | ✅ |
-| 3 elite traits: armored, hasted, explosive | ✅ |
-| Spawn budget, alive cap, co-op multipliers; spawns from arena vents and gates | ✅ |
-| Objective targets as enemies (vents, terminals, the Lockdown AI core) | ✅ |
-
-### Characters
-| Feature | State |
-|---|---|
-| 4 characters: Baseline, Bulwark, Overclocked (heat-gauge plug-in), Cryo Failure (element fill) | ✅ |
-| Character restrictions (banned weapon families) in shop and offers | ✅ |
-| ~20 characters, unlocks by challenges and research data | ⬜ M4 starts it (2 locked characters) |
-
-### Progression and shop
-| Feature | State |
-|---|---|
-| XP to every player, per-kill scaling by player count; levels alternate stat pick / mutation pick | ✅ |
-| Stat picks (20 cards, tiers I–III) with reroll | ✅ |
-| 20 mutations: 10 serums, 10 implants in 4 body slots with a replace confirm | ✅ |
-| 4 strains (Cryo, Myo, Neural, Volt) with 2/3 set bonuses | ✅ |
-| Shop: buy, sell (weapons only), reroll, lock; tier odds by wave; inflation | ✅ |
-| Combine (two copies → next tier) and fusion (6 recipes, tier-2 gate, fee) | ✅ |
-| Recipe hints and discovery, saved in the profile | ✅ |
-| 11 items (10 approved shop items + a test item) | ✅ |
-| Stat preview for picks, mutations and items | 🟡 no weapon, combine or fusion preview yet |
-| +max HP stat cards don't raise current HP | 🟡 open issue |
-
-### Run structure (Biome 1: Containment)
-| Slot | Content |
-|---|---|
-| 1 | Survive |
-| 2 | Purge |
-| 3 | **Choice 1:** Hunt + Bonus item · Lockdown + Extra money · Survive + Normal (default) |
-| 4 | **Warden Unit** mini-boss (sweep beam, ram charge, shock ring, sentry pods; 3 phases) |
-| 5 | Hold |
-| 6 | **Choice 2:** Escape + Extra XP (default) · hardened Lockdown + Special shop · Hunt + Exchange (2P+ only) |
-| 7 | **Lockdown AI** biome boss (doors, terminals, core windows, sweep laser, turrets, live floor) |
-
-| Feature | State |
-|---|---|
-| Wave types as plug-ins: Survive, Purge, Hunt, Hold, Lockdown (vents), Escape (closing gas), plus boss objectives | 🟡 Hunt pays no per-target reward; some spawn extras missing |
-| 5 arenas (Cellblock A, Checkpoint, Freight Dock, Exercise Yard, Lockdown Core); world switches arena between waves | 🟡 pillars and crates don't break |
-| Choice points with a vote; branch rewards as plug-ins (normal, extra money, extra XP, bonus item, special shop) | ✅ |
-| Exchange branch (trading) | ⬜ stub, M5 |
-| Soft limit (rewards fade, spawns ramp) and hard limit (wave fails, run goes on); quick-clear bonus | ✅ |
-| Wave-end order (currency pull-in, partial heal, dash reset) | ✅ |
-| Solo second wind | ✅ |
-| Results screen | 🟡 research data is a placeholder (M4) |
-| Easy/Normal/Hard, ascension, wave modifiers, Biomes 2–3 | ⬜ |
-
-### Co-op (1–4 local)
-| Feature | State |
-|---|---|
-| Input for 4 slots, join at character select (pads + keyboard) | ✅ |
-| Per-player wallets, offers and break panels; ready-up nudge | ✅ |
-| Shared choice-point vote board | ✅ |
-| Revives on a marker with team charges (1/2/3/4) | ⬜ M5 (out players return at wave end for now) |
-| Exchange, adaptive boss mechanics, continue without a player, player identity | ⬜ M5 |
-
-### UI screens
-Code-drawn at 1280×800, scaled to the window ([ui-ux.md](docs/design/ui-ux.md), Approved): character select, in-wave HUD with objective and boss blocks, break screen (picks, mutations, shop, build sheet, vote), results screen, debug overlay (F3) and console (`` ` ``). Not yet: first-time "how to" lines, build details on results.
-
-### Tooling
-| Tool | State |
-|---|---|
-| Headless runner: validate, smoke, replay, bot runs, golden hash, economy sweeps | 🟡 no `--bot-vote` / `--force-branch` yet |
-| Replays of every session; crash bundles | ✅ |
-| Engine self-test, bench mode, render stress scene | ✅ |
-| Debug console (commands are recorded sim commands) | ✅ |
-| Local AI asset pipeline under the GPU governor ([tools/assetgen](tools/assetgen/README.md)) | ✅ |
-
-## Repository structure
-
-```
-CLAUDE.md               project rules, decisions so far, team and workflows
-docs/
-  vision.md             pitch, pillars, non-goals
-  open-questions.md     decisions waiting on the user, and the Decided table
-  glossary.md           shared vocabulary
-  design/               design specs, one owner each; content/ holds per-item specs
-  balance/              balance models, reports and bot sweeps
-  art/  audio/          direction docs (style guide, asset pipeline, licenses)
-  tech/                 engine evaluation, architecture review, extending guide, perf baselines
-  decisions/            ADRs (engine, sim core, content format)
-  plan/                 first-playable PRD, milestones, issues per milestone
-  qa/                   test plans, bugs, regression list, known issues
-  playtests/  reviews/  playtest notes and debriefs; design and code review reports
-  templates/            templates for every doc type
-game/                   the real game (commands: game/README.md)
-  sim/Evolve.Core       game rules in plain C#, no Godot
-  sim/Evolve.Core.Tests xUnit tests for the sim
-  tools/Evolve.Runner   headless runner (evolve-runner)
-  tools/*.ps1           export and bench scripts; golden-hash.txt
-  content/              content packs as JSON (base/ pack)
-  client/               Godot 4.7 .NET project: presentation, input, UI
-  build/                exported builds, reports, crash bundles (not in git)
-spike/                  throwaway prototype; reference for patterns only
-tools/assetgen/         local AI asset generation (Python/uv) under gpushare
-art-src/                asset briefs; raw generation runs are gitignored
-.claude/agents/         specialist subagents, one per discipline
-.claude/skills/         workflow skills (design review, new content, balance pass, …)
-```
+---
 
 ## Architecture
 
+The game rules run in a simulation written in plain C# with no Godot code. The Godot client sends it player input and draws what it reports. Content is JSON.
+
 ```mermaid
 flowchart LR
-  Client["Godot client<br/>game/client<br/>input, rendering, UI, audio"] -->|commands| Session["RunSession<br/>records replays"]
-  Session --> World["World<br/>deterministic sim tick"]
-  World -->|views + events| Client
-  Content["ContentSet<br/>JSON packs, validated"] --> World
-  Plugins["Plug-ins by ID<br/>effects, objectives, behaviours,<br/>branch rewards, break actions,<br/>status logic, mechanics"] --> World
-  Runner["Evolve.Runner<br/>bots, golden, economy"] --> Session
+  subgraph Client["Godot client (game/client)"]
+    Input["Input<br/>4 player slots"]
+    View["Rendering, VFX,<br/>audio, music"]
+    UiC["UI screens<br/>(drawn in code)"]
+  end
+  subgraph Pure["Plain C#, no Godot"]
+    Session["RunSession<br/>records the replay"]
+    World["World<br/>fixed-tick deterministic sim"]
+    Plugins["Plug-ins by ID<br/>effects, objectives, behaviours,<br/>boss patterns, rewards, bots"]
+    Ui["Evolve.Ui<br/>tokens, layout maths,<br/>presentation records"]
+  end
+  Content[("Content packs<br/>game/content/*.json")]
+  Runner["Evolve.Runner<br/>headless: bots, goldens,<br/>balance, validation"]
+
+  Input -->|commands| Session --> World
+  World -->|views and events| View
+  World --> UiC
+  Ui --> UiC
+  Plugins --> World
+  Content --> World
+  Content --> Ui
+  Runner --> Session
 ```
 
-- **Engine-free sim core** ([ADR-0002](docs/decisions/0002-simulation-core.md)). `game/sim/Evolve.Core` holds every game rule in plain C# with no Godot reference. It runs on a fixed tick with seeded RNG streams, so the same commands give the same result. The Godot client ([ADR-0001](docs/decisions/0001-engine-selection.md)) only sends player commands and draws what the sim reports; even camera framing lives in the sim.
-- **Content is data** ([ADR-0003](docs/decisions/0003-content-data-format.md)). Weapons, enemies, items, mutations, strains, recipes, characters, arenas, waves, biomes and runs are JSON files in `game/content/base`. Stats, tags, elements, reactions, statuses, wave types and branch rewards are registries in `content/base/registries`. A validator lists every content error before anything starts.
-- **New mechanics are plug-ins registered by ID**: effect verbs, objectives, enemy behaviours, weapon deliveries, branch rewards and conditions, break actions, status logic and character mechanics. Each kind has a contract test, and an add-on fixture pack proves content can be added without core edits. How-to: [docs/tech/extending.md](docs/tech/extending.md).
-- **`World` is split into partial classes** by topic (`World.Shop.cs`, `World.Fusion.cs`, `World.Bosses.cs`, `World.Objectives.cs`, …) under `game/sim/Evolve.Core/Simulation`.
-- **Determinism checks.** Every session saves a replay that can be re-verified checkpoint by checkpoint. A fixed scenario's state hash is pinned in `game/tools/golden-hash.txt`. The state-coverage guard (`StateCoverageTests`) fails when a new `World` field is neither hashed nor marked as not-state. This keeps the door open for netcode.
-- **Headless runner** (`game/tools/Evolve.Runner`): content validation, smoke and replay checks, bots playing whole runs for 1–4 players, the golden hash, and an economy simulator that sweeps data values without editing files.
-- **Tests:** xUnit tests for the sim (`game/sim/Evolve.Core.Tests`, 463 test methods at the M3 review) and an engine self-test in Godot (`--selftest`, exit code = result).
+### Simulation (`game/sim/Evolve.Core`)
 
-Depth: [docs/decisions/](docs/decisions/) and the [post-M3 architecture review](docs/tech/2026-11-07-architecture-review-m3.md).
+Movement, combat, damage, statuses, the shop, waves, bosses and even the camera's framing all live here ([ADR-0002](docs/decisions/0002-simulation-core.md)).
 
-## Getting started
+- It's deterministic: a fixed tick, seeded random streams, and a software maths library (`SimMath`) that gives bit-identical results on Windows and Linux. The same seed and inputs always produce the same game.
+- A session is just a seed plus the player commands, so every session is saved as a replay that can be verified checkpoint by checkpoint. The same property is what will make online play possible later.
+- Golden tests pin the state hash of every wave type and boss at 1–4 players. A coverage test fails if new world state is added without being hashed.
+- `World` is split into partial classes by topic (`World.Shop.cs`, `World.Fusion.cs`, `World.Bosses.cs`, …) under `Simulation/`.
 
-Needs Windows, the .NET 10 SDK and Godot 4.7.2 .NET. Every command, flag and debug option is in [game/README.md](game/README.md). The most common ones (PowerShell, from the repo root, with `$godot` pointing at the Godot console exe):
+### Content (`game/content`)
+
+Weapons, enemies, characters, items, mutations, strains, fusion recipes, arenas, waves, biomes and runs are JSON files ([ADR-0003](docs/decisions/0003-content-data-format.md)). So are stats, tags, elements, reactions, statuses and wave types, which are registries rather than enums.
+
+- New content is new files. `evolve-runner new weapon <name>` (or enemy, boss, arena, …) scaffolds the data, a spec stub and a greybox model.
+- New mechanics are plug-ins registered by ID: effect verbs, wave objectives, enemy behaviours, boss patterns ([ADR-0004](docs/decisions/0004-encounter-features-and-boss-patterns.md)), rewards, character mechanics and bot policies. See [docs/tech/extending.md](docs/tech/extending.md).
+- The validator reports every content error (bad IDs, missing models, unregistered tags, low colour contrast) before the game starts, and development builds won't start with errors.
+- Models, VFX, sounds, music, icons, menus and the UI's colours and type scale are data too, in `content/base/presentation`.
+
+### Client (`game/client`)
+
+A Godot 4.7 .NET project ([ADR-0001](docs/decisions/0001-engine-selection.md)).
+
+- Enemies and projectiles are drawn with instanced meshes to handle hundreds of enemies and thousands of projectiles with four players. The target is 60 fps on a Steam Deck.
+- The UI is drawn in code on one canvas with design tokens and a screen router ([ADR-0006](docs/decisions/0006-ui-canvas-tokens-router.md)). Its layout maths lives in `game/ui/Evolve.Ui` and is unit-tested, and every screen is checked at three text sizes and in colour-blind modes.
+- Up to four gamepads plus keyboard and mouse can play in one session. Unplugging a pad pauses the game.
+
+### Tooling
+
+| Tool | What it does |
+|---|---|
+| `Evolve.Runner` | Headless runner: validates content, has bots play whole runs at 1–4 players, verifies replays, checks goldens, sweeps balance numbers without editing data, scaffolds content |
+| `check.ps1` | Runs everything: build, tests, validation, goldens, self-test, Windows and Linux exports |
+| `--selftest` | Runs the real client headless through every screen; the exit code is the result |
+| `bench.ps1` | Frame times, draw calls and overdraw in real 4-player scenes |
+| Playtest tools | Logs each play session with replays, telemetry, notes and an HTML report |
+| `tools/assetgen` | Generates images, textures, models and sound with local AI models |
+| CI | Runs the checks on Linux for every push and pull request, and publishes builds of `main` |
+
+---
+
+## Building and running
+
+### Requirements
+
+- Windows 10/11 (the checks and builds also run on Linux)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Godot 4.7.2 .NET](https://godotengine.org/download), plus export templates to export
+- [Git LFS](https://git-lfs.com/) for models, textures and audio. Run `git lfs install` once before cloning.
+
+### Commands
+
+PowerShell, from the repository root:
 
 ```powershell
-dotnet test game/Evolve.slnx --blame-hang-timeout 3m   # sim tests
-dotnet build game/client/Evolve.Client.csproj          # client build
-& $godot --path game/client                            # play: character select, A / Enter joins
-pwsh game/tools/export.ps1                             # Windows export + exported self-test
+$godot = "C:\path\to\Godot_v4.7.2-stable_mono_win64_console.exe"
 ```
 
-## How the project is run
+Build the client:
 
-The user is the creative director and makes every direction call; only they move a doc to `Approved`. Specialist subagents in `.claude/agents/` each own one discipline and its docs (design, combat, levels, difficulty, balance, UI, art, audio, tech, QA), and workflow skills in `.claude/skills/` run recurring processes such as design reviews, new content specs, balance passes and playtest debriefs. Docs are short Markdown with a `Status:` / `Owner:` / `Last updated:` header, open choices go to [docs/open-questions.md](docs/open-questions.md), and irreversible ones become ADRs. Full rules: [CLAUDE.md](CLAUDE.md).
+```powershell
+dotnet build game/client/Evolve.Client.csproj
+```
+
+Import the assets (after cloning or adding art):
+
+```powershell
+& $godot --headless --path game/client --import
+```
+
+Play:
+
+```powershell
+& $godot --path game/client
+```
+
+Run the tests:
+
+```powershell
+dotnet test game/Evolve.slnx --blame-hang-timeout 3m
+```
+
+Validate the content:
+
+```powershell
+dotnet run --project game/tools/Evolve.Runner -c Release -- validate
+```
+
+Have bots play 20 runs of Biome 1 with 4 players:
+
+```powershell
+dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-1 --seeds 20 --players 4
+```
+
+Run every check:
+
+```powershell
+pwsh game/tools/check.ps1
+```
+
+Export a Windows build to `game/build/`:
+
+```powershell
+pwsh game/tools/export.ps1
+```
+
+[game/README.md](game/README.md) lists every other command and flag, including the debug console, demo scenes and benches.
+
+---
+
+## How the project is made
+
+A human creative director sets the direction and approves every design doc. AI agents in `.claude/agents/` each own one discipline (systems, combat, levels and bosses, difficulty, balance, UI, art, audio, tech, QA) and write and maintain its docs. Skills in `.claude/skills/` run the recurring work: design reviews, new content specs, balance passes, playtest debriefs and QA plans.
+
+- Design specs live in `docs/design/`, one owner each, marked Draft, Proposed, Approved or Superseded.
+- Open decisions go in [docs/open-questions.md](docs/open-questions.md) with options and a recommendation. Hard-to-reverse ones become ADRs in [docs/decisions/](docs/decisions/).
+- Every mechanic's tags and interactions are listed in [docs/design/interactions.md](docs/design/interactions.md) before it counts as designed.
+- When disciplines disagree, the pillars in [docs/vision.md](docs/vision.md) decide.
+
+The full rules are in [CLAUDE.md](CLAUDE.md).
+
+---
+
+## Repository map
+
+```
+game/                     the game (all commands: game/README.md)
+  sim/Evolve.Core         game rules in plain C#, no Godot
+  sim/Evolve.Core.Tests   xUnit tests for the sim
+  ui/Evolve.Ui            the pure C# half of the UI: tokens, layout maths, presentation records
+  ui/Evolve.Ui.Tests      xUnit tests for it
+  content/base/           the base content pack (JSON) and its registries
+  client/                 Godot 4.7 .NET project: rendering, input, UI, audio
+  tools/                  headless runner, check, export, bench and determinism scripts
+  fixtures/               frozen packs for goldens, UI mock-ups and stress tests
+docs/
+  vision.md               pitch, pillars, non-goals
+  design/                 design specs; content/ has per-item specs
+  balance/                balance models, bot sweeps and reports
+  art/  audio/            style guide, asset pipeline, sound direction
+  tech/                   architecture, extending guide, performance baselines
+  decisions/              ADRs
+  plan/                   roadmap, PRDs and issue breakdowns
+  qa/                     test plans, bugs, regression list
+  playtests/  reviews/    playtest notes and debriefs; review reports
+tools/                    asset generation, music, review apps
+marketing/trailer/        the trailer and the scripts that rebuild it
+art-src/                  asset briefs for the AI pipeline
+spike/                    the throwaway prototype, kept for reference
+.claude/                  the specialist agents and workflow skills
+```
