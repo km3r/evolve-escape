@@ -208,6 +208,7 @@ public class StateCoverageTests
         "_objZones",
         "_nearScratch", // NthNearest's scratch list
         "_wallScratch", // ApplyWalls' scratch list
+        "_plainScratch", // MaxHpBase's scratch list
         "_prevX",
         "_prevY",
         "<ProcLog>k__BackingField",

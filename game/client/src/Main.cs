@@ -175,6 +175,7 @@ public partial class Main : Node3D
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
             _stopped = true; // _Process runs only the frame checks (text fit, flash rules) after the synchronous part.
+            OS.LowProcessorUsageModeSleepUsec = 0; // headless sleeps after every frame (7 ms, 16 on Windows): over 2,000 frames of waiting
             StartFrameChecks(SelfTest());
             yield break;
         }

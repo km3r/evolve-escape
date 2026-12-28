@@ -6,8 +6,10 @@ namespace Evolve.Core.Simulation;
 /// <summary>
 /// A flow field toward the nearest target (players), over a grid covering the arena (levels-and-bosses.md "pathing").
 /// Cells inside obstacles (grown by the enemy clearance) are walls. Dynamic obstacles (doors, deployables) mark cells
-/// blocked at runtime. Distances come from a multi-source breadth-first search with 8-way moves (orthogonal 10,
-/// diagonal 14, no corner cutting), so the result is deterministic and integer-only.
+/// blocked at runtime. Distances come from a multi-source shortest-path search with 8-way moves (orthogonal 10,
+/// diagonal 14, no corner cutting), so the result is deterministic and integer-only. The search is most of a tick's
+/// cost: it runs on buckets (a move costs at most 14, so 15 are enough) over the moves each cell allows, worked out once
+/// per change to the walls, and is skipped when neither the targets' cells nor the walls changed.
 /// </summary>
 public sealed class FlowField
 {
@@ -16,10 +18,27 @@ public sealed class FlowField
         [(1, 0, 10), (-1, 0, 10), (0, 1, 10), (0, -1, 10), (1, 1, 14), (1, -1, 14), (-1, 1, 14), (-1, -1, 14)];
 
     private readonly ArenaLayout _arena;
+    private const int BucketCount = 15; // the dearest move + 1
+
+    /// <summary>The walls, shared by every field over the same floor.</summary>
+    private sealed class Floor(int cells)
+    {
+        public readonly bool[] Static = new bool[cells];
+        public readonly int[] Dynamic = new int[cells];
+        /// <summary>Per cell, bit k: <see cref="Moves"/>[k] is allowed from it. Current only while <see cref="MovesVersion"/> matches.</summary>
+        public readonly byte[] Moves = new byte[cells];
+        public int Version = 1, MovesVersion;
+    }
+
+    private readonly Floor _floor;
     private readonly bool[] _static;
     private readonly int[] _dynamic;
     private readonly int[] _distance;
-    private readonly PriorityQueue<int, int> _open = new();
+    private readonly int[] _step = new int[Moves.Length]; // index change per move
+    private readonly int[][] _buckets = new int[BucketCount][];
+    private readonly int[] _bucketSize = new int[BucketCount];
+    private readonly List<int> _targets = [], _builtTargets = [];
+    private int _builtVersion; // 0: never built
 
     public FlowField(ArenaLayout arena, float cellSize = 0.5f, float clearance = 0.35f)
     {
@@ -27,9 +46,10 @@ public sealed class FlowField
         CellSize = cellSize;
         Columns = Math.Max(1, (int)MathF.Ceiling(arena.Width / cellSize));
         Rows = Math.Max(1, (int)MathF.Ceiling(arena.Depth / cellSize));
-        _static = new bool[Columns * Rows];
-        _dynamic = new int[Columns * Rows];
+        _floor = new Floor(Columns * Rows);
+        (_static, _dynamic) = (_floor.Static, _floor.Dynamic);
         _distance = new int[Columns * Rows];
+        InitSearch();
         for (int r = 0; r < Rows; r++)
             for (int c = 0; c < Columns; c++)
             {
@@ -45,10 +65,17 @@ public sealed class FlowField
     /// <summary>A second field over the same floor: it shares <paramref name="floor"/>'s walls and doors and has its own targets.</summary>
     public FlowField(FlowField floor)
     {
-        (_arena, _static, _dynamic, _clearance) = (floor._arena, floor._static, floor._dynamic, floor._clearance);
+        (_arena, _floor, _static, _dynamic, _clearance) = (floor._arena, floor._floor, floor._static, floor._dynamic, floor._clearance);
         (CellSize, Columns, Rows) = (floor.CellSize, floor.Columns, floor.Rows);
         _distance = new int[Columns * Rows];
         Array.Fill(_distance, Unreachable);
+        InitSearch();
+    }
+
+    private void InitSearch()
+    {
+        for (int k = 0; k < Moves.Length; k++) _step[k] = Moves[k].Dy * Columns + Moves[k].Dx;
+        for (int b = 0; b < BucketCount; b++) _buckets[b] = new int[64];
     }
 
     private readonly float _clearance;
@@ -78,6 +105,28 @@ public sealed class FlowField
                 (float x, float y) = CellCentre(c, r);
                 if (area.Contains(x, y)) _dynamic[r * Columns + c] += blocked ? 1 : -1;
             }
+        _floor.Version++;
+    }
+
+    private byte[] AllowedMoves()
+    {
+        if (_floor.MovesVersion == _floor.Version) return _floor.Moves;
+        for (int r = 0, i = 0; r < Rows; r++)
+            for (int c = 0; c < Columns; c++, i++)
+            {
+                int bits = 0;
+                for (int k = 0; k < Moves.Length; k++)
+                {
+                    (int dx, int dy, _) = Moves[k];
+                    int nc = c + dx, nr = r + dy;
+                    if (nc < 0 || nr < 0 || nc >= Columns || nr >= Rows || IsBlocked(nc, nr)) continue;
+                    if (dx != 0 && dy != 0 && (IsBlocked(nc, r) || IsBlocked(c, nr))) continue; // no corner cutting
+                    bits |= 1 << k;
+                }
+                _floor.Moves[i] = (byte)bits;
+            }
+        _floor.MovesVersion = _floor.Version;
+        return _floor.Moves;
     }
 
     /// <summary>Distance (×10 per cell) from a cell to the nearest target, or <see cref="Unreachable"/>.</summary>
@@ -86,31 +135,62 @@ public sealed class FlowField
     /// <summary>Recompute distances from the given target points.</summary>
     public void Build(ReadOnlySpan<(float X, float Y)> targets)
     {
-        Array.Fill(_distance, Unreachable);
-        _open.Clear();
+        _targets.Clear();
         foreach ((float x, float y) in targets)
         {
             (int c, int r) = CellOf(x, y);
-            int i = r * Columns + c;
-            if (_distance[i] == 0) continue;
-            _distance[i] = 0;
-            _open.Enqueue(i, 0);
+            _targets.Add(r * Columns + c);
         }
-        while (_open.TryDequeue(out int i, out int d))
+        if (_builtVersion == _floor.Version && _targets.Count == _builtTargets.Count)
         {
-            if (d > _distance[i]) continue;
-            int c = i % Columns, r = i / Columns;
-            foreach ((int dx, int dy, int cost) in Moves)
+            int same = 0;
+            while (same < _targets.Count && _targets[same] == _builtTargets[same]) same++;
+            if (same == _targets.Count) return; // the same cells and walls: the same distances
+        }
+        _builtVersion = _floor.Version;
+        _builtTargets.Clear();
+        _builtTargets.AddRange(_targets);
+
+        byte[] allowed = AllowedMoves();
+        int[] distance = _distance, step = _step;
+        Array.Fill(distance, Unreachable);
+        int open = 0;
+        foreach (int i in _targets)
+        {
+            if (distance[i] == 0) continue;
+            distance[i] = 0;
+            Push(0, i);
+            open++;
+        }
+        for (int d = 0; open > 0; d++)
+        {
+            int b = d % BucketCount;
+            int[] bucket = _buckets[b]; // nothing joins it while it is read: a move costs 1 to 14
+            int size = _bucketSize[b];
+            _bucketSize[b] = 0;
+            open -= size;
+            for (int q = 0; q < size; q++)
             {
-                int nc = c + dx, nr = r + dy;
-                if (nc < 0 || nr < 0 || nc >= Columns || nr >= Rows || IsBlocked(nc, nr)) continue;
-                if (dx != 0 && dy != 0 && (IsBlocked(c + dx, r) || IsBlocked(c, r + dy))) continue; // no corner cutting
-                int n = nr * Columns + nc, nd = d + cost;
-                if (nd >= _distance[n]) continue;
-                _distance[n] = nd;
-                _open.Enqueue(n, nd);
+                int i = bucket[q];
+                if (distance[i] != d) continue; // reached more cheaply since
+                for (int bits = allowed[i]; bits != 0; bits &= bits - 1)
+                {
+                    int k = System.Numerics.BitOperations.TrailingZeroCount(bits);
+                    int n = i + step[k], nd = d + Moves[k].Cost;
+                    if (nd >= distance[n]) continue;
+                    distance[n] = nd;
+                    Push(nd % BucketCount, n);
+                    open++;
+                }
             }
         }
+    }
+
+    private void Push(int bucket, int cell)
+    {
+        int at = _bucketSize[bucket]++;
+        if (at == _buckets[bucket].Length) Array.Resize(ref _buckets[bucket], at * 2);
+        _buckets[bucket][at] = cell;
     }
 
     /// <summary>

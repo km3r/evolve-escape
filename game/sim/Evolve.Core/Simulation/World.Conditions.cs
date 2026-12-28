@@ -42,18 +42,23 @@ public sealed partial class World
     private bool HoldsNow(int slot, ModifierConditionDef when)
     {
         if (when.Aimed is bool aimed && aimed != (_aim[slot] != AimState.Fallback)) return false;
+        if (when.HpAbove == null && when.HpAtOrBelow == null) return true;
         float frac = _hp[slot] / MathF.Max(1f, MaxHpBase(slot));
         if (when.HpAbove is float above && !(frac > above)) return false;
         if (when.HpAtOrBelow is float below && !(frac <= below)) return false;
         return true;
     }
 
+    private readonly List<ModifierDef> _plainScratch = [];
+
     /// <summary>Max HP without conditional modifiers (so an HP condition can't depend on itself).</summary>
     private float MaxHpBase(int slot)
     {
         StatDef? stat = _content.Stats.ByRole(StatRole.MaxHp);
         if (stat == null) return 100f;
-        var plain = new List<ModifierDef>(_modifiers[slot]);
+        List<ModifierDef> plain = _plainScratch;
+        plain.Clear();
+        plain.AddRange(_modifiers[slot]);
         foreach (ModifierDef m in _condActive[slot]) plain.Remove(m);
         return Stats.StatEvaluator.Evaluate(stat, plain, []).Value;
     }

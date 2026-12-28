@@ -2,7 +2,7 @@
 #   pwsh game/tools/check.ps1                     every step; exit 0 only if all pass
 #   pwsh game/tools/check.ps1 -Skip export        skip steps (names below); -Only goldens,size runs just those
 # Steps, in order: build, test, validate, rows, golden, goldens, selftest, export, export-linux, size.
-#   build     sim + runner (slnx) and the Godot client C# build
+#   build     sim + runner (slnx, Release: what the later steps run) and the Godot client C# build
 #   test      dotnet test in Release, as the game ships (half the time of Debug; a hung test fails after 3 min)
 #   validate  evolve-runner validate (content errors)
 #   rows      evolve-runner interactions-rows --check: docs/design/interactions-rows.md matches the content and
@@ -45,7 +45,7 @@ function Invoke-Logged([string]$name, [scriptblock]$body) {
 
 $steps = [ordered]@{
     build = {
-        $a = Invoke-Logged "build-sim" { dotnet build (Join-Path $game "Evolve.slnx") -nologo -v q }
+        $a = Invoke-Logged "build-sim" { dotnet build (Join-Path $game "Evolve.slnx") -c Release -nologo -v q }
         if ($a.Code -ne 0) { return $a }
         Invoke-Logged "build-client" { dotnet build (Join-Path $client "Evolve.Client.csproj") -nologo -v q }
     }
