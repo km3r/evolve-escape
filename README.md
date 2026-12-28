@@ -2,7 +2,9 @@
 
 A couch co-op action roguelite for 1–4 players. You play escaped test subjects fighting your way out of a research facility: survive short arena waves, then spend what you earned on weapons, serums and implants between them.
 
-![Four players holding off a Survive wave, with element reactions going off](docs/media/readme/wave4p.jpg)
+[![Trailer: four players fighting on one screen](marketing/trailer/stills/still-hook.png)](marketing/trailer/evolve-trailer.mp4)
+
+[Watch the trailer](marketing/trailer/evolve-trailer.mp4) (80 seconds, 45 MB)
 
 Built with Godot 4.7 and C# for PC and Steam Deck.
 
@@ -64,6 +66,8 @@ Every run earns research data, which you spend in the Lab to unlock new characte
 ---
 
 ## Screenshots
+
+![Four players holding off a Survive wave, with element reactions going off](docs/media/readme/wave4p.jpg)
 
 | | |
 |---|---|
@@ -253,6 +257,7 @@ docs/
   qa/                     test plans, bugs, regression list
   playtests/  reviews/    playtest notes and debriefs; review reports
 tools/                    asset generation, music, review apps
+marketing/trailer/        the trailer and the scripts that rebuild it
 art-src/                  asset briefs for the AI pipeline
 spike/                    the throwaway prototype, kept for reference
 .claude/                  the specialist agents and workflow skills
