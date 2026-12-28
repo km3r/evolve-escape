@@ -116,12 +116,27 @@ def render_segment(i, seg, cfg, out):
         "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", str(out)])
 
 
+def embed_copy(master, seconds, cfg):
+    """A small 720p30 copy for GitHub: its README player only takes files uploaded through the site, 10 MB at most on a free plan."""
+    out = BUILD / "evolve-trailer-embed.mp4"
+    kbps = int(cfg.get("embed_mb", 9.5) * 8000 / seconds) - 115
+    common = ["-i", str(master), "-vf", "fps=30,scale=1280:720:flags=lanczos", "-c:v", "libx264", "-preset", "slower",
+              "-b:v", f"{kbps}k", "-maxrate", f"{kbps * 3}k", "-bufsize", f"{kbps * 6}k", "-pix_fmt", "yuv420p",
+              "-profile:v", "high", "-passlogfile", "x264embed"]
+    ff([*common, "-pass", "1", "-an", "-f", "mp4", "NUL"])
+    ff([*common, "-pass", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(out)])
+    print(f"embed: {out} ({out.stat().st_size / 1e6:.1f} MB, video {kbps} kb/s)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(HERE / "evolve-trailer.mp4"))
     ap.add_argument("--stills", action="store_true")
+    ap.add_argument("--embed-only", action="store_true", help="only remake the small GitHub copy from the last master")
     a = ap.parse_args()
     cfg = json.loads((HERE / "edit.json").read_text(encoding="utf-8"))
+    if a.embed_only:
+        return embed_copy(BUILD / "evolve-trailer-master.mp4", sum(x["dur"] for x in cfg["segments"]), cfg)
     (BUILD / "fonts").mkdir(parents=True, exist_ok=True)
     for ttf in FONTS.rglob("*.ttf"):
         shutil.copy(ttf, BUILD / "fonts" / ttf.name)
@@ -161,6 +176,7 @@ def main():
     ff([*common, "-pass", "2", "-c:a", "copy", "-movflags", "+faststart", a.out])
     mb = Path(a.out).stat().st_size / 1e6
     print(f"master: {master}\ntrailer: {a.out} ({total:.1f} s, {mb:.1f} MB, video {kbps} kb/s)")
+    embed_copy(master, total, cfg)
     if a.stills:
         sd = HERE / "stills"
         sd.mkdir(exist_ok=True)

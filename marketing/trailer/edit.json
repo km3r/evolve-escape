@@ -6,6 +6,7 @@
   "end_line": "NO ONE ESCAPES ALONE.",
   "stills": {"still-hook": 9.0, "still-shop": 19.0, "still-fusion": 32.8, "still-warden": 43.0, "still-end-card": 72.5},
   "max_mb": 45,
+  "embed_mb": 9.5,
   "size": [1920, 1080],
   "fps": 60,
   "music": {

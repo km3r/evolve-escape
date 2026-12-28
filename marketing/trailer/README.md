@@ -44,6 +44,15 @@ python marketing/trailer/edit.py --stills      # the cut -> marketing/trailer/ev
 - `python marketing/trailer/capture.py --preview hook` takes four quick stills of a shot (`build/preview/`), for framing.
 - Captures open a 1920×1080 window on the desktop (one per job, three at a time by default; `--jobs 1` for one) and take over the GPU for a while.
 
+## The player in the repo README
+
+GitHub shows a video player only for files uploaded through its website, not for files in the repo. `edit.py` also makes `build/evolve-trailer-embed.mp4` (720p, under the 10 MB limit for free accounts; `embed_mb` in `edit.json`). After a new cut:
+
+1. On GitHub, open a new issue in this repo and drag the embed file into the text box. Wait for the `https://github.com/user-attachments/assets/…` link; don't submit the issue.
+2. Paste that link on a line of its own at the top of the root `README.md`, in place of the old one.
+
+The upload has the repo's visibility: while the repo is private, only people with access can play it.
+
 ## How it works
 
 | File | What |
