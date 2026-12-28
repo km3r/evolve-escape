@@ -2,9 +2,9 @@
 
 A couch co-op action roguelite for 1–4 players. You play escaped test subjects fighting your way out of a research facility: survive short arena waves, then spend what you earned on weapons, serums and implants between them.
 
-[![Trailer: four players fighting on one screen](marketing/trailer/stills/still-hook.png)](marketing/trailer/evolve-trailer.mp4)
+https://github.com/user-attachments/assets/b9bedc2f-d87c-4f22-a8cf-6b378b17e796
 
-[Watch the trailer](marketing/trailer/evolve-trailer.mp4) (80 seconds, 45 MB)
+The trailer in full quality (1080p60, 45 MB): [marketing/trailer/evolve-trailer.mp4](marketing/trailer/evolve-trailer.mp4)
 
 Built with Godot 4.7 and C# for PC and Steam Deck.
 
