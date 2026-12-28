@@ -1,18 +1,18 @@
-# Evolve (working title)
+# Evolve
 
-**A couch co-op action roguelite for 1–4 players.** You're escaped test subjects fighting your way out of a research facility. Survive short, frantic arena waves, then spend what you earned on weapons, serums and implants, and build a character that's half stats and half skill.
+A couch co-op action roguelite for 1–4 players. You play escaped test subjects fighting your way out of a research facility: survive short arena waves, then spend what you earned on weapons, serums and implants between them.
 
 ![Four players holding off a Survive wave, with element reactions going off](docs/media/readme/wave4p.jpg)
 
-> "Evolve" is a placeholder name. Built with Godot 4.7 (.NET, C#) for PC/Steam and Steam Deck. A passion and learning project.
+Built with Godot 4.7 and C# for PC and Steam Deck.
 
-**Where it stands:** Biome 1 (Containment) is playable end to end, for 1–4 players on one screen, with its mini-boss, boss, shop, mutations, fusion and co-op revives. Biomes 2 and 3 are being built. The plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Every push to `main` builds Windows and Linux versions on the [Releases page](https://github.com/km3r/evolveAssault/releases/tag/latest).
+Biome 1 (Containment) is playable from start to finish with up to four players on one screen. Biomes 2 and 3 are in progress; the plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Each push to `main` publishes Windows and Linux builds on the [Releases page](https://github.com/km3r/evolveAssault/releases/tag/latest).
 
 ---
 
 ## Contents
 
-- [The game](#the-game)
+- [Features](#features)
 - [How a run plays](#how-a-run-plays)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
@@ -22,25 +22,14 @@
 
 ---
 
-## The game
+## Features
 
-The genre is the arena roguelite in the spirit of Brotato: waves of a minute or so, a shop after each one, and many weapons firing at once while you focus on moving. Evolve keeps that core loop and adds three things:
-
-| | What it means in play |
-|---|---|
-| **Second-stick aiming** | Every weapon is either `auto` (it picks its own targets) or `aimed` (it follows your right stick, or the mouse while you hold fire). Let go of the stick and aimed weapons keep firing at a reduced rate. One player can run a relaxed all-auto build next to a friend playing a precise aimed build. |
-| **Character and weapon growth feed each other** | Level-ups alternate between stat picks and mutations. Mutations are serums (unlimited) or implants (4 body slots, shown on your character). They belong to strains with set bonuses, and each one boosts every weapon that shares its tag. In the shop, specific weapon pairs fuse into an Evolved weapon that keeps both parents' tags. |
-| **Arenas and bosses that fight back** | Waves have different objectives, arenas have hazards and layouts that matter, the team votes on which path to take, and each biome ends in a mini-boss and a boss with phases built for co-op. |
-
-**Co-op is the default case.** Up to four players share one screen and one camera. Each player has their own money and shop; XP goes to everyone. A player who drops to 0 HP leaves a marker: a teammate stands on it to revive them by spending one of the team's revive charges. If everyone is down, the run is over. Solo players get an automatic second wind instead.
-
-| | |
-|---|---|
-| Players | 1–4 local, one shared screen; Steam Remote Play Together for online |
-| Platforms | PC (Steam) and Steam Deck |
-| Run length | About 35 minutes: 3 biomes, a shop after every wave |
-| Look | Low-poly 3D with a top-down camera; sci-fi lab escape |
-| Difficulty | Easy, Normal and Hard for the whole team |
+- **Auto and aimed weapons.** Some weapons pick their own targets. Others follow your right stick (or the mouse while you hold fire), and keep shooting at a lower rate when you let go. How many of each you carry is part of your build, so one player can play hands-off while a friend aims every shot.
+- **Mutations that touch everything.** Level-ups alternate between a stat pick and a mutation. Serums stack without limit; implants fill four body slots and show up on your character. Each mutation belongs to a strain with set bonuses, and it boosts every weapon that shares its tag.
+- **Weapon fusion.** Two copies of a weapon combine into the next tier. Certain pairs fuse into an Evolved weapon that keeps both parents' tags, so it benefits from more of your mutations.
+- **Elements and reactions.** Thermal, Cryo, Shock and Toxic. Put two on the same enemy for a reaction like Shatter or Overload, including when the two elements come from different players.
+- **Arenas and bosses with something to learn.** Six wave objectives, hazards and layouts that change how you move, team votes on which path to take, and a mini-boss and boss in every biome with phases built around co-op.
+- **Co-op on one screen.** Everyone shares the camera. Money and shops are per player; XP goes to the whole team. When you drop, you leave a marker, and a teammate standing on it brings you back by spending one of the team's revive charges. Playing solo, you get one second wind instead.
 
 ### Controls
 
@@ -48,7 +37,7 @@ The genre is the arena roguelite in the spirit of Brotato: waves of a minute or 
 |---|---|---|
 | Move | Left stick | WASD |
 | Aim (aimed weapons) | Right stick; hold RT to keep the current aim | Mouse, while the left button is held |
-| Dash (short, with invincibility frames) | LT | Space |
+| Dash | LT | Space |
 | Interact | LB | E |
 | Pause | Start | Esc |
 
@@ -56,34 +45,21 @@ The genre is the arena roguelite in the spirit of Brotato: waves of a minute or 
 
 ## How a run plays
 
-```mermaid
-flowchart LR
-  W["Wave<br/>~60–90 s"] --> B["Break<br/>level-up picks, shop,<br/>combine and fuse"]
-  B --> W
-  B --> C{"Choice point<br/>team votes on a path"}
-  C --> W
-  W --> M["Mini-boss"] --> W
-  W --> X["Biome boss"] --> N["Next biome"]
-```
+A run is a string of short waves, each a minute or so, with a break after every one.
 
-**Waves.** Each wave is one of several objective types: *Survive* the clock, *Purge* every enemy, *Hunt* marked targets, *Hold* a zone, *Lockdown* (destroy the spawn vents) or *Escape* (reach the exit ahead of closing gas). Enemies come in through the arena's vents and gates, and elites carry traits such as armored, hasted or explosive. Every enemy attack is telegraphed on the floor before it can hurt you.
+**Waves** each have an objective: survive the timer, clear every enemy, hunt marked targets, hold a zone, destroy the spawn vents, or reach the exit before the gas does. Every enemy attack is marked on the floor before it lands, so watch the ground.
 
-**Breaks.** Between waves every player gets a panel of their own at the same time:
-- **Level-up picks.** A stat card, or a mutation from one of four strains (Cryo, Myo, Neural, Volt). Two or three pieces of a strain unlock its set bonus.
-- **The shop.** Buy, sell, reroll and lock weapons and items, with 4 weapon slots each. Two copies of a weapon combine into the next tier. Specific pairs fuse into an Evolved weapon, and the shop hints at the recipes.
-- **Build sheet.** Every stat and where it comes from, so you can see what a pick will change before you take it.
+**Breaks** are where you build. Every player gets their own panel at the same time: take your level-up picks, then shop for weapons and items. You can reroll the shop, lock a card to buy later, sell weapons, and combine or fuse them. The shop hints at which weapons fuse.
 
-**Elements.** Weapons and mutations deal Thermal, Cryo, Shock or Toxic damage. Two elements on one enemy cause a reaction, such as Shatter, Combust or Overload, and different players' elements can combine.
+Twice per biome the team votes on which path to take next, each with its own reward. Each biome has a mini-boss partway through and a boss at the end.
 
-**Biomes and bosses.**
+| Biome | Mini-boss | Boss |
+|---|---|---|
+| Containment | Warden Unit | Lockdown AI |
+| Overgrown Labs | The Brood | Specimen Zero |
+| The Long Lift | *In progress* | *In progress* |
 
-| Biome | Setting | Mini-boss | Boss |
-|---|---|---|---|
-| 1. Containment | Cellblocks, checkpoints, a freight dock | Warden Unit (sweep beam, ram charge, shock ring) | Lockdown AI (seals doors, fires turrets, electrifies the floor) |
-| 2. Overgrown Labs | Labs overrun by escaped growth | The Brood | Specimen Zero |
-| 3. The Long Lift | An abandoned industrial warehouse and a moving lift | *In progress* | *In progress* |
-
-After a run, players earn research data for the Lab, where new characters, weapons and mutations unlock. There's no permanent power: unlocks add options, not strength.
+Every run earns research data, which you spend in the Lab to unlock new characters, weapons and mutations.
 
 ---
 
@@ -92,19 +68,19 @@ After a run, players earn research data for the Lab, where new characters, weapo
 | | |
 |---|---|
 | ![The title screen with a live fight behind the menu](docs/media/readme/title.jpg) | ![Four players choosing characters](docs/media/readme/select.jpg) |
-| Title: a live fight plays behind the menu | Character select: anyone with a pad presses A to join |
+| Title screen | Character select |
 | ![The between-wave shop for four players](docs/media/readme/shop.jpg) | ![Four players' builds: implants, weapons and fusion hints](docs/media/readme/build.jpg) |
-| The break: every player shops at once | Builds: implants show on the character; "Feed" marks a fusion partner |
+| Shopping between waves | Builds, with implants on each character |
 | ![The Warden Unit's sweep telegraph](docs/media/readme/warden.jpg) | ![The Lockdown AI boss fight](docs/media/readme/lockdownai.jpg) |
-| Warden Unit (Biome 1 mini-boss) telegraphs its sweep | Lockdown AI (Biome 1 boss): hit the lit terminals |
+| The Warden Unit winds up a sweep | The Lockdown AI |
 | ![An Escape wave: open the bulkheads ahead of the gas](docs/media/readme/escape.jpg) | ![Specimen Zero, the Biome 2 boss](docs/media/readme/specimen-zero.jpg) |
-| Escape: open the bulkheads before the gas catches up | Specimen Zero (Biome 2 boss) |
+| An Escape wave | Specimen Zero |
 
 ---
 
 ## Architecture
 
-The game is split into a **simulation that knows nothing about Godot** and a **Godot client that only shows it**. All the game's content lives in **JSON data**.
+The game rules run in a simulation written in plain C# with no Godot code. The Godot client sends it player input and draws what it reports. Content is JSON.
 
 ```mermaid
 flowchart LR
@@ -132,54 +108,54 @@ flowchart LR
   Runner --> Session
 ```
 
-### The simulation core (`game/sim/Evolve.Core`)
+### Simulation (`game/sim/Evolve.Core`)
 
-Every game rule (movement, combat, damage, statuses, the shop, waves, bosses, the camera's framing) is plain C# with no reference to Godot ([ADR-0002](docs/decisions/0002-simulation-core.md)).
+Movement, combat, damage, statuses, the shop, waves, bosses and even the camera's framing all live here ([ADR-0002](docs/decisions/0002-simulation-core.md)).
 
-- **Deterministic.** The world advances on a fixed tick with seeded random streams. All maths that could differ between machines goes through `SimMath`, a software implementation that gives bit-identical results on Windows and Linux. The same seed and the same inputs always give the same game.
-- **Replays come free.** A session is a seed plus the list of player commands. The client keeps a replay of every session, and any replay can be re-verified checkpoint by checkpoint. This is also what makes online netcode possible later.
-- **Guarded.** A state-coverage test fails if a new piece of world state is neither included in the state hash nor marked as not state. A suite of "golden" scenarios pins the hash of every wave type and boss at 1–4 players, so a change in behaviour is never silent.
-- **Split by topic.** `World` is a set of partial classes (`World.Shop.cs`, `World.Fusion.cs`, `World.Bosses.cs`, …) under `Simulation/`, with folders for effects, enemies, encounters, runs, stats, bots and profiles.
+- It's deterministic: a fixed tick, seeded random streams, and a software maths library (`SimMath`) that gives bit-identical results on Windows and Linux. The same seed and inputs always produce the same game.
+- A session is just a seed plus the player commands, so every session is saved as a replay that can be verified checkpoint by checkpoint. The same property is what will make online play possible later.
+- Golden tests pin the state hash of every wave type and boss at 1–4 players. A coverage test fails if new world state is added without being hashed.
+- `World` is split into partial classes by topic (`World.Shop.cs`, `World.Fusion.cs`, `World.Bosses.cs`, …) under `Simulation/`.
 
-### Content is data (`game/content`)
+### Content (`game/content`)
 
-Weapons, enemies, characters, items, mutations, strains, fusion recipes, arenas, waves, biomes, runs and challenges are JSON files ([ADR-0003](docs/decisions/0003-content-data-format.md)). Even the things that are usually hardcoded are data registries: stats, tags, elements, reactions, statuses, wave types and branch rewards.
+Weapons, enemies, characters, items, mutations, strains, fusion recipes, arenas, waves, biomes and runs are JSON files ([ADR-0003](docs/decisions/0003-content-data-format.md)). So are stats, tags, elements, reactions, statuses and wave types, which are registries rather than enums.
 
-- **Adding content means adding files**, not editing code. A scaffolding command writes a new weapon, enemy, boss or arena with placeholder numbers, a spec stub and a greybox model.
-- **Genuinely new mechanics are plug-ins registered by ID**: effect verbs, wave objectives, enemy behaviours, boss patterns ([ADR-0004](docs/decisions/0004-encounter-features-and-boss-patterns.md)), branch rewards, break actions, character mechanics and bot policies. A test pack proves new content can be added without touching the core. How-to: [docs/tech/extending.md](docs/tech/extending.md).
-- **Validated up front.** The validator lists every content error (bad IDs, missing models, untagged mechanics, unreadable colour contrast) before the game starts. Development builds refuse to start on bad content.
-- **Presentation is data too.** Models, VFX, sounds, music, glyphs, the UI's colours, type and spacing, menus and break sections all live in `content/base/presentation`.
+- New content is new files. `evolve-runner new weapon <name>` (or enemy, boss, arena, …) scaffolds the data, a spec stub and a greybox model.
+- New mechanics are plug-ins registered by ID: effect verbs, wave objectives, enemy behaviours, boss patterns ([ADR-0004](docs/decisions/0004-encounter-features-and-boss-patterns.md)), rewards, character mechanics and bot policies. See [docs/tech/extending.md](docs/tech/extending.md).
+- The validator reports every content error (bad IDs, missing models, unregistered tags, low colour contrast) before the game starts, and development builds won't start with errors.
+- Models, VFX, sounds, music, icons, menus and the UI's colours and type scale are data too, in `content/base/presentation`.
 
-### The client (`game/client`)
+### Client (`game/client`)
 
-A Godot 4.7 .NET project that turns the simulation's views and events into pictures and sound ([ADR-0001](docs/decisions/0001-engine-selection.md)).
+A Godot 4.7 .NET project ([ADR-0001](docs/decisions/0001-engine-selection.md)).
 
-- **Rendering** uses instanced meshes so hundreds of enemies and thousands of projectiles stay fast at 4 players. The target is 60 fps on an integrated GPU at 1280×800 (the Steam Deck stand-in).
-- **UI** is drawn in code on one canvas, using design tokens and a screen router ([ADR-0006](docs/decisions/0006-ui-canvas-tokens-router.md)). The layout maths is pure C# in `game/ui/Evolve.Ui`, so it's unit-tested. Every screen is checked for fit at three text sizes and four colour-vision modes.
-- **Input** supports up to four gamepads plus keyboard and mouse in one session; unplugging a pad pauses the game.
+- Enemies and projectiles are drawn with instanced meshes to handle hundreds of enemies and thousands of projectiles with four players. The target is 60 fps on a Steam Deck.
+- The UI is drawn in code on one canvas with design tokens and a screen router ([ADR-0006](docs/decisions/0006-ui-canvas-tokens-router.md)). Its layout maths lives in `game/ui/Evolve.Ui` and is unit-tested, and every screen is checked at three text sizes and in colour-blind modes.
+- Up to four gamepads plus keyboard and mouse can play in one session. Unplugging a pad pauses the game.
 
 ### Tooling
 
 | Tool | What it does |
 |---|---|
-| `Evolve.Runner` (`game/tools/`) | Headless: validates content, runs bots through whole runs at 1–4 players (with skill profiles and shopping policies), verifies replays, checks goldens, sweeps balance and economy numbers without editing data, scaffolds new content |
-| `check.ps1` | The one local check: build, tests, validation, goldens, self-test, Windows and Linux exports, a file-size lint |
-| Engine self-test | `--selftest` runs the real client headless: every screen, text fit, flash rules, music loops. Exit code is the result |
-| Bench and perf probes | Real 4-player scenes on the integrated GPU, with draw-call and overdraw counts |
-| Playtest tools | Every play session is logged with replays, telemetry, notes and an HTML report |
-| `tools/assetgen` | Local AI asset generation (images, textures, 3D, sound) on the local GPU, every job leased through a GPU governor |
-| CI (`.github/workflows/ci.yml`) | The same checks on Linux for every push and pull request; Windows and Linux builds of `main` on the Releases page |
+| `Evolve.Runner` | Headless runner: validates content, has bots play whole runs at 1–4 players, verifies replays, checks goldens, sweeps balance numbers without editing data, scaffolds content |
+| `check.ps1` | Runs everything: build, tests, validation, goldens, self-test, Windows and Linux exports |
+| `--selftest` | Runs the real client headless through every screen; the exit code is the result |
+| `bench.ps1` | Frame times, draw calls and overdraw in real 4-player scenes |
+| Playtest tools | Logs each play session with replays, telemetry, notes and an HTML report |
+| `tools/assetgen` | Generates images, textures, models and sound with local AI models |
+| CI | Runs the checks on Linux for every push and pull request, and publishes builds of `main` |
 
 ---
 
 ## Building and running
 
-### What you need
+### Requirements
 
-- Windows 10/11 (Linux works for the checks and builds)
+- Windows 10/11 (the checks and builds also run on Linux)
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Godot 4.7.2 .NET](https://godotengine.org/download), plus its export templates if you want to export
-- [Git LFS](https://git-lfs.com/): models, textures and audio are stored in LFS. Run `git lfs install` once before cloning.
+- [Godot 4.7.2 .NET](https://godotengine.org/download), plus export templates to export
+- [Git LFS](https://git-lfs.com/) for models, textures and audio. Run `git lfs install` once before cloning.
 
 ### Commands
 
@@ -195,25 +171,25 @@ Build the client:
 dotnet build game/client/Evolve.Client.csproj
 ```
 
-Import the assets (needed after cloning or adding new art):
+Import the assets (after cloning or adding art):
 
 ```powershell
 & $godot --headless --path game/client --import
 ```
 
-Play (title, then main menu; A or Enter joins at character select):
+Play:
 
 ```powershell
 & $godot --path game/client
 ```
 
-Run the simulation and UI tests:
+Run the tests:
 
 ```powershell
 dotnet test game/Evolve.slnx --blame-hang-timeout 3m
 ```
 
-Check the content for errors:
+Validate the content:
 
 ```powershell
 dotnet run --project game/tools/Evolve.Runner -c Release -- validate
@@ -225,32 +201,32 @@ Have bots play 20 runs of Biome 1 with 4 players:
 dotnet run --project game/tools/Evolve.Runner -c Release -- run --run run/biome-1 --seeds 20 --players 4
 ```
 
-Run every check (what CI runs, plus the exports):
+Run every check:
 
 ```powershell
 pwsh game/tools/check.ps1
 ```
 
-Export a Windows build to `game/build/` and self-test it:
+Export a Windows build to `game/build/`:
 
 ```powershell
 pwsh game/tools/export.ps1
 ```
 
-Every command, flag and debug option (the debug console, demo scenes, galleries, screenshots, benches) is listed in [game/README.md](game/README.md).
+[game/README.md](game/README.md) lists every other command and flag, including the debug console, demo scenes and benches.
 
 ---
 
 ## How the project is made
 
-A human creative director sets the direction and signs off on every design doc. Specialist AI agents (in `.claude/agents/`) each own one discipline: systems, combat, levels and bosses, difficulty, balance, UI, art, audio, tech and QA. Each drafts and maintains the docs for its discipline. Workflow skills in `.claude/skills/` run the recurring processes: design reviews, new content specs, balance passes, playtest debriefs and QA plans.
+A human creative director sets the direction and approves every design doc. AI agents in `.claude/agents/` each own one discipline (systems, combat, levels and bosses, difficulty, balance, UI, art, audio, tech, QA) and write and maintain its docs. Skills in `.claude/skills/` run the recurring work: design reviews, new content specs, balance passes, playtest debriefs and QA plans.
 
-- **Docs before code.** Design specs live in `docs/design/` with one owner each and a `Status:` of Draft, Proposed, Approved or Superseded. Only the creative director approves.
-- **Open choices are written down.** Major decisions go to [docs/open-questions.md](docs/open-questions.md) with options and a recommendation; irreversible ones become ADRs in [docs/decisions/](docs/decisions/).
-- **Every mechanic is registered** in the interaction matrix ([docs/design/interactions.md](docs/design/interactions.md)), so systems that combine stay under control.
-- **Pillars break ties**, in order: chaos you can read; your hands, your build; every shop is a real choice; arenas and bosses fight back; easy to start, quick to restart ([docs/vision.md](docs/vision.md)).
+- Design specs live in `docs/design/`, one owner each, marked Draft, Proposed, Approved or Superseded.
+- Open decisions go in [docs/open-questions.md](docs/open-questions.md) with options and a recommendation. Hard-to-reverse ones become ADRs in [docs/decisions/](docs/decisions/).
+- Every mechanic's tags and interactions are listed in [docs/design/interactions.md](docs/design/interactions.md) before it counts as designed.
+- When disciplines disagree, the pillars in [docs/vision.md](docs/vision.md) decide.
 
-Full rules for contributors and agents: [CLAUDE.md](CLAUDE.md).
+The full rules are in [CLAUDE.md](CLAUDE.md).
 
 ---
 
@@ -268,7 +244,7 @@ game/                     the game (all commands: game/README.md)
   fixtures/               frozen packs for goldens, UI mock-ups and stress tests
 docs/
   vision.md               pitch, pillars, non-goals
-  design/                 design specs (one owner each); content/ has per-item specs
+  design/                 design specs; content/ has per-item specs
   balance/                balance models, bot sweeps and reports
   art/  audio/            style guide, asset pipeline, sound direction
   tech/                   architecture, extending guide, performance baselines
@@ -276,7 +252,7 @@ docs/
   plan/                   roadmap, PRDs and issue breakdowns
   qa/                     test plans, bugs, regression list
   playtests/  reviews/    playtest notes and debriefs; review reports
-tools/                    asset generation (assetgen), music, review apps
+tools/                    asset generation, music, review apps
 art-src/                  asset briefs for the AI pipeline
 spike/                    the throwaway prototype, kept for reference
 .claude/                  the specialist agents and workflow skills
