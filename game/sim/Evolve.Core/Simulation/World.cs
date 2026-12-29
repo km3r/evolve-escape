@@ -293,6 +293,7 @@ public sealed partial class World
         _cueBossPhase = content.CueIndex(EngineCues.BossPhase);
         _cueCoverBroke = content.CueIndex(EngineCues.CoverBroke);
         _cuePulse = content.CueIndex(EngineCues.PlayerPulse);
+        _cuePushedOver = content.CueIndex(EngineCues.PushedOver);
         Setup = setup;
         _spawner = new WaveSpawner(this);
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
@@ -1736,7 +1737,7 @@ public sealed partial class World
                     ref EnemyState e = ref enemies[i];
                     if (e.Dead || IsObjectiveTarget(e) || Immune(e) || _content.EnemyList[e.Def].Boss != null) continue;
                     if (!ZoneTickDue(z, 16 + e.Id, z.Contains(e.X, e.Y, 0f))) continue;
-                    e.Hp -= z.Damage;
+                    e.Hp -= z.Damage * (z.EnemyScale > 0f ? z.EnemyScale : 1f);
                     if (e.Hp > 0f) continue;
                     e.Dead = true;
                     EnvironmentDeath(e, i);
@@ -2578,7 +2579,8 @@ public sealed partial class World
             for (int k = 0; k < n && knockback > 0f; k++)
             {
                 ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[hits[k].Index];
-                if (!e.Dead) world.PushEnemy(ref e, e.X - dirX, e.Y - dirY, knockback); // everyone the same way: a lane
+                if (!e.Dead) world.PushEnemy(ref e, e.X - dirX, e.Y - dirY, knockback, Owner, Weapon); // everyone the same way: a lane
+                else world.KnockedOver(e, e.X - dirX, e.Y - dirY, knockback, Owner);
             }
             return n;
         }
@@ -2587,7 +2589,8 @@ public sealed partial class World
         {
             if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return;
             ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[i];
-            if (!e.Dead) world.PushEnemy(ref e, X, Y, distance);
+            if (!e.Dead) world.PushEnemy(ref e, X, Y, distance, Owner, Weapon);
+            else world.KnockedOver(e, X, Y, distance, Owner);
         }
 
         public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
@@ -2758,7 +2761,7 @@ public sealed partial class World
         _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
     }
 
-    private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause)
+    private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause, bool fell = false)
     {
         if (e.Dead) return;
         if (IsObjectiveTarget(e)) { ShutObjective(ref e); return; } // follow-ups, zones, DoTs: still no credit
@@ -2766,7 +2769,7 @@ public sealed partial class World
         bool frozenAtDeath = FrozenOrFrosted(e); // Shard Spine: frozen when the killing damage resolved
         e.Dead = true;
         // Death effects from behaviours (a Bloater's burst), before the enemy leaves the list.
-        if (e.Behaviour != null && _enemyIndexById.TryGetValue(e.Id, out int index))
+        if (!fell && e.Behaviour != null && _enemyIndexById.TryGetValue(e.Id, out int index))
         {
             IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
             for (int b = 0; b < behaviours.Count; b++)
@@ -2775,7 +2778,7 @@ public sealed partial class World
                 behaviours[b].Behaviour.OnKilled(behaviours[b].Params, ref e.Behaviour[b], _enemyRunner);
             }
         }
-        if (e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
+        if (!fell && e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
         if (ProcLog.Enabled) // M5 Issue 4: who got the kill (reactions, DoTs and summons credit their owner, out or not)
             ProcLog.Add(Tick, cause.Depth, Fmt($"kill enemy#{e.Id} → credit {(credit >= 0 ? PlayerName(credit) : "none")}{(IsOutSafe(credit) ? " (out)" : "")} · via {(cause.Trigger.Length > 0 ? cause.Trigger : cause.ProcCoefficient == 0f ? "DoT" : "hit")}"));

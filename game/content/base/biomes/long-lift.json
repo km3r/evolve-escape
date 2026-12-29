@@ -1,7 +1,7 @@
 {
   "id": "biome/long-lift",
   "display": "The Long Lift",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 2: the two engine waves (W1 and W3 C). The rest comes with steps 3 to 6.",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 3: the two engine waves (W1 and W3 C) on the finished lift deck. The rest comes with steps 4 to 6.",
   "arena": "arena/lift-deck",
   "slots": [
     {
@@ -18,6 +18,14 @@
       {
         "icon": "bolt",
         "text": "Engine: if it stops, stand by it"
+      },
+      {
+        "icon": "triangle",
+        "text": "Rail: push them over"
+      },
+      {
+        "icon": "square",
+        "text": "Stripes: a girder is coming"
       }
     ]
   }

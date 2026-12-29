@@ -1,0 +1,12 @@
+{
+  "id": "feature/girder",
+  "display": "Girder",
+  "notes": "docs/design/content/biomes/long-lift.md Hazards: a steel beam the lift passes. The strip shows stripes for 90 f, then one hit: 15 on a player (walk off it: a dash doesn't dodge it), 5.5 times that on enemies. On for less than one zone interval, so nobody is hit twice. A kill pays nothing, like every hazard.",
+  "hurts": {
+    "damagePerTick": 15,
+    "enemyMultiplier": 5.5
+  },
+  "hurtsEnemies": true,
+  "warningFrames": 90,
+  "warningTelegraph": true
+}

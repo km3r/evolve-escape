@@ -23,6 +23,9 @@ public sealed record WaveSample(int Slot, string Wave, float Seconds, bool Won, 
     public float EnginesLost { get; init; }
     public float NearShare { get; init; }
     public bool Guarded { get; init; }
+    /// <summary>Kills that were a push over an open edge, and kills by the floor (girders, acid): nobody's.</summary>
+    public int PushedOver { get; init; }
+    public int FloorKills { get; init; }
 }
 
 /// <summary>
@@ -41,10 +44,11 @@ public sealed class WaveProbe(string? godUntil = null)
     {
         World w = session.World;
         int stoppedCue = w.Content.CueIndex(EngineCues.EngineStopped);
+        int overCue = w.Content.CueIndex(EngineCues.PushedOver);
         var hp = new float[SimConstants.MaxPlayers];
         bool god = godUntil != null, open = false;
         if (god) session.Console("god all on");
-        int slot = 0, start = 0, downs = 0, kills = 0, stops = 0, still = 0, slow = 0, near = 0, seen = 0;
+        int slot = 0, start = 0, downs = 0, kills = 0, stops = 0, still = 0, slow = 0, near = 0, seen = 0, over = 0, floor = 0;
         float bars = 0f, engines = 0f;
         float[] engineHp = [];
         string wave = "";
@@ -55,6 +59,7 @@ public sealed class WaveProbe(string? godUntil = null)
             {
                 (open, slot, wave, start) = (true, w.Run?.WaveIndex ?? 0, begin.Id, w.Tick);
                 (downs, kills, stops, still, slow, near, seen, bars, engines, engineHp) = (0, 0, 0, 0, 0, 0, 0, 0f, 0f, []);
+                (over, floor) = (0, 0);
                 for (int p = 0; p < hp.Length; p++) hp[p] = w.IsActive(p) ? w.Hp(p) : 0f;
             }
             if (!open) return;
@@ -83,7 +88,8 @@ public sealed class WaveProbe(string? godUntil = null)
             bool ended = false, won = false;
             foreach (SimEvent e in w.Events)
             {
-                if (e.Type == SimEventType.Kill) kills++;
+                if (e.Type == SimEventType.Kill) { kills++; if (e.Owner < 0) floor++; }
+                else if (e.Type == SimEventType.Cue && overCue >= 0 && e.Flags == overCue) { over++; if (e.Owner < 0) floor--; }
                 else if (e.Type == SimEventType.PlayerOut && e.Amount <= 0f) downs++;
                 else if (e.Type == SimEventType.Cue && e.Flags == stoppedCue) stops++;
                 else if (e.Type == SimEventType.WaveEnd && e.Amount <= 1f) (ended, won) = (true, w.Run == null ? e.Amount > 0f : w.SlotOutcomes[slot].Result == SlotResult.Cleared);
@@ -95,7 +101,7 @@ public sealed class WaveProbe(string? godUntil = null)
             _samples.Add((w.Setup.Seed, new WaveSample(slot, wave, (w.Tick - start) / (float)SimConstants.TickRate, won, bars / w.Setup.PlayerCount, downs, kills)
             {
                 Guarded = seen > 0, Stops = stops, StillSeconds = still / (float)SimConstants.TickRate, SlowSeconds = slow / (float)SimConstants.TickRate,
-                EnginesLost = engines, NearShare = seen > 0 ? near / (float)seen : 0f,
+                PushedOver = over, FloorKills = floor, EnginesLost = engines, NearShare = seen > 0 ? near / (float)seen : 0f,
             }));
         };
     }
@@ -108,12 +114,12 @@ public sealed class WaveProbe(string? godUntil = null)
 
     public string ToMarkdown()
     {
-        var sb = new StringBuilder("| Slot | Wave | Seen | Won | Median s (10–90%) | Health bars lost | Downs | Kills | Stops | None running s | One stopped s | Engines' HP lost | Time by an engine |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        var sb = new StringBuilder("| Slot | Wave | Seen | Won | Median s (10–90%) | Health bars lost | Downs | Kills | Pushed over | By the floor | Stops | None running s | One stopped s | Engines' HP lost | Time by an engine |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
         foreach (var g in Samples.GroupBy(s => (s.Slot, s.Wave)).OrderBy(g => g.Key.Slot).ThenBy(g => g.Key.Wave, StringComparer.Ordinal))
         {
             float[] secs = [.. g.Select(s => s.Seconds).Order()];
             bool guard = g.Any(s => s.Guarded);
-            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {g.Key.Slot + 1} | {g.Key.Wave} | {g.Count()} | {g.Count(s => s.Won)} | {Median(secs):0.0} ({secs[secs.Length / 10]:0}–{secs[secs.Length * 9 / 10]:0}) | {g.Average(s => s.HpBars):0.00} | {g.Average(s => s.Downs):0.00} | {g.Average(s => s.Kills):0} | ")
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {g.Key.Slot + 1} | {g.Key.Wave} | {g.Count()} | {g.Count(s => s.Won)} | {Median(secs):0.0} ({secs[secs.Length / 10]:0}–{secs[secs.Length * 9 / 10]:0}) | {g.Average(s => s.HpBars):0.00} | {g.Average(s => s.Downs):0.00} | {g.Average(s => s.Kills):0} | {100f * g.Sum(s => s.PushedOver) / Math.Max(1, g.Sum(s => s.Kills)):0}% | {100f * g.Sum(s => s.FloorKills) / Math.Max(1, g.Sum(s => s.Kills)):0}% | ")
                 + (guard ? string.Create(CultureInfo.InvariantCulture, $"{g.Average(s => s.Stops):0.0} | {g.Average(s => s.StillSeconds):0.0} | {g.Average(s => s.SlowSeconds):0.0} | {g.Average(s => s.EnginesLost):0.0} | {g.Average(s => s.NearShare) * 100f:0}% |") : " | | | | |"));
         }
         return sb.ToString();

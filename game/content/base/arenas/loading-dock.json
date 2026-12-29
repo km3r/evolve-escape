@@ -4,6 +4,9 @@
   "notes": "docs/design/content/biomes/long-lift.md, W2. L-shaped: the site office fills the south-east corner. Two crate stacks as specified; added for the look (owner to accept): two pallets of drums, a low row of pallets, the office. The crane strip and the open north edge are build step 3.",
   "width": 41,
   "depth": 26,
+  "openEdges": [
+    "north"
+  ],
   "obstacles": [
     {
       "x": -9,

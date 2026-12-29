@@ -52,6 +52,25 @@ internal static class BotGuard
     public static bool GoesToRestart(World world, float px, float py, float x, float y) =>
         world.Guarded.Count == 0 || Closer(world, x, y, (px - x) * (px - x) + (py - y) * (py - y)) < 2;
 
+    /// <summary>
+    /// Fighting up close with an open edge about: nothing near, so go and stand where they are coming aboard, on the deck's side of
+    /// them, and every push sends one over. (0, 0) = carry on.
+    /// </summary>
+    public static (float X, float Y) ToTheRail(World world, float px, float py, float nearestEnemy)
+    {
+        const float standOff = 2.2f;
+        if (!world.Arena.HasOpenEdge || world.CalledSpawns.Count == 0 || nearestEnemy < 2.2f) return (0f, 0f);
+        foreach (Encounters.ObjectiveZone z in world.ObjectiveZones) if (z.Goal) return (0f, 0f);
+        float best = float.MaxValue, tx = 0f, ty = 0f;
+        foreach ((float x, float y) in world.CalledSpawns)
+        {
+            bool side = world.Arena.HalfWidth - MathF.Abs(x) < world.Arena.HalfDepth - MathF.Abs(y);
+            float sx = side ? x - MathF.CopySign(standOff, x) : x, sy = side ? y : y - MathF.CopySign(standOff, y), d = Dist(px, py, sx, sy);
+            if (d < best) (best, tx, ty) = (d, sx, sy);
+        }
+        return best < 1f ? (0f, 0f) : Way(world, px, py, tx, ty);
+    }
+
     /// <summary>Starting an engine, people dodge inside its ring instead of running out of it: the cost of a step outside.</summary>
     public static float OffTheRing(World world, float px, float py, float x, float y)
     {

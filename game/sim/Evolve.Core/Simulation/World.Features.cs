@@ -192,6 +192,12 @@ public sealed partial class World
                 Id = _nextTelegraphId++, EnemyId = owner, Shape = TelegraphShape.Circle, X = f.CenterX, Y = f.CenterY, DirX = 1f, DirY = 0f,
                 Length = f.Radius, Width = f.Radius * 2f, StartTick = Tick, ImpactTick = f.WarnUntil, TokenKey = -1, TokenTarget = -1,
             }
+            : f.MaxY - f.MinY > 2f * (f.MaxX - f.MinX) // a strip that runs north to south: the line runs along it
+            ? new TelegraphState
+            {
+                Id = _nextTelegraphId++, EnemyId = owner, Shape = TelegraphShape.Line, X = f.CenterX, Y = f.MinY, DirX = 0f, DirY = 1f,
+                Length = f.MaxY - f.MinY, Width = f.MaxX - f.MinX, StartTick = Tick, ImpactTick = f.WarnUntil, TokenKey = -1, TokenTarget = -1,
+            }
             : new TelegraphState
             {
                 Id = _nextTelegraphId++, EnemyId = owner, Shape = TelegraphShape.Line, X = f.MinX, Y = cy, DirX = 1f, DirY = 0f,
@@ -214,6 +220,7 @@ public sealed partial class World
                 Hostile = true, HurtsEnemies = kind.HurtsEnemies, X = f.CenterX, Y = f.CenterY, Radius = f.Radius,
                 HalfWidth = f.Radius > 0f ? 0f : (f.MaxX - f.MinX) * 0.5f, HalfDepth = f.Radius > 0f ? 0f : (f.MaxY - f.MinY) * 0.5f,
                 Damage = f.Damage, RemainingTicks = f.LiveTicks, Owner = -1, Weapon = -1, Status = -1, Copy = kind.SharesPoolTimer ? EnemyPoolCopy : 0,
+                EnemyScale = kind.Hurts.EnemyMultiplier,
             });
         else if (f.LiveTicks >= 0) f.OffAt = Tick + f.LiveTicks;
         if (kind.BlocksBodies) ApplyWalls();

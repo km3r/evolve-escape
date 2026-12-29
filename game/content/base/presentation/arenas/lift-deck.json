@@ -1,7 +1,7 @@
 {
   "id": "arena/lift-deck",
   "kit": "kit/lift",
-  "notes": "Biome 3's lift: a riveted deck with a guard rail, open to the shaft (docs/art/warehouse-look.md). The rail is only a look until the open edge is built (long-lift.md, build step 3).",
+  "notes": "Biome 3's lift: a riveted deck with a guard rail, open to the shaft (docs/art/warehouse-look.md). Enemies can be pushed over the rail, all round and at the cut corners (openEdges).",
   "dirtSet": "dirt/warehouse",
   "dressing": {
     "outside": "shaft",

@@ -132,6 +132,7 @@ public sealed partial class WorldView
     public Presentation Presentation { get; }
 
     private readonly Mesh?[] _enemyModel;
+    private readonly int _pushedOver;
     private readonly Mesh?[] _weaponModel;
     private Mesh _weaponGreybox = null!;
     private readonly Mesh?[] _playerGreybox = new Mesh?[SimConstants.MaxPlayers];
@@ -183,6 +184,7 @@ public sealed partial class WorldView
         Presentation = presentation ?? Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic); // the launch hands over one whose models are ready
         Feedback.Numbers = !cinematic;
         _enemyModel = new Mesh?[content.EnemyList.Count];
+        _pushedOver = content.CueIndex(Evolve.Core.Content.EngineCues.PushedOver);
         for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Wanted(content.EnemyList[d].Id) ? Presentation.MeshFor(content.EnemyList[d].Id) : null;
         _weaponModel = new Mesh?[content.WeaponList.Count];
         for (int w = 0; w < _weaponModel.Length; w++) _weaponModel[w] = Wanted(content.WeaponList[w].Id) ? Presentation.MeshFor(content.WeaponList[w].Id) : null;
@@ -365,6 +367,8 @@ public sealed partial class WorldView
         RenderZones(world); // the plain zones and renderer/stripes features
         RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
         RenderFloorHazards(world); // renderer/spores and renderer/pit features (Biome 2)
+        RenderGirders(world); // renderer/girder: the beam the lift passes
+        RenderFallers(); // enemies pushed over an open edge
         RenderEngines(world); // renderer/engine: the lift engines of an Ascend wave
         RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         if (!Cinematic) RenderTelegraphs(world);
@@ -654,6 +658,7 @@ public sealed partial class WorldView
                 else AddAttackStreak(w, e, core); // beam, bolt or bar in the weapon's look; a cone as its wedge (G6)
                 continue;
             }
+            if (e.Type == SimEventType.Cue && _pushedOver >= 0 && e.Flags == _pushedOver) { AddFaller(w, e); continue; }
             if (e.Type == SimEventType.AimState && e.Owner >= 0)
             {
                 if (Cinematic) continue; // nobody is aiming by hand

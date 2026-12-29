@@ -68,6 +68,7 @@ public static class BotInput
             }
             else if (d < range * prof.StandoffNear) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
+            if (range < 4f && !guard && !last && BotGuard.ToTheRail(world, px, py, d) is (float rx, float ry) && (rx != 0f || ry != 0f)) commands[p] = new PlayerCommand(rx, ry, aimX, aimY, 0u);
             HoldZone(world, p, px, py, commands);
             (float enemyAimX, float enemyAimY) = (commands[p].AimX, commands[p].AimY);
             PushObjectives(world, p, px, py, range, commands);

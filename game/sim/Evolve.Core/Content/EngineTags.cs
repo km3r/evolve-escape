@@ -64,6 +64,9 @@ public static class EngineCues
     /// <summary>Ascend (long-lift.md): an engine stops / starts again, amount = its index; the lift passes a landing, amount = the side. Not in <see cref="All"/>: only packs with an Ascend wave need them.</summary>
     public const string EngineStopped = "cue/engine-stopped", EngineStarted = "cue/engine-started", LandingPassed = "cue/landing-passed";
 
+    /// <summary>An enemy was pushed over an open edge. Owner = who pushed it (-1 = nobody), subject = the enemy, position = where it went over, amount = its type (index into the enemy list). Not in <see cref="All"/>: only packs with open edges need it.</summary>
+    public const string PushedOver = "cue/pushed-over";
+
     public static readonly string[] All = [BossPhase, CoverBroke, PlayerPulse];
 }
 

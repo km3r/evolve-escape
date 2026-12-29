@@ -2036,6 +2036,10 @@ public sealed record ArenaDef
     public Dictionary<string, ArenaLayoutDef> Layouts { get; init; } = [];
     /// <summary>Static arena features (ADR-0004 §5): placed at every wave start, on for the whole wave.</summary>
     public ArenaFeatureDef[] Features { get; init; } = [];
+    /// <summary>Sides with no wall (<c>north</c>, <c>east</c>, <c>south</c>, <c>west</c>): an enemy pushed past one falls and is gone, paid in
+    /// full to whoever pushed it. In such an arena the obstacles that look like a <c>gap</c> are open too. Walking never sends
+    /// anyone over, and players are always stopped.</summary>
+    public string[] OpenEdges { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -2139,6 +2143,8 @@ public sealed record FeatureHurtsDef
 {
     public float? DamagePerTick { get; init; }
     public float? MaxHpSharePerSecond { get; init; }
+    /// <summary>With <see cref="DamagePerTick"/> and <c>hurtsEnemies</c>: enemies take this many times as much (a girder has to matter to them).</summary>
+    public float EnemyMultiplier { get; init; } = 1f;
     /// <summary>The damage kind; only <c>zone</c> today (ignores dash i-frames).</summary>
     public string Kind { get; init; } = "zone";
 }

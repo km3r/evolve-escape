@@ -161,6 +161,66 @@
       }
     },
     {
+      "id": "playtest/lift-edge",
+      "title": "Biome 3: over the edge",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "The same two waves with a hammer, a shield and a ram. The lift has no walls: push enemies over the rail and they're gone.",
+      "try": [
+        "Meet them at the lit side and swing outward",
+        "Push at the cut corners too",
+        "Lure a crowd under the striped girder"
+      ],
+      "watch": [
+        "Did you go to the rail on your own?",
+        "Did the girder ever feel unfair?"
+      ],
+      "questions": [
+        {
+          "id": "edge-fun",
+          "text": "Pushing them off was…",
+          "options": [
+            "I never did",
+            "Fine",
+            "The best part"
+          ]
+        },
+        {
+          "id": "girder",
+          "text": "The girder was…",
+          "options": [
+            "Annoying",
+            "Fine",
+            "Useful"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon sledge all 4",
+          "give weapon riot-shield all 4",
+          "give weapon siege-ram all 2",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all"
+        ]
+      }
+    },
+    {
       "id": "playtest/warehouse",
       "title": "Biome 3: the warehouse rooms",
       "players": "1–4",

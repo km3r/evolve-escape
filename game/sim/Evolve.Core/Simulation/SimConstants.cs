@@ -29,7 +29,7 @@ public static class SimConstants
     /// 17 (2026-12-23): bosses that share a fight (The Brood): a kill window, a rage, one big attack at a time. One-boss fights are unchanged.
     /// 18 (2026-12-25): a leash ends the moment its player goes out or leaves. An implant you have installed isn't offered again.
     /// 19 (2026-12-25): Q-193: hit-time bonuses, pulses, implants that fit your weapons, Mk II upgrades.
-    /// 20 (2026-12-29): the Long Lift's engine waves: enemies that slow the lift, leaps over low things, two sides at once for teams. Other waves are unchanged.
+    /// 20 (2026-12-29): the Long Lift's engine waves: enemies that slow the lift, leaps over low things, two sides at once for teams; open edges and the girder. Other waves are unchanged.
     /// </summary>
     public const int SimVersion = 20;
 
