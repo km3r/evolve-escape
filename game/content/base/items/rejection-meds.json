@@ -1,6 +1,7 @@
 {
   "id": "item/rejection-meds",
   "display": "Rejection Meds",
+  "glyph": "item-rejection-meds",
   "description": "+5 max HP, +1 armor per implant.",
   "short": "HP and armor per implant",
   "tags": [],

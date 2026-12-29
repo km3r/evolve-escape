@@ -846,6 +846,7 @@ public sealed partial class World
             _hp[slot] -= dealt;
             _lastTaken[slot] = new PlayerDamageTaken(amount, rA, rT, total, dealt, sourceEnemyId, targeted);
             if (dealt > 0f) _queue.RaiseRoot(new EffectEvent(EngineTags.OnHurt, 0, slot, -1, sourceEnemyId, _x[slot], _y[slot], dealt, 1f));
+            if (dealt > 0f) _hurtAt[slot] = Tick; // Second Heart
             if (dealt > 0f) _hurtSinceRevive[slot] = true; // a landed hit pauses the revive this player channels (Q-151)
         }
         (float hx, float hy) = HurtDirection(slot, sourceEnemyId, from);
@@ -3805,6 +3806,10 @@ public sealed partial class World
 
         public int SpreadStatus(string statusId, int count, float radius, int stacks) => _world.SpreadStatus(_current, statusId, count, radius, stacks);
 
+        public int SpawnDrone(string kind, int count, int frames) => _world.SpawnDrone(_current, kind, count, frames);
+
+        public float HealAllies(int slot, float amount, float radius, bool nearestOnly) => _world.HealAllies(slot, amount, radius, nearestOnly);
+
         public void PlayCue(string cueId, float value) =>
             _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);
 
@@ -3870,10 +3875,10 @@ public sealed partial class World
                 if (fx.Moving is bool needMoving && needMoving != _world.IsMoving(ev.Source)) continue;
                 if (fx.SourceFilter != null && (ev.Weapon < 0 || !Stats.TagFilter.Matches(fx.SourceFilter, _world.EffectiveTags(ev.Source, ev.Weapon), out _))) continue;
                 float chance = fx.Chance;
-                if (ev.Trigger == Triggers.OnHit) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances
+                if (ev.Trigger == Triggers.OnHit && fx.EveryNth <= 1) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances; "every 12th hit" counts real hits
                 if (chance <= 0f) continue;
                 if (chance < 1f && Random.NextFloat() >= chance) continue;
-                if ((fx.TargetStatus != null || fx.OncePerTarget) && !_world.TargetAllows(fx, ev)) continue; // Q-220
+                if (fx.AsksWorld && !_world.TargetAllows(fx, ev)) continue; // Q-220
                 if (fx.CooldownFrames > 0 && !_world.TryStartCooldown(ev.Source, fx, ev.Weapon)) continue; // per owner (or weapon) per effect
 
                 _current = ev with { Chain = new EffectChain(fx.Key, ev.Chain) };

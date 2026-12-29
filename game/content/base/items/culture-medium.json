@@ -1,6 +1,7 @@
 {
   "id": "item/culture-medium",
   "display": "Culture Medium",
+  "glyph": "item-culture-medium",
   "description": "Kills: +8% bio damage for 6 s (max 10×).",
   "short": "Kills feed bio weapons",
   "tags": [],

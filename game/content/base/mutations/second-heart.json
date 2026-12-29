@@ -1,0 +1,40 @@
+{
+  "id": "mutation/second-heart",
+  "display": "Second Heart",
+  "description": "Heal 3 HP per second after 4 s without being hit.",
+  "kind": "implant",
+  "strain": "strain:cardio",
+  "slot": "slot:torso",
+  "effects": [
+    {
+      "on": "trigger:on-pulse",
+      "if": {
+        "unhurtSeconds": 4
+      },
+      "do": [
+        {
+          "verb": "verb/heal",
+          "amount": 1.5
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Heal 4 HP per second after 3 s without being hit.",
+    "effects": [
+      {
+        "on": "trigger:on-pulse",
+        "if": {
+          "unhurtSeconds": 3
+        },
+        "do": [
+          {
+            "verb": "verb/heal",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/second-heart.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

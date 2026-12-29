@@ -1,0 +1,30 @@
+{
+  "id": "character/swarm-host",
+  "display": "Swarm Host",
+  "role": "role/control",
+  "rule": "Hatches a small drone every 2 levels (max 6). Can't use firearms.",
+  "description": "The drones nest under its skin. It does not aim; it points, and they go.",
+  "startingWeapons": [
+    "weapon/attack-drone"
+  ],
+  "cannotUse": [
+    "family:firearm"
+  ],
+  "countModifiers": [
+    {
+      "stat": "stat/drones",
+      "op": "flat",
+      "valuePer": 0.5,
+      "count": "count/level",
+      "max": 12
+    }
+  ],
+  "strainLean": [
+    "strain:hive"
+  ],
+  "unlock": {
+    "type": "research",
+    "cost": 120
+  },
+  "notes": "Q-220 batch 2. Spec: docs/design/content/characters/swarm-host.md (Proposed)."
+}

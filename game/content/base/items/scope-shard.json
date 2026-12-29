@@ -1,6 +1,7 @@
 {
   "id": "item/scope-shard",
   "display": "Scope Shard",
+  "glyph": "item-scope-shard",
   "description": "+4% crit chance, +5% range.",
   "short": "+4% crit, +5% range",
   "tags": [],

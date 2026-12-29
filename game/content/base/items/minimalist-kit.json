@@ -1,6 +1,7 @@
 {
   "id": "item/minimalist-kit",
   "display": "Minimalist Kit",
+  "glyph": "item-minimalist-kit",
   "unlock": { "type": "research", "cost": 35 },
   "description": "+10% damage per empty weapon slot.",
   "short": "+10% damage per empty slot",

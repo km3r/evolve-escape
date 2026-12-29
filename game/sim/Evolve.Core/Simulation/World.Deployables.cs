@@ -110,5 +110,7 @@ public sealed partial class World
             world.AddWeaponZone(d.Owner, d.Weapon, x, y, radius, seconds, damagePerTick * world.TierDamage(d.Owner, d.Slot), cap, d.Slot, d.Aimed);
 
         public (float X, float Y) Resolve(float x, float y, float margin) => world._arena.Resolve(x, y, margin);
+
+        public void RunDrone(ref DeployableState d) => world.RunDrone(ref d);
     }
 }

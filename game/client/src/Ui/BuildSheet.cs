@@ -127,6 +127,8 @@ public sealed class BuildSheet
     {
         public string Label => Count > 1 ? $"{Short} ×{Count}" : Short;
         public string Full => Count > 1 ? $"{Name} ×{Count}" : Name;
+        /// <summary>An item's pictogram (a serum shows its strain's mark).</summary>
+        public string Picture { get; init; } = G.Item;
     }
 
     /// <summary>One source of a stat. <c>Key</c>: what it lights ("" = the base, the character, picks). <c>When</c>: it only counts sometimes.</summary>
@@ -191,7 +193,7 @@ public sealed class BuildSheet
                 ItemDef d = content.Item(g.Key);
                 List<TagFilterDef> filters = [.. d.Modifiers.Select(m => m.Filter).Concat(d.CountModifiers.Select(m => m.Filter)).OfType<TagFilterDef>()];
                 List<int> on = [.. Enumerable.Range(0, Weapons.Count).Where(i => filters.Any(f => TagFilter.Matches(f, Weapons[i].Tags, out _)))];
-                Chips.Add(new("chip:" + d.Id, d.Display, ShortName(d.Display), g.Count(), "", d.Description, false, on));
+                Chips.Add(new("chip:" + d.Id, d.Display, ShortName(d.Display), g.Count(), "", d.Description, false, on) { Picture = Ui.PictureOf(d) });
             }
             // Two chips with one short name ("Chip", "Chip") use their whole names instead.
             foreach (IGrouping<string, Chip_> g in Chips.GroupBy(x => x.Short).Where(g => g.Count() > 1).ToList())
@@ -632,7 +634,7 @@ public sealed class BuildSheet
         if (b.Strains.FirstOrDefault(x => x.Key == b.Focus) is { } st) StrainRing(c, at, s, st.Glyph, Ui.Txt);
         else if (b.Slots.FirstOrDefault(x => x.Key == b.Focus) is { } slot) Ui.BodySlot(c, at + new Vector2((s - Ui.BodySlotWidth(s)) / 2, 0), s, slot.Key["slot:".Length..]);
         else if (b.Weapons.FirstOrDefault(x => x.Key == b.Focus) is { } wp) Ui.Draw(c, wp.Mode switch { CardKind.Aimed => G.Aimed, CardKind.Hybrid => G.Hybrid, _ => G.Auto }, at, s, Ui.Txt);
-        else if (b.Chips.FirstOrDefault(x => x.Key == b.Focus) is { } chip) { if (chip.Serum) StrainRing(c, at, s, StrainGlyph(chip.Strain), Ui.Txt); else Ui.Draw(c, G.Item, at, s, Ui.Txt); }
+        else if (b.Chips.FirstOrDefault(x => x.Key == b.Focus) is { } chip) { if (chip.Serum) StrainRing(c, at, s, StrainGlyph(chip.Strain), Ui.Txt); else Ui.Draw(c, chip.Picture, at, s, Ui.Txt); }
         else if (b.Focus.Length > 0) Ui.Draw(c, G.Stat, at, s, Ui.Txt);
     }
 
@@ -760,7 +762,7 @@ public sealed class BuildSheet
         {
             Chip_ s = b.Chips[i];
             x += GapBefore(i, from);
-            float w = BuildChip(c, new Vector2(x, row.Position.Y), row.Size.Y, s.Label, s.Serum ? StrainGlyph(s.Strain) : G.Item, s.Serum, b.State(s.Key));
+            float w = BuildChip(c, new Vector2(x, row.Position.Y), row.Size.Y, s.Label, s.Serum ? StrainGlyph(s.Strain) : s.Picture, s.Serum, b.State(s.Key));
             Spot(s.Key, new Rect2(x, row.Position.Y, w, row.Size.Y));
             x += w;
         }

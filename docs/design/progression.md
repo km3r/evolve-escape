@@ -119,8 +119,8 @@ Spreads, explosions and chains from set bonuses are follow-up events under the c
 | `strain:pyro` | plasma, incineration | damage, Thermal | +20% damage to burning enemies | burning enemies you kill explode and set others on fire (**built 2026-12-29**, `content/strains/pyro.md`) |
 | `strain:neural` | targeting, reflexes | aimed weapons | +15% aimed burst | reactions triggered by aimed hits deal +30% damage |
 | `strain:myo` | muscle, armor | tank, `family:melee` | +4 armor | taking a hit releases a shockwave (cooldown) |
-| `strain:hive` | drones, swarms | tech, summons | +1 summon (within the cap of 6) | element-less drones get your first element (a fill) |
-| `strain:cardio` | blood, regeneration | support, sustain | +HP regen | heals overheal into shields (max 25% max HP, proposal) |
+| `strain:hive` | drones, swarms | tech, summons | +1 small drone (within the cap of 6) | +1 more, and small drones take the element of your first weapon that has one (**built 2026-12-29**, `content/strains/hive.md`) |
+| `strain:cardio` | blood, regeneration | support, sustain | +0.3 HP per second | hit below 30% HP: you and allies near you heal fast for 4 s (**built 2026-12-29**, `content/strains/cardio.md`; the overheal shield was dropped) |
 | `strain:toxin` | acids, pathogens | Toxic, DoT | Toxic hits add 1 more Corrode | corroded enemies you kill leave an acid pool (**built 2026-12-29**, `content/strains/toxin.md`) |
 | `strain:volt` | tesla, stun | Shock, chains | chains jump +1 | chain hits can trigger reactions |
 

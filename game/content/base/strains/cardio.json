@@ -1,0 +1,44 @@
+{
+  "id": "strain/cardio",
+  "display": "Cardio",
+  "tag": "strain:cardio",
+  "color": "#B86A9A",
+  "glyph": "pump",
+  "sets": [
+    {
+      "count": 2,
+      "description": "+0.3 HP per second.",
+      "modifiers": [
+        {
+          "stat": "stat/hp-regen",
+          "op": "flat",
+          "value": 0.3
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Hit below 30% HP: you and allies near you heal fast for 4 s (20 s cooldown).",
+      "effects": [
+        {
+          "on": "trigger:on-hurt",
+          "if": {
+            "hpAtOrBelow": 0.3
+          },
+          "cooldownFrames": 1200,
+          "do": [
+            {
+              "verb": "verb/buff",
+              "stat": "stat/hp-regen",
+              "value": 6,
+              "frames": 240,
+              "key": "strain/cardio#3",
+              "radius": 6
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Q-220. Spec: docs/design/content/strains/cardio.md (Proposed)."
+}

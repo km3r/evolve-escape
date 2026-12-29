@@ -268,6 +268,13 @@ public sealed class SelectScreen
             return false;
         }
         if (e.StepX != 0) _state.Move(s, e.StepX);
+        else if (e.StepY != 0 && PerRow(_state.Entries) is int row && row < _state.Entries)
+        {
+            // Two rows: up and down go to the tile above or below (the last one of a shorter row).
+            int from = _state.Cursor(s), to = e.StepY > 0 ? Math.Min(from + row, _state.Entries - 1) : from - row;
+            if (from / row != to / row && to >= 0)
+                for (int k = 0; k < row && _state.Cursor(s) != to; k++) _state.Move(s, e.StepY);
+        }
         if (e.Pressed(Btn.Y)) { _modal[s] = Sheet.Details; _page[s] = 0; }
         else if (e.Pressed(Btn.X)) { _modal[s] = Sheet.Controls; _page[s] = 0; }
         else if (e.Pressed(Btn.View)) SetTips(_devices[s], !TipsOn(_devices[s])); // round 3: this player's break tips
@@ -349,20 +356,24 @@ public sealed class SelectScreen
     /// <summary>The screen's fixed parts at the current text size: the rule under the title row, the roster tiles, the band under them, the columns.</summary>
     private readonly record struct Places(float TitleH, float Rule, float Tile, Rect2[] Tiles, float BandY, float ColumnY);
 
+    /// <summary>Roster tiles in a row: all of them while 120 px tiles fit, else half (rounded up).</summary>
+    private static int PerRow(int n) => n * 120 + (n - 1) * S3 <= X1 - X0 ? n : (n + 1) / 2;
+
     private Places Layout()
     {
         float th = MathF.Max(48, Line(TTitle)), rule = Top + th + S4, y = rule + S4;
         int n = _state.Entries;
-        // One row of 120 px tiles; a launch-size roster goes to rows of 96 px tiles.
+        // One row of 120 px tiles; a launch-size roster goes to two rows of lower, wider tiles, so the names stay whole.
         bool one = n * 120 + (n - 1) * S3 <= X1 - X0;
-        float tile = one ? 120 : 96, gap = one ? S3 : S2;
-        int perRow = one ? n : (int)((X1 - X0 + gap) / (tile + gap));
+        float tile = one ? 120 : 78, gap = one ? S3 : S2; // 78: two rows still leave the columns their full height
+        int perRow = PerRow(n);
+        float wide = one ? tile : MathF.Min(152, (X1 - X0 - (perRow - 1) * gap) / perRow);
         var tiles = new Rect2[n];
         for (int i = 0; i < n; i++)
         {
             int inRow = Math.Min(perRow, n - i / perRow * perRow);
-            float x0 = (X0 + X1 - (inRow * tile + (inRow - 1) * gap)) / 2;
-            tiles[i] = new Rect2(x0 + i % perRow * (tile + gap), y + i / perRow * (tile + gap), tile, tile);
+            float x0 = (X0 + X1 - (inRow * wide + (inRow - 1) * gap)) / 2;
+            tiles[i] = new Rect2(x0 + i % perRow * (wide + gap), y + i / perRow * (tile + gap), wide, tile);
         }
         float end = tiles[^1].End.Y;
         return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + Line(TMin) + S4));
@@ -473,7 +484,7 @@ public sealed class SelectScreen
 
     private void Roster(CanvasItem c, Places at)
     {
-        float pad = S1, w = at.Tile - 2 * pad, lh = Line(TMin);
+        float pad = S1, w = at.Tiles[0].Size.X - 2 * pad, lh = Line(TMin);
         bool roles = at.Tile >= 120; // a launch-size roster's small tiles show the name only
         int open = _state.Roster.Count(x => !_state.IsLocked(x));
         int rolePx = roles ? Ui.CommonPx(_state.Roster.Select(RoleWord), TMin, w) : TMin;

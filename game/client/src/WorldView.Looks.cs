@@ -461,6 +461,8 @@ public sealed partial class WorldView
                 node.Visible = w.IsActive(d.Owner) && !w.IsOut(d.Owner);
                 PlaceDrone(w, node, d.CopyKey, d.X, d.Y); // its weapon's model (G9: it was a plain box)
             },
+            ["small-drone"] = PlaceSmallDrone,
+            ["turret"] = PlaceTurret,
         };
         return _deployRenderers.TryGetValue(key, out DeployRenderer? r) ? r : PlaceDeployableMarker;
     }

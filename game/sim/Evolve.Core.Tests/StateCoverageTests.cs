@@ -61,6 +61,7 @@ public class StateCoverageTests
         "_focusUntil",
         "_fxReadyAt",
         "_fxOnce",
+        "_fxCount", "_hurtAt", "_droneMark", "_droneMarkUntil", "_dronesAwakeUntil", // MixInfectionHash, for players with something that reads them (Q-220)
         "_features", // arena features (N1 Issue 6): MixShareHurtHash / MixTimedFeatureHash, in the old lists' byte order
         "_directorShare",
         "_god",

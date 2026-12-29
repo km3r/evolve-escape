@@ -1,0 +1,25 @@
+{
+  "id": "mutation/donor-serum",
+  "display": "Donor Serum",
+  "unlock": {
+    "type": "research",
+    "cost": 25
+  },
+  "description": "+30% Support power. -8% damage.",
+  "glyph": "serum-donor",
+  "kind": "serum",
+  "strain": "strain:cardio",
+  "modifiers": [
+    {
+      "stat": "stat/support-power",
+      "op": "flat",
+      "value": 0.3
+    },
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": -0.08
+    }
+  ],
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/donor-serum.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

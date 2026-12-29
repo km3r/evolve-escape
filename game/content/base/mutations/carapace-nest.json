@@ -1,0 +1,31 @@
+{
+  "id": "mutation/carapace-nest",
+  "display": "Carapace Nest",
+  "description": "4% less damage taken per drone out (max 28%).",
+  "kind": "implant",
+  "strain": "strain:hive",
+  "slot": "slot:torso",
+  "exclusive": "character/swarm-host",
+  "countModifiers": [
+    {
+      "stat": "stat/damage-reduction",
+      "op": "flat",
+      "valuePer": 0.04,
+      "count": "count/drones-out",
+      "max": 7
+    }
+  ],
+  "mk2": {
+    "description": "6% less damage taken per drone out (max 42%).",
+    "countModifiers": [
+      {
+        "stat": "stat/damage-reduction",
+        "op": "flat",
+        "valuePer": 0.06,
+        "count": "count/drones-out",
+        "max": 7
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/carapace-nest.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

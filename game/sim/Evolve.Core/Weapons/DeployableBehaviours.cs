@@ -24,6 +24,9 @@ public interface IDeployableContext
 
     /// <summary>The nearest open point to (x, y) in the arena (walls pushed out by <paramref name="margin"/>).</summary>
     (float X, float Y) Resolve(float x, float y, float margin);
+
+    /// <summary>One tick of a small drone or turret with its kind's gun (<see cref="DroneDef"/>): move, aim, shoot.</summary>
+    void RunDrone(ref DeployableState d) { }
 }
 
 /// <summary>
@@ -49,6 +52,12 @@ public interface IDeployableBehaviour
     /// <summary>Goes off early through <c>verb/detonate-deployables</c> (mines).</summary>
     bool Detonates { get; }
 
+    /// <summary>Counts as a drone out (<c>count/drones-out</c>).</summary>
+    bool IsDrone => false;
+
+    /// <summary>Its kind must bring a gun (<see cref="DeployableKindDef.Drone"/>).</summary>
+    bool NeedsGun => false;
+
     /// <summary>One tick. Return false when it's done: the store removes it, then calls <see cref="End"/>.</summary>
     bool Update(ref DeployableState d, IDeployableContext ctx);
 
@@ -73,6 +82,8 @@ public abstract class DeployableBehaviour : IDeployableBehaviour
     public virtual bool KeptBetweenWaves => false;
     public virtual bool CopiedByExtraShots => false;
     public virtual bool Detonates => false;
+    public virtual bool IsDrone => false;
+    public virtual bool NeedsGun => false;
     public abstract bool Update(ref DeployableState d, IDeployableContext ctx);
     public virtual void End(in DeployableState d, IDeployableContext ctx) { }
     public virtual void Detonate(in DeployableState d, IDeployableContext ctx) { }
@@ -170,6 +181,7 @@ public sealed class DroneDeployable : DeployableBehaviour
 {
     public const string BehaviourId = "deploy/drone";
     public override string Id => BehaviourId;
+    public override bool IsDrone => true;
     public override bool KeptBetweenWaves => true;
 
     public override bool Update(ref DeployableState d, IDeployableContext ctx) => true;
@@ -180,4 +192,38 @@ public sealed class DroneDeployable : DeployableBehaviour
         DeployableHash.Mix(ref h, d.X);
         DeployableHash.Mix(ref h, d.Y);
     }
+}
+
+/// <summary>
+/// <c>deploy/guard-drone</c> (Hive, Swarm Host; Q-220): a small drone that belongs to a player, circles them and shoots with its
+/// kind's gun. The <c>drones</c> stat keeps some out for good; the ones from <c>verb/spawn-drone</c> leave when their time is up.
+/// </summary>
+public class GuardDroneDeployable : DeployableBehaviour
+{
+    public override string Id => "deploy/guard-drone";
+    public override bool KeptBetweenWaves => true;
+    public override bool IsDrone => true;
+    public override bool NeedsGun => true;
+
+    public override bool Update(ref DeployableState d, IDeployableContext ctx)
+    {
+        ctx.RunDrone(ref d);
+        return true;
+    }
+
+    public override void MixHash(ref ulong h, in DeployableState d)
+    {
+        DeployableHash.Mix(ref h, d.CopyKey);
+        DeployableHash.Mix(ref h, d.X);
+        DeployableHash.Mix(ref h, d.Y);
+        DeployableHash.Mix(ref h, d.Elapsed);
+    }
+}
+
+/// <summary><c>deploy/turret</c> (Drop Pods; Q-220): the same gun, standing where it was put. Not a drone for "drones out", and gone at wave end.</summary>
+public sealed class TurretDeployable : GuardDroneDeployable
+{
+    public override string Id => "deploy/turret";
+    public override bool KeptBetweenWaves => false;
+    public override bool IsDrone => false;
 }

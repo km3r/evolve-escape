@@ -1,6 +1,7 @@
 {
   "id": "item/hollow-needles",
   "display": "Hollow Needles",
+  "glyph": "item-hollow-needles",
   "description": "+80% crit damage.",
   "short": "+80% crit damage",
   "tags": [],

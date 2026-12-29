@@ -1,6 +1,7 @@
 {
   "id": "item/hot-mic",
   "display": "Hot Mic",
+  "glyph": "item-hot-mic",
   "description": "Crits: +5% attack speed for 4 s (max 4×), for you and allies within 6 m.",
   "short": "Crits speed up the team",
   "tags": [],

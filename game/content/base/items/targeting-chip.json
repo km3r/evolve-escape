@@ -1,6 +1,7 @@
 {
   "id": "item/targeting-chip",
   "display": "Targeting Chip",
+  "glyph": "item-targeting-chip",
   "description": "+5% aimed crit chance.",
   "short": "Aimed +5% crit chance",
   "tags": [],

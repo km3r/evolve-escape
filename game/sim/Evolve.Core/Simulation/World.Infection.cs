@@ -28,12 +28,19 @@ public sealed partial class World
         void Add(CountModifierDef[] defs)
         {
             foreach (CountModifierDef c in defs)
-                if (c.Count == EnemiesNear) key = (key * 1009 + CountNear(slot, c.Status)) & 0x3fffffff;
+                if (IsNearby(c.Count)) key = (key * 1009 + CountFor(slot, c)) & 0x3fffffff;
         }
+        if (_character[slot] >= 0) Add(_content.CharacterList[_character[slot]].CountModifiers);
         foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers);
         foreach (string id in _mutations[slot]) Add(_content.Mutation(id).CountModifiers);
         return key;
     }
+
+    /// <summary>Counts that change during a wave with nothing to announce it: enemies near, drones out, the level.</summary>
+    private static bool IsNearby(string count) => count is EnemiesNear or DronesOut or LevelHeld;
+
+    private int CountFor(int slot, CountModifierDef c) =>
+        c.Count == EnemiesNear ? CountNear(slot, c.Status) : CountSources.TryGetValue(c.Count, out var source) ? source(this, slot) : 0;
 
     /// <summary>Enemies within <see cref="NearRadius"/> of a player, all or those with one status.</summary>
     private int CountNear(int slot, string? statusId)
@@ -52,8 +59,18 @@ public sealed partial class World
     private bool TargetAllows(CompiledEffect fx, in EffectEvent ev)
     {
         if (fx.TargetStatus is string id && !(_enemyIndexById.TryGetValue(ev.Target, out int i) && HasStatus(_enemies[i], _content.StatusIndex(id)))) return false;
-        return !fx.OncePerTarget || ev.Target >= 0 && _fxOnce[ev.Source].Add(((long)fx.Key << 32) | (uint)ev.Target);
+        if (fx.HpAtOrBelow is float share && (_out[ev.Source] || _hp[ev.Source] > share * MaxHp(ev.Source))) return false;
+        if (fx.UnhurtTicks > 0 && Tick - _hurtAt[ev.Source] < fx.UnhurtTicks) return false;
+        if (fx.OncePerTarget && !(ev.Target >= 0 && _fxOnce[ev.Source].Add(((long)fx.Key << 32) | (uint)ev.Target))) return false;
+        if (fx.EveryNth <= 1) return true;
+        int n = _fxCount[ev.Source].GetValueOrDefault(fx.Key) + 1;
+        _fxCount[ev.Source][fx.Key] = n % fx.EveryNth;
+        return n >= fx.EveryNth;
     }
+
+    /// <summary>When each player last lost HP to a hit, and how far their every-Nth-time effects have counted.</summary>
+    private readonly int[] _hurtAt = new int[SimConstants.MaxPlayers];
+    private readonly SortedDictionary<int, int>[] _fxCount = [new(), new(), new(), new()];
 
     /// <summary>verb/spread-status.</summary>
     internal int SpreadStatus(in EffectEvent cause, string statusId, int count, float radius, int stacks)
@@ -85,13 +102,49 @@ public sealed partial class World
         if (slot < 0 || slot >= SimConstants.MaxPlayers || !_active[slot] || _out[slot] || amount <= 0f) return 0f;
         float gain = MathF.Min(amount, MathF.Max(0f, MaxHp(slot) - _hp[slot]));
         _hp[slot] += gain;
+        if (gain > 0f) _events.Add(new SimEvent(SimEventType.Healed, slot, -1, _x[slot], _y[slot], gain));
         return gain;
     }
 
-    /// <summary>Only for players with a once-per-enemy effect, so nothing else's hash moves.</summary>
+    /// <summary>verb/heal: teammates up within <paramref name="radius"/>, or only the nearest who is hurt.</summary>
+    internal float HealAllies(int slot, float amount, float radius, bool nearestOnly)
+    {
+        if (amount <= 0f || radius <= 0f) return 0f;
+        float total = 0f, best = float.MaxValue;
+        int nearest = -1;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (p == slot || !_active[p] || _out[p]) continue;
+            float dx = _x[p] - _x[slot], dy = _y[p] - _y[slot], d2 = dx * dx + dy * dy;
+            if (d2 > radius * radius) continue;
+            if (!nearestOnly) total += HealPlayer(p, amount);
+            else if (d2 < best && _hp[p] < MaxHp(p)) (best, nearest) = (d2, p);
+        }
+        return nearest >= 0 ? HealPlayer(nearest, amount) : total;
+    }
+
+    /// <summary><c>trigger:on-pickup</c>: only for players with something that listens, so nobody else's run changes.</summary>
+    private void RaisePickup(int slot, float x, float y, int amount)
+    {
+        foreach (CompiledEffect fx in _itemEffects[slot])
+            if (fx.Trigger == EngineTags.OnPickup)
+            {
+                _queue.RaiseRoot(new EffectEvent(EngineTags.OnPickup, 0, slot, -1, -1, x, y, amount, 1f));
+                return;
+            }
+    }
+
+    /// <summary>Only for players with one of these effects, so nothing else's hash moves.</summary>
     private void MixInfectionHash(ref ulong h)
     {
         foreach (SortedSet<long> seen in _fxOnce)
             foreach (long key in seen) { StateHash.Mix(ref h, (int)(key >> 32)); StateHash.Mix(ref h, (int)key); }
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            foreach ((int key, int n) in _fxCount[p]) { StateHash.Mix(ref h, key); StateHash.Mix(ref h, n); }
+            if (_itemEffects[p].Exists(fx => fx.UnhurtTicks > 0)) StateHash.Mix(ref h, _hurtAt[p]);
+            if (_out[p] && DroneCount(p) > 0) StateHash.Mix(ref h, _dronesAwakeUntil[p]);
+            if (_droneMark[p] >= 0) { StateHash.Mix(ref h, _droneMark[p]); StateHash.Mix(ref h, _droneMarkUntil[p]); }
+        }
     }
 }

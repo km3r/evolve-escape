@@ -1,6 +1,7 @@
 {
   "id": "item/auto-loader",
   "display": "Auto-Loader",
+  "glyph": "item-auto-loader",
   "description": "+18% auto attack speed. -10% aimed attack speed.",
   "short": "Auto +18% speed, aimed −10%",
   "tags": [],

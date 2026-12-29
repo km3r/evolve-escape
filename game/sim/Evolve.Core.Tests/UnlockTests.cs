@@ -16,8 +16,8 @@ public class UnlockTests
     private static readonly string[] Locked =
     [
         "character/carrier", "character/meltdown", // Q-220; their exclusives follow them
-        "character/sightline", "character/triage", // M4 Issue 12 (Q-114); their exclusives follow them
-        "item/minimalist-kit", "item/ricochet-rounds", "mutation/accelerant-serum", "mutation/core-breach", "mutation/hypertrophy-serum", "mutation/hypothermic-serum",
+        "character/sightline", "character/swarm-host", "character/triage", // M4 Issue 12 (Q-114); their exclusives follow them
+        "item/minimalist-kit", "item/ricochet-rounds", "mutation/accelerant-serum", "mutation/brood-serum", "mutation/carapace-nest", "mutation/core-breach", "mutation/donor-serum", "mutation/hypertrophy-serum", "mutation/hypothermic-serum",
         "mutation/incubator", "mutation/mutagen-serum", "mutation/overclock-serum", "mutation/reflex-serum", "mutation/spotter-lens", "mutation/stim-injectors", "weapon/auto-shotgun",
     ];
 
@@ -36,13 +36,13 @@ public class UnlockTests
     public void TheSpecTable_IsInData()
     {
         Assert.Equal(Locked, LockedIn(Fresh).Order(StringComparer.Ordinal));
-        Assert.All(C.CharacterList.Where(ch => ch.Id is not ("character/triage" or "character/sightline" or "character/meltdown" or "character/carrier")), ch => Assert.True(C.StartsUnlocked(ch.Id))); // Q-114: the 4 current characters start
+        Assert.All(C.CharacterList.Where(ch => ch.Id is not ("character/triage" or "character/sightline" or "character/meltdown" or "character/carrier" or "character/swarm-host")), ch => Assert.True(C.StartsUnlocked(ch.Id))); // Q-114: the 4 current characters start
         Assert.Equal(80, C.UnlockOf("character/triage")!.Cost);
         Assert.Equal("challenge/steady-hand", C.UnlockOf("character/sightline")!.Challenge);
         Assert.Equal((80, "challenge/outbreak"), (C.UnlockOf("character/meltdown")!.Cost, C.UnlockOf("character/carrier")!.Challenge));
         Assert.True(C.StartsUnlocked("mutation/stim-injectors") && C.StartsUnlocked("mutation/spotter-lens")); // own rule start; follow the character
         Assert.Equal(30, C.UnlockOf("weapon/auto-shotgun")!.Cost);
-        Assert.Equal([25, 25, 25, 25, 25], new[] { "accelerant", "mutagen", "hypertrophy", "overclock", "reflex" }.Select(n => C.UnlockOf($"mutation/{n}-serum")!.Cost!.Value));
+        Assert.Equal([25, 25, 25, 25, 25, 25, 25], new[] { "accelerant", "mutagen", "brood", "donor", "hypertrophy", "overclock", "reflex" }.Select(n => C.UnlockOf($"mutation/{n}-serum")!.Cost!.Value));
         Assert.Equal((35, 45), (C.UnlockOf("item/minimalist-kit")!.Cost, C.UnlockOf("item/ricochet-rounds")!.Cost));
         UnlockDef cold = C.UnlockOf("mutation/hypothermic-serum")!;
         Assert.Equal(("challenge", "challenge/cold-storage"), (cold.Type, cold.Challenge));

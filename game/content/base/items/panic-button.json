@@ -1,6 +1,7 @@
 {
   "id": "item/panic-button",
   "display": "Panic Button",
+  "glyph": "item-panic-button",
   "description": "When hit, blast enemies away (5 s cooldown).",
   "short": "Blast when you are hit",
   "tags": [],

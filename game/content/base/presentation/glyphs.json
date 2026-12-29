@@ -1,6 +1,7 @@
 {
   "notes": "Glyph atlas index (design-system §6.1, ADR-0006 §5; N1 Issue 20; replaces the client's Icon enum and Glyphs map). Each glyph is one white SVG on a 24-unit square (strokes >= 2 units) in presentation/glyphs/, or several layers, each tinted: 'main' = the colour the screen draws it in, 'a' / 'b' = a reaction's first / second element colour, '@token' = a ui-theme.json colour. Content names glyphs (elements.json, strains, reactions.json, tags.json, help.json and playtest.json icons), so a new strain, element, reaction or item glyph is one SVG plus one entry here, in any pack. The client rasterizes them at runtime into one atlas texture, at the sizes in use × the window scale. Frames (reaction hex, strain pill, family tag, mode badge) stay components drawn by the kit around the glyph. players: the P1–P4 shape glyphs. Device button glyphs (pad.*, key.*) are still drawn by the kit (Issue 21).",
   "families": [
+    "item",
     "serum",
     "player",
     "element",
@@ -183,6 +184,218 @@
     "serum-mutagen": {
       "family": "serum",
       "file": "glyphs/serum-mutagen.svg"
+    },
+    "drone": {
+      "family": "strain",
+      "file": "glyphs/drone.svg"
+    },
+    "pump": {
+      "family": "strain",
+      "file": "glyphs/pump.svg"
+    },
+    "serum-royal": {
+      "family": "serum",
+      "file": "glyphs/serum-royal.svg"
+    },
+    "serum-pheromone": {
+      "family": "serum",
+      "file": "glyphs/serum-pheromone.svg"
+    },
+    "serum-brood": {
+      "family": "serum",
+      "file": "glyphs/serum-brood.svg"
+    },
+    "serum-plasma": {
+      "family": "serum",
+      "file": "glyphs/serum-plasma.svg"
+    },
+    "serum-vigor": {
+      "family": "serum",
+      "file": "glyphs/serum-vigor.svg"
+    },
+    "serum-donor": {
+      "family": "serum",
+      "file": "glyphs/serum-donor.svg"
+    },
+    "item-patch": {
+      "family": "item",
+      "file": "glyphs/item-patch.svg"
+    },
+    "item-auto-loader": {
+      "family": "item",
+      "file": "glyphs/item-auto-loader.svg"
+    },
+    "item-ballistics-chip": {
+      "family": "item",
+      "file": "glyphs/item-ballistics-chip.svg"
+    },
+    "item-black-budget": {
+      "family": "item",
+      "file": "glyphs/item-black-budget.svg"
+    },
+    "item-blast-casing": {
+      "family": "item",
+      "file": "glyphs/item-blast-casing.svg"
+    },
+    "item-blood-pump": {
+      "family": "item",
+      "file": "glyphs/item-blood-pump.svg"
+    },
+    "item-courier-boots": {
+      "family": "item",
+      "file": "glyphs/item-courier-boots.svg"
+    },
+    "item-ampoule": {
+      "family": "item",
+      "file": "glyphs/item-ampoule.svg"
+    },
+    "item-culture-medium": {
+      "family": "item",
+      "file": "glyphs/item-culture-medium.svg"
+    },
+    "item-donor-bag": {
+      "family": "item",
+      "file": "glyphs/item-donor-bag.svg"
+    },
+    "item-element-mixer": {
+      "family": "item",
+      "file": "glyphs/item-element-mixer.svg"
+    },
+    "item-feedback-loop": {
+      "family": "item",
+      "file": "glyphs/item-feedback-loop.svg"
+    },
+    "item-field-drip": {
+      "family": "item",
+      "file": "glyphs/item-field-drip.svg"
+    },
+    "item-firing-solution": {
+      "family": "item",
+      "file": "glyphs/item-firing-solution.svg"
+    },
+    "item-hollow-needles": {
+      "family": "item",
+      "file": "glyphs/item-hollow-needles.svg"
+    },
+    "item-hot-mic": {
+      "family": "item",
+      "file": "glyphs/item-hot-mic.svg"
+    },
+    "item-lead-apron": {
+      "family": "item",
+      "file": "glyphs/item-lead-apron.svg"
+    },
+    "item-lockbox": {
+      "family": "item",
+      "file": "glyphs/item-lockbox.svg"
+    },
+    "item-loose-change": {
+      "family": "item",
+      "file": "glyphs/item-loose-change.svg"
+    },
+    "item-magnet-glove": {
+      "family": "item",
+      "file": "glyphs/item-magnet-glove.svg"
+    },
+    "item-matched-set": {
+      "family": "item",
+      "file": "glyphs/item-matched-set.svg"
+    },
+    "item-minimalist-kit": {
+      "family": "item",
+      "file": "glyphs/item-minimalist-kit.svg"
+    },
+    "item-nerve-stapler": {
+      "family": "item",
+      "file": "glyphs/item-nerve-stapler.svg"
+    },
+    "item-overflow-valve": {
+      "family": "item",
+      "file": "glyphs/item-overflow-valve.svg"
+    },
+    "item-pain-loop": {
+      "family": "item",
+      "file": "glyphs/item-pain-loop.svg"
+    },
+    "item-panic-button": {
+      "family": "item",
+      "file": "glyphs/item-panic-button.svg"
+    },
+    "item-phase-lining": {
+      "family": "item",
+      "file": "glyphs/item-phase-lining.svg"
+    },
+    "item-power-cell": {
+      "family": "item",
+      "file": "glyphs/item-power-cell.svg"
+    },
+    "item-heels": {
+      "family": "item",
+      "file": "glyphs/item-heels.svg"
+    },
+    "item-recipe-scanner": {
+      "family": "item",
+      "file": "glyphs/item-recipe-scanner.svg"
+    },
+    "item-rejection-meds": {
+      "family": "item",
+      "file": "glyphs/item-rejection-meds.svg"
+    },
+    "item-relay-sight": {
+      "family": "item",
+      "file": "glyphs/item-relay-sight.svg"
+    },
+    "item-ricochet-rounds": {
+      "family": "item",
+      "file": "glyphs/item-ricochet-rounds.svg"
+    },
+    "item-riot-vest": {
+      "family": "item",
+      "file": "glyphs/item-riot-vest.svg"
+    },
+    "item-scar-tissue": {
+      "family": "item",
+      "file": "glyphs/item-scar-tissue.svg"
+    },
+    "item-scope-shard": {
+      "family": "item",
+      "file": "glyphs/item-scope-shard.svg"
+    },
+    "item-shared-battery": {
+      "family": "item",
+      "file": "glyphs/item-shared-battery.svg"
+    },
+    "item-slipstream-coil": {
+      "family": "item",
+      "file": "glyphs/item-slipstream-coil.svg"
+    },
+    "item-spiked-harness": {
+      "family": "item",
+      "file": "glyphs/item-spiked-harness.svg"
+    },
+    "item-splinter-rounds": {
+      "family": "item",
+      "file": "glyphs/item-splinter-rounds.svg"
+    },
+    "item-surgical-steel": {
+      "family": "item",
+      "file": "glyphs/item-surgical-steel.svg"
+    },
+    "item-targeting-chip": {
+      "family": "item",
+      "file": "glyphs/item-targeting-chip.svg"
+    },
+    "item-trigger-grip": {
+      "family": "item",
+      "file": "glyphs/item-trigger-grip.svg"
+    },
+    "item-volatile-samples": {
+      "family": "item",
+      "file": "glyphs/item-volatile-samples.svg"
+    },
+    "item-wide-charge": {
+      "family": "item",
+      "file": "glyphs/item-wide-charge.svg"
     },
     "serum": {
       "family": "slot",

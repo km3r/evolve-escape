@@ -1,6 +1,7 @@
 {
   "id": "item/magnet-glove",
   "display": "Magnet Glove",
+  "glyph": "item-magnet-glove",
   "description": "+40% pickup range, +3% move speed.",
   "short": "+40% pickup range",
   "tags": [],

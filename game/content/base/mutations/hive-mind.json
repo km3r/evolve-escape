@@ -1,0 +1,53 @@
+{
+  "id": "mutation/hive-mind",
+  "display": "Hive Mind",
+  "description": "Drones: +40% damage. Small drones attack what you hit by hand.",
+  "kind": "implant",
+  "strain": "strain:hive",
+  "slot": "slot:head",
+  "needs": [
+    {
+      "any": [
+        "delivery:summon"
+      ]
+    }
+  ],
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.4,
+      "filter": {
+        "any": [
+          "delivery:summon"
+        ]
+      }
+    },
+    {
+      "stat": "stat/drone-focus",
+      "op": "flat",
+      "value": 1
+    }
+  ],
+  "mk2": {
+    "description": "Drones: +60% damage. Small drones attack what you hit by hand.",
+    "modifiers": [
+      {
+        "stat": "stat/damage",
+        "op": "increased",
+        "value": 0.6,
+        "filter": {
+          "any": [
+            "delivery:summon"
+          ]
+        }
+      },
+      {
+        "stat": "stat/drone-focus",
+        "op": "flat",
+        "value": 1
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/hive-mind.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

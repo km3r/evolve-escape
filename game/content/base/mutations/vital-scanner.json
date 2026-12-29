@@ -1,0 +1,36 @@
+{
+  "id": "mutation/vital-scanner",
+  "display": "Vital Scanner",
+  "description": "Enemies you kill drop heals twice as often. Heals give you 50% more.",
+  "kind": "implant",
+  "strain": "strain:cardio",
+  "slot": "slot:head",
+  "modifiers": [
+    {
+      "stat": "stat/heal-drop-chance",
+      "op": "flat",
+      "value": 1
+    },
+    {
+      "stat": "stat/heal-pickup-power",
+      "op": "flat",
+      "value": 0.5
+    }
+  ],
+  "mk2": {
+    "description": "Enemies you kill drop heals 3 times as often. Heals give you twice as much.",
+    "modifiers": [
+      {
+        "stat": "stat/heal-drop-chance",
+        "op": "flat",
+        "value": 2
+      },
+      {
+        "stat": "stat/heal-pickup-power",
+        "op": "flat",
+        "value": 1
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/vital-scanner.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

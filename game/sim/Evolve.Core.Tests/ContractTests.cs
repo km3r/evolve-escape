@@ -22,6 +22,7 @@ public class ContractTests
         ["verb/detonate-deployables"] = "{\"radius\":3}",
         ["verb/grant-currency"] = "{\"fraction\":0.1,\"max\":15}",
         ["verb/heal"] = "{\"amount\":2}",
+        ["verb/spawn-drone"] = "{\"kind\":\"deployable/small-drone\",\"count\":2,\"frames\":120}",
         ["verb/spread-status"] = "{\"status\":\"status/corrode\",\"count\":3,\"radius\":4}",
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",

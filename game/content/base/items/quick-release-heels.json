@@ -1,6 +1,7 @@
 {
   "id": "item/quick-release-heels",
   "display": "Quick-Release Heels",
+  "glyph": "item-heels",
   "description": "Kills: dash recharges 4% faster for 5 s (max 10×).",
   "short": "Kills recharge your dash",
   "tags": [],

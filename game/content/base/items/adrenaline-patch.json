@@ -1,6 +1,7 @@
 {
   "id": "item/adrenaline-patch",
   "display": "Adrenaline Patch",
+  "glyph": "item-patch",
   "description": "+6% attack speed.",
   "short": "+6% attack speed",
   "tags": [],

@@ -1,6 +1,7 @@
 {
   "id": "item/overflow-valve",
   "display": "Overflow Valve",
+  "glyph": "item-overflow-valve",
   "description": "+45% damage above 90% HP.",
   "short": "+45% damage near full HP",
   "tags": [],

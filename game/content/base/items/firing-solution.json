@@ -1,6 +1,7 @@
 {
   "id": "item/firing-solution",
   "display": "Firing Solution",
+  "glyph": "item-firing-solution",
   "description": "Hand-aimed hits: +2% attack speed for 3 s (max 10×).",
   "short": "Hand-aimed hits speed you up",
   "tags": [],

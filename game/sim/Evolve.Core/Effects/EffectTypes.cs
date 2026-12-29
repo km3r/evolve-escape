@@ -13,7 +13,11 @@ public readonly record struct CompiledVerbCall(IEffectVerb Verb, object Params);
 /// </summary>
 public sealed record CompiledEffect(int Key, string SourceId, string Trigger, float Chance, CompiledVerbCall[] Calls, bool? Aimed = null, TagFilterDef? SourceFilter = null, int CooldownFrames = 0,
                                     bool? Crit = null, bool NeedsFrozen = false, bool CooldownPerWeapon = false, bool? Moving = null,
-                                    string? TargetStatus = null, bool OncePerTarget = false);
+                                    string? TargetStatus = null, bool OncePerTarget = false, int EveryNth = 0, float? HpAtOrBelow = null, int UnhurtTicks = 0)
+{
+    /// <summary>It has a condition the world checks (Q-220): its target's status, once per enemy, every Nth time, or the owner's HP and last hit.</summary>
+    public bool AsksWorld { get; } = TargetStatus != null || OncePerTarget || EveryNth > 1 || HpAtOrBelow != null || UnhurtTicks > 0;
+}
 
 public readonly record struct ProcLogEntry(int Tick, int Depth, string Text);
 

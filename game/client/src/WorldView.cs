@@ -655,6 +655,16 @@ public sealed partial class WorldView
                 else AddAttackStreak(w, e, core); // beam, bolt or bar in the weapon's look; a cone as its wedge (G6)
                 continue;
             }
+            if (e.Type == SimEventType.DroneShot)
+            {
+                DroneShot(w, e); // WorldView.Drones.cs
+                continue;
+            }
+            if (e.Type == SimEventType.Healed)
+            {
+                HealedMote(e);
+                continue;
+            }
             if (e.Type == SimEventType.AimState && e.Owner >= 0)
             {
                 if (Cinematic) continue; // nobody is aiming by hand

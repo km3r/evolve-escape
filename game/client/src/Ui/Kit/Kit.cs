@@ -303,7 +303,7 @@ public static partial class Kit
     /// Returns whether the card shows all of <paramref name="detail"/>.
     /// </summary>
     public static bool Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
-        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0, int detailLines = 3, (string Tag, string Name)? strain = null)
+        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0, int detailLines = 3, (string Tag, string Name)? strain = null, string? picture = null)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): the bottom row then holds the ribbon and the price side by side.
@@ -372,6 +372,15 @@ public static partial class Kit
         if (said) y += ChipH + S1;
         bool shown = string.IsNullOrEmpty(detail) || Details(c, new Rect2(x, y, w, py - y), detail, tx, detailLines);
         if (!shown && !string.IsNullOrEmpty(detailShort)) Details(c, new Rect2(x, y, w, py - y), detailShort, tx, detailLines);
+        // An item's or serum's own pictogram, in the free corner under what it does (Q-169).
+        if (picture != null && !compact)
+        {
+            float foot = band ? bandTop - S2 : r.End.Y - S3, used = string.IsNullOrEmpty(detail) ? 0 : detail.Split('\n').Sum(t => Ui.Layout(t, TMin, w, py - y, Ui.Bold, detailLines).Height);
+            // Beside a price it stops short of the coin.
+            float beside = value != null ? w : w - Ui.Width(price.ToString(CultureInfo.InvariantCulture), num, Ui.Bold) - IconMin - 2 * S1;
+            float side = MathF.Min(MathF.Min(64, beside), foot - y - used - S2);
+            if (side >= IconMin * 1.4f) Ui.Draw(c, picture, new Vector2(x, foot - side), side, tx2);
+        }
         // Price, bottom right, tabular (or the value words in its place).
         float right = r.End.X - inset;
         // A stat pick is its number: as big as the free part of the card takes, in the middle (playtest 2026-12-24).

@@ -1,6 +1,7 @@
 {
   "id": "item/relay-sight",
   "display": "Relay Sight",
+  "glyph": "item-relay-sight",
   "description": "Hand-aimed hits: +6% auto damage for 4 s (max 10×).",
   "short": "Hand aim boosts auto weapons",
   "tags": [],

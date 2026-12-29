@@ -2,7 +2,7 @@
 
 Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
 
-The plan for reaching the 1.0 minimum (Q-160 (b)) for characters and mutations. Decision: Q-220. **Batch 1 is built (2026-12-29, user: "Build batch one")**: its final card texts and numbers are in the data and each spec; the batch 1 tables below keep the first draft. Measured in `docs/balance/2026-12-29-pyro-toxin.md`. Batches 2 and 3 are ideas until approved; their numbers are first guesses.
+The plan for reaching the 1.0 minimum (Q-160 (b)) for characters and mutations. Decision: Q-220. **Batch 1 is built (2026-12-29, user: "Build batch one")**: its final card texts and numbers are in the data and each spec; the batch 1 tables below keep the first draft. Measured in `docs/balance/2026-12-29-pyro-toxin.md`. **Batch 2 is built too** (2026-12-29, user: "Start batch two"), measured in `docs/balance/2026-12-29-hive-cardio.md`; its tables below also keep the first draft. Batch 3 is an idea until approved.
 
 | | Now | After batch 1 | After batch 2 | After batch 3 | 1.0 minimum |
 |---|---|---|---|---|---|
@@ -102,10 +102,10 @@ Spare idea for a 14th: **Decoy** (tank): a dash leaves a copy of you that enemie
 Every strain is some character's lean.
 
 ### Starters (Q-119)
-Five, one per role: Baseline, Bulwark, Overclocked, Cryo Failure, and **Medic Specimen** when batch 2 lands. Triage stays an unlock. Until then today's four stay.
+Five, one per role: Baseline, Bulwark, Overclocked, Cryo Failure, and **Medic Specimen** when batch 2 lands. Triage stays an unlock. Done.
 
 ## Items
-No new ones: the pool is already 10 over the target, and Pyro and Toxin need none. The work is **icons**: all items share one picture, and so do all serums (Q-169: vector pictograms). **Built in batch 1:** all 16 serums have their own. The 45 items come with batch 2.
+No new ones: the pool is already 10 over the target, and Pyro and Toxin need none. The work is **icons**: all items share one picture, and so do all serums (Q-169: vector pictograms). **Built in batch 1:** all 16 serums have their own. **Batch 2:** so do all 45 items.
 
 ## What it needs
 | Need | For | Kind |
@@ -114,12 +114,12 @@ No new ones: the pool is already 10 over the target, and Pyro and Toxin need non
 | Verbs: heal, copy a status to neighbours | Cauterizer, Contagion Grips, Carrier; Cardio later | plug-ins by ID |
 | Trigger effects on characters (today only mutations, items, strains and weapons have them) | Meltdown, Carrier | a new field; check how effects are gathered first |
 | A count of corroded enemies nearby | Antivenom Sac, Incubator | plug-in by ID |
-| Drones that don't belong to a weapon | all of Hive, Swarm Host | larger; check against the sim's core loop before batch 2 |
-| A trigger for picking up currency | Medic Specimen | check before batch 2 |
+| Drones that don't belong to a weapon | all of Hive, Swarm Host | built as a deployable kind with a gun, no core-loop change |
+| A trigger for picking up currency | Medic Specimen | built: `trigger:on-pickup` |
 
 **Weapon gaps (for the weapons session):** both Thermal weapons are aimed by hand, so there is **no automatic Thermal weapon** for Pyro. Hive has only the Attack Drone. No weapon heals, for Cardio.
 
 ## Worst combos to test in batch 1
 Pyro 3 chain explosions in dense 4P waves · Carrier + Toxin 3 + Contagion Grips (corrode everywhere) · Antivenom Sac on a tank (`playerDrCap` 0.65) · Volatile Serum stacked with Neural 3 · Combust from Pyro + Toxin together · Cauterizer healing in swarms.
 
-**Set odds:** measured. Off-lean 3-sets fall from 88% to 72% by wave 12, still above the ~65–70% goal of Q-142. At 8 strains they fall to 57%, so batch 2 has to adjust `mutationOffers`.
+**Set odds:** measured. Off-lean 3-sets fall from 88% to 72% by wave 12, still above the ~65–70% goal of Q-142. At 8 strains they fell to 57%; batch 2 raised the held-strain weight from ×2.5 to ×4, which gives 63%.

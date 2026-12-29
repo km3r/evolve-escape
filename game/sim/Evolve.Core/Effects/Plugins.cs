@@ -181,6 +181,12 @@ public interface IEffectContext
     /// </summary>
     int SpreadStatus(string statusId, int count, float radius, int stacks) => 0;
 
+    /// <summary>Heal teammates who are up within <paramref name="radius"/> of a player, or only the nearest hurt one (<c>verb/heal</c>). Returns the HP gained.</summary>
+    float HealAllies(int slot, float amount, float radius, bool nearestOnly) => 0f;
+
+    /// <summary>Small drones or a turret for the event's player, for a while (<c>verb/spawn-drone</c>). Returns how many.</summary>
+    int SpawnDrone(string kind, int count, int frames) => 0;
+
     /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
     void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks, float radius = 0f);
 
@@ -371,6 +377,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.HealVerb());
         registry.AddVerb(new Verbs.SpreadStatusVerb());
+        registry.AddVerb(new Verbs.SpawnDroneVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());
         registry.AddVerb(new Verbs.PlayCueVerb());
         registry.AddVerb(new Verbs.FeatureAddVerb());
@@ -462,6 +469,8 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDeployable(new Weapons.LobDeployable());
         registry.AddDeployable(new Weapons.MineDeployable());
         registry.AddDeployable(new Weapons.DroneDeployable());
+        registry.AddDeployable(new Weapons.GuardDroneDeployable());
+        registry.AddDeployable(new Weapons.TurretDeployable());
         registry.AddMechanic(new Characters.HeatGauge());
         registry.AddChallenge(new Profile.BossKillWithBuildChallenge());
     }

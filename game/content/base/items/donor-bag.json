@@ -1,6 +1,7 @@
 {
   "id": "item/donor-bag",
   "display": "Donor Bag",
+  "glyph": "item-donor-bag",
   "description": "Weapons heal you for 0.25% of damage. -6 max HP.",
   "short": "Damage heals you. −6 max HP",
   "tags": [],

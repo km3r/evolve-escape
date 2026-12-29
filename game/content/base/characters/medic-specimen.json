@@ -1,0 +1,40 @@
+{
+  "id": "character/medic-specimen",
+  "display": "Medic Specimen",
+  "role": "role/support",
+  "rule": "Picking up currency heals you a little, and allies near you more.",
+  "description": "It was built to patch up the others. Follow the loot, keep the team standing.",
+  "startingWeapons": [
+    "weapon/security-smg"
+  ],
+  "modifiers": [
+    {
+      "stat": "stat/pickup-range",
+      "op": "flat",
+      "value": 0.3
+    },
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": -0.05
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-pickup",
+      "do": [
+        {
+          "verb": "verb/heal",
+          "amount": 0.5,
+          "ally": 1,
+          "radius": 6,
+          "scaleStat": "stat/support-power"
+        }
+      ]
+    }
+  ],
+  "strainLean": [
+    "strain:cardio"
+  ],
+  "notes": "Q-220 batch 2; a starter (Q-119). Spec: docs/design/content/characters/medic-specimen.md (Proposed)."
+}

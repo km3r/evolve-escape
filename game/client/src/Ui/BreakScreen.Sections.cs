@@ -261,13 +261,13 @@ public sealed partial class BreakScreen
         if (offer.Kind == PickKind.Item)
         {
             ItemDef item = w.Content.Item(card.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, 0, value: "", detail: WithTradeOff(item.Description), detailShort: item.Short);
+            return Card(c, r, CardKind.Item, st, item.Display, 0, value: "", detail: WithTradeOff(item.Description), detailShort: item.Short, picture: Ui.PictureOf(item));
         }
         MutationDef m = w.Content.Mutation(card.Id);
         bool implant = m.Kind == MutationKind.Implant;
         string ribbon = w.PickPairings(p, it.Index).Where(x => x.Kind == PairingKind.SetBonus).Select(x => $"★ {x.Name} {x.Count}: set ON").LastOrDefault() ?? (m.UpgradeOf != null ? "▲ Upgrade" : "");
         return Card(c, r, implant ? CardKind.Implant : CardKind.Serum, st, m.Display, 0, ribbon, value: implant ? Ui.SlotWord(m.Slot) : "", detail: WithTradeOff(m.Description), detailLines: l.Large ? 3 : 7,
-            strain: w.Content.StrainForTag(m.Strain) is StrainDef sd ? (sd.Tag, sd.Display) : null);
+            strain: w.Content.StrainForTag(m.Strain) is StrainDef sd ? (sd.Tag, sd.Display) : null, picture: implant ? null : Ui.PictureOf(m));
     }
 
     // ================================================================== SHOP
@@ -363,7 +363,7 @@ public sealed partial class BreakScreen
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef item = w.Content.Item(o.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, o.Price, detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money);
+            return Card(c, r, CardKind.Item, st, item.Display, o.Price, detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money, picture: Ui.PictureOf(item));
         }
         WeaponDef wd = w.Content.Weapon(o.Id);
         string? elem = wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));

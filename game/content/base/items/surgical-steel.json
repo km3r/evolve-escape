@@ -1,6 +1,7 @@
 {
   "id": "item/surgical-steel",
   "display": "Surgical Steel",
+  "glyph": "item-surgical-steel",
   "description": "+10% melee damage, +1 armor.",
   "short": "Melee +10%, +1 armor",
   "tags": [],

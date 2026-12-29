@@ -1,6 +1,7 @@
 {
   "id": "item/field-drip",
   "display": "Field Drip",
+  "glyph": "item-field-drip",
   "description": "+0.2 HP per second. Heal pickups: +25%.",
   "short": "+0.2 HP per second",
   "tags": [],

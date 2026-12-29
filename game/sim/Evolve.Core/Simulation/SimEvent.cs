@@ -58,6 +58,11 @@ public enum SimEventType : byte
     /// applying weapon (-1 = none), Flags = index into <c>ContentSet.Statuses</c>.
     /// </summary>
     StatusAdded,
+    /// <summary>A small drone or turret fired (Q-220; presentation only). Owner = whose it is, EntityId = the enemy it hit, (X, Y) = where it
+    /// is, (DX, DY) = where the enemy is, Flags = index into <c>ContentSet.Elements</c> (-1 = none).</summary>
+    DroneShot,
+    /// <summary>An effect healed a player (<c>verb/heal</c>; presentation only). Owner = who was healed, Amount = HP gained.</summary>
+    Healed,
 }
 
 /// <summary><see cref="SimEvent.Flags"/> bits (C10, combat-and-controls.md "Fallback read, second pass").</summary>

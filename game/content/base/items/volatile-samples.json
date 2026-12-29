@@ -1,6 +1,7 @@
 {
   "id": "item/volatile-samples",
   "display": "Volatile Samples",
+  "glyph": "item-volatile-samples",
   "description": "Enemies you kill explode.",
   "short": "Enemies you kill explode",
   "tags": [],

@@ -1,6 +1,7 @@
 {
   "id": "item/riot-vest",
   "display": "Riot Vest",
+  "glyph": "item-riot-vest",
   "description": "+2 armor, +8 max HP.",
   "short": "+2 armor, +8 max HP",
   "tags": [],

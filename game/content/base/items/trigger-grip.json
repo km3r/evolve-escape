@@ -1,6 +1,7 @@
 {
   "id": "item/trigger-grip",
   "display": "Trigger Grip",
+  "glyph": "item-trigger-grip",
   "description": "Aimed weapons: +35% damage while aiming.",
   "short": "+35% damage while aiming",
   "tags": [],

@@ -1,6 +1,7 @@
 {
   "id": "item/pain-loop",
   "display": "Pain Loop",
+  "glyph": "item-pain-loop",
   "description": "Hits you take: +12% damage for 5 s (max 4×).",
   "short": "Hits taken raise damage",
   "tags": [],

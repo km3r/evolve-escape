@@ -1,6 +1,7 @@
 {
   "id": "item/phase-lining",
   "display": "Phase Lining",
+  "glyph": "item-phase-lining",
   "description": "After a dash: 35% less damage taken for 2.5 s.",
   "short": "Dash: −35% damage taken",
   "tags": [],

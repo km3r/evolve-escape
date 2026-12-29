@@ -37,6 +37,9 @@ public sealed partial class World
         [CurrencyHeld] = (w, p) => w._currency[p],
         // Enemies within 6 u (Antivenom Sac, Incubator: the corroded ones, by the modifier's own status). Re-checked every tick for holders.
         [EnemiesNear] = (w, p) => w.CountNear(p, null),
+        // Drones out, small ones and weapons alike, and the player's level (Hive, Swarm Host). Re-checked every tick too.
+        [DronesOut] = (w, p) => w.DroneCount(p),
+        [LevelHeld] = (w, p) => w._level[p],
     };
 
     private const string CurrencyHeld = "count/currency-held", ArmorHeld = "count/armor";
@@ -82,10 +85,10 @@ public sealed partial class World
             foreach (CountModifierDef c in defs)
             {
                 if (c.Count == ArmorHeld != armor) continue;
-                int n = c.Count == EnemiesNear ? CountNear(slot, c.Status) : CountSources.TryGetValue(c.Count, out var source) ? source(this, slot) : 0;
+                int n = CountFor(slot, c);
                 if (c.Count == CurrencyHeld) _countedCurrency[slot] = _currency[slot];
                 if (armor) _countedArmor[slot] = n;
-                if (c.Count == EnemiesNear) _countedNear[slot] = NearKey(slot);
+                if (IsNearby(c.Count)) _countedNear[slot] = NearKey(slot);
                 if (c.Max > 0) n = Math.Min(n, c.Max);
                 if (n <= 0) continue;
                 var mod = new ModifierDef { Stat = c.Stat, Op = c.Op, Value = c.ValuePer * n, Filter = c.Filter };
@@ -100,6 +103,7 @@ public sealed partial class World
                 _countMods[slot].Add(mod);
                 _modifiers[slot].Add(mod);
             }
+        if (_character[slot] >= 0) Add(_content.CharacterList[_character[slot]].CountModifiers);
         foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers);
         foreach (string id in _mutations[slot]) Add(_content.Mutation(id).CountModifiers);
         foreach (string id in _ownedItems[slot]) Add(_content.Item(id).CountModifiers, armor: true);
@@ -112,6 +116,7 @@ public sealed partial class World
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (_countedCurrency[p] >= 0 && _countedCurrency[p] != _currency[p] || _countedArmor[p] >= 0 && _countedArmor[p] != CountSources[ArmorHeld](this, p)
                 || _countedNear[p] >= 0 && _countedNear[p] != NearKey(p)) RefreshCountModifiers(p);
+        TickDrones(); // the drones stat may just have changed
     }
 
     /// <summary>An item's shop price for this player this wave: inflation, then its rise per copy owned.</summary>

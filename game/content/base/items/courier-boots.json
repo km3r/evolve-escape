@@ -1,6 +1,7 @@
 {
   "id": "item/courier-boots",
   "display": "Courier Boots",
+  "glyph": "item-courier-boots",
   "description": "+8% move speed. Dash recharges 15% faster.",
   "short": "+8% speed, dash −15% wait",
   "tags": [],

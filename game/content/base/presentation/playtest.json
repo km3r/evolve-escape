@@ -100,6 +100,62 @@
   },
   "scenarios": [
     {
+      "id": "playtest/swarm-host-hive",
+      "title": "Swarm Host and Hive",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Pick Swarm Host. You start with two Hive pieces: a small drone beside you, and turrets when you dash.",
+      "try": [
+        "Level up: every 2 levels hatch another drone",
+        "Take a third Hive card at the first break, then buy a weapon with an element: your drones take it",
+        "2P+: go down on purpose. Your drones fight on for 5 seconds"
+      ],
+      "watch": [
+        "Can you tell whose drones are whose?",
+        "With six drones out, can you still see the enemies?",
+        "Are the first two waves too weak?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give mutation drop-pods all",
+          "give mutation royal-serum all",
+          "wave win",
+          "give currency 80 all",
+          "give xp 80 all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/medic-cardio",
+      "title": "Medic Specimen and Cardio",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Pick Medic Specimen. You start with two Cardio pieces: dashing heals, and you slowly recover HP.",
+      "try": [
+        "Run through the coins after a fight and watch the health bars",
+        "Take a third Cardio card at the first break, then get hit below 30% HP",
+        "2P+: stay close to the player who is losing HP"
+      ],
+      "watch": [
+        "Do you notice the healing, or only the health bar?",
+        "Is there too much healing with four players?",
+        "Does it make you play differently from Triage?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give mutation pulse-boots all",
+          "give mutation plasma-serum all",
+          "wave win",
+          "give currency 80 all",
+          "give xp 80 all"
+        ]
+      }
+    },
+    {
       "id": "playtest/meltdown-pyro",
       "title": "Meltdown and Pyro",
       "players": "1–4",

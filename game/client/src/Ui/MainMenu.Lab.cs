@@ -486,6 +486,7 @@ public sealed partial class MainMenu
                 break;
             case "weapon": Ui.Draw(c, Ui.ModeIcon(content.Weapon(e.Id).Tags), r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
             case "mutation": Ui.Draw(c, Ui.PictureOf(content.Mutation(e.Id)), r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
+            case "item": Ui.Draw(c, Ui.PictureOf(content.Item(e.Id)), r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
             default: Ui.Draw(c, G.Item, r.Position + r.Size * 0.15f, r.Size.X * 0.7f, col); break;
         }
     }

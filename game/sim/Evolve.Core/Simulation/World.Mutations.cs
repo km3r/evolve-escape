@@ -85,15 +85,15 @@ public sealed partial class World
         return true;
     }
 
-    /// <summary>An implant that would do something with the weapons held now (its <c>needs</c>). Serums always fit.</summary>
+    /// <summary>An implant that would do something with the weapons held now (its <c>needs</c>). A serum fits unless it has needs too (Royal Serum: drones).</summary>
     public bool Fits(int slot, MutationDef m)
     {
-        if (m.Kind != MutationKind.Implant) return true;
+        if (m.Needs.Length == 0) return true;
         foreach (TagFilterDef need in m.Needs)
         {
             bool met = false;
             foreach (WeaponSlot ws in _loadout[slot]) met |= TagFilter.Matches(need, EffectiveTags(slot, ws.Weapon), out _);
-            if (!met) return false;
+            if (!met && !DronesMeet(slot, need)) return false;
         }
         return true;
     }

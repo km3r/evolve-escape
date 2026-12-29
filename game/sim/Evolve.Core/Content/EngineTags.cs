@@ -38,6 +38,10 @@ public static class EngineTags
     /// <summary>When one of the owner's weapons fires a shot by hand (M2: Hydra Gland).</summary>
     public const string OnFire = "trigger:on-fire";
 
+    /// <summary>When the owner picks up currency from the floor (Q-220: Medic Specimen). Not in <see cref="All"/>: it is raised only for
+    /// players with something that listens, so a pack that doesn't define it stays valid.</summary>
+    public const string OnPickup = "trigger:on-pickup";
+
     public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze, OnFire, OnPulse];
 }
 

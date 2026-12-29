@@ -1,6 +1,7 @@
 {
   "id": "item/wide-charge",
   "display": "Wide Charge",
+  "glyph": "item-wide-charge",
   "description": "Blasts, clouds and mines: 40% wider.",
   "short": "Blasts are 40% wider",
   "tags": [],

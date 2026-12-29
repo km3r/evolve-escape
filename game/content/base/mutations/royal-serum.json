@@ -1,0 +1,28 @@
+{
+  "id": "mutation/royal-serum",
+  "display": "Royal Serum",
+  "description": "Drones and turrets: +25% damage.",
+  "glyph": "serum-royal",
+  "kind": "serum",
+  "strain": "strain:hive",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.25,
+      "filter": {
+        "any": [
+          "delivery:summon"
+        ]
+      }
+    }
+  ],
+  "needs": [
+    {
+      "any": [
+        "delivery:summon"
+      ]
+    }
+  ],
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/royal-serum.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

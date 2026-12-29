@@ -151,7 +151,12 @@ public sealed partial class BreakScreen
             Ui.Block b = Ui.Layout(name, TMin, r.Size.X - 2 * pad, top.Size.Y, Ui.Bold, 2, lineK: 1.06f);
             if (!b.Fits) b = Ui.Layout(BuildSheet.ShortName(name), TMin, r.Size.X - 2 * pad, top.Size.Y, Ui.Bold, 2);
             Ui.Draw(c, new Vector2(r.Position.X + pad, top.Position.Y), b, Ui.Txt, r.Size.X - 2 * pad);
-            Ui.Draw(c, o.Locked ? G.Lock : G.Item, new Vector2(r.Position.X + pad, foot + (line - IconMin) / 2), IconMin, o.Locked ? Ui.Txt : Ui.Txt2);
+            // Its picture, as big as the room under the name allows; the lock sits beside it.
+            // It stops short of the coin (a three-digit price in a narrow tile).
+            float room = px - IconMin - 2 * S1 - r.Position.X - pad - (o.Locked ? IconMin + S1 : 0);
+            float side = MathF.Min(room, Math.Clamp(r.End.Y - S1 - top.Position.Y - b.Lines.Count * Line(TMin) * 1.06f, IconMin, IconMin * 2f));
+            Ui.Draw(c, Ui.PictureOf(w.Content.Item(o.Id)), new Vector2(r.Position.X + pad, r.End.Y - S1 - side), side, Ui.Txt2);
+            if (o.Locked) Ui.Draw(c, G.Lock, new Vector2(r.Position.X + pad + side + S1, foot + (line - IconMin) / 2), IconMin, Ui.Txt);
         }
         else
         {

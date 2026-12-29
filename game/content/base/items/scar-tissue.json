@@ -1,6 +1,7 @@
 {
   "id": "item/scar-tissue",
   "display": "Scar Tissue",
+  "glyph": "item-scar-tissue",
   "description": "Melee hits: +1 armor for 3 s (max 12×).",
   "short": "Melee hits add armor",
   "tags": [],

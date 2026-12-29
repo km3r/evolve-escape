@@ -36,7 +36,9 @@
       "mutations": [
         "mutation/spring-tendons",
         "mutation/frost-treads",
-        "mutation/acid-jets"
+        "mutation/acid-jets",
+        "mutation/drop-pods",
+        "mutation/pulse-boots"
       ]
     },
     {

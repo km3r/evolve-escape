@@ -1,6 +1,7 @@
 {
   "id": "item/shared-battery",
   "display": "Shared Battery",
+  "glyph": "item-shared-battery",
   "description": "+8% attack speed for you and allies within 6 m.",
   "short": "Team +8% attack speed",
   "tags": [],

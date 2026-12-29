@@ -99,6 +99,7 @@ public sealed class ContentSet
         ids.UnionWith(ItemList.Select(i => i.Id));
         ids.UnionWith(Statuses.Select(st => st.Id));
         ids.UnionWith(Elements.Select(e => e.Id));
+        ids.UnionWith(DeployableKinds.Where(k => k.Def.Drone != null).Select(k => k.Def.Id));
         ids.UnionWith(Stats.All.Select(st => st.Id));
         ids.UnionWith(WaveTypes.Select(t => t.Id));
         ids.UnionWith(waves.Select(w => w.Def.Id));

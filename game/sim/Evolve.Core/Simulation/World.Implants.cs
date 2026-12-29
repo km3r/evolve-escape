@@ -220,6 +220,8 @@ public sealed partial class World
     {
         _fxReadyAt[p].Clear();
         _fxOnce[p].Clear();
+        _fxCount[p].Clear();
+        EndTimedDrones(p);
         for (int i = _buffs[p].Count - 1; i >= 0; i--) EndBuffs(p, _buffs[p][i].Key);
         _focusId[p] = -1;
     }

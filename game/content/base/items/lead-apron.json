@@ -1,6 +1,7 @@
 {
   "id": "item/lead-apron",
   "display": "Lead Apron",
+  "glyph": "item-lead-apron",
   "description": "+4 armor. -6% move speed.",
   "short": "+4 armor, −6% speed",
   "tags": [],

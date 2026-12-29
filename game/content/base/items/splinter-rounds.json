@@ -1,6 +1,7 @@
 {
   "id": "item/splinter-rounds",
   "display": "Splinter Rounds",
+  "glyph": "item-splinter-rounds",
   "description": "Crits also hit a nearby enemy for the same damage.",
   "short": "Crits hit a second enemy",
   "tags": [],

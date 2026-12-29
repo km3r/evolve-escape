@@ -175,6 +175,7 @@ public sealed partial class World
             if (d <= r.CollectRadius * (1f + bonus))
             {
                 Earn(nearest, k.Amount);
+                RaisePickup(nearest, k.X, k.Y, k.Amount);
                 _events.Add(new SimEvent(SimEventType.Pickup, nearest, k.Id, k.X, k.Y, k.Amount));
                 k.Amount = 0;
                 collected = true;

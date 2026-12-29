@@ -1,0 +1,30 @@
+{
+  "id": "mutation/brood-serum",
+  "display": "Brood Serum",
+  "unlock": {
+    "type": "research",
+    "cost": 25
+  },
+  "description": "+1 small drone. Everything but drones: -8% damage.",
+  "glyph": "serum-brood",
+  "kind": "serum",
+  "strain": "strain:hive",
+  "modifiers": [
+    {
+      "stat": "stat/drones",
+      "op": "flat",
+      "value": 1
+    },
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": -0.08,
+      "filter": {
+        "none": [
+          "delivery:summon"
+        ]
+      }
+    }
+  ],
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/brood-serum.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

@@ -1,6 +1,7 @@
 {
   "id": "item/element-mixer",
   "display": "Element Mixer",
+  "glyph": "item-element-mixer",
   "description": "+9% damage per different weapon element.",
   "short": "+9% damage per element",
   "tags": [],

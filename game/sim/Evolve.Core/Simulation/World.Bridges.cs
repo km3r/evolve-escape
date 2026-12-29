@@ -97,6 +97,7 @@ public sealed partial class World
     private void SetFocus(int owner, int enemyId)
     {
         if (owner < 0 || owner >= SimConstants.MaxPlayers) return;
+        MarkForDrones(owner, enemyId);
         float seconds = RoleStat(owner, StatRole.FocusTarget);
         if (seconds <= 0f) return;
         _focusId[owner] = enemyId;

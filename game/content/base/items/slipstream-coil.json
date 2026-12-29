@@ -1,6 +1,7 @@
 {
   "id": "item/slipstream-coil",
   "display": "Slipstream Coil",
+  "glyph": "item-slipstream-coil",
   "description": "Dashing: +20% damage for 7 s (max 4×).",
   "short": "Dashes raise damage",
   "tags": [],

@@ -1,6 +1,7 @@
 {
   "id": "item/ricochet-rounds",
   "display": "Ricochet Rounds",
+  "glyph": "item-ricochet-rounds",
   "unlock": { "type": "research", "cost": 45 },
   "description": "Projectiles bounce once (4 m) for 40% damage.",
   "short": "Projectiles bounce once",

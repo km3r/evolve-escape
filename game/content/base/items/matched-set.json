@@ -1,6 +1,7 @@
 {
   "id": "item/matched-set",
   "display": "Matched Set",
+  "glyph": "item-matched-set",
   "description": "+6% damage per weapon of your most common family.",
   "short": "+6% damage per matching weapon",
   "tags": [],

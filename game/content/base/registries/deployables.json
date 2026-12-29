@@ -1,8 +1,12 @@
 {
-  "notes": "N1 Issue 7: deployable kinds (persistent deliveries). Each names its behaviour plug-in (use: deploy/...), the client renderer key (presentation) and an optional lifetimeSeconds (0 = until it lands, triggers or the wave ends). Order matters: kinds run, hash and draw in this order. Weapons pick a kind in their delivery params (kind); lob, mine and summon deliveries default to the three below.",
+  "notes": "N1 Issue 7: deployable kinds (persistent deliveries). Each names its behaviour plug-in (use: deploy/...), the client renderer key (presentation) and an optional lifetimeSeconds (0 = until it lands, triggers or the wave ends). Order matters: kinds run, hash and draw in this order. Weapons pick a kind in their delivery params (kind); lob, mine and summon deliveries default to the first three below. A kind with a drone block belongs to a player, not a weapon (Q-220, Hive): damage + perLevel per level every frames; orbit 0 stands still; the drones stat keeps the first such drone kind out for good.",
   "deployables": [
     { "id": "deployable/lob", "use": "deploy/lob", "presentation": "lob" },
     { "id": "deployable/mine", "use": "deploy/mine", "presentation": "mine" },
-    { "id": "deployable/drone", "use": "deploy/drone", "presentation": "drone" }
+    { "id": "deployable/drone", "use": "deploy/drone", "presentation": "drone" },
+    { "id": "deployable/small-drone", "use": "deploy/guard-drone", "presentation": "small-drone",
+      "drone": { "damage": 4, "perLevel": 0.5, "frames": 36, "range": 7, "proc": 0.25, "max": 6, "orbit": 1.4, "speed": 10, "tags": ["family:tech", "delivery:summon"] } },
+    { "id": "deployable/turret", "use": "deploy/turret", "presentation": "turret",
+      "drone": { "damage": 7, "perLevel": 0.7, "frames": 24, "range": 7, "proc": 0.25, "max": 3, "tags": ["family:tech", "delivery:summon"] } }
   ]
 }

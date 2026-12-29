@@ -1,6 +1,7 @@
 {
   "id": "item/cracked-ampoule",
   "display": "Cracked Ampoule",
+  "glyph": "item-ampoule",
   "description": "+20% damage. -10 max HP.",
   "short": "+20% damage, −10 max HP",
   "tags": [],

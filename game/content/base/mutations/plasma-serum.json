@@ -1,0 +1,21 @@
+{
+  "id": "mutation/plasma-serum",
+  "display": "Plasma Serum",
+  "description": "+10 max HP. +0.2 HP per second.",
+  "glyph": "serum-plasma",
+  "kind": "serum",
+  "strain": "strain:cardio",
+  "modifiers": [
+    {
+      "stat": "stat/max-hp",
+      "op": "flat",
+      "value": 10
+    },
+    {
+      "stat": "stat/hp-regen",
+      "op": "flat",
+      "value": 0.2
+    }
+  ],
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/plasma-serum.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

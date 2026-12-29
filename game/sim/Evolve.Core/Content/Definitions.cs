@@ -372,6 +372,12 @@ public enum StatRole
     HealDropChance,
     /// <summary>Heal pickup amount on you: × (1 + this), up to the rules' cap (Q-108).</summary>
     HealPickupPower,
+    /// <summary>Small drones that always fight beside the player, rounded down (Q-220: Hive).</summary>
+    Drones,
+    /// <summary>&gt; 0: the player's small drones attack what their aimed weapons hit (Hive Mind).</summary>
+    DroneFocus,
+    /// <summary>&gt; 0: the player's small drones take the element of their first weapon that has one (Hive 3).</summary>
+    DroneElement,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -650,6 +656,8 @@ public sealed record CharacterDef
     public string? ElementFill { get; init; }
     /// <summary>The character's own trigger effects (Q-220; Meltdown, Carrier): the same shape as a mutation's, from the start of the run.</summary>
     public EffectDef[] Effects { get; init; } = [];
+    /// <summary>Bonuses that grow with a live count (Swarm Host: a drone every 2 levels), as on a mutation.</summary>
+    public CountModifierDef[] CountModifiers { get; init; } = [];
     /// <summary>Strain tags (<c>strain:…</c>) this character's mutation offers lean toward (economy-m2.md §6).</summary>
     public string[] StrainLean { get; init; } = [];
     /// <summary>A character aura (M4, Triage): same shape and tick as a mutation's <c>aura</c>; off while the holder is out.</summary>
@@ -893,6 +901,12 @@ public sealed record EffectConditionDef
     public string? TargetStatus { get; init; }
     /// <summary>true = once per enemy, wave and player (Plague Eye: your first hit on it).</summary>
     public bool OncePerTarget { get; init; }
+    /// <summary>Only every Nth time everything else fits (Hatchery Grips: every 12th hit). 0 = every time.</summary>
+    public int EveryNth { get; init; }
+    /// <summary>Only while the owner is up with this share of their HP or less (Cardio 3).</summary>
+    public float? HpAtOrBelow { get; init; }
+    /// <summary>Only when the owner has lost no HP to a hit for this long (Second Heart).</summary>
+    public float UnhurtSeconds { get; init; }
 }
 
 /// <summary>
@@ -2008,6 +2022,8 @@ public sealed record DeployableKindDef
     public required string Presentation { get; init; }
     /// <summary>It expires (no effect) after this long; 0 = until it lands, triggers or the wave ends.</summary>
     public float LifetimeSeconds { get; init; }
+    /// <summary>The gun of a small drone or turret that belongs to a player, not a weapon (<c>deploy/guard-drone</c>, <c>deploy/turret</c>).</summary>
+    public DroneDef? Drone { get; init; }
 
     /// <summary>The kinds a pack set with no <c>deployables.json</c> gets (the frozen M6 fixture pack predates it).</summary>
     public static DeployableKindDef[] Legacy =>
@@ -2016,6 +2032,26 @@ public sealed record DeployableKindDef
         new() { Id = "deployable/mine", Use = "deploy/mine", Presentation = "mine" },
         new() { Id = "deployable/drone", Use = "deploy/drone", Presentation = "drone" },
     ];
+}
+
+/// <summary>What a small drone or turret shoots, and how it moves (Q-220).</summary>
+public sealed record DroneDef
+{
+    public required float Damage { get; init; }
+    /// <summary>Extra damage per player level.</summary>
+    public float PerLevel { get; init; }
+    /// <summary>Frames between shots.</summary>
+    public required int Frames { get; init; }
+    public required float Range { get; init; }
+    /// <summary>Proc coefficient of its hits.</summary>
+    public float Proc { get; init; } = 0.25f;
+    /// <summary>The most of this kind one player can have (at most 8).</summary>
+    public required int Max { get; init; }
+    /// <summary>How far from its owner it circles; 0 = it stands where it was put.</summary>
+    public float Orbit { get; init; }
+    public float Speed { get; init; } = 10f;
+    /// <summary>What its damage counts as for the owner's bonuses.</summary>
+    public string[] Tags { get; init; } = [];
 }
 
 public sealed record DeployableRegistryDef

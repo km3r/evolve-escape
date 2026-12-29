@@ -1,0 +1,25 @@
+{
+  "id": "mutation/pheromone-serum",
+  "display": "Pheromone Serum",
+  "description": "+3% attack speed per drone out.",
+  "glyph": "serum-pheromone",
+  "kind": "serum",
+  "strain": "strain:hive",
+  "countModifiers": [
+    {
+      "stat": "stat/attack-speed",
+      "op": "flat",
+      "valuePer": 0.03,
+      "count": "count/drones-out",
+      "max": 7
+    }
+  ],
+  "needs": [
+    {
+      "any": [
+        "delivery:summon"
+      ]
+    }
+  ],
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/pheromone-serum.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

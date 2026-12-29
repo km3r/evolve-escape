@@ -1,6 +1,7 @@
 {
   "id": "item/spiked-harness",
   "display": "Spiked Harness",
+  "glyph": "item-spiked-harness",
   "description": "+3.5% melee damage per armor (max 40 armor).",
   "short": "Armor adds melee damage",
   "tags": [],

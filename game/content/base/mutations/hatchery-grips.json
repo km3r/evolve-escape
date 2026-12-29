@@ -1,0 +1,46 @@
+{
+  "id": "mutation/hatchery-grips",
+  "display": "Hatchery Grips",
+  "description": "Every 12th hit launches a small drone for 8 s.",
+  "kind": "implant",
+  "strain": "strain:hive",
+  "slot": "slot:arms",
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "everyNth": 12,
+        "source": {}
+      },
+      "do": [
+        {
+          "verb": "verb/spawn-drone",
+          "kind": "deployable/small-drone",
+          "count": 1,
+          "frames": 480
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Every 8th hit launches a small drone for 8 s.",
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "if": {
+          "everyNth": 8,
+          "source": {}
+        },
+        "do": [
+          {
+            "verb": "verb/spawn-drone",
+            "kind": "deployable/small-drone",
+            "count": 1,
+            "frames": 480
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/hatchery-grips.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

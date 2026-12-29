@@ -474,6 +474,13 @@ public static partial class ContentLoader
         var effects = new Dictionary<string, CompiledEffect[]>();
         int nextEffectKey = 0;
         List<DeployableKind> deployables = BuildDeployables(deployableDefs, plugins, report);
+        foreach (DeployableKind k in deployables)
+        {
+            if (k.Def.Drone is not DroneDef gun) continue;
+            knownIds.Add(k.Def.Id); // verb/spawn-drone may name it
+            foreach (string t in gun.Tags)
+                if (!tags.Contains(t)) report.Error("registries/deployables.json", $"deployables[{k.Def.Id}].drone.tags", $"unknown tag '{t}'");
+        }
         var effectCtx = new EffectCompileContext(tags, knownIds, plugins, report,
             deployables.ToDictionary(k => k.Def.Id, k => k.Behaviour.Id, StringComparer.Ordinal));
         List<WaveTypeDef> waveTypes = BuildWaveTypes(waveTypeDefs, plugins, report);
@@ -560,6 +567,7 @@ public static partial class ContentLoader
         }
         // Last, so the keys of every other effect stay what they were.
         var characterEffects = new Dictionary<string, CompiledEffect[]>();
+        foreach (CharacterDef c in characters.Values) ValidateCountModifiers(c.CountModifiers, characterFiles[c.Id], stats, report);
         foreach (CharacterDef c in characters.Values)
             if (c.Effects.Length > 0) characterEffects[c.Id] = CompileEffects(c.Effects, c.Id, characterFiles[c.Id], effectCtx, ref nextEffectKey);
         foreach (CharacterDef c in characters.Values)
@@ -636,6 +644,9 @@ public static partial class ContentLoader
                 report.Error(file, $"{field}.use", $"unknown deployable behaviour '{d.Use}' (known: {string.Join(", ", plugins.Deployables.Select(b => b.Id))})");
             if (string.IsNullOrWhiteSpace(d.Presentation)) report.Error(file, $"{field}.presentation", "needs a renderer key (lob, mine, drone, …)");
             if (!(d.LifetimeSeconds >= 0f)) report.Error(file, $"{field}.lifetimeSeconds", "must be >= 0");
+            if (d.Drone is DroneDef gun && (!(gun.Damage >= 0f) || gun.PerLevel < 0f || gun.Frames < 1 || !(gun.Range > 0f) || gun.Proc is < 0f or > 1f || gun.Max is < 1 or > 8 || gun.Orbit < 0f || !(gun.Speed > 0f)))
+                report.Error(file, $"{field}.drone", "needs damage >= 0, frames >= 1, range > 0, proc 0-1, max 1-8, orbit >= 0 and speed > 0");
+            if (behaviour != null && behaviour.NeedsGun != (d.Drone != null)) report.Error(file, $"{field}.drone", behaviour.NeedsGun ? $"'{d.Use}' needs a drone block" : $"'{d.Use}' doesn't use a drone block");
             if (report.ErrorCount != before) continue;
             int life = d.LifetimeSeconds > 0f ? Math.Max(1, (int)MathF.Round(d.LifetimeSeconds * Simulation.SimConstants.TickRate)) : 0;
             kinds.Add(new DeployableKind(kinds.Count, d, behaviour!, life));
@@ -1128,9 +1139,13 @@ public static partial class ContentLoader
             if (fx.CooldownFrames < 0) { ctx.Report.Error(file, $"{field}.cooldownFrames", "must be >= 0"); ok = false; }
             if (fx.If?.TargetState is not (null or "frozen")) { ctx.Report.Error(file, $"{field}.if.targetState", "must be 'frozen' or left out"); ok = false; }
             if (fx.If?.TargetStatus is string onStatus && !(onStatus.StartsWith("status/", StringComparison.Ordinal) && ctx.KnownIds.Contains(onStatus))) { ctx.Report.Error(file, $"{field}.if.targetStatus", $"unknown status '{onStatus}'"); ok = false; }
+            if (fx.If?.EveryNth < 0) { ctx.Report.Error(file, $"{field}.if.everyNth", "must be >= 0"); ok = false; }
+            if (fx.If?.HpAtOrBelow is not (null or (> 0f and <= 1f))) { ctx.Report.Error(file, $"{field}.if.hpAtOrBelow", "must be a share of HP (0-1)"); ok = false; }
+            if (fx.If?.UnhurtSeconds < 0f) { ctx.Report.Error(file, $"{field}.if.unhurtSeconds", "must be >= 0"); ok = false; }
             if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source, fx.CooldownFrames,
                                                   fx.If?.Crit, fx.If?.TargetState == "frozen", fx.CooldownPerWeapon, fx.If?.Moving,
-                                                  fx.If?.TargetStatus, fx.If?.OncePerTarget == true));
+                                                  fx.If?.TargetStatus, fx.If?.OncePerTarget == true, fx.If?.EveryNth ?? 0, fx.If?.HpAtOrBelow,
+                                                  (int)MathF.Round((fx.If?.UnhurtSeconds ?? 0f) * Simulation.SimConstants.TickRate)));
         }
         return result.ToArray();
     }

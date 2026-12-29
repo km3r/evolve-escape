@@ -1,0 +1,42 @@
+{
+  "id": "mutation/pulse-boots",
+  "display": "Pulse Boots",
+  "description": "Dashing heals you and allies near you 4 HP (3 s cooldown).",
+  "kind": "implant",
+  "strain": "strain:cardio",
+  "slot": "slot:legs",
+  "effects": [
+    {
+      "on": "trigger:on-dash",
+      "cooldownFrames": 180,
+      "do": [
+        {
+          "verb": "verb/heal",
+          "amount": 4,
+          "ally": 4,
+          "radius": 6,
+          "scaleStat": "stat/support-power"
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Dashing heals you and allies near you 6 HP (3 s cooldown).",
+    "effects": [
+      {
+        "on": "trigger:on-dash",
+        "cooldownFrames": 180,
+        "do": [
+          {
+            "verb": "verb/heal",
+            "amount": 6,
+            "ally": 6,
+            "radius": 6,
+            "scaleStat": "stat/support-power"
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/pulse-boots.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

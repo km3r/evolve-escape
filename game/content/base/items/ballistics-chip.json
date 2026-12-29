@@ -1,6 +1,7 @@
 {
   "id": "item/ballistics-chip",
   "display": "Ballistics Chip",
+  "glyph": "item-ballistics-chip",
   "description": "+10% firearm damage.",
   "short": "Firearms +10% damage",
   "tags": [],

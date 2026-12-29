@@ -31,6 +31,9 @@
     { "id": "stat/blast-size", "display": "Blast size", "format": "percent", "default": 0, "min": 0, "max": 1.5, "group": "offense", "order": 29, "role": "blastSize" },
     { "id": "stat/reaction-damage", "display": "Reaction damage", "format": "percent", "default": 0, "min": 0, "max": 2, "group": "offense", "order": 29, "role": "reactionDamage" },
     { "id": "stat/focus-target", "display": "Focus lock", "format": "seconds", "default": 0, "min": 0, "max": 10, "group": "offense", "order": 29, "role": "focusTarget" },
+    { "id": "stat/drones", "display": "Small drones", "format": "flat", "default": 0, "min": 0, "max": 6, "group": "offense", "order": 29, "role": "drones" },
+    { "id": "stat/drone-focus", "display": "Drones follow aim", "format": "flat", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "droneFocus" },
+    { "id": "stat/drone-element", "display": "Drones take element", "format": "flat", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "droneElement" },
     { "id": "stat/range", "display": "Range", "format": "percent", "default": 0, "min": -0.5, "max": 3, "group": "offense", "order": 28, "role": "range" },
 
     { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },

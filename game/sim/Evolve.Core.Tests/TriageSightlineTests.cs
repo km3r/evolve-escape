@@ -47,10 +47,10 @@ public class TriageSightlineTests
     }
 
     [Fact]
-    public void AFreshProfile_HasTheFourStarters_AndNotTheNewTwo_OrTheirExclusives()
+    public void AFreshProfile_HasTheFiveStarters_AndNotTheNewTwo_OrTheirExclusives()
     {
         string[] fresh = UnlockRules.Available(C, []);
-        Assert.Equal(["character/baseline", "character/bulwark", "character/cryo-failure", "character/overclocked"], fresh.Where(C.HasCharacter));
+        Assert.Equal(["character/baseline", "character/bulwark", "character/cryo-failure", "character/medic-specimen", "character/overclocked"], fresh.Where(C.HasCharacter));
         Assert.DoesNotContain("mutation/stim-injectors", fresh);
         Assert.DoesNotContain("mutation/spotter-lens", fresh);
         string[] both = UnlockRules.Available(C, [Triage, Sightline]);

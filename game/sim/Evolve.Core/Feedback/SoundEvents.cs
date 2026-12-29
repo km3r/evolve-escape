@@ -53,6 +53,8 @@ public static class SoundKeys
         SimEventType.PlayerLeft => "playerLeft",
         SimEventType.Cue => "cue",
         SimEventType.StatusAdded => "statusAdded",
+        SimEventType.DroneShot => "droneShot",
+        SimEventType.Healed => "healed",
         _ => null,
     };
 
@@ -82,7 +84,7 @@ public static class SoundKeys
     [
         "shot", "shot/fallback", "hit", "hit/heavy", "hit/auto", "kill", "statusTick", "playerHurt", "playerOut", "dash", "telegraph", "impact", "attack",
         "reaction", "status", "frozen", "stunned",
-        "waveStart", "waveEnd", "runWon", "runLost", "levelUp", "pickup", "healPickup", "fused", "fed", "aim/hand", "aim/fallback", "playerLeft",
+        "waveStart", "waveEnd", "runWon", "runLost", "levelUp", "pickup", "healPickup", "fused", "fed", "aim/hand", "aim/fallback", "playerLeft", "droneShot",
         "revive", "reviveStart", "bossSpawn", "bossVulnerable",
         "feature/door/warning", "feature/door/off", "feature/door/on", "escape/exit", "feature/gas/warning", "feature/gas/on",
         "zone/appear", "zone/progress", "zone/complete", "target/marked",

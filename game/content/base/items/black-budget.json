@@ -1,6 +1,7 @@
 {
   "id": "item/black-budget",
   "display": "Black Budget",
+  "glyph": "item-black-budget",
   "description": "+12% damage, +15 max HP. Each copy costs 50% more.",
   "short": "+12% damage, +15 max HP",
   "tags": [],

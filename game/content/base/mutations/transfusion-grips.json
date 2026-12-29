@@ -1,0 +1,52 @@
+{
+  "id": "mutation/transfusion-grips",
+  "display": "Transfusion Grips",
+  "description": "Every 10th hit heals you and the nearest hurt ally 1 HP.",
+  "kind": "implant",
+  "strain": "strain:cardio",
+  "slot": "slot:arms",
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "everyNth": 10,
+        "source": {}
+      },
+      "cooldownFrames": 30,
+      "do": [
+        {
+          "verb": "verb/heal",
+          "amount": 1,
+          "ally": 1,
+          "radius": 8,
+          "nearest": true,
+          "scaleStat": "stat/support-power"
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Every 7th hit heals you and the nearest hurt ally 1 HP.",
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "if": {
+          "everyNth": 7,
+          "source": {}
+        },
+        "cooldownFrames": 30,
+        "do": [
+          {
+            "verb": "verb/heal",
+            "amount": 1,
+            "ally": 1,
+            "radius": 8,
+            "nearest": true,
+            "scaleStat": "stat/support-power"
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/transfusion-grips.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}

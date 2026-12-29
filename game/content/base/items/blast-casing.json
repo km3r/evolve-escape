@@ -1,6 +1,7 @@
 {
   "id": "item/blast-casing",
   "display": "Blast Casing",
+  "glyph": "item-blast-casing",
   "description": "Area attacks: +70% damage.",
   "short": "Area attacks +70% damage",
   "tags": [],

@@ -1,6 +1,7 @@
 {
   "id": "item/nerve-stapler",
   "display": "Nerve Stapler",
+  "glyph": "item-nerve-stapler",
   "description": "Crits: +4% crit chance for 4 s (max 8×).",
   "short": "Crits raise crit chance",
   "tags": [],

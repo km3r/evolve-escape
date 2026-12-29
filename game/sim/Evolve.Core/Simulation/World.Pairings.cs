@@ -117,7 +117,9 @@ public sealed partial class World
                     list.Add(new Pairing(PairingKind.SetBonus, strain.Display, strain.Tag, "set", Count: set.Count, Detail: set.Description));
         }
         list.AddRange(Combos(slot, m));
-        list.AddRange(Fits(slot, m.Modifiers, m.Effects, m.Fill?.Filter));
+        // Small drones are not weapons: "fits none of your weapons" would be wrong for a card that helps them (Royal Serum).
+        List<Pairing> fits = Fits(slot, m.Modifiers, m.Effects, m.Fill?.Filter);
+        if (!(fits.Count > 0 && fits[0].Kind == PairingKind.FitsNone && m.Needs.Length > 0 && m.Needs.All(n => DronesMeet(slot, n)))) list.AddRange(fits);
         if (m.Fill != null) list.AddRange(Reactions(slot, m.Fill.Element, exceptWeapon: -1));
         return list;
     }

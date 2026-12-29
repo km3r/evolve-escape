@@ -1,0 +1,40 @@
+{
+  "id": "mutation/hive-spine",
+  "display": "Hive Spine",
+  "description": "When hit, release 2 small drones for 6 s (5 s cooldown).",
+  "kind": "implant",
+  "strain": "strain:hive",
+  "slot": "slot:torso",
+  "effects": [
+    {
+      "on": "trigger:on-hurt",
+      "cooldownFrames": 300,
+      "do": [
+        {
+          "verb": "verb/spawn-drone",
+          "kind": "deployable/small-drone",
+          "count": 2,
+          "frames": 360
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "When hit, release 3 small drones for 8 s (5 s cooldown).",
+    "effects": [
+      {
+        "on": "trigger:on-hurt",
+        "cooldownFrames": 300,
+        "do": [
+          {
+            "verb": "verb/spawn-drone",
+            "kind": "deployable/small-drone",
+            "count": 3,
+            "frames": 480
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 batch 2 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/hive-spine.md. Numbers from the lab: docs/balance/2026-12-29-hive-cardio.md."
+}
