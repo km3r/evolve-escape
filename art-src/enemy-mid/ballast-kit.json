@@ -1,0 +1,223 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-29 (Biome 3, build step 4). Blender frame: z up, front -Y, metres at game size. Placeholder until the user approves the enemy; not reviewed. A walking concrete block with four short legs and steel bands; sitting, the client lowers it onto the deck.",
+ "_prefix": "enm",
+ "ballast": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     1.7,
+     1.35,
+     0.8
+    ],
+    "at": [
+     0,
+     0,
+     0.72
+    ],
+    "colour": "concrete",
+    "bevel": 0.09,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.16,
+     1.4,
+     0.86
+    ],
+    "at": [
+     0.52,
+     0,
+     0.72
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.16,
+     1.4,
+     0.86
+    ],
+    "at": [
+     -0.52,
+     0,
+     0.72
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.62,
+     0.06,
+     0.1
+    ],
+    "at": [
+     0,
+     -0.69,
+     0.8
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.8,
+     0.1,
+     0.24
+    ],
+    "at": [
+     0,
+     -0.67,
+     0.8
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "ring",
+    "radius": 0.2,
+    "thickness": 0.06,
+    "height": 0.07,
+    "axis": "y",
+    "at": [
+     0,
+     0,
+     1.24
+    ],
+    "colour": "grey-light"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.3,
+     0.08
+    ],
+    "at": [
+     0,
+     0,
+     1.13
+    ],
+    "colour": "grey-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.2,
+    "length": 0.36,
+    "axis": "z",
+    "at": [
+     0.55,
+     0.42,
+     0.18
+    ],
+    "colour": "grey-dark",
+    "segments": 8
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.2,
+    "length": 0.36,
+    "axis": "z",
+    "at": [
+     0.55,
+     -0.42,
+     0.18
+    ],
+    "colour": "grey-dark",
+    "segments": 8
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.2,
+    "length": 0.36,
+    "axis": "z",
+    "at": [
+     -0.55,
+     0.42,
+     0.18
+    ],
+    "colour": "grey-dark",
+    "segments": 8
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.2,
+    "length": 0.36,
+    "axis": "z",
+    "at": [
+     -0.55,
+     -0.42,
+     0.18
+    ],
+    "colour": "grey-dark",
+    "segments": 8
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.46,
+     0.1
+    ],
+    "at": [
+     0.55,
+     0.42,
+     0.05
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.46,
+     0.1
+    ],
+    "at": [
+     0.55,
+     -0.42,
+     0.05
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.46,
+     0.1
+    ],
+    "at": [
+     -0.55,
+     0.42,
+     0.05
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.46,
+     0.46,
+     0.1
+    ],
+    "at": [
+     -0.55,
+     -0.42,
+     0.05
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   }
+  ]
+ }
+}

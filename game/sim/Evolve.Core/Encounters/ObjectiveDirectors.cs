@@ -66,6 +66,8 @@ public interface IObjectiveWorld
     int PlayersInside(float x, float y, float radius);
     /// <summary>Show a zone this tick (the HUD draws it). <paramref name="goal"/>: bots should head there.</summary>
     void ShowZone(float x, float y, float radius, float fill, bool goal = true);
+    /// <summary>A spot for this tick that an enemy may sit down on (<c>behaviour/sit-on-spot</c>). Default: nobody does.</summary>
+    void OfferSpot(float x, float y) { }
     /// <summary>The arena's half extents (units).</summary>
     (float HalfWidth, float HalfDepth) ArenaHalf { get; }
     /// <summary>
@@ -263,8 +265,9 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
             if (k > 0 && s.Meters[i] < 1f)
                 s.Meters[i] = MathF.Min(1f, s.Meters[i] + perTick * (p.BaseShare + (1f - p.BaseShare) * Math.Min(k, a) / a));
             w.ShowZone(x, y, r, s.Meters[i], goal: s.Meters[i] < 1f);
+            if (s.Meters[i] < 1f) w.OfferSpot(x, y);
         }
-    
+
         WeightVents((HoldParams)parameters, w);
     }
     /// <summary>Spawns favour the vent nearest each unfilled zone (pressure where the team must go).</summary>

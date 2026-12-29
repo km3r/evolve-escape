@@ -1,0 +1,10 @@
+{
+  "id": "feature/smoke-front",
+  "display": "Smoke",
+  "notes": "docs/design/content/biomes/long-lift.md service-tunnel: the Escape wave's front. The gas rules (a share of max HP, ignoring armor) with a smoke look.",
+  "hurts": {
+    "maxHpSharePerSecond": 0.15
+  },
+  "hurtsEnemies": true,
+  "warningFrames": 60
+}

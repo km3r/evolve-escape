@@ -298,3 +298,27 @@ Ascend and engines (not enemies, no statuses, no friendly effects); enemies with
   - **Bots:** the length of both waves, engine stops and health lost moved within noise. Average bots push 0–2% of kills over the edge. A new `brawler` profile (fights up close when most weapons are melee, goes to the lit side) reaches **2–5% solo and 7–8% at 4P; the target is 10–25%**. Two reasons: a tier 4 hammer kills most things before it can push, and enemies come at you, so the fight is rarely at the rail. Not tuned further until someone has played it. The lever left is more push near the edge.
   - **Melee played up close is the strongest way to guard the engine:** 0–0.6 stops a wave (average ranged builds 1–3), for about the same health lost (0.3–0.46 of a bar).
   - The girder takes 4–6% of the kills solo and 1–2% at 4P. Those kills pay nothing, like every hazard.
+- **2026-12-29, build step 4 is in the game**: every wave, both votes and their rewards, the Rail Gunner, the Ballast and the clamps. The biome is W1, W2, vote, W4, vote; the two boss slots are missing (steps 5 and 6), and with them two bonus items. PLAYTEST, "Biome 3: the climb" (ranged build) and "Biome 3: over the edge" (melee) both play all five waves. For the owner to accept or change:
+  - **Purge quota 300 / 480 / 600 / 720** (spec 140, 110–180): late builds emptied 140 in 27 s. Rate 17 (spec 19), team budget x 1.8 / 2.35 / 2.9.
+  - **W4 Hold rate 10** (spec 18), team budget x 2.0 / 3.4 / 4.6: at 18 an average solo bot won 13 of 29. Two Brutes at 2P, one alone.
+  - **W5 B Ascend, hard: rate 15** (spec 20), Ballast 15% and Hook Drones 10% of threat (spec 10% and 15%), so the Ballast shows up in every climb.
+  - **Clamps:** rate 12 (spec 18), 2,200 HP each at 1P, team total x 2.9 / 4.6 / 6.6. The lift stands still until the last one is off. The wave has its own goal line ("Break every clamp", new optional `hudGoal` on a wave).
+  - **Hunts:** 3,700 and 4,000 HP per target. **Escape:** panels 2,700 / 3,200 / 3,900 HP, rate 22 (spec 27).
+  - **Crane at the dock:** the strip runs the full width as specified (y 3 to 6), first at 8 s, then every 14 s.
+  - **Ballast spots on the lift** (layout `sit`): the middle, and 4.2 u north and south of it; spots against an engine don't count.
+  - On the worn deck the lift speeds up as the zones fill (look only).
+  - **Bots, average player** (48 runs each, after two whole biomes; median seconds, health bars lost each, waves won). Voted waves have only 13–22 runs a cell, so read their wins as rough:
+
+    | | 1P | 2P | 3P | 4P | Target |
+    |---|---|---|---|---|---|
+    | W2 Purge | 45 s, 0.75, 46/48 | 41 s, 0.44, 46/48 | 42 s, 0.35, 48/48 | 43 s, 0.40, 47/48 | 45–55 s |
+    | W3 A Hunt | 35 s, 0.59, 14/15 | 34 s, 0.47, 15/15 | 41 s, 0.43, 16/16 | 48 s, 0.47, 16/16 | about 50 s |
+    | W3 B Clamps | 36 s, 0.47, 11/15 | 34 s, 0.30, 13/15 | 40 s, 0.22, 15/16 | 27 s, 0.18, 15/15 | about 55 s |
+    | W4 Hold | 50 s, 0.86, 38/43 | 48 s, 0.60, 43/46 | 52 s, 0.64, 46/48 | 44 s, 0.53, 47/47 | about 55 s |
+    | W5 A Escape | 23 s, 0.41, 16/17 | 22 s, 0.32, 12/13 | 26 s, 0.45, 12/16 | 23 s, 0.39, 13/15 | 28–35 s |
+    | W5 B Ascend, hard | 62 s, 0.77, 21/22 | 67 s, 0.62, 16/16 | 59 s, 0.55, 16/16 | 62 s, 0.62, 16/16 | 48–60 s |
+    | W5 C Hunt | (2P+) | 34 s, 0.29, 14/14 | 42 s, 0.28, 15/15 | 41 s, 0.38, 16/16 | about 50 s |
+
+    With one vote forced for 40 runs: solo Clamps 39/40, 2P Clamps 39/40, 3P Escape 37/40. The lost Clamps mostly ran out of time: some builds reach a clamp badly.
+  - **The same bots do much worse in Biome 2** (its Hold: 0 of 7 solo, 1 of 21 at 4P; its Nest solo: 3 of 10), so "1.2 times the same Biome 2 wave" was not used as the target. Biome 2 needs a second look with late builds before the full run.
+  - Hunt, Clamps and Escape still end early for teams. Left there on purpose until the clamp pass (late-run numbers) and a playtest.

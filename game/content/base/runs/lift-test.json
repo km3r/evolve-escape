@@ -1,7 +1,7 @@
 {
   "id": "run/lift-test",
   "display": "The Long Lift only (test)",
-  "notes": "Testing only: starts in Biome 3, as far as it is built (docs/design/content/biomes/long-lift.md). PLAYTEST hands out a late build first.",
+  "notes": "Testing only: starts in Biome 3, everything but its bosses (docs/design/content/biomes/long-lift.md). PLAYTEST hands out a late build first.",
   "biomes": [
     "biome/long-lift"
   ],

@@ -66,6 +66,8 @@ public static class EngineCues
 
     /// <summary>An enemy was pushed over an open edge. Owner = who pushed it (-1 = nobody), subject = the enemy, position = where it went over, amount = its type (index into the enemy list). Not in <see cref="All"/>: only packs with open edges need it.</summary>
     public const string PushedOver = "cue/pushed-over";
+    /// <summary>A heavy enemy sat down on an objective's spot (Ballast).</summary>
+    public const string SatDown = "cue/sat-down";
 
     public static readonly string[] All = [BossPhase, CoverBroke, PlayerPulse];
 }

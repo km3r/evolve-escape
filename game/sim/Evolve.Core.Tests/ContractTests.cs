@@ -58,6 +58,7 @@ public class ContractTests
         ["behaviour/flank"] = "{\"ringRadius\":4.5}",
         ["behaviour/seek-objective"] = """{ "damage": 2 }""",
         ["behaviour/lift-drag"] = """{ "share": 0.15 }""",
+        ["behaviour/sit-on-spot"] = """{ "share": 0.25 }""",
         ["behaviour/split-on-death"] = "{\"enemyId\":\"enemy/crawler\"}",
         ["behaviour/hover-edge"] = "{\"inset\":2.5}",
         ["behaviour/sniper"] = "{\"damage\":25,\"kind\":\"hit\"}",

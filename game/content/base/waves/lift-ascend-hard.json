@@ -1,0 +1,107 @@
+{
+  "id": "wave/lift-ascend-hard",
+  "display": "Ascend: Overload",
+  "notes": "docs/design/content/biomes/long-lift.md, W5 B: Hook Drones at the rim and a Ballast in the middle hold the lift back together, never below half speed.",
+  "type": "wave-type/ascend",
+  "params": {
+    "climbSeconds": 45,
+    "floors": 12,
+    "enginesSolo": {
+      "layout": "engines-solo"
+    },
+    "enginesTeam": {
+      "layout": "engines-team"
+    },
+    "enginesFour": {
+      "layout": "engines-four"
+    },
+    "engineFeature": "feature/lift-engine",
+    "engineWidth": 7,
+    "engineDepth": 5,
+    "engineHp": 150,
+    "restartRadius": 6,
+    "restartPushRadius": 7.5,
+    "north": {
+      "layout": "landing-north"
+    },
+    "east": {
+      "layout": "landing-east"
+    },
+    "south": {
+      "layout": "landing-south"
+    },
+    "west": {
+      "layout": "landing-west"
+    },
+    "sidesOpen": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "sitSpots": {
+      "layout": "sit"
+    }
+  },
+  "arena": "arena/lift-deck",
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/stalker",
+      "enemy/cutter",
+      "enemy/boarder",
+      "enemy/rail-gunner",
+      "enemy/hook-drone",
+      "enemy/ballast"
+    ],
+    "poolWeights": [
+      10.0,
+      7.5,
+      12.5,
+      5.0,
+      2.5,
+      2.5,
+      1.88
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 6,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "landings"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 15,
+      "rampSeconds": 12,
+      "rampFrom": 0.5,
+      "playerMultiplier": [
+        1.0,
+        1.6,
+        2.3,
+        3.0
+      ],
+      "maxAlive": [
+        90,
+        120,
+        150,
+        180
+      ],
+      "enemyHpMultiplier": [
+        3,
+        3.3,
+        3.6,
+        3.9
+      ],
+      "eliteChance": 0.08,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "softLimitSeconds": 75,
+  "hardLimitSeconds": 120
+}

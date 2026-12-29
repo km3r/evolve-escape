@@ -354,6 +354,8 @@ public sealed record CreatureDef
     /// <summary>A float up and down (u, cycles per second): hovering machines.</summary>
     public float Hover { get; init; }
     public float HoverRate { get; init; } = 0.6f;
+    /// <summary>Sinks this far (u) while the sim has it sitting on an objective's spot (Ballast).</summary>
+    public float Sit { get; init; }
     /// <summary>Tips back this far (degrees) on a hit, recovering in ~0.2 s.</summary>
     public float Flinch { get; init; } = 6f;
     /// <summary>A bone turned toward the attack or the target (a turret), relative to the body.</summary>

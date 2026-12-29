@@ -1416,6 +1416,8 @@ public sealed record WaveDef
     public required string Type { get; init; }
     public JsonElement Params { get; init; }
     public required WaveSpawnsDef Spawns { get; init; }
+    /// <summary>What to do, when the wave type's own line doesn't fit ("Break every clamp" instead of "Shut every vent"). Null = the type's.</summary>
+    public string? HudGoal { get; init; }
     /// <summary>The wave fails (the run goes on) if it is still running after this long.</summary>
     public float HardLimitSeconds { get; init; } = 180f;
     /// <summary>Untimed waves (M3 Issue 4): past this, spawns ramp (progression.json <c>softLimit</c>). Null = none.</summary>

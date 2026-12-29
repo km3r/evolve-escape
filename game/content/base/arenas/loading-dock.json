@@ -1,7 +1,7 @@
 {
   "id": "arena/loading-dock",
   "display": "Loading Dock",
-  "notes": "docs/design/content/biomes/long-lift.md, W2. L-shaped: the site office fills the south-east corner. Two crate stacks as specified; added for the look (owner to accept): two pallets of drums, a low row of pallets, the office. The crane strip and the open north edge are build step 3.",
+  "notes": "docs/design/content/biomes/long-lift.md, W2. L-shaped: the site office fills the south-east corner. Two crate stacks as specified; added for the look (owner to accept): two pallets of drums, a low row of pallets, the office. The crane's load crosses y 3 to 6, first at 8 s, then every 14 s; the north side is open.",
   "width": 41,
   "depth": 26,
   "openEdges": [
@@ -109,6 +109,38 @@
           -12
         ]
       ]
+    },
+    "hunt": {
+      "points": [
+        [
+          0,
+          9
+        ],
+        [
+          -16,
+          0
+        ],
+        [
+          15,
+          0.5
+        ]
+      ]
     }
-  }
+  },
+  "features": [
+    {
+      "kind": "feature/girder",
+      "rect": [
+        -20.5,
+        3,
+        20.5,
+        6
+      ],
+      "schedule": {
+        "startFrames": 480,
+        "onFrames": 20,
+        "everyFrames": 840
+      }
+    }
+  ]
 }

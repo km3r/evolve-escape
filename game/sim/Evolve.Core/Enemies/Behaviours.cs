@@ -167,6 +167,13 @@ public interface IEnemyContext
     /// <summary>A cable from this enemy to a point on the floor for this tick (the client draws it); <paramref name="drag"/> is the
     /// share it takes off the objective's progress while hooked, 0 while the cable is still flying (Hook Drone).</summary>
     void HookTo(float x, float y, float drag) { }
+    /// <summary>Take one of the objective's spots, or keep the one it has (Ballast); false when none is free.</summary>
+    bool TakeSpot(out float x, out float y) { (x, y) = (0f, 0f); return false; }
+    /// <summary>Walk to the spot it has taken, round walls.</summary>
+    void MoveToSpot(float speedScale) => MoveAlongFlow(speedScale);
+    bool Sitting => false;
+    /// <summary>Sit down or get up; sitting takes <paramref name="weight"/> (a share) off the objective's progress, frozen or not.</summary>
+    void SitDown(bool on, float weight = 0f) { }
     /// <summary>Ticks since a player last hurt this enemy (1000 = long ago or never).</summary>
     int TicksSinceHit => 1000;
 

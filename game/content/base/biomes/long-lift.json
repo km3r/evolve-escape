@@ -1,14 +1,59 @@
 {
   "id": "biome/long-lift",
   "display": "The Long Lift",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 3: the two engine waves (W1 and W3 C) on the finished lift deck. The rest comes with steps 4 to 6.",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 4: every wave but the two boss fights (steps 5 and 6).",
   "arena": "arena/lift-deck",
   "slots": [
     {
       "wave": "wave/lift-ascend"
     },
     {
-      "wave": "wave/lift-ascend-c1"
+      "wave": "wave/lift-purge"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/lift-hunt",
+          "reward": "branch-reward/bonus-item"
+        },
+        {
+          "wave": "wave/lift-clamps",
+          "reward": "branch-reward/extra-money"
+        },
+        {
+          "wave": "wave/lift-ascend-c1",
+          "reward": "branch-reward/normal",
+          "default": true
+        }
+      ],
+      "fallback": {
+        "wave": "wave/lift-ascend-c1",
+        "reward": "branch-reward/normal"
+      }
+    },
+    {
+      "wave": "wave/lift-hold"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/lift-escape",
+          "reward": "branch-reward/extra-xp",
+          "default": true
+        },
+        {
+          "wave": "wave/lift-ascend-hard",
+          "reward": "branch-reward/special-shop"
+        },
+        {
+          "wave": "wave/dock-hunt",
+          "reward": "branch-reward/exchange"
+        }
+      ],
+      "fallback": {
+        "wave": "wave/lift-escape",
+        "reward": "branch-reward/extra-xp"
+      }
     }
   ],
   "arrival": {

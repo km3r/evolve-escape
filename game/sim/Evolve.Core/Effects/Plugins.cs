@@ -418,6 +418,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.SplitOnDeathBehaviour());
         registry.AddBehaviour(new Enemies.SeekObjectiveBehaviour());
         registry.AddBehaviour(new Enemies.LiftDragBehaviour());
+        registry.AddBehaviour(new Enemies.SitOnSpotBehaviour());
         registry.AddBreakAction(new Runs.ReadyAction());
         registry.AddBreakAction(new Runs.VoteAction());
         registry.AddBreakAction(new Runs.PickAction());

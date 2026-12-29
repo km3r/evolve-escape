@@ -101,19 +101,19 @@
   "scenarios": [
     {
       "id": "playtest/lift-test",
-      "title": "Biome 3: guard the engine",
+      "title": "Biome 3: the climb",
       "players": "1–4",
-      "minutes": 4,
-      "summary": "The Long Lift's two engine waves, with the kind of build a good run brings there. Keep the lift running to the top.",
+      "minutes": 9,
+      "summary": "The whole Long Lift except its two bosses: five waves, two votes, with the kind of build a good run brings there.",
       "try": [
         "Hit a Cutter: it leaves the engine and comes for you",
-        "Shoot the drones at the rail: they slow the lift",
-        "If an engine stops, stand beside it",
-        "With friends, take a side each"
+        "Shove the Ballast off its spot: it holds the lift back",
+        "Vote for something else each time you play",
+        "If an engine stops, stand beside it"
       ],
       "watch": [
         "Is guarding the engine fun, or a chore?",
-        "Did you go out to meet them, or stand at the engine?"
+        "Which wave would you skip, and which would you play again?"
       ],
       "questions": [
         {
@@ -126,12 +126,12 @@
           ]
         },
         {
-          "id": "engine-health",
-          "text": "The engine stopped…",
+          "id": "climb-hard",
+          "text": "The climb was…",
           "options": [
-            "Never",
-            "Just enough",
-            "Too often"
+            "Too easy",
+            "About right",
+            "Too hard"
           ]
         }
       ],
@@ -164,8 +164,8 @@
       "id": "playtest/lift-edge",
       "title": "Biome 3: over the edge",
       "players": "1–4",
-      "minutes": 4,
-      "summary": "The same two waves with a hammer, a shield and a ram. The lift has no walls: push enemies over the rail and they're gone.",
+      "minutes": 9,
+      "summary": "The same climb with a hammer, a shield and a ram. The lift has no walls: push enemies over the rail and they're gone.",
       "try": [
         "Meet them at the lit side and swing outward",
         "Push at the cut corners too",

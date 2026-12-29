@@ -134,7 +134,8 @@ public sealed partial class ObjectiveHud
         WaveTypeDef type = TypeOf(w, wave);
         howTo = type.HowTo != null && !SeenBefore(type.Id);
         MarkSeen(type.Id);
-        string goal = howTo ? type.HowTo! : type.HudGoal ?? "";
+        string? own = w.Content.Wave(wave.Id).Def.HudGoal; // a wave with its own line (clamps, not vents) keeps it the first time too
+        string goal = own ?? (howTo ? type.HowTo! : type.HudGoal ?? "");
         static string Line1(params string[] parts) => string.Join(" · ", parts.Where(x => x.Length > 0));
         if (w.BossLink is BossLinkView link) return [Line1(FightName(w).ToUpperInvariant(), LinkGoal(link)), ""];
         if (w.BossBar is BossBarView bar)
@@ -361,7 +362,7 @@ public sealed partial class ObjectiveHud
         if (w.Wave is not WaveView wave) return lines;
         WaveTypeDef type = TypeOf(w, wave);
         static string T(int ticks) { int s = Math.Max(0, ticks) / SimConstants.TickRate; return $"{s / 60}:{s % 60:00}"; }
-        lines.Add($"{type.Icon} {type.Display.ToUpperInvariant()}: {type.HudGoal ?? w.Content.Wave(wave.Id).Def.Display}");
+        lines.Add($"{type.Icon} {type.Display.ToUpperInvariant()}: {w.Content.Wave(wave.Id).Def.HudGoal ?? type.HudGoal ?? w.Content.Wave(wave.Id).Def.Display}");
         lines.Add(wave.Text);
         if (type.LimitTrack && w.WaveLimits is WaveLimitView l)
         {

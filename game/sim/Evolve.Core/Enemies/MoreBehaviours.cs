@@ -70,6 +70,8 @@ public sealed record SweepParams
     public float Knockback { get; init; } = 1f;
     public int RecoveryTicks { get; init; } = 40;
     public int CooldownTicks { get; init; } = 180;
+    /// <summary>Only while it sits on an objective's spot (Ballast): on its way it ignores everyone.</summary>
+    public bool OnlySitting { get; init; }
 }
 
 /// <summary><c>behaviour/sweep</c> (Brute): a facing-locked arc telegraph, the hit, then a long recovery (the punish window).</summary>
@@ -96,6 +98,7 @@ public sealed class SweepBehaviour : EnemyBehaviour<SweepParams>
                     s.Cooldown--;
                     return;
                 }
+                if (p.OnlySitting && !ctx.Sitting) return;
                 if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.CanStartAttack) return;
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 0f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 1f;
@@ -251,6 +254,8 @@ public sealed record HoverEdgeParams
     public bool Stay { get; init; }
     /// <summary>With <see cref="Stay"/>: how much of that edge it may use, from its middle (corners may be cut off).</summary>
     public float StayAlong { get; init; } = 0.6f;
+    /// <summary>With <see cref="Stay"/>: slide to another spot along the same edge this often (Rail Gunner); 0 = never.</summary>
+    public int SlideTicks { get; init; }
 }
 
 /// <summary><c>behaviour/hover-edge</c> (Sniper drone): move to a random spot near the arena edge, wait there, repeat.</summary>
@@ -262,6 +267,7 @@ public sealed class HoverEdgeBehaviour : EnemyBehaviour<HoverEdgeParams>
     {
         if (p.Stay)
         {
+            if (p.SlideTicks > 0 && s.Timer > 0 && s.Timer++ >= p.SlideTicks) s.Timer = 0;
             if (s.Timer == 0)
             {
                 (float hw, float hd) = ctx.ArenaHalfSize;

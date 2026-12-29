@@ -39,7 +39,7 @@ internal static class BotGuard
         float nearest = float.MaxValue;
         foreach (EnemyState e in world.Enemies)
         {
-            if (e.Dead || e.Drag <= 0f) continue;
+            if (e.Dead || e.Drag + e.Weight <= 0f) continue;
             float d2 = (e.X - px) * (e.X - px) + (e.Y - py) * (e.Y - py);
             if (d2 < nearest && Closer(world, e.X, e.Y, d2) == 0) (nearest, ex, ey) = (d2, e.X, e.Y);
         }

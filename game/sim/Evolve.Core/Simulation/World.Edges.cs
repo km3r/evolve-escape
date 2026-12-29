@@ -12,7 +12,7 @@ public sealed partial class World
 {
     /// <summary>What it drops lands this far inside the rail.</summary>
     private const float DropInside = 1f;
-    private readonly int _cuePushedOver;
+    private readonly int _cuePushedOver, _cueSatDown;
 
     /// <summary>The push would carry its centre to (x, y): true if it went over. Bosses and immovable enemies never get here;
     /// a Hunt's target is pushed like anything else, but never over: one swing would end the wave.</summary>

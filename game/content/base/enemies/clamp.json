@@ -1,0 +1,18 @@
+{
+  "id": "enemy/clamp",
+  "display": "Clamp",
+  "notes": "The Long Lift's Lockdown target: the spawn vent's rules with a body of its own (docs/design/content/biomes/long-lift.md). It grips the deck's edge and holds the lift. HP is set by the wave (ventHp).",
+  "objectiveTarget": true,
+  "threatCost": 0,
+  "stats": {
+    "hp": 300,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 0.9,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "resist": {
+    "displace": "immune"
+  }
+}

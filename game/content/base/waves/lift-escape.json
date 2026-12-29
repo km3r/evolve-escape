@@ -1,0 +1,141 @@
+{
+  "id": "wave/lift-escape",
+  "display": "Escape: Service Tunnel",
+  "notes": "docs/design/content/biomes/long-lift.md, W5 A: smoke comes from the west; break the panels, reach the lift. The middle lane never falls.",
+  "type": "wave-type/escape",
+  "params": {
+    "pad": {
+      "layout": "pad"
+    },
+    "steps": 4,
+    "stepSeconds": 12,
+    "warningTicks": 90,
+    "padOpensAfterStep": 3,
+    "gasMaxHpPerSecond": 0.15,
+    "padRadius": [
+      2,
+      2.5,
+      3,
+      3.5
+    ],
+    "bulkheads": [
+      {
+        "x": -9,
+        "hp": 2700,
+        "panels": [
+          [
+            -10,
+            -8
+          ],
+          [
+            -10,
+            8
+          ]
+        ]
+      },
+      {
+        "x": -1,
+        "hp": 3200,
+        "panels": [
+          [
+            -2,
+            8
+          ],
+          [
+            -2,
+            -8
+          ]
+        ]
+      },
+      {
+        "x": 7,
+        "hp": 3900,
+        "panels": [
+          [
+            6,
+            -8
+          ],
+          [
+            6,
+            8
+          ]
+        ]
+      }
+    ],
+    "panels": [
+      1,
+      1,
+      2,
+      2
+    ],
+    "panelEnemy": "enemy/terminal",
+    "panelHpMultiplier": [
+      1,
+      2.4,
+      2.9,
+      5.0
+    ],
+    "gasFeature": "feature/smoke-front",
+    "gasLabel": "smoke"
+  },
+  "arena": "arena/service-tunnel",
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/lunger",
+      "enemy/brute",
+      "enemy/stalker",
+      "enemy/boarder",
+      "enemy/rail-gunner"
+    ],
+    "poolWeights": [
+      15.0,
+      5.0,
+      1.25,
+      12.5,
+      8.33,
+      3.75
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "vents"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 22,
+      "rampSeconds": 12,
+      "rampFrom": 0.5,
+      "playerMultiplier": [
+        1,
+        1.6,
+        2.1,
+        2.8
+      ],
+      "maxAlive": [
+        90,
+        120,
+        150,
+        180
+      ],
+      "enemyHpMultiplier": [
+        3,
+        3.3,
+        3.6,
+        3.9
+      ],
+      "eliteChance": 0.08,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "targetSeconds": 32,
+  "softLimitSeconds": 48,
+  "hardLimitSeconds": 60
+}

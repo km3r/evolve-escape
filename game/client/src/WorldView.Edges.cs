@@ -71,6 +71,7 @@ public sealed partial class WorldView
         public required MeshInstance3D Shadow;
         public required StandardMaterial3D ShadowMat;
         public float Length;
+        public bool Across; // a crane's load: east to west
         public int HitTick = -1;
         public ArenaFeature Last;
         public bool Struck;
@@ -103,11 +104,12 @@ public sealed partial class WorldView
             // The shadow narrows and darkens as the beam comes; the beam itself is only there for a blink.
             float near = Math.Clamp(1f - left / warning, 0f, 1f);
             v.Shadow.Visible = left > 0;
-            v.Shadow.Scale = new Vector3(1.35f - 0.35f * near, 1f, 1f);
+            v.Shadow.Scale = v.Across ? new Vector3(1f, 1f, 1.35f - 0.35f * near) : new Vector3(1.35f - 0.35f * near, 1f, 1f);
             v.ShadowMat.AlbedoColor = new Color(0.02f, 0.02f, 0.03f, 0.05f + 0.4f * near * near);
             v.Beam.Visible = left <= BeamIn;
             float along = left > 0 ? left / (float)BeamIn : left < -5 ? (left + 5) / (float)(BeamOut - 5) : 0f; // 1 = still north of the deck, 0 = on the strip, -1 = gone south
-            v.Beam.Position = new Vector3(v.Last.CenterX, 0.55f + MathF.Abs(along) * 1.5f, -v.Last.CenterY - along * (v.Length + 8f));
+            float gone = along * (v.Length + 8f), up = 0.55f + MathF.Abs(along) * 1.5f;
+            v.Beam.Position = v.Across ? new Vector3(v.Last.CenterX - gone, up, -v.Last.CenterY) : new Vector3(v.Last.CenterX, up, -v.Last.CenterY - gone);
             if (left <= 0 && !v.Struck)
             {
                 v.Struck = true;
@@ -118,8 +120,9 @@ public sealed partial class WorldView
 
     private GirderView MakeGirder(in ArenaFeature f)
     {
-        float wide = f.MaxX - f.MinX, length = f.MaxY - f.MinY + 2f;
-        var beam = new Node3D();
+        bool across = f.MaxX - f.MinX > f.MaxY - f.MinY;
+        float wide = MathF.Min(f.MaxX - f.MinX, f.MaxY - f.MinY), full = MathF.Max(f.MaxX - f.MinX, f.MaxY - f.MinY), length = full + 2f;
+        var beam = new Node3D { RotationDegrees = new Vector3(0f, across ? 90f : 0f, 0f) };
         StandardMaterial3D steel = Metal("#A2A6A1", outline: true), dark = Metal("#5B5F62"), rust = Metal("#7A4A32");
         void Box(Vector3 size, Vector3 at, Material m) => beam.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, Position = at, MaterialOverride = m });
         Box(new Vector3(wide * 0.78f, 0.22f, length), new Vector3(0f, 0.55f, 0f), steel); // an I-beam: the top flange, the web, the lower flange
@@ -130,10 +133,10 @@ public sealed partial class WorldView
         var mat = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, RenderPriority = 5 };
         var shadow = new MeshInstance3D
         {
-            Mesh = new PlaneMesh { Size = new Vector2(wide * 0.8f, f.MaxY - f.MinY) }, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Mesh = new PlaneMesh { Size = across ? new Vector2(full, wide * 0.8f) : new Vector2(wide * 0.8f, full) }, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3(f.CenterX, 0.03f, -f.CenterY),
         };
         _root.AddChild(shadow);
-        return new GirderView { Beam = beam, Shadow = shadow, ShadowMat = mat, Length = f.MaxY - f.MinY };
+        return new GirderView { Beam = beam, Shadow = shadow, ShadowMat = mat, Length = full, Across = across };
     }
 }

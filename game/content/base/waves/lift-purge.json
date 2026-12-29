@@ -1,0 +1,80 @@
+{
+  "id": "wave/lift-purge",
+  "display": "Purge: Loading Dock",
+  "notes": "docs/design/content/biomes/long-lift.md, W2: no engine, a rest from guarding. The crane's load crosses the dock every 14 s; the north side is open. Shares are % of threat ÷ threatCost.",
+  "type": "wave-type/purge",
+  "params": {
+    "quota": [
+      300,
+      480,
+      600,
+      720
+    ]
+  },
+  "arena": "arena/loading-dock",
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/brute",
+      "enemy/stalker",
+      "enemy/slammer",
+      "enemy/boarder",
+      "enemy/rail-gunner"
+    ],
+    "poolWeights": [
+      15.0,
+      1.88,
+      10.0,
+      2.5,
+      6.67,
+      3.75
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 8,
+    "spawnMarkerTicks": 30,
+    "points": {
+      "layout": "gates"
+    },
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 17,
+      "rampSeconds": 12,
+      "rampFrom": 0.5,
+      "playerMultiplier": [
+        1,
+        1.8,
+        2.35,
+        2.9
+      ],
+      "maxAlive": [
+        120,
+        160,
+        200,
+        240
+      ],
+      "enemyHpMultiplier": [
+        3,
+        3.3,
+        3.6,
+        3.9
+      ],
+      "eliteChance": 0.08,
+      "eliteChanceMultiplier": [
+        1.0,
+        1.15,
+        1.3,
+        1.45
+      ],
+      "eliteThreatMultiplier": 3,
+      "minAlive": [
+        10,
+        14,
+        18,
+        22
+      ]
+    }
+  },
+  "targetSeconds": 50,
+  "softLimitSeconds": 70,
+  "hardLimitSeconds": 100
+}

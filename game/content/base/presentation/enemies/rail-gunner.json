@@ -1,0 +1,28 @@
+{
+  "id": "enemy/rail-gunner",
+  "model": "res://art/enemies/enm_rail-gunner.glb",
+  "scale": 0.8,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "turn": 6,
+    "lean": 3,
+    "accelLean": 4,
+    "stiffness": 9,
+    "damping": 0.6,
+    "bob": 0,
+    "roll": 0,
+    "breathe": 0.01,
+    "flinch": 7,
+    "poses": [
+      {
+        "shape": "Line",
+        "stage": "active",
+        "pulse": 0.1,
+        "hold": 0.09,
+        "lean": -5
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/rail-gunner-kit.json), 2026-12-29; a placeholder, not rigged, not reviewed by the user yet."
+}

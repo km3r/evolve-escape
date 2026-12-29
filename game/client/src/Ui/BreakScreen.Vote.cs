@@ -241,14 +241,14 @@ public sealed partial class BreakScreen
             }
             lines.Add(Enumerable.Range(0, SimConstants.MaxPlayers).Any(p => w.IsActive(p) && w.VoteOf(p) >= 0) ? "The branch with the most votes plays" : "No votes yet: " + DefaultName(w));
         }
-        else if (next.Length > 0 && w.NextSlot < run.WaveCount && w.Content.Wave(w.WaveIdAt(w.NextSlot)).Type.HudGoal is string goal) lines.Add(goal);
+        else if (next.Length > 0 && w.NextSlot < run.WaveCount && (w.Content.Wave(w.WaveIdAt(w.NextSlot)) is var up ? up.Def.HudGoal ?? up.Type.HudGoal : null) is string goal) lines.Add(goal);
         return lines;
     }
 
     private static string GoalOf(World w, int vs, int branch)
     {
         CompiledWave wave = w.Content.Wave(w.BranchAt(vs, branch).Wave);
-        return wave.Type.HudGoal ?? wave.Def.Display;
+        return wave.Def.HudGoal ?? wave.Type.HudGoal ?? wave.Def.Display;
     }
 
     private List<(string, string)> HintsFor(World w, int p)

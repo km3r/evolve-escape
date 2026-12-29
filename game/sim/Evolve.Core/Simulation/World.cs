@@ -64,6 +64,9 @@ public struct EnemyState
     /// progress (0 = still on its way).</summary>
     public bool Hooked;
     public float HookX, HookY, Drag;
+    /// <summary>The objective's spot it has taken (Ballast), whether it sits there, and the share it takes off the objective's progress.</summary>
+    public bool HasSpot, Sits;
+    public float SpotX, SpotY, Weight;
     /// <summary>The tick something last healed it, and how much that tick (healing doesn't add up). The client shows it.</summary>
     public int HealTick;
     internal float HealedNow;
@@ -294,6 +297,7 @@ public sealed partial class World
         _cueCoverBroke = content.CueIndex(EngineCues.CoverBroke);
         _cuePulse = content.CueIndex(EngineCues.PlayerPulse);
         _cuePushedOver = content.CueIndex(EngineCues.PushedOver);
+        _cueSatDown = content.CueIndex(EngineCues.SatDown);
         Setup = setup;
         _spawner = new WaveSpawner(this);
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
@@ -2837,6 +2841,7 @@ public sealed partial class World
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
         TickShareHurts(); // last tick's gas (share-hurting features), before the director moves it
         _objZones.Clear();
+        _spots.Clear();
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
         var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling, BossDirectorStatus(up));
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
@@ -2981,6 +2986,7 @@ public sealed partial class World
             if (e.Parent != 0) StateHash.Mix(ref h, e.Parent);
             if (e.Cord >= 0) { StateHash.Mix(ref h, e.Cord); StateHash.Mix(ref h, e.CordOn ? 1 : 0); }
             if (e.Hooked) { StateHash.Mix(ref h, e.HookX); StateHash.Mix(ref h, e.HookY); StateHash.Mix(ref h, e.Drag); }
+            if (e.HasSpot) { StateHash.Mix(ref h, e.SpotX); StateHash.Mix(ref h, e.SpotY); StateHash.Mix(ref h, e.Weight); StateHash.Mix(ref h, e.Sits ? 1 : 0); }
             if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
             e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
             if (e.Behaviour != null)

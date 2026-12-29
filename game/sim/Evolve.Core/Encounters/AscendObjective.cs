@@ -45,6 +45,8 @@ public sealed record AscendParams
     public PointsRef East { get; init; } = PointsRef.Empty;
     public PointsRef South { get; init; } = PointsRef.Empty;
     public PointsRef West { get; init; } = PointsRef.Empty;
+    /// <summary>Where a Ballast may sit down; points inside or against an engine of this player count don't count.</summary>
+    public PointsRef SitSpots { get; init; } = PointsRef.Empty;
 
     internal PointsRef EnginesFor(int players) => players >= 4 && !EnginesFour.IsEmpty ? EnginesFour : players >= 2 && !EnginesTeam.IsEmpty ? EnginesTeam : EnginesSolo;
 }
@@ -91,6 +93,12 @@ public sealed class AscendObjective : ObjectiveType<AscendParams>, IObjectiveDir
             }
             w.SetFeatures(p.EngineFeature, bodies, []);
             s.Meters = [-1f, -1f, at.Length, at.Length, 1f, 0f];
+        }
+        foreach (float[] at in p.SitSpots.IsEmpty ? [] : p.SitSpots.Resolve(w.Layouts))
+        {
+            bool free = true;
+            foreach (GuardedState g in w.Guarded) free &= g.Edge(at[0], at[1]).Distance >= 1f;
+            if (free) w.OfferSpot(at[0], at[1]);
         }
         Call(p, ref s, w);
         int running = TickEngines(p, ref s, w);

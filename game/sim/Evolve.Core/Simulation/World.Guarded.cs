@@ -79,13 +79,13 @@ public sealed partial class World
         _guardFlow.Build(at.ToArray());
     }
 
-    /// <summary>What every hooked enemy takes off the objective's progress together (Hook Drones on the lift).</summary>
+    /// <summary>What every enemy that holds the objective back takes off its progress together (Hook Drones, a sitting Ballast).</summary>
     public float ObjectiveDrag
     {
         get
         {
             float sum = 0f;
-            foreach (EnemyState e in _enemies) if (!e.Dead) sum += e.Drag;
+            foreach (EnemyState e in _enemies) if (!e.Dead) sum += e.Drag + e.Weight;
             return sum;
         }
     }
