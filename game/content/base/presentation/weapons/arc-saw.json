@@ -5,6 +5,8 @@
   "yOffset": 0,
   "yawDegrees": -90,
   "look": {
+    "streak": "bolt",
+    "streakWidth": 1.5,
     "muzzle": "none",
     "deployPoints": 12
   },
