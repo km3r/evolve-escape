@@ -2,7 +2,7 @@
   "id": "mutation/overclock-serum",
   "display": "Overclock Serum",
   "unlock": { "type": "research", "cost": 25 },
-  "description": "+25% attack speed while above 50% HP. -15% attack speed while below.",
+  "description": "+25% attack speed above 50% HP. -15% below.",
   "kind": "serum",
   "strain": "strain:volt",
   "modifiers": [

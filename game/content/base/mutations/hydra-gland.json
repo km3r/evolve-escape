@@ -1,7 +1,7 @@
 {
   "id": "mutation/hydra-gland",
   "display": "Hydra Gland",
-  "description": "Aimed projectile weapons fire 2 extra weaker shots in a cone while you aim them.",
+  "description": "Aimed projectile weapons: 2 extra weaker shots while aiming.",
   "kind": "implant",
   "strain": "strain:neural",
   "slot": "slot:arms",
@@ -36,7 +36,7 @@
     }
   ],
   "mk2": {
-    "description": "Aimed projectile weapons fire 3 extra weaker shots in a cone while you aim them.",
+    "description": "Aimed projectile weapons: 3 extra weaker shots while aiming.",
     "effects": [
       {
         "on": "trigger:on-fire",

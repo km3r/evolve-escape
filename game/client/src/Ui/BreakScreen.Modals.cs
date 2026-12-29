@@ -82,25 +82,15 @@ public sealed partial class BreakScreen
 
     /// <summary>A set's state in words (G5), <paramref name="now"/> before a pick and <paramref name="next"/> after it (equal outside a pick).</summary>
     private static string SetState(int count, int now, int next) =>
-        now >= count && next >= count ? "active"
-        : next >= count ? "turns on with this pick"
-        : now >= count ? "turns off with this pick"
-        : now == next ? $"{count - now} more"
-        : $"{count - next} more after this";
+        next >= count ? " on" : now >= count ? " off" : "";
 
     /// <summary>What changes, losses first, then by relative size.</summary>
     private static IEnumerable<StatChange> Ordered(IReadOnlyList<StatChange> changes) =>
         changes.Where(c => c.Changed).OrderBy(c => c.After < c.Before ? 0 : 1)
             .ThenByDescending(c => MathF.Abs(c.After - c.Before) / MathF.Max(0.01f, MathF.Abs(c.Before) + 1f));
 
-    /// <summary>"▲ Armor 0 → 2 (+2)": the sign as a mark, never colour alone.</summary>
-    private static string Delta(StatChange c)
-    {
-        bool up = c.After > c.Before;
-        float d = c.After - c.Before;
-        string ds = c.Stat.Format == StatFormat.Percent ? (d * 100f).ToString("+0.#;-0.#", CultureInfo.InvariantCulture) + "%" : d.ToString("+0.##;-0.##", CultureInfo.InvariantCulture);
-        return $"{(up ? "▲" : "▼")} {c.Stat.Display} {BreakSections.Format(c.Stat, c.Before)} → {BreakSections.Format(c.Stat, c.After)} ({ds})";
-    }
+    /// <summary>"▲ 0 → 2 Armor": the sign as a mark, never colour alone.</summary>
+    private static string Delta(StatChange c) => $"{(c.After > c.Before ? "▲" : "▼")} {BreakSections.Format(c.Stat, c.Before)} → {BreakSections.Format(c.Stat, c.After)} {c.Stat.Display}";
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
@@ -209,7 +199,7 @@ public sealed partial class BreakScreen
                 if (o.Kind == ShopOfferKind.Weapon) return WeaponContent(w, p, o.Id, o.Tier, -1, o.Price, it.Index);
                 ItemDef item = w.Content.Item(o.Id);
                 lines.Add(new(item.Description, tx));
-                lines.Add(new(item.Unique ? "Permanent · unique (offered once)" : "Permanent · stacks if bought again", t2));
+                lines.Add(new(item.Unique ? "Unique" : "Stacks", t2));
                 Changes(w.PreviewStats(p, item.Modifiers));
                 WithBuild([.. Ui.Ranked(w.ShopPairings(p, it.Index)).Select(Ui.PairWords), .. AffectedWeapons(w, p, item.Modifiers)]);
                 return new([$"{item.Display.ToUpperInvariant()} · ◎{o.Price}", item.Display.ToUpperInvariant()], lines);
@@ -236,15 +226,15 @@ public sealed partial class BreakScreen
                 {
                     ItemDef item = w.Content.Item(card.Id);
                     lines.Add(new(item.Description, tx));
-                    lines.Add(new("Bonus item · free", t2));
+                    lines.Add(new("Free", t2));
                     Changes(ch);
                     WithBuild([.. pairs, .. AffectedWeapons(w, p, item.Modifiers)]);
                     return new([item.Display.ToUpperInvariant()], lines);
                 }
                 MutationDef m = w.Content.Mutation(card.Id);
                 lines.Add(new(m.Description, tx));
-                if (m.Kind == MutationKind.Implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant · always on", t2, Slot: m.Slot));
-                else lines.Add(new("Serum · stacks with copies", t2, Icon: G.Serum));
+                if (m.Kind == MutationKind.Implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant", t2, Slot: m.Slot));
+                else lines.Add(new("Serum · stacks", t2, Icon: G.Serum));
                 string? old = w.ReplacedBy(p, m.Id);
                 if (old != null)
                 {
@@ -304,7 +294,7 @@ public sealed partial class BreakScreen
         if (Ui.FamilyLine(w.Content, wd.Tags) is { Length: > 0 } fam) lines.Add(new(fam, t2)); // C3: what the family means
         string idle = Math.Abs(pv.IdleDps - pv.Dps) > 0.5f ? $" · idle ≈ {pv.IdleDps:0}" : "";
         string best = pv.BestSameMode.Length > 0 ? $" · your best {Ui.ModeWord(tags).ToLowerInvariant()}: {pv.BestSameMode} ≈ {pv.BestSameModeDps:0}" : "";
-        lines.Add(new($"≈ {pv.Dps:0} DPS with your stats (est.){idle}{best}", tx));
+        lines.Add(new($"≈ {pv.Dps:0} DPS{idle}{best}", tx));
         if (owned < 0)
         {
             int n = w.WeaponCount(p), max = w.WeaponSlotCount(p);

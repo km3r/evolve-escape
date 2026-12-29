@@ -1,7 +1,7 @@
 {
   "id": "item/recipe-scanner",
   "display": "Recipe Scanner",
-  "description": "Fusion fees -40%. Shows the exact fusion partner of every weapon you own.",
+  "description": "Fusion fees -40%. Shows your weapons' fusion partners.",
   "short": "Fusion −40%, shows partners",
   "tags": [],
   "price": 37,

@@ -1,7 +1,7 @@
 {
   "id": "mutation/focus-serum",
   "display": "Focus Serum",
-  "description": "Aimed weapons gain +8% crit chance while you aim them.",
+  "description": "Aimed weapons: +8% crit chance while aiming.",
   "kind": "serum",
   "strain": "strain:neural",
   "modifiers": [

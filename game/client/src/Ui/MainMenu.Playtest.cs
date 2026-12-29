@@ -182,7 +182,7 @@ public sealed partial class MainMenu
             new[] { (s.Try, 5), (s.Watch, 4) }.Where(l => l.Item1.Length > 0)
                 .Sum(l => Ui.Pitch(32) + l.Item1.Take(l.Item2).Sum(line => Ui.Layout(line, fs, PtPaneW - 22, 2 * Ui.LineH(fs)).Height + 4) + 12);
         int listFs = 24;
-        while (Ui.Scaled(listFs) > Ui.MinPx && y + ListsHeight(listFs) > 656) listFs--; // down to the 22 px floor at any text size
+        while (Ui.Scaled(listFs) > Ui.MinPx && y + ListsHeight(listFs) > 656) listFs--; // down to the 20 px floor at any text size
         void List(string heading, string[] lines, int max)
         {
             if (lines.Length == 0) return;

@@ -7,7 +7,7 @@
   "sets": [
     {
       "count": 2,
-      "description": "Aimed weapons deal +15% damage while you aim them.",
+      "description": "Aimed weapons: +15% damage while aiming.",
       "modifiers": [
         {
           "stat": "stat/damage",
@@ -26,7 +26,7 @@
     },
     {
       "count": 3,
-      "description": "Reactions you trigger with a hand-aimed hit deal +30% damage.",
+      "description": "Reactions from hand-aimed hits: +30% damage.",
       "modifiers": [
         {
           "stat": "stat/reaction-damage",

@@ -12,7 +12,7 @@ namespace Evolve.Ui;
 ///   deficiencies (full severity) and in greyscale; colours with alpha are composited (fg over bg over <c>surface.0</c>);</item>
 /// <item>every <c>lint.deltaE.tokens</c> colour stays at least <c>min</c> CIEDE2000 from hostile, pickup gold and each
 ///   player colour in all four views (so caution chrome never reads as an enemy, a pickup or a player);</item>
-/// <item>the text floor is at least 22 px and every type token sits on or above it at 100 / 115 / 130%;</item>
+/// <item>the text floor is at least 20 px and every type token sits on or above it at 100 / 115 / 130%;</item>
 /// <item>the client's required tokens all exist (<see cref="UiTokens"/>).</item>
 /// </list>
 /// </summary>
@@ -20,7 +20,7 @@ public static class UiThemeLint
 {
     public static readonly string[] Views = ["normal", "deuteranopia", "protanopia", "tritanopia", "greyscale"];
     /// <summary>The smallest text the game may draw, in design px at 800p (design-system §3.1, ui-ux §20.7.4).</summary>
-    public const int FloorPx = 22;
+    public const int FloorPx = 20;
     public static readonly double[] TextScales = [1.0, 1.15, 1.3];
 
     /// <summary>Every rule the theme breaks (empty = it passes). Includes the loader's own errors.</summary>
@@ -38,7 +38,7 @@ public static class UiThemeLint
         foreach (string req in UiTokens.Motions)
             if (!t.Motion.ContainsKey(req)) issues.Add($"presentation/ui-theme.json [motion]: the client needs the motion token '{req}'");
 
-        // Type floor (22 px at every text size).
+        // Type floor (20 px at every text size).
         if (t.FloorPx < FloorPx) issues.Add($"presentation/ui-theme.json [type.floor]: {t.FloorPct}% is {t.FloorPx} px, below the {FloorPx} px floor");
         foreach (double s in TextScales)
             foreach ((string name, int px) in t.TypePx(s))

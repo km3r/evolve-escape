@@ -1,7 +1,7 @@
 {
   "id": "weapon/flare-pistol",
   "display": "Flare Pistol",
-  "description": "Sets targets burning; hand-aimed hits mark them so allies deal more damage.",
+  "description": "Sets targets burning. Hand-aimed hits mark them: allies deal more damage.",
   "notes": "Spec: docs/design/content/weapons/flare-pistol.md (Proposed). Burn comes from its Thermal element (interactions.md 4.3) as a hit snapshot (4.6).",
   "tags": [
     "mode:aimed",

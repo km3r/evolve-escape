@@ -2,7 +2,7 @@
   "id": "mutation/hypertrophy-serum",
   "display": "Hypertrophy Serum",
   "unlock": { "type": "research", "cost": 25 },
-  "description": "Melee weapons deal +20% damage. Firearms deal -8% damage.",
+  "description": "+20% melee damage. -8% firearm damage.",
   "kind": "serum",
   "strain": "strain:myo",
   "modifiers": [

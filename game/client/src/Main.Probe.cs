@@ -251,6 +251,88 @@ public partial class Main
                 int m = modal;
                 yield return new Shot($"break {n}P seed {k + 1} {(m == 0 ? "shop details" : "craft preview")}", () => { screen.ProbeModal(s.World, m); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); });
             }
+            if (n >= 3) // a quarter's shop explains one thing at a time: every offer, then its buttons
+                for (int at = 0; at < 5; at++)
+                {
+                    (int row, int col) = at < 4 ? (0, at) : (1, 0);
+                    yield return new Shot($"break {n}P seed {k + 1} shop {row}.{col}", () => { screen.ProbeShop(row, col); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); });
+                }
+            screen.ProbeHide();
+        }
+
+        // The special shop at 3–4P: five offers and the team's revive, then with that revive asked for (a banner in the other panels), Tips on.
+        for (int n = 3; n <= 4; n++)
+        {
+            var s = new RunSession(content, new WorldSetup { Seed = (ulong)n, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/biome-1" });
+            foreach (string line in new[] { "god all on", "run goto 5", "wave win", "branch force 2", "run goto 6", "give weapon cryo-grenade all 2", "give weapon sledge all 2", "wave win", "give currency 400 all" }) s.Console(line);
+            if (!s.World.ChargeOfferNow.Offered) throw new InvalidOperationException("the shop probe did not reach the special shop");
+            var screen = new Ui.BreakScreen(this) { OpenDelay = 0, Tips = TipTexts, TipsOn = _ => true };
+            void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+            Step();
+            foreach (bool asked in new[] { false, true })
+                for (int at = 0; at < 7; at++)
+                {
+                    (int row, int col) = at < 5 ? (0, at) : (1, at - 5);
+                    bool ask = asked;
+                    yield return new Shot($"special shop {n}P{(ask ? ", revive asked" : "")} {row}.{col}", () =>
+                    {
+                        if (ask && s.World.PendingChargeBuy == null) s.Act(new Evolve.Core.Runs.BreakCommand(0, "action/charge-buy"));
+                        screen.ProbeShop(row, col);
+                        Step();
+                    });
+                }
+            screen.ProbeHide();
+        }
+
+        // PICKS at 3–4P, Tips on: every card and the reroll button, through enough rerolls to see most cards. A stat pick, then a
+        // mutation with free slots, then one with every slot full (swaps, sets won and lost), then with the others READY (the banner).
+        for (int n = 3; n <= 4; n++)
+            foreach (string stage in new[] { "stat", "mutation", "swap", "banner" })
+            {
+                int count = n;
+                var s = new RunSession(content, new WorldSetup { Seed = (ulong)n, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/test-3" });
+                foreach (string line in new[] { "give currency 9000 all", "give weapon cryo-grenade all", "give weapon sledge all" }) s.Console(line);
+                if (stage is "swap" or "banner") foreach (string id in new[] { "targeting-eye", "hydra-gland", "cold-core", "frost-treads" }) s.Console($"give mutation {id} all");
+                for (int p = 1; p <= n; p++) for (int k = 0; k < 3; k++) s.Console($"level {p}");
+                s.Console("wave win");
+                var screen = new Ui.BreakScreen(this) { OpenDelay = 0, Tips = TipTexts, TipsOn = _ => true };
+                void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+                Step();
+                if (stage != "stat") for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/pick", null, 0));
+                if (stage == "banner") for (int p = 1; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
+                PickKind want = stage == "stat" ? PickKind.Stat : PickKind.Mutation;
+                if (s.World.CurrentOffer(0)?.Kind != want) throw new InvalidOperationException($"the picks probe did not reach a {want} pick");
+                for (int roll = 0; roll < 6; roll++)
+                    for (int at = 0; at < (roll == 0 ? 4 : 3); at++)
+                    {
+                        (int row, int col) = at < 3 ? (0, at) : (1, 0);
+                        bool again = roll > 0 && at == 0;
+                        yield return new Shot($"picks {n}P {stage} roll {roll} {row}.{col}", () =>
+                        {
+                            if (again) for (int p = 0; p < count; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/reroll-pick"));
+                            screen.ProbePicks(row, col);
+                            Step();
+                        });
+                    }
+                screen.ProbeHide();
+            }
+
+        // A bonus item pick at 3–4P (no reroll, so no bottom row): the starting picks go first.
+        for (int n = 3; n <= 4; n++)
+        {
+            var s = new RunSession(content, new WorldSetup { Seed = (ulong)n, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/biome-1" });
+            foreach (string line in new[] { "god all on", "run goto 5", "wave win", "branch force 1", "run goto 6", "wave win" }) s.Console(line);
+            for (int p = 0; p < n; p++)
+                for (int k = 0; k < 20 && s.World.CurrentOffer(p) is { Kind: not PickKind.Item }; k++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/pick", "replace", 0));
+            if (s.World.CurrentOffer(0)?.Kind != PickKind.Item) throw new InvalidOperationException("the picks probe did not reach a bonus item");
+            var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+            void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
+            Step();
+            for (int at = 0; at < 3; at++)
+            {
+                int col = at;
+                yield return new Shot($"picks {n}P item {col}", () => { screen.ProbePicks(0, col); Step(); });
+            }
             screen.ProbeHide();
         }
 
@@ -281,6 +363,23 @@ public partial class Main
                     screen.ProbeHide();
                 }
 
+        // 2P BUILD writes each weapon's name under its picture: every weapon in the game, four at a time.
+        foreach (WeaponDef[] four in content.WeaponList.Chunk(4))
+        {
+            var s = new RunSession(content, new WorldSetup { Seed = 1, PlayerCount = 2, PlayerWeapons = Enumerable.Repeat(four[0].Id, 2).ToArray(), Run = "run/test-3" });
+            foreach (WeaponDef gun in four.Skip(1)) s.Console($"give weapon {gun.Id} all");
+            s.Console("wave win");
+            var screen = new Ui.BreakScreen(this) { OpenDelay = 0 };
+            // Focus stays on another tile, so the box doesn't say the name for it.
+            for (int k = 0; k < four.Length; k++)
+            {
+                int other = k == 0 ? 1 : 0;
+                yield return new Shot($"build 2P names {four[k].Id}", () => { screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); screen.ProbeBuild(s.World, "tile", other); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); },
+                    Must: four[k].ShortDisplay.Split(' ')[0][..Math.Min(5, four[k].ShortDisplay.Split(' ')[0].Length)]);
+            }
+            screen.ProbeHide();
+        }
+
         // The prep break (starting picks) and a pick that replaces an implant, then the Exchange: TRADE and its three composers.
         for (int n = 1; n <= 4; n++)
         {
@@ -291,6 +390,11 @@ public partial class Main
             void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
             Step();
             yield return new Shot($"prep {n}P", () => { screen.ProbeState(0, false); Step(); });
+            for (int at = 0; at < 3 && n >= 3; at++)
+            {
+                int col = at;
+                yield return new Shot($"prep {n}P card {col}", () => { screen.ProbePicks(0, col); Step(); });
+            }
             yield return new Shot($"prep {n}P replace", () => { screen.ProbeModal(s.World, 2); Step(); });
             screen.ProbeHide();
             if (n == 1) continue;

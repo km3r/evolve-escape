@@ -1,7 +1,7 @@
 {
   "id": "mutation/frost-treads",
   "display": "Frost Treads",
-  "description": "Dashing leaves a wide patch of frost that damages and chills enemies inside.",
+  "description": "Dashing leaves frost that damages and chills.",
   "kind": "implant",
   "strain": "strain:cryo",
   "slot": "slot:legs",
@@ -29,7 +29,7 @@
     }
   ],
   "mk2": {
-    "description": "Dashing leaves a huge patch of frost that damages and chills enemies inside.",
+    "description": "Dashing leaves a huge patch of frost that damages and chills.",
     "effects": [
       {
         "on": "trigger:on-dash",

@@ -1,7 +1,7 @@
 {
   "id": "item/pain-loop",
   "display": "Pain Loop",
-  "description": "Each hit you take gives +12% damage for 5 s (up to 4 times).",
+  "description": "Hits you take: +12% damage for 5 s (max 4×).",
   "short": "Hits taken raise damage",
   "tags": [],
   "price": 36,

@@ -1,7 +1,7 @@
 {
   "id": "mutation/galvanic-serum",
   "display": "Galvanic Serum",
-  "description": "Your melee and tech weapons with no element become Shock.",
+  "description": "Melee and tech weapons with no element become Shock.",
   "kind": "serum",
   "strain": "strain:volt",
   "fill": {

@@ -409,22 +409,22 @@ public sealed partial class BreakScreen
 
     // ================================================================== the revive charge
 
-    /// <summary>The team revive-charge button's words: the price (your share), who has said yes, or why it can't be bought.</summary>
-    private static (string Text, bool Off) ChargeText(World w, int p, Lay l)
+    /// <summary>1–2P: the team revive-charge button's words: the price (your share), who has said yes, or why it can't be bought.</summary>
+    private static (string Text, bool Off) ChargeText(World w, int p)
     {
         if (w.PendingChargeBuy is ChargePurchase b)
         {
             int payers = 0, yes = 0;
             for (int q = 0; q < SimConstants.MaxPlayers; q++)
                 if (b.Shares[q] >= 0) { payers++; if ((b.ConfirmedMask & (1 << q)) != 0) yes++; }
-            return ($"{(l.Small ? "+1 rev" : "+1 revive")} · {yes}/{payers} yes", false);
+            return ($"+1 revive · {yes}/{payers} yes", false);
         }
         ChargeOffer o = w.ChargeOfferNow;
-        if (o.Blocked is string why) return ($"{(w.Setup.PlayerCount == 1 ? "+1 second wind" : l.Small ? "+1 rev" : "+1 revive")} · {(w.Setup.PlayerCount == 1 && why.Contains("afford", StringComparison.Ordinal) ? $"◎{o.Price}" : why)}", true);
+        if (o.Blocked is string why) return ($"{(w.Setup.PlayerCount == 1 ? "+1 second wind" : "+1 revive")} · {(w.Setup.PlayerCount == 1 && why.Contains("afford", StringComparison.Ordinal) ? $"◎{o.Price}" : why)}", true);
         if (w.Setup.PlayerCount == 1) return ($"+1 second wind ◎{o.Price}", false);
         int mine = o.Shares.Length > p && o.Shares[p] >= 0 ? o.Shares[p] : o.Price;
         bool even = o.Shares.Where(x => x >= 0).Distinct().Count() == 1; // the split follows what each of you has
-        return (l.Small ? $"+1 rev ◎{mine}" : even ? $"+1 revive ◎{mine} each" : $"+1 revive · you ◎{mine}", false);
+        return (even ? $"+1 revive ◎{mine} each" : $"+1 revive · you ◎{mine}", false);
     }
 
     /// <summary>Outcome toasts in the involved panels (ui-ux §22.3 "Outcomes"), from this tick's trade events.</summary>

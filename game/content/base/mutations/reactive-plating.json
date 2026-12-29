@@ -1,7 +1,7 @@
 {
   "id": "mutation/reactive-plating",
   "display": "Reactive Plating",
-  "description": "Each hit you take gives +3 armor for 3 s (up to 3 times).",
+  "description": "Hits you take: +3 armor for 3 s (max 3×).",
   "kind": "implant",
   "strain": "strain:myo",
   "slot": "slot:torso",
@@ -21,7 +21,7 @@
     }
   ],
   "mk2": {
-    "description": "Each hit you take gives +3 armor for 5 s (up to 5 times).",
+    "description": "Hits you take: +3 armor for 5 s (max 5×).",
     "effects": [
       {
         "on": "trigger:on-hurt",

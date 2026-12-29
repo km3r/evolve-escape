@@ -1,7 +1,7 @@
 {
   "id": "item/blood-pump",
   "display": "Blood Pump",
-  "description": "Each armor lets your weapons heal you 1.5% faster (up to 40 armor).",
+  "description": "Weapons heal you 1.5% faster per armor (max 40 armor).",
   "short": "Armor speeds up healing",
   "tags": [],
   "price": 84,

@@ -1,6 +1,6 @@
 {
   "id": "weapon/cattle-prod", "display": "Cattle Prod",
-  "description": "Zaps the 2 nearest enemies. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "description": "Zaps the 2 nearest enemies. Held: +2 armor, melee hits heal you for 1% of damage.",
   "notes": "Spec: docs/design/content/weapons/cattle-prod.md (Proposed). Zaps the 2 nearest enemies in reach; jolt chains from its Shock element. 2026-12-22 melee pass (user: 'way underpowered compared to the risk of getting close'; docs/balance/2026-12-22-melee-and-items.md): damage 11 -> 15, targets 1 -> 2, reach 2.8 -> 3.2 u, whileHeld.",
   "tags": ["mode:auto", "family:melee", "delivery:strike", "element:shock", "tier:1"],
   "stats": { "damage": 15, "attacksPerSecond": 2.2, "range": 3.2, "procCoefficient": 0.9 },

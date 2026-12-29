@@ -1,7 +1,7 @@
 {
   "id": "item/ballistics-chip",
   "display": "Ballistics Chip",
-  "description": "Firearms deal +10% damage.",
+  "description": "+10% firearm damage.",
   "short": "Firearms +10% damage",
   "tags": [],
   "price": 21,

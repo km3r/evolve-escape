@@ -1,7 +1,7 @@
 {
   "id": "mutation/ghost-step",
   "display": "Ghost Step",
-  "description": "For 3 seconds after a dash, your aimed weapons always crit.",
+  "description": "Aimed weapons always crit for 3 s after a dash.",
   "kind": "implant",
   "strain": "strain:neural",
   "slot": "slot:legs",
@@ -35,7 +35,7 @@
     }
   ],
   "mk2": {
-    "description": "For 4 seconds after a dash, your aimed weapons always crit, for more damage.",
+    "description": "Aimed weapons always crit, harder, for 4 s after a dash.",
     "effects": [
       {
         "on": "trigger:on-dash",

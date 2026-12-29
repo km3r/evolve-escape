@@ -1,7 +1,7 @@
 {
   "id": "mutation/static-soles",
   "display": "Static Soles",
-  "description": "While you move, zap the nearest enemy every second.",
+  "description": "While moving, zap the nearest enemy every second.",
   "kind": "implant",
   "strain": "strain:volt",
   "slot": "slot:legs",
@@ -30,7 +30,7 @@
     }
   ],
   "mk2": {
-    "description": "While you move, zap the 2 nearest enemies every second.",
+    "description": "While moving, zap the 2 nearest enemies every second.",
     "effects": [
       {
         "on": "trigger:on-pulse",

@@ -1,7 +1,7 @@
 {
   "id": "item/shared-battery",
   "display": "Shared Battery",
-  "description": "You and allies within 6 m attack 8% faster.",
+  "description": "+8% attack speed for you and allies within 6 m.",
   "short": "Team +8% attack speed",
   "tags": [],
   "price": 38,

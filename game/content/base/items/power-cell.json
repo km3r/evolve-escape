@@ -1,7 +1,7 @@
 {
   "id": "item/power-cell",
   "display": "Power Cell",
-  "description": "Tech weapons charge up during a wave: +4% damage each second, up to +80%.",
+  "description": "Tech weapons: +4% damage per second each wave (max 80%).",
   "short": "Tech charges up, to +80%",
   "tags": [],
   "price": 34,

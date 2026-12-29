@@ -9,7 +9,7 @@ namespace Evolve.Client.Ui;
 /// The text-fit probe (M4 Issue 9 AC "every screen still fits", QA G14): while <see cref="Ui.Probe"/> is set, every text
 /// drawn through <see cref="Ui.Text"/> and every opaque box is recorded, in design pixels. After a frame,
 /// <see cref="Issues"/> reports text that runs off its screen, visible text that overlaps other text (text hidden by a
-/// later opaque box, e.g. under a modal, doesn't count), text below the 22 px floor (N1 Issue 20), and numbers that had to be trimmed (numbers, prices and costs are
+/// later opaque box, e.g. under a modal, doesn't count), text below the 20 px floor (N1 Issue 20), and numbers that had to be trimmed (numbers, prices and costs are
 /// never truncated, ui-ux §20.7.4). Self-test only.
 /// </summary>
 public sealed class FitProbe

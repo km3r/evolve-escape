@@ -1,7 +1,7 @@
 {
   "id": "weapon/siege-ram",
   "display": "Siege Ram",
-  "description": "Bashes on its own. Aimed swings send out a shockwave that grows with your armor. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "description": "Bashes on its own. Aimed swings send a shockwave that grows with armor. Held: +2 armor, melee hits heal you for 1% of damage.",
   "notes": "Evolved. Spec: docs/design/content/evolved/siege-ram.md (Q-186). Two-part hybrid: by hand the swing and its shockwave (one per swing), always the bash (weapon/siege-ram-bash).",
   "tags": [
     "mode:hybrid",

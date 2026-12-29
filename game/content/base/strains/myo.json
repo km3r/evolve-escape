@@ -18,7 +18,7 @@
     },
     {
       "count": 3,
-      "description": "Taking a hit releases a shockwave (once every 1.5 s).",
+      "description": "Hits you take release a shockwave (1.5 s cooldown).",
       "effects": [
         {
           "on": "trigger:on-hurt",

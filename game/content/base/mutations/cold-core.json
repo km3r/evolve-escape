@@ -1,7 +1,7 @@
 {
   "id": "mutation/cold-core",
   "display": "Cold Core",
-  "description": "When you're hit, blast and freeze nearby enemies (once every 5 seconds).",
+  "description": "When hit, blast and freeze nearby enemies (5 s cooldown).",
   "kind": "implant",
   "strain": "strain:cryo",
   "slot": "slot:torso",
@@ -27,7 +27,7 @@
     }
   ],
   "mk2": {
-    "description": "When you're hit, blast and freeze nearby enemies (once every 3 seconds).",
+    "description": "When hit, blast and freeze nearby enemies (3 s cooldown).",
     "effects": [
       {
         "on": "trigger:on-hurt",

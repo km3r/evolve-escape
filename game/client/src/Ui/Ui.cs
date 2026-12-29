@@ -105,7 +105,7 @@ public static partial class Ui
     public static float Width(string s, int size, Font? f = null) => (f ?? Body).GetStringSize(s, HorizontalAlignment.Left, -1, Scaled(size)).X;
 
     /// <summary>
-    /// The text floor (design-system §3.1, ui-theme.json <c>type.floor</c>: 22 px at every text size and player count):
+    /// The text floor (design-system §3.1, ui-theme.json <c>type.floor</c>: 20 px at every text size and player count):
     /// text steps down to it before it wraps, pages or moves to a modal (playtest 2026-11-16 F5: no "…"), and nothing is
     /// drawn smaller (the self-test's fit probe fails on it). Was 18 px before N1 Issue 20.
     /// </summary>
@@ -121,7 +121,7 @@ public static partial class Ui
 
     /// <summary>
     /// The semi-condensed face of a UI font (Barlow Semi Condensed; design-system §3.2 "eases 4P quadrants"), or null.
-    /// Reflow step 2b (N1 Issue 20): text that still doesn't fit at the 22 px floor switches to it before anything is
+    /// Reflow step 2b (N1 Issue 20): text that still doesn't fit at the 20 px floor switches to it before anything is
     /// shortened, so the floor costs no "…".
     /// </summary>
     public static Font? NarrowOf(Font f) => ReferenceEquals(f, Body) ? Theme.Narrow : ReferenceEquals(f, Bold) ? Theme.NarrowBold : null;
@@ -411,7 +411,7 @@ public static partial class Ui
     /// A hint bar: [glyph label] pairs left to right, fitted to <paramref name="maxX"/>: gaps tighten first, then the
     /// least important hints go (View/Build, then the LB/RB pair), then trailing ones. Never cut mid-label. Returns the end x.
     /// </summary>
-    public static float Hints(CanvasItem c, Vector2 pos, float h, IEnumerable<(string Key, string Label)> items, bool keyboard, int size = 22, float maxX = float.MaxValue)
+    public static float Hints(CanvasItem c, Vector2 pos, float h, IEnumerable<(string Key, string Label)> items, bool keyboard, int size = 20, float maxX = float.MaxValue)
     {
         int glyph = Math.Min(26, (int)h - 4);
         // The drop order is pure layout maths (Evolve.Ui.Kit.HintBarLayout, N1 Issue 21); widths come from the font here.
@@ -479,11 +479,11 @@ public static partial class Ui
     public static string Delivery(WeaponDef wd) =>
         wd.Tags.FirstOrDefault(x => x.StartsWith("delivery:", StringComparison.Ordinal))?[9..] ?? "projectile";
 
-    /// <summary>"Ranged beam · 1.5 attacks per second · reaches 15 m" (the shop's line for a weapon with no text, and the codex).</summary>
+    /// <summary>"Ranged beam · 1.5 attacks/s · 15 m" (the shop's line for a weapon with no text, and the codex).</summary>
     public static string WeaponStats(ContentSet c, WeaponDef wd)
     {
         string reach = Reach(c, wd.Tags).ToLowerInvariant();
-        return FormattableString.Invariant($"{char.ToUpperInvariant(reach[0])}{reach[1..]} {Delivery(wd)} · {wd.Stats.AttacksPerSecond:0.##} attacks per second · reaches {wd.Stats.Range:0.#} m");
+        return FormattableString.Invariant($"{char.ToUpperInvariant(reach[0])}{reach[1..]} {Delivery(wd)} · {wd.Stats.AttacksPerSecond:0.##} attacks/s · {wd.Stats.Range:0.#} m");
     }
 
     /// <summary>The weapon's family words ("Tech", "Bio + Melee").</summary>

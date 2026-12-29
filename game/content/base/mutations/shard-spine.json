@@ -1,7 +1,7 @@
 {
   "id": "mutation/shard-spine",
   "display": "Shard Spine",
-  "description": "Enemies you kill while frozen burst into 4 ice shards that seek nearby enemies.",
+  "description": "Frozen enemies you kill burst into 4 seeking ice shards.",
   "kind": "implant",
   "strain": "strain:cryo",
   "slot": "slot:torso",
@@ -32,7 +32,7 @@
     }
   ],
   "mk2": {
-    "description": "Enemies you kill while frozen burst into 6 ice shards that seek nearby enemies.",
+    "description": "Frozen enemies you kill burst into 6 seeking ice shards.",
     "effects": [
       {
         "on": "trigger:on-kill",

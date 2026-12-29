@@ -1,7 +1,7 @@
 {
   "id": "item/blast-casing",
   "display": "Blast Casing",
-  "description": "Explosions, sprays and other area attacks deal +70% damage.",
+  "description": "Area attacks: +70% damage.",
   "short": "Area attacks +70% damage",
   "tags": [],
   "price": 30,

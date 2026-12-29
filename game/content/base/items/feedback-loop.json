@@ -1,7 +1,7 @@
 {
   "id": "item/feedback-loop",
   "display": "Feedback Loop",
-  "description": "Each kill gives +1% attack speed for 3 s (up to 20 times).",
+  "description": "Kills: +1% attack speed for 3 s (max 20×).",
   "short": "Kills speed up attacks",
   "tags": [],
   "price": 60,

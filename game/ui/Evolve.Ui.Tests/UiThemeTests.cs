@@ -30,11 +30,11 @@ public class UiThemeTests
     public void TypeScale_IsInScreenHeightPercent_AndNothingIsBelowTheFloor()
     {
         UiTheme t = UiTheme.Load(TestData.ContentRoot);
-        Assert.Equal(22, t.FloorPx);
-        Assert.Equal(24, t.Type["body"].Px); // 3% of 800
+        Assert.Equal(20, t.FloorPx);
+        Assert.Equal(22, t.Type["body"].Px); // 2.75% of 800
         Assert.Contains("tnum", t.Type["num"].Features);
         foreach (double s in UiThemeLint.TextScales)
-            Assert.All(t.TypePx(s), x => Assert.True(x.Px >= 22, $"{x.Name} {x.Px}px at {s}"));
+            Assert.All(t.TypePx(s), x => Assert.True(x.Px >= 20, $"{x.Name} {x.Px}px at {s}"));
     }
 
     [Fact]

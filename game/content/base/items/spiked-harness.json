@@ -1,7 +1,7 @@
 {
   "id": "item/spiked-harness",
   "display": "Spiked Harness",
-  "description": "Melee weapons deal +3.5% damage for each armor you have (up to 40).",
+  "description": "+3.5% melee damage per armor (max 40 armor).",
   "short": "Armor adds melee damage",
   "tags": [],
   "price": 38,
