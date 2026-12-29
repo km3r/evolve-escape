@@ -271,3 +271,21 @@ Ascend and engines (not enemies, no statuses, no friendly effects); enemies with
   - loading-dock: an 8 x 5 office in the south-east corner. service-tunnel: boilers south-west and north-east, drops north-west and south-east. foreman-bay: boilers north, office and pit south. lift-top: 5.5 x 4 cut from each corner, clear of the grips.
   - Bots (human-normal, 12 runs each at 1 and 4 players): every room is finished every time, in both the rooms run and the Lift test.
   - Fixed on the way: a body or a spawn point that ended up inside a block touching the arena's edge was put straight back inside it.
+- **2026-12-29, build step 2 is in the game**: W1 (`wave/lift-ascend`) and W3 C (`wave/lift-ascend-c1`) at 1–4 players, with the Boarder and the Hook Drone, at Biome 3 strength. PLAYTEST, "Biome 3: guard the engine" hands out a late build first. **Fun or chore (Q-201) is still open**; steps 3 and 4 go on beside it. The fresh-start Survive and second Ascend of step 1 are gone. For the owner to accept or change:
+  - **Teams get two open sides from 2P up** (spec 1 / 1 / 1 / 2). With one side open the whole team met one crowd together and nothing was at risk; with two, someone has to take each side. The last call opens a second side for solo, as specified.
+  - **Bigger team budgets than the usual × 1 / 1.4 / 1.75 / 2.1:** W1 × 1 / 1.7 / 2.5 / 3.3, W3 C × 1 / 1.6 / 2.3 / 3.0.
+  - **W3 C is lighter than the spec:** rate 12 (spec 16) and Hook Drones 9% of threat (spec 15%). At 16 the median climb took 73 s solo and 28 of 32 bots lived.
+  - The HUD line says "SLOWED 30%" while drones pull, and is shorter for teams. The climb you see slows down with it.
+  - Bots now dodge inside the restart ring instead of running out of it, send the nearest two to a stopped engine, and send the nearest one after a drone.
+  - **Bots, average player** (32 runs each, the builds bots bring after two whole biomes; targets: end 48–60 s, 0–2 stops):
+
+    | | 1P | 2P | 3P | 4P |
+    |---|---|---|---|---|
+    | W1: median end, stops | 50 s, 1.1 | 49 s, 2.2 | 48 s, 1.9 | 47 s, 2.0 |
+    | W1: health bars lost each | 0.28 | 0.29 | 0.27 | 0.24 |
+    | W3 C: median end, stops | 59 s, 1.3 | 61 s, 3.2 | 57 s, 2.6 | 60 s, 3.0 |
+    | W3 C: health bars lost each | 0.54 | 0.32 | 0.25 | 0.29 |
+    | Waves won (both, of 64) | 62 | 64 | 64 | 64 |
+
+    Before this step teams stopped 0.3–1.0 times and lost 0.03–0.14 of a bar. **Skilled bots still find both easy** (0.2–0.7 stops, about 0.1 of a bar), like most of Biome 2.
+  - **Time within 4 u of an engine:** 36% solo, 45% at 2–3P, 60–65% at 4P (pass: under 30%). The bots now stand and restart, and with 7 × 5 engines much of the deck counts as "near". Read it with care; the playtest answers it better.

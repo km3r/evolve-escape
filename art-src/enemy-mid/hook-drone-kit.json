@@ -1,0 +1,170 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-29 (Biome 3, build step 2). Blender frame: z up, front -Y, metres at game size. Placeholder until the user approves the enemy; not reviewed. A round body with two rotors and a cable winch in front.",
+ "_prefix": "enm",
+ "hook-drone": {
+  "parts": [
+   {
+    "shape": "dome",
+    "radius": 0.34,
+    "squash": 0.75,
+    "segments": 12,
+    "at": [
+     0,
+     0,
+     0.2
+    ],
+    "colour": "steel-mid"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.34,
+    "squash": 0.45,
+    "segments": 12,
+    "rotate": [
+     180,
+     0,
+     0
+    ],
+    "at": [
+     0,
+     0,
+     0.2
+    ],
+    "colour": "steel-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.2,
+    "length": 0.05,
+    "segments": 12,
+    "axis": "z",
+    "at": [
+     0.52,
+     0.1,
+     0.34
+    ],
+    "colour": "grey-light"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.2,
+    "length": 0.05,
+    "segments": 12,
+    "axis": "z",
+    "at": [
+     -0.52,
+     0.1,
+     0.34
+    ],
+    "colour": "grey-light"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.06,
+    "length": 0.08,
+    "segments": 8,
+    "axis": "z",
+    "at": [
+     0.52,
+     0.1,
+     0.38
+    ],
+    "colour": "steel-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.06,
+    "length": 0.08,
+    "segments": 8,
+    "axis": "z",
+    "at": [
+     -0.52,
+     0.1,
+     0.38
+    ],
+    "colour": "steel-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.4,
+     0.1,
+     0.07
+    ],
+    "at": [
+     0.34,
+     0.08,
+     0.26
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.4,
+     0.1,
+     0.07
+    ],
+    "at": [
+     -0.34,
+     0.08,
+     0.26
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.15,
+    "length": 0.3,
+    "segments": 12,
+    "axis": "x",
+    "at": [
+     0,
+     -0.28,
+     0.12
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.18,
+    "length": 0.05,
+    "segments": 12,
+    "axis": "x",
+    "at": [
+     0.15,
+     -0.28,
+     0.12
+    ],
+    "colour": "steel-dark"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.18,
+    "length": 0.05,
+    "segments": 12,
+    "axis": "x",
+    "at": [
+     -0.15,
+     -0.28,
+     0.12
+    ],
+    "colour": "steel-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.05,
+     0.06
+    ],
+    "at": [
+     0,
+     -0.1,
+     0.46
+    ],
+    "colour": "hostile"
+   }
+  ]
+ }
+}

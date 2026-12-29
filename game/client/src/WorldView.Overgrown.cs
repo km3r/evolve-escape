@@ -22,8 +22,8 @@ public sealed partial class WorldView
     private readonly Mesh _cordMesh = new BoxMesh { Size = Vector3.One };
     private readonly Mesh _beadMesh = new SphereMesh { Radius = 0.17f, Height = 0.34f, RadialSegments = 8, Rings = 4 };
     private readonly Mesh _moteMesh = new BoxMesh { Size = new Vector3(0.3f, 0.09f, 0.09f) };
-    private StandardMaterial3D? _clodMat, _trailMat, _cordMat, _cordDim, _ropeMat, _rootMat;
-    private readonly List<MeshInstance3D> _rootTips = [], _ropes = [], _leashDots = [];
+    private StandardMaterial3D? _clodMat, _trailMat, _cordMat, _cordDim, _ropeMat, _rootMat, _cableMat, _cableDim;
+    private readonly List<MeshInstance3D> _rootTips = [], _ropes = [], _leashDots = [], _cables = [], _cableHooks = [];
     private readonly Dictionary<int, Evolve.Core.Enemies.SnareParams?> _snares = [];
     private readonly StandardMaterial3D?[] _playerDots = new StandardMaterial3D?[SimConstants.MaxPlayers];
 
@@ -38,7 +38,7 @@ public sealed partial class WorldView
     private StandardMaterial3D PlayerDot(int p) =>
         _playerDots[p] ??= new StandardMaterial3D { AlbedoColor = PlayerColors[p], ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, DisableFog = true };
 
-    private MeshInstance3D FromPool(List<MeshInstance3D> pool, int i, Mesh mesh, Material material)
+    private MeshInstance3D FromPool(List<MeshInstance3D> pool, int i, Mesh mesh, Material material, bool repaint = false)
     {
         while (pool.Count <= i)
         {
@@ -47,6 +47,7 @@ public sealed partial class WorldView
             pool.Add(node);
         }
         pool[i].Visible = true;
+        if (repaint) pool[i].MaterialOverride = material;
         return pool[i];
     }
 
@@ -63,9 +64,11 @@ public sealed partial class WorldView
         _cordMat ??= Flat(CordColor);
         _cordDim ??= Flat(CordColor.Darkened(0.45f));
 
+        _cableMat ??= Flat(new Color("D9D6CB"));
+        _cableDim ??= Flat(new Color("8E8C86"));
         _rootMat ??= Flat(new Color("9C8FA8")); // dull, not hostile red: where it can reach, not where it hurts
         _ropeMat ??= new StandardMaterial3D { AlbedoColor = new Color("4A3F58"), Roughness = 1f };
-        int heads = 0, cords = 0, beads = 0, motes = 0, tips = 0, ropes = 0, dots = 0;
+        int heads = 0, cords = 0, beads = 0, motes = 0, tips = 0, ropes = 0, dots = 0, cables = 0, hooks = 0;
         foreach (EnemyState e in w.Enemies)
         {
             float x = Lerp(e.PrevX, e.X, a), y = Lerp(e.PrevY, e.Y, a);
@@ -99,6 +102,25 @@ public sealed partial class WorldView
                     }
                     for (int i = 0; i < 3 && e.CordOn; i++)
                         FromPool(_beads, beads++, _beadMesh, _cordMat).Position = from + d * (((float)_time * 0.9f + i / 3f) % 1f);
+                }
+            }
+            if (e.Hooked)
+            {
+                // A Hook Drone's cable: thin and broken while it flies, thick and taut once it holds the lift back. Not a danger line.
+                bool on = e.Drag > 0f;
+                float tug = on && !A11y.ReducedMotion ? 0.05f * MathF.Sin((float)_time * 23f + e.Id) : 0f;
+                var top = new Vector3(x, 0.95f + tug, -y);
+                var hook = new Vector3(e.HookX, 0.12f, -e.HookY);
+                Vector3 d = hook - top;
+                float len = d.Length();
+                if (len > 0.1f)
+                {
+                    var look = Basis.LookingAt(d / len, Vector3.Up);
+                    int parts = on ? 1 : 5;
+                    for (int i = 0; i < parts; i++)
+                        FromPool(_cables, cables++, _cordMesh, on ? _cableMat! : _cableDim!, true).Transform =
+                            new Transform3D(look * Basis.FromScale(new Vector3(on ? 0.17f : 0.09f, on ? 0.17f : 0.09f, len / parts * (on ? 1f : 0.55f))), top + d * ((i + 0.5f) / parts));
+                    FromPool(_cableHooks, hooks++, _cordMesh, on ? _trailMat! : _cableDim!, true).Transform = new Transform3D(look * Basis.FromScale(new Vector3(0.5f, 0.2f, 0.26f)), hook);
                 }
             }
             if (Snare(e.Def) is Evolve.Core.Enemies.SnareParams sp)
@@ -142,6 +164,8 @@ public sealed partial class WorldView
             }
         }
         HideFrom(_rootTips, tips);
+        HideFrom(_cables, cables);
+        HideFrom(_cableHooks, hooks);
         HideFrom(_ropes, ropes);
         HideFrom(_leashDots, dots);
         _clods.RemoveAll(c => _time - c.Born > ClodLife);

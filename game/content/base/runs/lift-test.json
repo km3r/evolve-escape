@@ -1,7 +1,7 @@
 {
   "id": "run/lift-test",
-  "display": "The Long Lift (prototype)",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 1. A fresh start: three short waves, on its own.",
+  "display": "The Long Lift only (test)",
+  "notes": "Testing only: starts in Biome 3, as far as it is built (docs/design/content/biomes/long-lift.md). PLAYTEST hands out a late build first.",
   "biomes": [
     "biome/long-lift"
   ],

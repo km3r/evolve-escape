@@ -104,15 +104,16 @@
       "title": "Biome 3: guard the engine",
       "players": "1–4",
       "minutes": 4,
-      "summary": "A first look at The Long Lift: three short waves from a fresh start. Keep the lift's engine running to the top.",
+      "summary": "The Long Lift's two engine waves, with the kind of build a good run brings there. Keep the lift running to the top.",
       "try": [
-        "Hit a Cutter to pull it off the engine and onto you",
-        "Read the lamps on the engine: they are its health",
-        "If it stops, stand beside it"
+        "Hit a Cutter: it leaves the engine and comes for you",
+        "Shoot the drones at the rail: they slow the lift",
+        "If an engine stops, stand beside it",
+        "With friends, take a side each"
       ],
       "watch": [
         "Is guarding the engine fun, or a chore?",
-        "Did you fight around it, or away from it?"
+        "Did you go out to meet them, or stand at the engine?"
       ],
       "questions": [
         {
@@ -136,7 +137,27 @@
       ],
       "launch": {
         "run": "run/lift-test",
-        "unlocks": "all"
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 2",
+          "give weapon napalm-lance all 2",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all"
+        ]
       }
     },
     {

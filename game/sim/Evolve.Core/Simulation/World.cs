@@ -60,6 +60,10 @@ public struct EnemyState
     /// <summary>The enemy it is tied to (Mender), or -1, and whether the cord heals yet (false = still charging).</summary>
     public int Cord;
     public bool CordOn;
+    /// <summary>A cable to a point on the floor (Hook Drone): out at all, where it lands, and the share it takes off the objective's
+    /// progress (0 = still on its way).</summary>
+    public bool Hooked;
+    public float HookX, HookY, Drag;
     /// <summary>The tick something last healed it, and how much that tick (healing doesn't add up). The client shows it.</summary>
     public int HealTick;
     internal float HealedNow;
@@ -1999,7 +2003,9 @@ public sealed partial class World
                     }
 
             float step = speed * SimConstants.TickSeconds;
-            (e.X, e.Y) = _arena.Resolve(e.X + mx * step + sx, e.Y + my * step + sy, EnemyRadius(e));
+            float nx = e.X + mx * step + sx, ny = e.Y + my * step + sy;
+            if (_enemyRunner.ClaimFly && _arena.InBounds(nx, ny, EnemyRadius(e)) && _arena.ShotClear(e.X, e.Y, nx, ny)) (e.X, e.Y) = (nx, ny); // a leap lands on open floor: nothing low is in its way
+            else (e.X, e.Y) = _arena.Resolve(nx, ny, EnemyRadius(e));
         }
     }
 
@@ -2971,6 +2977,7 @@ public sealed partial class World
             if (e.HitBy != 0) StateHash.Mix(ref h, 1000 + e.HitBy);
             if (e.Parent != 0) StateHash.Mix(ref h, e.Parent);
             if (e.Cord >= 0) { StateHash.Mix(ref h, e.Cord); StateHash.Mix(ref h, e.CordOn ? 1 : 0); }
+            if (e.Hooked) { StateHash.Mix(ref h, e.HookX); StateHash.Mix(ref h, e.HookY); StateHash.Mix(ref h, e.Drag); }
             if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
             e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
             if (e.Behaviour != null)
@@ -3112,6 +3119,7 @@ public sealed partial class World
         e.Under = false;
         e.Cord = -1;
         e.CordOn = false;
+        (e.Hooked, e.Drag) = (false, 0f);
     }
 
     private void RemoveTelegraph(int id)
@@ -3182,6 +3190,7 @@ public sealed partial class World
             _behaviour = behaviour;
             _slot = slot;
             Claim = MoveClaim.None;
+            ClaimFly = false;
         }
 
         public void SetBehaviour(Enemies.IEnemyBehaviour behaviour, int slot)
@@ -3312,6 +3321,8 @@ public sealed partial class World
         }
 
         public bool ClaimDash { get; private set; }
+        public bool ClaimFly { get; private set; }
+        public void FlyOver() => ClaimFly = true;
 
         public void MoveDirection(float dx, float dy, float speed, bool dash = false)
         {

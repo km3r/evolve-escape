@@ -69,3 +69,4 @@ Needs registration: nothing new (pushed over the edge is the biome's).
 - TBD: shares the `pin` group with the Slammer and Burrower? Start without; add it if two circles and a leash meet.
 
 ## Review notes
+- **2026-12-29, built** (`enemies/boarder.json`): data only, as specified, plus a small switch so its leap clears the lift's engine (`overLow`; low things stop feet, not leaps). Placeholder model from primitives, not rigged, not reviewed. Hanging on the rail before the jump is not drawn yet: it climbs out of the normal spawn marker. The push over the edge comes with step 3.

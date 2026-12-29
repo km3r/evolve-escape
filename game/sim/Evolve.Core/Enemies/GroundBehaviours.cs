@@ -104,6 +104,8 @@ public sealed record LeapSlamParams
     public float MissDistance { get; init; } = 1f;
     public int RecoveryTicks { get; init; } = 50;
     public int CooldownTicks { get; init; } = 180;
+    /// <summary>In the air it clears whatever stops feet but not shots (low walls, engines, gaps). It always lands where a player stood.</summary>
+    public bool OverLow { get; init; }
 }
 
 /// <summary>
@@ -153,6 +155,7 @@ public sealed class LeapSlamBehaviour : EnemyBehaviour<LeapSlamParams>
                     float dx = s.A - ctx.X, dy = s.B - ctx.Y, dist = SimMath.Sqrt(dx * dx + dy * dy);
                     if (dist > 0.02f) ctx.MoveDirection(dx, dy, dist / Math.Max(1, left) * SimConstants.TickRate, dash: true);
                     else ctx.Hold();
+                    if (p.OverLow) ctx.FlyOver();
                 }
                 if (!ctx.TelegraphReady(s.Telegraph)) return;
                 ctx.Hold();

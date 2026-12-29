@@ -57,6 +57,7 @@ public class ContractTests
         ["behaviour/heal-tether"] = "{\"sharePerSecond\":0.06}",
         ["behaviour/flank"] = "{\"ringRadius\":4.5}",
         ["behaviour/seek-objective"] = """{ "damage": 2 }""",
+        ["behaviour/lift-drag"] = """{ "share": 0.15 }""",
         ["behaviour/split-on-death"] = "{\"enemyId\":\"enemy/crawler\"}",
         ["behaviour/hover-edge"] = "{\"inset\":2.5}",
         ["behaviour/sniper"] = "{\"damage\":25,\"kind\":\"hit\"}",

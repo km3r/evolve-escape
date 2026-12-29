@@ -67,6 +67,8 @@ public interface IEnemyContext
     // Movement claims: the last claim this tick wins. No claim = stand still.
     void MoveAlongFlow(float speedScale = 1f);
     void MoveDirection(float dx, float dy, float speed, bool dash = false);
+    /// <summary>This tick's move goes over things that stop feet but not shots (a leap over the lift's engine).</summary>
+    void FlyOver() { }
     void Hold();
 
     /// <summary>Show a telegraph; impact comes after <paramref name="windupTicks"/> (never fewer than the floor). Returns its id.</summary>
@@ -162,6 +164,9 @@ public interface IEnemyContext
     bool GuardedInReach(out float distance) { distance = float.MaxValue; return false; }
     /// <summary>Damage the closest one.</summary>
     void HurtGuarded(float damage) { }
+    /// <summary>A cable from this enemy to a point on the floor for this tick (the client draws it); <paramref name="drag"/> is the
+    /// share it takes off the objective's progress while hooked, 0 while the cable is still flying (Hook Drone).</summary>
+    void HookTo(float x, float y, float drag) { }
     /// <summary>Ticks since a player last hurt this enemy (1000 = long ago or never).</summary>
     int TicksSinceHit => 1000;
 

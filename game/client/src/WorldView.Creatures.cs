@@ -548,6 +548,7 @@ public sealed partial class WorldView
         float fx = st.Fx, fz = st.Fz;
         bool turn = false;
         if (showing && st.Shape != (int)TelegraphShape.Circle && def.FaceAttack) { fx = st.DirX; fz = st.DirZ; turn = true; }
+        else if (e.Hooked) { fx = e.HookX - e.X; fz = -(e.HookY - e.Y); turn = true; } // it pulls on its cable
         else if (def.Face == "target" && e.Target >= 0 && e.Target < SimConstants.MaxPlayers)
         {
             var (px, py) = w.Position(e.Target);

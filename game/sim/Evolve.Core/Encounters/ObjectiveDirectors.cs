@@ -117,6 +117,8 @@ public interface IObjectiveWorld
     // ---- things the team protects (Ascend's engines, World.Guarded.cs)
     int Tick => ElapsedTicks;
     System.Collections.Generic.IReadOnlyList<GuardedState> Guarded => [];
+    /// <summary>What hooked enemies take off this wave's progress together (0 = nothing).</summary>
+    float Drag => 0f;
     void PlaceGuarded(GuardedState state) { }
     void SetGuarded(int index, GuardedState state) { }
     /// <summary>Throw every enemy within <paramref name="radius"/> of a point back from it.</summary>

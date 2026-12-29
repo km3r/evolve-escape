@@ -28,9 +28,51 @@ internal static class BotGuard
                 if (d2 < nearest) (nearest, ex, ey) = (d2, e.X, e.Y);
             }
         }
+        if (nearest == float.MaxValue) return AtADrone(world, px, py, ref best, ref ex, ref ey);
+        best = nearest;
+        return true;
+    }
+
+    /// <summary>Nothing is at an engine, but something holds the lift back: the closest player goes for it, the rest fight on.</summary>
+    private static bool AtADrone(World world, float px, float py, ref float best, ref float ex, ref float ey)
+    {
+        float nearest = float.MaxValue;
+        foreach (EnemyState e in world.Enemies)
+        {
+            if (e.Dead || e.Drag <= 0f) continue;
+            float d2 = (e.X - px) * (e.X - px) + (e.Y - py) * (e.Y - py);
+            if (d2 < nearest && Closer(world, e.X, e.Y, d2) == 0) (nearest, ex, ey) = (d2, e.X, e.Y);
+        }
         if (nearest == float.MaxValue) return false;
         best = nearest;
         return true;
+    }
+
+    /// <summary>A stopped engine needs one or two people, not the whole team: is this player among the closest two?</summary>
+    public static bool GoesToRestart(World world, float px, float py, float x, float y) =>
+        world.Guarded.Count == 0 || Closer(world, x, y, (px - x) * (px - x) + (py - y) * (py - y)) < 2;
+
+    /// <summary>Starting an engine, people dodge inside its ring instead of running out of it: the cost of a step outside.</summary>
+    public static float OffTheRing(World world, float px, float py, float x, float y)
+    {
+        if (world.Guarded.Count == 0) return 0f;
+        foreach (Encounters.ObjectiveZone z in world.ObjectiveZones)
+            if (z.Goal && Dist(px, py, z.X, z.Y) < z.Radius + 1.5f && GoesToRestart(world, px, py, z.X, z.Y))
+                return MathF.Max(0f, Dist(x, y, z.X, z.Y) - (z.Radius - 0.3f)) * 0.8f;
+        return 0f;
+    }
+
+    /// <summary>How many players who are up are closer to a point than this.</summary>
+    private static int Closer(World world, float x, float y, float d2)
+    {
+        int n = 0;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!world.IsActive(p) || world.IsOut(p)) continue;
+            (float qx, float qy) = world.Position(p);
+            if ((qx - x) * (qx - x) + (qy - y) * (qy - y) < d2 - 1e-4f) n++;
+        }
+        return n;
     }
 
     /// <summary>Straight at a point, or round the corner of the engine that is in the way.</summary>

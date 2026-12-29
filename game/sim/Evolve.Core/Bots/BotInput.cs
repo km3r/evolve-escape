@@ -191,6 +191,7 @@ public static class BotInput
             float hw = world.Arena.HalfWidth, hd = world.Arena.HalfDepth;
             if (hw > 4f) score += MathF.Max(0f, MathF.Abs(fx) - (hw - 3f)) * 0.3f;
             if (hd > 4f) score += MathF.Max(0f, MathF.Abs(fy) - (hd - 3f)) * 0.3f;
+            score += BotGuard.OffTheRing(world, px, py, fx, fy);
             if (score < bestScore) { bestScore = score; bx = dx; by = dy; }
         }
         return (bx, by);
@@ -334,7 +335,7 @@ public static class BotInput
         IReadOnlyList<Encounters.ObjectiveZone> zones = world.ObjectiveZones;
         if (zones.Count == 0) return;
         var open = new List<Encounters.ObjectiveZone>();
-        foreach (Encounters.ObjectiveZone z in zones) if (z.Goal) open.Add(z);
+        foreach (Encounters.ObjectiveZone z in zones) if (z.Goal && BotGuard.GoesToRestart(world, px, py, z.X, z.Y)) open.Add(z);
         if (open.Count == 0) return;
         Encounters.ObjectiveZone zone = open[p % open.Count];
         float dx = zone.X - px, dy = zone.Y - py, d = SimMath.Sqrt(dx * dx + dy * dy);

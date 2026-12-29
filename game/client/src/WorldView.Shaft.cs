@@ -187,7 +187,7 @@ public sealed partial class WorldView
         }
         int running = 0;
         foreach (GuardedState g in w.Guarded) running += g.Running ? 1 : 0;
-        float want = w.InBreak ? 0f : w.Guarded.Count == 0 ? 0.6f : running / (float)w.Guarded.Count;
+        float want = w.InBreak ? 0f : w.Guarded.Count == 0 ? 0.6f : running == 0 ? 0f : MathF.Max(0.5f, running / (float)w.Guarded.Count - w.ObjectiveDrag); // Hook Drones hold it back: shoot one and it picks up
         bool moving = want > 0f;
         if (moving != s.Moving)
         {

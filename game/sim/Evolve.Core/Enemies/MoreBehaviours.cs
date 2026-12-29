@@ -247,6 +247,10 @@ public sealed record HoverEdgeParams
     public float Speed { get; init; } = 4f;
     /// <summary>Pick a new spot this often (ticks) or after a shot.</summary>
     public int RelocateTicks { get; init; } = 300;
+    /// <summary>Go to the edge it came in from and stay there (Hook Drone) instead of a random one every so often.</summary>
+    public bool Stay { get; init; }
+    /// <summary>With <see cref="Stay"/>: how much of that edge it may use, from its middle (corners may be cut off).</summary>
+    public float StayAlong { get; init; } = 0.6f;
 }
 
 /// <summary><c>behaviour/hover-edge</c> (Sniper drone): move to a random spot near the arena edge, wait there, repeat.</summary>
@@ -256,7 +260,18 @@ public sealed class HoverEdgeBehaviour : EnemyBehaviour<HoverEdgeParams>
 
     protected override void Tick(HoverEdgeParams p, ref BehaviourState s, IEnemyContext ctx)
     {
-        if (s.Timer-- <= 0)
+        if (p.Stay)
+        {
+            if (s.Timer == 0)
+            {
+                (float hw, float hd) = ctx.ArenaHalfSize;
+                bool ends = hw - MathF.Abs(ctx.X) < hd - MathF.Abs(ctx.Y);
+                float along = (ctx.Random.NextFloat() * 2f - 1f) * p.StayAlong;
+                (s.A, s.B) = ends ? (MathF.CopySign(hw - p.Inset, ctx.X), along * (hd - p.Inset)) : (along * (hw - p.Inset), MathF.CopySign(hd - p.Inset, ctx.Y));
+                s.Timer = 1;
+            }
+        }
+        else if (s.Timer-- <= 0)
         {
             (float hw, float hd) = ctx.ArenaHalfSize;
             int side = ctx.Random.NextInt(4);

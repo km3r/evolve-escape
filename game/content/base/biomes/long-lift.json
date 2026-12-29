@@ -1,17 +1,24 @@
 {
   "id": "biome/long-lift",
   "display": "The Long Lift",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 1: three waves to find out whether guarding an engine is fun.",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 2: the two engine waves (W1 and W3 C). The rest comes with steps 3 to 6.",
   "arena": "arena/lift-deck",
   "slots": [
-    {
-      "wave": "wave/lift-survive"
-    },
     {
       "wave": "wave/lift-ascend"
     },
     {
-      "wave": "wave/lift-ascend-2"
+      "wave": "wave/lift-ascend-c1"
     }
-  ]
+  ],
+  "arrival": {
+    "healToFraction": 1,
+    "reviveCharges": 1,
+    "card": [
+      {
+        "icon": "bolt",
+        "text": "Engine: if it stops, stand by it"
+      }
+    ]
+  }
 }

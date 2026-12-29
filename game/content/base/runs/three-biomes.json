@@ -1,0 +1,20 @@
+{
+  "id": "run/three-biomes",
+  "display": "Three biomes (in progress)",
+  "notes": "All three biomes, the Long Lift as far as it is built. For bots and testing until it has bosses and an ending; not in the menu.",
+  "biomes": [
+    "biome/containment",
+    "biome/overgrown-labs",
+    "biome/long-lift"
+  ],
+  "startingPicks": [
+    {
+      "kind": "mutation",
+      "only": "implant"
+    },
+    {
+      "kind": "mutation",
+      "only": "serum"
+    }
+  ]
+}

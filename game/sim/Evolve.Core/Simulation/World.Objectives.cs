@@ -241,6 +241,7 @@ public sealed partial class World
         public void LinkBosses(BossLinkParams link) => w.LinkBosses(link);
         public BossLinkState TickBossLink() => w.TickBossGroup();
         public int Tick => w.Tick;
+        public float Drag => w.ObjectiveDrag;
         public IReadOnlyList<GuardedState> Guarded => w._guarded;
         public void PlaceGuarded(GuardedState state) => w._guarded.Add(state);
         public void SetGuarded(int index, GuardedState state) => w._guarded[index] = state;
