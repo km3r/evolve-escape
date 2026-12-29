@@ -1,11 +1,11 @@
 # Interactions: per-content rows (GENERATED)
 
-Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `8B600B77636F53A7`
+Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `775CD0F37354A17C`
 
 > **Do not edit:** generated from `game/content/*/` and `docs/design/interactions.md` §12 by `evolve-runner interactions-rows`; edit the data or the hand notes instead, then regenerate. `evolve-runner interactions-rows --check` (a `check.ps1` step) fails while this file is out of date.
 > Spec (inputs, columns, checks): `interactions.md` §12.1. Tag → rules lookup: §12.2. Hand notes: the `ID` tables in §12.
 
-146 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
+147 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
 
 ## Weapons (15)
 
@@ -147,7 +147,7 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `character/sightline` | Sightline | — | `stat/damage` increased filter `mode:aimed` when aimed<br>`stat/crit-chance` flat filter `mode:aimed` when aimed<br>`stat/damage` increased filter `mode:auto` when not aimed<br>role `role/damage`<br>starts `weapon/railgun`<br>leans `strain:neural` | — | §4.5, §5.6, §6.3, §7.2 | **Item:** Sightline (`role/damage`)<br>**Key interactions:** hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables<br>**Worst combo:** crit-stacked Railgun on a marked boss<br>**Limit:** additive pool; crit ≤ 100% (excess wasted); vuln. +60% | `docs/design/content/characters/sightline.md` |
 | `character/triage` | Triage | — | `stat/damage` increased<br>`stat/support-power` flat<br>aura stat `stat/hp-regen`, radius 6, ally 0.35, self 0.35, max 0.9, scaleStat `stat/support-power`, selfScaleShare 0.5<br>role `role/support`<br>starts `weapon/spore-pod`<br>leans `strain:myo` | — | §6.3 | **Item:** Triage (`role/support`)<br>**Key interactions:** regen pool; aura no-stack; out/down stops it<br>**Worst combo:** 4P turtle with Bulwark + Taunt Gland<br>**Limit:** aura `max`; flat HP/s; sustain target; `playerDrCap` untouched | `docs/design/content/characters/triage.md` |
 
-## Enemies (32)
+## Enemies (33)
 
 | ID | Name | Own tags | Fires on / reads | Key data | Rules that apply | Hand notes | Spec |
 |---|---|---|---|---|---|---|---|
@@ -161,6 +161,7 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `enemy/clamp` | Clamp | — | — | armor 0 · resist.displace immune | §7.1 | **Item:** Clamp<br>**Key interactions:** exactly `enemy/vent`: damage only, no statuses, no credit, never moves<br>**Worst combo:** as vents<br>**Limit:** as vents | `docs/design/content/biomes/long-lift.md` |
 | `enemy/crawler` | Crawler | — | — | — | — | **Item:** Crawler<br>**Key interactions:** reaction fodder; frozen doesn't block players<br>**Worst combo:** 200+ pin a player at the camera wall<br>**Limit:** contact cooldown (Issue 3), speed ≤ 60% of player | — |
 | `enemy/cutter` | Cutter | — | — | — | — | **Item:** Cutter<br>**Key interactions:** goes for the lift engine (`behaviour/seek-objective`), 2 damage every 30 f; **any damage from a player** (hits, zones, damage over time) turns it on the nearest player for 3 s; without an engine it chases<br>**Worst combo:** many on one engine: it stops, which costs time, never the run. Engines take no statuses, no player damage, no friendly effects | `docs/design/content/enemies/cutter.md` |
+| `enemy/foreman` | The Foreman | `enemy:boss` | — | armor 4 | §7.1, §7.4 | **Item:** The Foreman<br>**Key interactions:** boss status rules as the others. **Sits down on an engine** (`piece/dock`): 6.5–7.5% of its max HP in damage from any source (hits, damage over time, reactions, zones) knocks it off: dazed 120 f, +25% damage taken, inside the +60% cap. A freeze or stun is no knock-off. Two sits in a row nobody broke: half the damage is enough. A player within 3 u of an engine sends it to another one (2P+). The bay's engines are places, not objectives: no HP, solid to feet, shots pass. Last phase: it wears one (armor 8, no more sits), and its charges end with it overheated (+35%, 90 f)<br>**Worst combo:** a build that saves its burst for the sits: it never gets one off, which is the intended reward<br>**Limit:** one attack at a time (no scrap during the ring); adds capped; one missed sit costs one ring | `docs/design/content/bosses/foreman.md` |
 | `enemy/guard` | Guard | — | — | attack hit | — | **Item:** Guard<br>**Key interactions:** interrupt stops remaining rounds; token 3; Threat redirects<br>**Worst combo:** 16 Guards + Sentry fans close all lanes<br>**Limit:** type cap, token, bullet soft cap | `docs/design/content/enemies/guard.md` |
 | `enemy/hatchling` | Hatchling | — | — | — | — | **Item:** Hatchling<br>**Key interactions:** counts as `on-kill` for weapons and mutations, but pays no XP or currency and counts for no quota: nothing to farm<br>**Worst combo:** on-kill builds feeding on a Node left alive<br>**Limit:** pays 0; 4 per Node | — |
 | `enemy/hive-node` | Hive Node | — | — | armor 0 · resist.displace immune | §7.1 | **Item:** Hive Node<br>**Key interactions:** births Hatchlings (`behaviour/brood`): 4 alive at most per Node, inside the wave's alive cap; freeze or stun stops the clock; killing it leaves its children; never elite with hasted/regenerating<br>**Worst combo:** a Node behind the horde at 4P: a permanent 4 extra bodies<br>**Limit:** 4 owned, 30 f glow + 30 f marker, children count for no kill quota | `docs/design/content/enemies/hive-node.md` |

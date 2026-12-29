@@ -293,7 +293,7 @@ public sealed partial class ObjectiveHud
         {
             SecondWind(c, w);
             if (w.BossLink is BossLinkView link && link.Alive > 0) LinkBlock(c, w, link, top);
-            else if (w.BossBar is BossBarView bar) BossBlock(c, w, bar, top);
+            else if (w.BossBar is BossBarView bar) { BossBlock(c, w, bar, top); DockMeter(c, w, bar); }
             else
             {
                 Markers(c, w);
@@ -582,6 +582,29 @@ public sealed partial class ObjectiveHud
         float f = Math.Clamp(fraction, 0f, 1f);
         if (f > 0f) c.DrawRect(new Rect2(bar.Position + new Vector2(3, 3), new Vector2((bar.Size.X - 6) * f, bar.Size.Y - 6)), Ui.Txt);
         for (int q = 1; q < 4; q++) c.DrawLine(new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.Position.Y + 2), new Vector2(bar.Position.X + bar.Size.X * q / 4f, bar.End.Y - 2), Ui.ScrimBar, 1);
+    }
+
+    /// <summary>
+    /// Over a boss that has sat down on something: what to do about it, how close it is to falling off (white), and the time left
+    /// until it lets go (the thin hostile line, running out).
+    /// </summary>
+    private void DockMeter(UiCanvas c, World w, BossBarView bar)
+    {
+        float winding = w.BossChannel(bar.EnemyId, Evolve.Core.Content.EngineChannels.Winding);
+        if (winding <= 0f || w.FindEnemy(bar.EnemyId) is not EnemyState e) return;
+        var at = new Vector3(e.X, 3.2f, -e.Y);
+        if (_view.Camera.IsPositionBehind(at)) return;
+        Vector2 s = c.ToDesign(_view.Camera.UnprojectPosition(at));
+        const string label = "KNOCK IT OFF";
+        float width = MathF.Max(150f, Ui.Width(label, TMin, Ui.Bold) + 2 * S2), lh = Line(TMin), h = lh + 12 + 5 + 3 * S1;
+        var box = new Rect2(s.X - width / 2, s.Y - h - S2, width, h);
+        Ui.Box(c, box, Ui.ScrimHud, null, 0, RSm);
+        Ui.TextMid(c, box.Position, lh, label, TMin, Ui.Txt, Ui.Bold, width, HorizontalAlignment.Center);
+        var knock = new Rect2(box.Position + new Vector2(S2, lh + S1), new Vector2(width - 2 * S2, 12));
+        c.DrawRect(knock, Ui.ScrimBar);
+        c.DrawRect(new Rect2(knock.Position, new Vector2(knock.Size.X * Math.Clamp(w.BossChannel(bar.EnemyId, Evolve.Core.Content.EngineChannels.Shaken), 0f, 1f), knock.Size.Y)), Ui.Txt);
+        c.DrawRect(knock, Theme.C(UiTokens.HudOutline), false, 1.5f);
+        c.DrawRect(new Rect2(knock.Position.X, knock.End.Y + S1, knock.Size.X * (1f - Math.Clamp(winding, 0f, 1f)), 5), Hostile);
     }
 
     private static void Chevron(CanvasItem c, Vector2 s)

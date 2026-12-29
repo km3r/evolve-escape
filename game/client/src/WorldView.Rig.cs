@@ -30,7 +30,7 @@ public sealed partial class WorldView
 
     private sealed class MechState
     {
-        public float Phase, Walk, Swing;
+        public float Phase, Walk, Swing, Docked, DockX, DockY = 1f;
         public double Seen;
     }
 
@@ -90,6 +90,7 @@ public sealed partial class WorldView
                 case "rig-driver/hinge": Hinge(p, d, e); break;
                 case "rig-driver/gait": p.Root.Transform *= RigGait(p, d, e, out walk); break;
                 case "rig-driver/poses": p.Root.Transform *= Poses(p, d, e, fx, fz, walk); break;
+                case "rig-driver/dock": p.Root.Transform *= Dock(p, d, e, fx, fz); break;
             }
         }
         Material hit = _modelHitOverlay;
@@ -271,6 +272,37 @@ public sealed partial class WorldView
         return new Transform3D(new Basis(Vector3.Up, yaw) * Basis.FromEuler(new Vector3(Mathf.DegToRad(lean + shudder), 0f, 0f)), new Vector3(0f, rise, 0f));
 
         static float Smooth(float t) => t * t * (3f - 2f * t);
+    }
+
+    /// <summary>
+    /// <c>rig-driver/dock</c>: while the <c>from</c> channel (0-1, how far it has wound up) is set, the body turns to the engine beside
+    /// it, sinks onto it, throws its first arm round it and trembles harder and harder; the <c>timer</c> channel (0-1, how close it is
+    /// to falling off) tips it back. <c>nodes</c> are parts it only has from boss phase <c>wearFrom</c> on (an engine on its back).
+    /// List it after <c>rig-driver/poses</c>: it has the last word on the arms while it sits.
+    /// </summary>
+    private Transform3D Dock(PartsNode p, RigDriverDef d, in EnemyState e, float fx, float fz)
+    {
+        bool worn = Channel(e, "channel/phase") >= d.P("wearFrom", 2f);
+        foreach (string n in d.Nodes) if (p.Named.TryGetValue(n, out var part)) part.Node.Visible = worn;
+        float winding = Channel(e, d.From), loose = Channel(e, d.Timer);
+        if (!_mech.TryGetValue(e.Id, out MechState? st)) return Transform3D.Identity;
+        st.Docked = Math.Clamp(st.Docked + (winding > 0f ? 0.09f : -0.14f), 0f, 1f);
+        if (st.Docked <= 0f) return Transform3D.Identity;
+        float s = st.Docked * st.Docked * (3f - 2f * st.Docked), t = (float)_time;
+        if (winding > 0f)
+        {
+            float best = float.MaxValue;
+            foreach (EngineView v in _engines)
+            {
+                float dx = v.At.X - e.X, dy = v.At.Y - e.Y, dd = dx * dx + dy * dy;
+                if (dd < best) (best, st.DockX, st.DockY) = (dd, dx / MathF.Sqrt(dd + 1e-6f), dy / MathF.Sqrt(dd + 1e-6f));
+            }
+        }
+        float yaw = MathF.Atan2(fz * st.DockX + fx * st.DockY, fx * st.DockX - fz * st.DockY);
+        float tremble = A11y.ReducedMotion ? 0f : (0.5f + 3f * winding * winding) * MathF.Sin(t * 53f);
+        if (d.Arms.Length > 0) SetPart(p, d.Arms[0], Basis.FromEuler(new Vector3(Mathf.DegToRad(d.P("reach", 32f)) * s, 0f, 0f)), Vector3.Zero);
+        float lean = (d.P("lean", 10f) - d.P("tip", 26f) * loose) * s + tremble * s;
+        return new Transform3D(new Basis(Vector3.Up, yaw * s) * Basis.FromEuler(new Vector3(Mathf.DegToRad(lean), 0f, Mathf.DegToRad(tremble * 0.5f) * s)), new Vector3(0f, d.P("rise", 0.25f) * s, 0f));
     }
 
     private static void SetPart(PartsNode p, string name, Basis turn, Vector3 shift)

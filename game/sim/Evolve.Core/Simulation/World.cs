@@ -3427,7 +3427,7 @@ public sealed partial class World
             DelayedBurstAt(x, y, radius, flightTicks, damage, kind);
             int id = world._telegraphs[^1].Id;
             SetTelegraphFlight(id, Me.X, Me.Y, int.MaxValue);
-            world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage), Me.Id));
+            if (poolTicks > 0) world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage), Me.Id));
         }
 
         public int TelegraphTicksLeft(int telegraph)

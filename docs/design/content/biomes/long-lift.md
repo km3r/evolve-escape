@@ -322,3 +322,4 @@ Ascend and engines (not enemies, no statuses, no friendly effects); enemies with
     With one vote forced for 40 runs: solo Clamps 39/40, 2P Clamps 39/40, 3P Escape 37/40. The lost Clamps mostly ran out of time: some builds reach a clamp badly.
   - **The same bots do much worse in Biome 2** (its Hold: 0 of 7 solo, 1 of 21 at 4P; its Nest solo: 3 of 10), so "1.2 times the same Biome 2 wave" was not used as the target. Biome 2 needs a second look with late builds before the full run.
   - Hunt, Clamps and Escape still end early for teams. Left there on purpose until the clamp pass (late-run numbers) and a playtest.
+- **2026-12-29, build step 5 is in the game**: the Foreman, slot 4 (after choice 1), pays the bonus item. The biome now lacks only the Retriever (step 6). Numbers, changes from the spec and bot results: review notes of `../bosses/foreman.md`.

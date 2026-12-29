@@ -19,6 +19,7 @@ public sealed partial class WorldView
     private sealed class EngineView
     {
         public required Node3D Root, Body;
+        public (float X, float Y) At;
         public required Node3D Wheel;
         public required StandardMaterial3D Glow;
         public Vector3 WheelAt;
@@ -39,14 +40,41 @@ public sealed partial class WorldView
     {
         float dt = (float)Math.Clamp(_time - _engineTime, 0.0, 0.1);
         _engineTime = _time;
-        if (_engines.Count != w.Guarded.Count)
+        IReadOnlyList<GuardedState> all = w.Guarded.Count > 0 ? w.Guarded : SpareEngines(w);
+        bool same = _engines.Count == all.Count;
+        for (int i = 0; same && i < all.Count; i++) same = _engines[i].At == (all[i].X, all[i].Y);
+        if (!same)
         {
             foreach (EngineView v in _engines) v.Root.QueueFree();
             _engines.Clear();
-            foreach (GuardedState g in w.Guarded) _engines.Add(BuildEngine(g));
+            foreach (GuardedState g in all) _engines.Add(BuildEngine(g, health: w.Guarded.Count > 0));
         }
-        for (int i = 0; i < _engines.Count; i++) MoveEngine(_engines[i], w.Guarded[i], w, dt);
+        (int docked, float winding) = DockedAt(w, all);
+        for (int i = 0; i < _engines.Count; i++) MoveEngine(_engines[i], all[i], w, dt, i == docked ? winding : 0f);
         if (_shaft == null) LandingLights(w); // a stage with a shaft lights the landing itself (WorldView.Stage.cs)
+    }
+
+    /// <summary>Engines that are only places in a boss's room (feature/bay-engine): no HP, so no lamps, and always running.</summary>
+    private List<GuardedState> SpareEngines(World w)
+    {
+        _spares.Clear();
+        foreach (ArenaFeature f in w.Features)
+            if (f.Solid && FeatureRenderer(f.Kind) == FeatureRenderers.Engine)
+                _spares.Add(new GuardedState { X = f.CenterX, Y = f.CenterY, HalfW = (f.MaxX - f.MinX) / 2f, HalfD = (f.MaxY - f.MinY) / 2f, Hp = 1f, MaxHp = 1f, Running = true, LastHurt = -1, SafeUntil = 0 });
+        return _spares;
+    }
+
+    private readonly List<GuardedState> _spares = [];
+
+    /// <summary>The engine a boss sits on and how far it has wound itself up (0-1).</summary>
+    private static (int Index, float Winding) DockedAt(World w, IReadOnlyList<GuardedState> all)
+    {
+        if (all.Count == 0 || w.BossBar is not BossBarView bar || w.FindEnemy(bar.EnemyId) is not EnemyState boss) return (-1, 0f);
+        float winding = w.BossChannel(bar.EnemyId, Evolve.Core.Content.EngineChannels.Winding);
+        if (winding <= 0f) return (-1, 0f);
+        int best = 0;
+        for (int i = 1; i < all.Count; i++) if (all[i].Edge(boss.X, boss.Y).Distance < all[best].Edge(boss.X, boss.Y).Distance) best = i;
+        return (best, winding);
     }
 
     private static StandardMaterial3D Metal(string hex, bool outline = false) => new()
@@ -55,7 +83,7 @@ public sealed partial class WorldView
         NextPass = outline ? new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/outline.gdshader") } : null,
     };
 
-    private EngineView BuildEngine(in GuardedState g)
+    private EngineView BuildEngine(in GuardedState g, bool health)
     {
         float wd = g.HalfW * 2f, dp = g.HalfD * 2f;
         var root = new Node3D { Position = new Vector3(g.X, 0f, -g.Y) };
@@ -87,10 +115,10 @@ public sealed partial class WorldView
         wheel.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.26f, BottomRadius = 0.26f, Height = 0.1f, RadialSegments = 12 }, Position = new Vector3(0f, 0.24f, 0f), MaterialOverride = glow });
         wheel.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.34f, 0.1f, 0.34f) }, Position = new Vector3(r, 0.17f, 0f), MaterialOverride = glow }); // one bright mark, so the turn shows
         // Its health: lamps along the front edge, going out from the right.
-        var lamps = new MeshInstance3D[Lamps];
+        var lamps = new MeshInstance3D[health ? Lamps : 0];
         float cell = wd * 0.92f / Lamps;
-        Box(new Vector3(wd * 0.95f, 0.2f, 0.72f), new Vector3(0f, 0.62f, dp / 2f - 0.42f), dark);
-        for (int i = 0; i < Lamps; i++)
+        if (health) Box(new Vector3(wd * 0.95f, 0.2f, 0.72f), new Vector3(0f, 0.62f, dp / 2f - 0.42f), dark);
+        for (int i = 0; i < lamps.Length; i++)
         {
             lamps[i] = new MeshInstance3D
             {
@@ -110,25 +138,25 @@ public sealed partial class WorldView
             root.AddChild(smoke[i]);
         }
         _root.AddChild(root);
-        return new EngineView { Root = root, Body = body, Wheel = wheel, WheelAt = wheel.Rotation, Pistons = [.. pistons], PistonY = pistons.Count > 0 ? pistons[0].Position.Y : 0f, Glow = glow, Smoke = smoke, Lamps = lamps };
+        return new EngineView { At = (g.X, g.Y), Root = root, Body = body, Wheel = wheel, WheelAt = wheel.Rotation, Pistons = [.. pistons], PistonY = pistons.Count > 0 ? pistons[0].Position.Y : 0f, Glow = glow, Smoke = smoke, Lamps = lamps };
     }
 
-    private void MoveEngine(EngineView v, in GuardedState g, World w, float dt)
+    private void MoveEngine(EngineView v, in GuardedState g, World w, float dt, float winding = 0f)
     {
         float health = g.MaxHp > 0f ? Math.Clamp(g.Hp / g.MaxHp, 0f, 1f) : 0f;
         bool cut = g.Running && g.LastHurt >= 0 && w.Tick - g.LastHurt < 40, bad = g.Running && health < 0.4f;
-        float want = g.Running ? 0.25f + 0.75f * health : 0f;
+        float want = g.Running ? 0.25f + 0.75f * health + 2.2f * winding : 0f; // a boss on it drives it faster and faster
         v.Speed += (want - v.Speed) * Math.Min(1f, dt * (g.Running ? 3f : 1.5f));
         v.Slump += ((g.Running ? 0f : 1f) - v.Slump) * Math.Min(1f, dt * 4f);
         v.Angle = (v.Angle + dt * v.Speed * 7f) % MathF.Tau;
         v.Wheel.Rotation = v.WheelAt + new Vector3(0f, -v.Angle, 0f);
         for (int i = 0; i < v.Pistons.Length; i++) // one up, one down, twice a turn
             v.Pistons[i].Position = v.Pistons[i].Position with { Y = v.PistonY + 0.24f * MathF.Sin(v.Angle * 2f + i * MathF.PI) };
-        float t = (float)_time, shake = A11y.ReducedMotion ? 0f : cut ? bad ? 0.09f : 0.045f : 0f;
+        float t = (float)_time, shake = A11y.ReducedMotion ? 0f : winding > 0f ? 0.012f + 0.06f * winding * winding : cut ? bad ? 0.09f : 0.045f : 0f;
         v.Body.Rotation = new Vector3(0.10f * v.Slump + shake * MathF.Sin(t * 31f), 0f, 0.14f * v.Slump + (bad ? 0.05f : 0f) + shake * MathF.Cos(t * 23f));
         v.Body.Position = new Vector3(0f, -0.12f * v.Slump, 0f);
         float bright = g.Running ? w.Tick < g.SafeUntil ? 1f : 0.35f + 0.55f * health : 0.12f;
-        v.Glow.AlbedoColor = new Color(bright, bright, bright * 0.95f);
+        v.Glow.AlbedoColor = new Color(bright, bright, bright * 0.95f).Lerp(HostileColor, winding * 0.8f);
         int lit = g.Running ? Math.Max(1, (int)MathF.Ceiling(health * Lamps - 0.01f)) : (int)(g.Restart * Lamps); // stopped: they fill as you start it
         for (int i = 0; i < v.Lamps.Length; i++)
         {

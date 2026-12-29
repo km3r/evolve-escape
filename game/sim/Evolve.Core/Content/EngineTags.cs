@@ -68,6 +68,8 @@ public static class EngineCues
     public const string PushedOver = "cue/pushed-over";
     /// <summary>A heavy enemy sat down on an objective's spot (Ballast).</summary>
     public const string SatDown = "cue/sat-down";
+    /// <summary>A docked boss took enough damage and fell off.</summary>
+    public const string KnockedOff = "cue/knocked-off";
 
     public static readonly string[] All = [BossPhase, CoverBroke, PlayerPulse];
 }
@@ -109,4 +111,11 @@ public static class EngineFeatures
         },
         _ => throw new ArgumentException($"'{id}' is not an engine feature", nameof(id)),
     };
+}
+
+/// <summary>Boss channels the code itself reads (<c>registries/channels.json</c>).</summary>
+public static class EngineChannels
+{
+    /// <summary>A docked boss winds itself up (0-1; 0 = it isn't sitting).</summary>
+    public const string Winding = "channel/winding", Shaken = "channel/shaken";
 }

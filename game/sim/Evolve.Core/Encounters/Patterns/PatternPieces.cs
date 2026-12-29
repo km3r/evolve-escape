@@ -100,6 +100,14 @@ public interface IPatternContext : IEnemyContext
     bool ReviveIn(ObjectiveArea area) => false;
     /// <summary>An enemy of this type (or its marker) is in the area.</summary>
     bool EnemyIn(string enemyId, ObjectiveArea area) => false;
+    // What docking asks (DockPieces.cs).
+    float Hp => 0f;
+    float MaxHp => 1f;
+    /// <summary>The areas of a feature kind that are on.</summary>
+    IReadOnlyList<ObjectiveArea> FeaturesOn(string kind) => [];
+    /// <summary>How far the body gets in a straight line before a wall, a solid feature or the arena's side stops it.</summary>
+    float BodyReach(float dirX, float dirY, float max) => max;
+    void PlayCue(string id, float value) { }
     /// <summary>Another boss's lane or sweep covers the spot, warned or live.</summary>
     bool InOtherBossLane(float x, float y) => false;
 }

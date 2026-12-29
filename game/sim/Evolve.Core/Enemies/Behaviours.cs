@@ -70,6 +70,8 @@ public interface IEnemyContext
     /// <summary>This tick's move goes over things that stop feet but not shots (a leap over the lift's engine).</summary>
     void FlyOver() { }
     void Hold();
+    /// <summary>Walk to a point round walls, by a way wide enough for the body (a boss among engines).</summary>
+    void MoveToPoint(float x, float y) => MoveAlongFlow();
 
     /// <summary>Show a telegraph; impact comes after <paramref name="windupTicks"/> (never fewer than the floor). Returns its id.</summary>
     int BeginTelegraph(TelegraphShape shape, float dirX, float dirY, float length, float width, int windupTicks, int count = 0);
@@ -270,6 +272,8 @@ public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params,
 public sealed record ChaseParams
 {
     public float SpeedScale { get; init; } = 1f;
+    /// <summary>Take a way wide enough for the whole body (a big boss among engines and bollards), not the crowd's.</summary>
+    public bool Wide { get; init; }
 }
 
 /// <summary><c>behaviour/chase</c>: walk the flow field toward the nearest player (around walls). Enemies with no behaviours chase.</summary>
@@ -282,7 +286,12 @@ public sealed class ChaseBehaviour : EnemyBehaviour<ChaseParams>
         if (p.SpeedScale < 0f) v.Error("speedScale", "must be >= 0");
     }
 
-    protected override void Tick(ChaseParams p, ref BehaviourState state, IEnemyContext ctx) => ctx.MoveAlongFlow(p.SpeedScale);
+    protected override void Tick(ChaseParams p, ref BehaviourState state, IEnemyContext ctx)
+    {
+        if (!p.Wide) ctx.MoveAlongFlow(p.SpeedScale);
+        else if (ctx.TargetPlayer(out float x, out float y, out float d) && d > ctx.Radius + 0.5f) ctx.MoveToPoint(x, y);
+        else ctx.Hold();
+    }
 }
 
 public sealed record LungeParams

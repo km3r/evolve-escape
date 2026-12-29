@@ -372,6 +372,8 @@ public sealed class CorePlugins : IPluginModule
         registry.AddPiece(new Encounters.Patterns.LobVolleyPiece());
         registry.AddPiece(new Encounters.Patterns.SinkAreasPiece());
         registry.AddPiece(new Encounters.Patterns.AreaSpawnPiece());
+        registry.AddPiece(new Encounters.Patterns.DockPiece());
+        registry.AddDirectorPiece(new Encounters.Patterns.PlaceFeaturesPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.PhaseFeaturesPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.FeatureDeckPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.RevivePathDoorsPiece());

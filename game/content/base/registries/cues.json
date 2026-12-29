@@ -38,6 +38,10 @@
       "description": "A heavy enemy sat down on one of the objective's spots (the lift's deck, a Hold zone). Subject: the enemy. Position: where it sits. Value: the share it takes off the objective's progress."
     },
     {
+      "id": "cue/knocked-off",
+      "description": "A boss that sat down on something took enough damage and fell off, dazed. Subject: the boss. Position: the boss."
+    },
+    {
       "id": "cue/cover-broke",
       "description": "A piece of destructible cover broke. No subject. Position: the cover's centre."
     }

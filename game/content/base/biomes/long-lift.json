@@ -1,7 +1,7 @@
 {
   "id": "biome/long-lift",
   "display": "The Long Lift",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 4: every wave but the two boss fights (steps 5 and 6).",
+  "notes": "docs/design/content/biomes/long-lift.md, build step 5: everything but the last boss (step 6).",
   "arena": "arena/lift-deck",
   "slots": [
     {
@@ -30,6 +30,11 @@
         "wave": "wave/lift-ascend-c1",
         "reward": "branch-reward/normal"
       }
+    },
+    {
+      "wave": "wave/foreman",
+      "role": "slot-role/mini-boss",
+      "reward": "branch-reward/bonus-item"
     },
     {
       "wave": "wave/lift-hold"

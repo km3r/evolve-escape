@@ -69,8 +69,30 @@ public sealed partial class World
         return fx == 0f && fy == 0f ? (dx, dy) : (fx, fy);
     }
 
+    private FlowField? _wideWay;
+    private (int Walls, float Radius) _wideWayFor;
+
+    /// <summary>The way to a point for a big body, round walls and solid features. One field: it is only searched again when the
+    /// point's cell or a wall changes. False when no way is wide enough.</summary>
+    private bool WideWay(float x, float y, float toX, float toY, float radius, out float dx, out float dy)
+    {
+        var key = (_flow.WallVersion, radius);
+        if (_wideWay == null || _wideWayFor != key)
+        {
+            _wideWay = new FlowField(_arena, clearance: radius - 0.15f);
+            foreach ((Rect r, bool flow, _) in _wallsApplied) if (flow) _wideWay.SetDynamic(_wideWay.Grow(r), true);
+            _wideWayFor = key;
+        }
+        _wideWay.Build([(toX, toY)]);
+        (dx, dy) = _wideWay.Direction(x, y);
+        if (dx != 0f || dy != 0f) return true;
+        (dx, dy) = (toX - x, toY - y);
+        return dx * dx + dy * dy < 1f;
+    }
+
     private void ClearSpots()
     {
+        _wideWay = null;
         _spots.Clear();
         _spotFieldsFor.Clear();
         _spotFields.Clear();

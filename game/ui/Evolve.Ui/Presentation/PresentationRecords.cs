@@ -477,6 +477,9 @@ public sealed record RigDef
 /// <item><c>rig-driver/poses</c>: the first <c>poses</c> rule whose telegraph (shape, width range) this enemy shows picks a pose
 /// (<c>ram</c>, <c>baton</c>, <c>beam</c>, <c>overhead</c>) for <c>arms</c> [ram, baton]; while the <c>from</c> channel is set
 /// and no pose shows, the body leans <c>jamLean</c>° with the ram out and shudders.</item>
+/// <item><c>rig-driver/dock</c>: while <c>from</c> (0-1) is set the body turns to the engine beside it, rises onto it (<c>rise</c>, <c>lean</c>),
+/// reaches round it with its first arm (<c>reach</c>°) and trembles; <c>timer</c> (0-1) tips it back (<c>tip</c>°). <c>nodes</c> show
+/// only from boss phase <c>wearFrom</c> on.</item>
 /// <item><c>rig-driver/attack-sources</c>: where its attacks come from: an emitter on the crown (<c>crown</c> m) for thin
 /// lines (≤ <c>beamWidth</c>), a vent ring (<c>ventRadius</c>) for ring telegraphs, pods lobbed from a hatch onto owner-less
 /// circles ≤ <c>podRadius</c>, floor conduits to its other line telegraphs (hazard bands).</item>

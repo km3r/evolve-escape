@@ -166,7 +166,7 @@ public class StateCoverageTests
         "_eliteTags",
         "_bossThresholds",
         "_guardFlow", // rebuilt from _guarded and the walls every few ticks
-        "_spots", "_spotFieldsFor", "_spotFields", "_heavyFloor", "_heavyFloorFor", // offered again by the objective every tick from its hashed state; who has which is on the enemy
+        "_spots", "_spotFieldsFor", "_spotFields", "_heavyFloor", "_heavyFloorFor", "_wideWay", "_wideWayFor", // offered again by the objective every tick from its hashed state; who has which is on the enemy
         "_bossGroupNames", // display names for the HUD, set with _bossGroup
         "_slots",
         "_scaling", // RunScaling: difficulty × player count, resolved from the setup and content (and _tuning, which is hashed)

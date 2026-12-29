@@ -100,11 +100,88 @@
   },
   "scenarios": [
     {
+      "id": "playtest/foreman",
+      "title": "Biome 3: the Foreman",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Straight to the new mini-boss, a repair crane that sits down on the engines, with a build strong enough to fight it.",
+      "try": [
+        "When it sits down on an engine, run at it and unload: it falls off dazed",
+        "2+ players: stand at an engine and it picks another one",
+        "Let it finish once, and dodge the ring",
+        "At the end, bait its charges into a bollard"
+      ],
+      "watch": [
+        "Did you run towards it when it sat down?",
+        "Which attack hit you without you seeing why?"
+      ],
+      "questions": [
+        {
+          "id": "foreman-sit",
+          "text": "When it sat down, I…",
+          "options": [
+            "Backed off",
+            "Kept shooting from where I was",
+            "Ran at it"
+          ]
+        },
+        {
+          "id": "foreman-length",
+          "text": "The fight was…",
+          "options": [
+            "Too short",
+            "About right",
+            "Too long"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 4",
+          "give weapon napalm-lance all 4",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all",
+          "give item surgical-steel all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item ballistics-chip all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation overclock-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "run goto 4"
+        ]
+      }
+    },
+    {
       "id": "playtest/lift-test",
       "title": "Biome 3: the climb",
       "players": "1–4",
-      "minutes": 9,
-      "summary": "The whole Long Lift except its two bosses: five waves, two votes, with the kind of build a good run brings there.",
+      "minutes": 11,
+      "summary": "The whole Long Lift except its last boss: five waves, two votes and the Foreman, with the kind of build a good run brings there.",
       "try": [
         "Hit a Cutter: it leaves the engine and comes for you",
         "Shove the Ballast off its spot: it holds the lift back",

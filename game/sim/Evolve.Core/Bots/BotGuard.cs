@@ -134,4 +134,16 @@ internal static class BotGuard
         }
         return false;
     }
+
+    /// <summary>A boss that sits still on an engine is the moment to hit it: aim at it by hand, and walk into range first.</summary>
+    public static void AtADockedBoss(World world, int p, float px, float py, float range, Span<PlayerCommand> commands)
+    {
+        if (world.BossBar is not BossBarView bar || bar.Breather || world.FindEnemy(bar.EnemyId) is not EnemyState e) return;
+        if (world.BossChannel(bar.EnemyId, Content.EngineChannels.Winding) <= 0f) return;
+        float dx = e.X - px, dy = e.Y - py, d = MathF.Max(1e-3f, SimMath.Sqrt(dx * dx + dy * dy));
+        PlayerCommand c = commands[p];
+        (float mx, float my) = (c.MoveX, c.MoveY);
+        if (d > MathF.Max(3f, range * 0.8f)) (mx, my) = Way(world, px, py, e.X, e.Y);
+        commands[p] = world.Arena.ShotClear(px, py, e.X, e.Y) ? new PlayerCommand(mx, my, dx / d, dy / d, c.Buttons) : new PlayerCommand(mx, my, c.AimX, c.AimY, c.Buttons);
+    }
 }

@@ -73,6 +73,7 @@ public static class BotInput
             (float enemyAimX, float enemyAimY) = (commands[p].AimX, commands[p].AimY);
             PushObjectives(world, p, px, py, range, commands);
             AimAtObjective(world, p, px, py, commands);
+            BotGuard.AtADockedBoss(world, p, px, py, range, commands);
             if (prof.IsPerfect)
             {
                 GoRevive(world, p, px, py, commands);
