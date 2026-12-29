@@ -1,7 +1,7 @@
 {
   "id": "mutation/dynamo-heart",
   "display": "Dynamo Heart",
-  "description": "A kill sets off a shock pulse around the enemy (once every 4 seconds).",
+  "description": "Kills set off a shock pulse (4 s cooldown).",
   "kind": "implant",
   "strain": "strain:volt",
   "slot": "slot:torso",
@@ -27,7 +27,7 @@
     }
   ],
   "mk2": {
-    "description": "A kill sets off a shock pulse around the enemy (once every 2.5 seconds).",
+    "description": "Kills set off a shock pulse (2.5 s cooldown).",
     "effects": [
       {
         "on": "trigger:on-kill",

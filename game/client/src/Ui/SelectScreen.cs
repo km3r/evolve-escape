@@ -716,7 +716,7 @@ public sealed class SelectScreen
         }
     }
 
-    /// <summary>A rule or goal in the room it has (wrapped, then the 22 px floor and the narrow face); when it doesn't fit, a pointer to Info. Returns the height.</summary>
+    /// <summary>A rule or goal in the room it has (wrapped, then the 20 px floor and the narrow face); when it doesn't fit, a pointer to Info. Returns the height.</summary>
     private static float RuleOrPointer(CanvasItem c, Rect2 r, string text, Color color, string pointer)
     {
         if (r.Size.Y < Ui.MinPx || text.Length == 0) return 0;

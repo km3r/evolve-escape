@@ -22,7 +22,7 @@ public static class BreakSections
     /// <summary>A stat value in its own format (percent stats are fractions in data).</summary>
     public static string Format(StatDef stat, float value) => stat.Format switch
     {
-        StatFormat.Percent => (value * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%",
+        StatFormat.Percent => (value * 100f).ToString(MathF.Abs(value) < 0.01f ? "0.##" : "0.#", CultureInfo.InvariantCulture) + "%",
         StatFormat.PerSecond => value.ToString("0.##", CultureInfo.InvariantCulture) + "/s",
         StatFormat.Multiplier => "×" + value.ToString("0.##", CultureInfo.InvariantCulture),
         _ => value.ToString("0.##", CultureInfo.InvariantCulture),

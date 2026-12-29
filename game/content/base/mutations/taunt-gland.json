@@ -1,7 +1,7 @@
 {
   "id": "mutation/taunt-gland",
   "display": "Taunt Gland",
-  "description": "+50% Threat. Allies within 6 m take 10% less damage; you take 20% less.",
+  "description": "+50% Threat. 20% less damage taken, 10% less for allies within 6 m.",
   "kind": "implant",
   "strain": "strain:myo",
   "slot": "slot:head",
@@ -22,7 +22,7 @@
     "scaleStat": "stat/support-power"
   },
   "mk2": {
-    "description": "+50% Threat. Allies within 6 m take 15% less damage; you take 30% less.",
+    "description": "+50% Threat. 30% less damage taken, 15% less for allies within 6 m.",
     "aura": {
       "stat": "stat/damage-reduction",
       "radius": 6,

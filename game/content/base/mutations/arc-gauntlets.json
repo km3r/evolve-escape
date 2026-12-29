@@ -1,7 +1,7 @@
 {
   "id": "mutation/arc-gauntlets",
   "display": "Arc Gauntlets",
-  "description": "Once a second, a hit you land also arcs to 3 enemies nearby.",
+  "description": "Once a second, a hit arcs to 3 nearby enemies.",
   "kind": "implant",
   "strain": "strain:volt",
   "slot": "slot:arms",
@@ -27,7 +27,7 @@
     }
   ],
   "mk2": {
-    "description": "Once a second, a hit you land also arcs to 5 enemies nearby.",
+    "description": "Once a second, a hit arcs to 5 nearby enemies.",
     "effects": [
       {
         "on": "trigger:on-hit",

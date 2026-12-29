@@ -1,7 +1,7 @@
 {
   "id": "mutation/adaptive-cortex-serum",
   "display": "Adaptive Cortex Serum",
-  "description": "+3% damage for each strain you have a mutation from.",
+  "description": "+3% damage per strain you have.",
   "kind": "serum",
   "strain": "strain:neural",
   "exclusive": "character/baseline",

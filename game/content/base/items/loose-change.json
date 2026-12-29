@@ -1,7 +1,7 @@
 {
   "id": "item/loose-change",
   "display": "Loose Change",
-  "description": "+1% damage for every 15 currency you hold (up to 12%).",
+  "description": "+1% damage per 15 currency held (max 12%).",
   "short": "Damage for money you hold",
   "tags": [],
   "price": 40,

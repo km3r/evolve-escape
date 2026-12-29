@@ -78,7 +78,7 @@ public sealed class UiTheme
     public IReadOnlyDictionary<string, double> Size { get; }
     public IReadOnlyDictionary<string, TypeToken> Type { get; }
     public IReadOnlyDictionary<string, MotionToken> Motion { get; }
-    /// <summary>The text floor as % of height (2.75 = 22 px) and the line pitch factor.</summary>
+    /// <summary>The text floor as % of height (2.5 = 20 px) and the line pitch factor.</summary>
     public double FloorPct { get; }
     public double LinePitch { get; }
     public FontTokens Font { get; }
@@ -86,7 +86,7 @@ public sealed class UiTheme
     public PaletteDef Palette { get; }
     public List<string> Errors { get; } = [];
 
-    /// <summary>The text floor in design pixels (22).</summary>
+    /// <summary>The text floor in design pixels (20).</summary>
     public int FloorPx => (int)Math.Round(FloorPct * DesignHeight / 100.0);
 
     /// <summary>A colour token (throws for an unknown name: the client's required list is checked by tests and the self-test).</summary>

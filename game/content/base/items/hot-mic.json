@@ -1,7 +1,7 @@
 {
   "id": "item/hot-mic",
   "display": "Hot Mic",
-  "description": "Each of your crits makes you and allies within 6 m attack 5% faster for 4 s (up to 4 times).",
+  "description": "Crits: +5% attack speed for 4 s (max 4×), for you and allies within 6 m.",
   "short": "Crits speed up the team",
   "tags": [],
   "price": 44,

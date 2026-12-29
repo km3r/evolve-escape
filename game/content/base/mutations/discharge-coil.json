@@ -1,7 +1,7 @@
 {
   "id": "mutation/discharge-coil",
   "display": "Discharge Coil",
-  "description": "When you vent, release a shock pulse that damages and jolts every enemy within 5 m, then fire 40% faster for 10 s.",
+  "description": "Venting: a 5 m shock pulse, then +40% attack speed for 10 s.",
   "kind": "implant",
   "strain": "strain:volt",
   "slot": "slot:torso",
@@ -36,7 +36,7 @@
     }
   ],
   "mk2": {
-    "description": "When you vent, release a shock pulse that damages and jolts every enemy within 6 m, then fire 60% faster for 10 s.",
+    "description": "Venting: a 6 m shock pulse, then +60% attack speed for 10 s.",
     "effects": [
       {
         "on": "trigger:on-self-disable",

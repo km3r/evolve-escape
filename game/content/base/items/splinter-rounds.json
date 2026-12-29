@@ -1,7 +1,7 @@
 {
   "id": "item/splinter-rounds",
   "display": "Splinter Rounds",
-  "description": "Crits throw a splinter that hits a nearby enemy for the same damage.",
+  "description": "Crits also hit a nearby enemy for the same damage.",
   "short": "Crits hit a second enemy",
   "tags": [],
   "price": 44,

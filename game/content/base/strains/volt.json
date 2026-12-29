@@ -7,7 +7,7 @@
   "sets": [
     {
       "count": 2,
-      "description": "Your jolt chains jump to 1 more enemy.",
+      "description": "Jolts chain to 1 more enemy.",
       "modifiers": [
         {
           "stat": "stat/chain-jumps",
@@ -18,7 +18,7 @@
     },
     {
       "count": 3,
-      "description": "Your chain jumps can trigger reactions.",
+      "description": "Jolt chains can trigger reactions.",
       "modifiers": [
         {
           "stat": "stat/chain-can-react",

@@ -1,7 +1,7 @@
 {
   "id": "mutation/targeting-eye",
   "display": "Targeting Eye",
-  "description": "Your auto weapons deal +35% damage and focus the enemy you last hit with an aimed weapon.",
+  "description": "Auto weapons: +35% damage, and they focus the last enemy your aimed weapons hit.",
   "kind": "implant",
   "strain": "strain:neural",
   "slot": "slot:head",
@@ -38,7 +38,7 @@
     }
   ],
   "mk2": {
-    "description": "Your auto weapons deal +50% damage and focus the enemy you last hit with an aimed weapon.",
+    "description": "Auto weapons: +50% damage, and they focus the last enemy your aimed weapons hit.",
     "modifiers": [
       {
         "stat": "stat/focus-target",

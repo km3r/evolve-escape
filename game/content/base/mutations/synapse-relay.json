@@ -1,7 +1,7 @@
 {
   "id": "mutation/synapse-relay",
   "display": "Synapse Relay",
-  "description": "Your jolt chains reach much further and barely weaken as they jump.",
+  "description": "Jolt chains reach much further and barely weaken.",
   "kind": "implant",
   "strain": "strain:volt",
   "slot": "slot:head",
@@ -25,7 +25,7 @@
     }
   ],
   "mk2": {
-    "description": "Your jolt chains reach very far and don't weaken as they jump.",
+    "description": "Jolt chains reach very far and don't weaken.",
     "modifiers": [
       {
         "stat": "stat/chain-radius",

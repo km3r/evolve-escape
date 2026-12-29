@@ -1,7 +1,7 @@
 {
   "id": "mutation/killer-instinct",
   "display": "Killer Instinct",
-  "description": "Your first hit on each enemy deals double damage.",
+  "description": "First hit on each enemy: double damage.",
   "kind": "implant",
   "strain": "strain:myo",
   "slot": "slot:head",
@@ -16,7 +16,7 @@
     }
   ],
   "mk2": {
-    "description": "Your first hit on each enemy deals 2.5 times damage.",
+    "description": "First hit on each enemy: 2.5× damage.",
     "modifiers": [
       {
         "stat": "stat/damage",

@@ -1,7 +1,7 @@
 {
   "id": "item/overflow-valve",
   "display": "Overflow Valve",
-  "description": "+45% damage while above 90% HP.",
+  "description": "+45% damage above 90% HP.",
   "short": "+45% damage near full HP",
   "tags": [],
   "price": 48,

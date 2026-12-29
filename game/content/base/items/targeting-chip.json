@@ -1,7 +1,7 @@
 {
   "id": "item/targeting-chip",
   "display": "Targeting Chip",
-  "description": "+5% crit chance with aimed weapons.",
+  "description": "+5% aimed crit chance.",
   "short": "Aimed +5% crit chance",
   "tags": [],
   "price": 0,

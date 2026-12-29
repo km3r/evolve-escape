@@ -109,7 +109,7 @@ public sealed partial class BreakScreen
         {
             Panel s = _p[p];
             paged |= s.Modal != Modal.None && (s.Pages > 1 || s.Modal == Modal.Sheet);
-            if (s.Section == 1) x.Add(("X", "Lock"));
+            if (s.Section == 1 && s.Modal == Modal.Detail) x.Add(("X", "Lock")); // the shop's box says it, but the open card covers it
             if (s.Section == TradeSection) x.Add(("X", "Cancel"));
             if (s.Section == ReadySection && w.VoteSlot >= 0 && w.VoteOf(p) >= 0) x.Add(("X", "Clear vote"));
         }
@@ -224,6 +224,8 @@ public sealed partial class BreakScreen
         public int Open = -1;
         public OwnList?[] Lists = new OwnList?[2];
         public float EffectY;
+        /// <summary>2P: the height of the name strip under each weapon's picture (0: none).</summary>
+        public float NameH;
         /// <summary>The box's text size.</summary>
         public int Text = TMin;
     }
@@ -265,6 +267,13 @@ public sealed partial class BreakScreen
 
         var right = new Rect2(sec.Position.X + bodyW + split, sec.Position.Y, sec.Size.X - bodyW - split, sec.Size.Y);
         float headH = line + (q.Unfolded ? S1 : S3), tileH = l.Large ? Math.Max(OwnedCount(w, p).Serums, w.Items(p).Count) > 10 ? 150 : 200 : l.Small ? MathF.Min(94, (right.Size.Y - headH - 2 * gap) * 0.345f) : 104;
+        if (l.N == 2) // half a screen has the height for names under the pictures (user 2026-12-29), as many lines as yours need
+        {
+            float cell = Cells(right, w.SlotsShown(p), 1, S2)[0].Size.X;
+            q.NameH = Enumerable.Range(0, w.WeaponCount(p)).Select(i => TileName(w.Content.WeaponList[w.WeaponAt(p, i).Weapon], cell)?.Height ?? 0).DefaultIfEmpty(0).Max();
+            if (q.NameH > 0) q.NameH += S1;
+            tileH += q.NameH;
+        }
         q.Tiles = Cells(right, w.SlotsShown(p), tileH, l.Large ? S3 : S2);
         q.Heads = Cells(new Rect2(right.Position.X, right.Position.Y + tileH + gap, right.Size.X, headH), 2, headH, l.Large ? S4 : S2);
         float y = q.Heads[0].End.Y + (q.Unfolded ? 0 : gap);
@@ -471,7 +480,7 @@ public sealed partial class BreakScreen
         int twin = w.CombinePartner(p, i);
         if (twin >= 0)
         {
-            if (cp.Blocked == null) now.Add(new(CraftKind.Combine, Math.Min(i, twin), Math.Max(i, twin), [$"Combine both into T{cp.ToTier} · free", $"Combine into T{cp.ToTier}"], $"×{cp.DamageRatio.ToString("0.##", CultureInfo.InvariantCulture)} damage, and a slot opens"));
+            if (cp.Blocked == null) now.Add(new(CraftKind.Combine, Math.Min(i, twin), Math.Max(i, twin), [$"Combine both into T{cp.ToTier} · free", $"Combine into T{cp.ToTier}"], $"×{cp.DamageRatio.ToString("0.##", CultureInfo.InvariantCulture)} damage, frees a slot"));
             else later.Add(new(CraftKind.Blocked, i, twin, [$"Combine into T{cp.ToTier}: {cp.Blocked}", Cap(cp.Blocked)]));
         }
         else if (!IsEvolved(w, me.Weapon) && cp.ToTier > cp.FromTier) later.Add(new(CraftKind.Blocked, i, -1, [$"T{me.Tier + 1} needs another {Def(i).ShortDisplay} T{me.Tier}", $"T{me.Tier + 1} needs a second T{me.Tier}"]));
@@ -483,7 +492,7 @@ public sealed partial class BreakScreen
             string with = Def(k).ShortDisplay;
             if (f.Blocked == null)
                 now.Add(new(CraftKind.Fuse, Math.Min(i, k), Math.Max(i, k), [$"Fuse with {with} into {res.Display} · fee ◎{f.Fee}", $"Fuse with {with} into {res.ShortDisplay} · ◎{f.Fee}", $"Fuse into {res.Display} · fee ◎{f.Fee}", $"Fuse into {res.ShortDisplay} · ◎{f.Fee}"],
-                    res.Description.Length > 0 ? res.Description : $"≈ {w.EstimateDps(p, f.ResultId, w.FusedLevel(me.Tier, w.WeaponAt(p, k).Tier)):0} DPS, and a slot opens"));
+                    res.Description.Length > 0 ? res.Description : $"≈ {w.EstimateDps(p, f.ResultId, w.FusedLevel(me.Tier, w.WeaponAt(p, k).Tier)):0} DPS, frees a slot"));
             else later.Add(new(CraftKind.Blocked, Math.Min(i, k), Math.Max(i, k), [$"{res.Display} with {with}: {f.Blocked}", $"{res.ShortDisplay}: {f.Blocked}", $"{res.ShortDisplay} · {f.Blocked.Split(':')[0]}"]));
         }
         for (int k = 0; k < w.WeaponCount(p); k++)
@@ -545,7 +554,7 @@ public sealed partial class BreakScreen
                 continue;
             }
             bool focus = cur is { Kind: Kind.Tile } f && f.Index == i, partner = !focus && deeds.Count > 0 && deeds[0].Ready && (deeds[0].A == i || deeds[0].B == i);
-            PictureTile(c, w, p, q.Tiles[i], i, focus, partner, l.Large);
+            PictureTile(c, w, p, q.Tiles[i], i, focus, partner, l.Large, q.NameH);
         }
         for (int i = 0; i < 2; i++)
         {
@@ -604,17 +613,35 @@ public sealed partial class BreakScreen
         }
     }
 
-    /// <summary>A weapon as a picture: tier (1P: and name) bottom left, element bottom right, and a tag when it can combine, fuse or feed now.</summary>
-    private void PictureTile(CanvasItem c, World w, int p, Rect2 r, int index, bool focus, bool partner, bool named)
+    /// <summary>A weapon's name under its 2P tile's picture: one line, else two, in its full or short form; one long word breaks with a hyphen (null when nothing fits).</summary>
+    private static Ui.Block? TileName(WeaponDef wd, float tile)
+    {
+        float width = tile - 2 * S1;
+        string word = wd.ShortDisplay.Split(' ')[0];
+        int cut = (int)MathF.Ceiling(word.Length * 0.6f); // "Inciner-ator"
+        foreach ((string name, int lines) in new[] { (wd.Display, 1), (wd.ShortDisplay, 1), (wd.Display, 2), (wd.ShortDisplay, 2), ($"{word[..cut]}- {word[cut..]}", 2) })
+            if (Ui.Layout(name, TMin, width, Line(TMin) * lines + 1, Ui.Bold, lines, lineK: 1.06f) is { Fits: true } b) return b;
+        return null;
+    }
+
+    /// <summary>
+    /// A weapon as a picture: tier (1P: and name) bottom left, element bottom right, and a tag when it can combine, fuse or
+    /// feed now. <paramref name="nameH"/>: a strip under the picture for its name (2P).
+    /// </summary>
+    private void PictureTile(CanvasItem c, World w, int p, Rect2 r, int index, bool focus, bool partner, bool named, float nameH)
     {
         WeaponSlot ws = w.WeaponAt(p, index);
         WeaponDef wd = w.Content.WeaponList[ws.Weapon];
         (string? elem, bool filled) = ElementOf(w, p, ws.Weapon);
         Ui.Box(c, r, Ui.Tile, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RSm);
         if (partner) for (int k = 0; k < 2; k++) Ui.Frame(c, r.Grow(1 + k * 3), Ui.Txt2, 1, RSm + k * 3);
+        if (nameH > 0 && TileName(wd, r.Size.X) is Ui.Block nb)
+            Ui.Draw(c, new Vector2(r.Position.X + S1, r.End.Y - nameH + (nameH - nb.Height) / 2 - 2), nb, Ui.Txt, r.Size.X - 2 * S1, HorizontalAlignment.Center);
+        Rect2 whole = r;
+        r = r with { Size = new Vector2(r.Size.X, r.Size.Y - nameH) }; // the rest is the picture's
         float line = Line(TMin), foot = named ? line : 0, pw = MathF.Min(r.Size.X - 6, (r.Size.Y - foot - 6) * BuildModels.WeaponAspect), ph = pw / BuildModels.WeaponAspect;
         if (BuildModels.Weapon(wd.Id) is Texture2D pic) c.DrawTextureRect(pic, new Rect2(r.Position + (r.Size - new Vector2(pw, ph + foot)) / 2, new Vector2(pw, ph)), false);
-        else Ui.TextMid(c, r.Position, r.Size.Y, Ui.First(r.Size.X - 2 * S1, TMin, Ui.Bold, wd.ShortDisplay, wd.ShortDisplay.Split(' ')[0]), TMin, Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
+        else if (nameH <= 0) Ui.TextMid(c, r.Position, r.Size.Y, Ui.First(r.Size.X - 2 * S1, TMin, Ui.Bold, wd.ShortDisplay, wd.ShortDisplay.Split(' ')[0]), TMin, Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
         string tier = TierWord(w, ws);
         if (named) tier = Ui.First(r.Size.X - 2 * S1 - 6 - (elem != null ? IconMin + S1 : 0), TMin, Ui.Bold, $"{wd.Display} {tier}", $"{wd.ShortDisplay} {tier}", tier);
         Ui.Box(c, new Rect2(r.Position.X + 3, r.End.Y - 3 - line, Ui.Width(tier, TMin, Ui.Bold) + 2 * S1, line), Ui.Tile with { A = 0.75f }, null, 0, RSm); // over a busy picture the tier still reads
@@ -628,7 +655,7 @@ public sealed partial class BreakScreen
             Ui.Box(c, tr, Ui.ChainBlue, null, 0, RSm);
             Ui.TextMid(c, tr.Position, tr.Size.Y, tag, TMin, Ui.Ink, Ui.Bold, gw, HorizontalAlignment.Center);
         }
-        if (focus) SellBar(c, r, p);
+        if (focus) SellBar(c, whole, p);
     }
 
     /// <summary>The box's title row: a name, and one fact at its right end. Returns the y under it.</summary>
@@ -691,7 +718,7 @@ public sealed partial class BreakScreen
         }
         if (deeds.Count == 0 && y + line <= foot + 0.5f)
         {
-            Ui.Text(c, new Vector2(b.Position.X, y), IsEvolved(w, ws.Weapon) ? "Feed it a copy of a parent weapon" : "Top tier", size, Ui.Txt2);
+            Ui.Text(c, new Vector2(b.Position.X, y), IsEvolved(w, ws.Weapon) ? "Feed it a parent weapon" : "Top tier", size, Ui.Txt2);
             y += line;
         }
         // Tips on: this weapon's tip, where a line is free.
@@ -707,7 +734,7 @@ public sealed partial class BreakScreen
         if (w.ImplantIn(p, slot) is not string id)
         {
             float at = BoxTitle(c, b, word, "Empty slot");
-            Ui.Draw(c, new Vector2(b.Position.X, at), Ui.Layout($"No implant for your {word} yet. They come from your picks.", q.Text, b.Size.X, b.End.Y - at), Ui.Txt2, b.Size.X);
+            Ui.Draw(c, new Vector2(b.Position.X, at), Ui.Layout("Implants come from picks.", q.Text, b.Size.X, b.End.Y - at), Ui.Txt2, b.Size.X);
             return;
         }
         MutationBox(c, w, p, q, id, word);
@@ -774,7 +801,7 @@ public sealed partial class BreakScreen
         {
             Rect2 b = BoxInner(q.Box);
             float at = BoxTitle(c, b, "", q.Open == 0 ? "No serums yet" : "No items yet");
-            Ui.Text(c, new Vector2(b.Position.X, at), q.Open == 0 ? "They come from your picks." : "They come from the shop.", TMin, Ui.Txt2);
+            Ui.Text(c, new Vector2(b.Position.X, at), q.Open == 0 ? "From picks." : "From the shop.", TMin, Ui.Txt2);
             return;
         }
         int on = it.Kind == Kind.Owned ? it.Index : -1;
@@ -835,14 +862,14 @@ public sealed partial class BreakScreen
         }
         MutationDef m = w.Content.Mutation(id);
         lines.Add(new(m.Description, tx));
-        if (m.Kind == MutationKind.Implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant · always on", t2, Slot: m.Slot));
+        if (m.Kind == MutationKind.Implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant", t2, Slot: m.Slot));
         else lines.Add(new($"Serum · you have {w.Mutations(p).ToArray().Count(x => x == id)}", t2, Icon: G.Serum));
         if (w.Content.StrainForTag(m.Strain) is StrainDef st)
         {
             int have = w.StrainCount(p, m.Strain);
-            lines.Add(new($"{st.Display} strain: you have {have}", tx, Bold: true, Tag: st.Tag));
+            lines.Add(new($"{st.Display} strain {have}", tx, Bold: true, Tag: st.Tag));
             foreach (SetBonusDef set in st.Sets.OrderBy(x => x.Count))
-                lines.Add(new($"{set.Count}-set, {SetState(set.Count, have, have)}: {set.Description}", have >= set.Count ? tx : t2, Icon: G.Star, IconColor: have >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off));
+                lines.Add(new($"{set.Count}-set{SetState(set.Count, have, have)}: {set.Description}", have >= set.Count ? tx : t2, Icon: G.Star, IconColor: have >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off));
         }
         WithBuild(AffectedWeapons(w, p, m.Modifiers));
         return new([m.Display.ToUpperInvariant()], lines);

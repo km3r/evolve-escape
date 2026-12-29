@@ -2,7 +2,7 @@
   "id": "weapon/rot-grinder",
   "display": "Rot Grinder",
   "notes": "Evolved. Spec: docs/design/content/evolved/rot-grinder.md (Approved 2026-11-05). Three Toxic saws (corrode on hit, ~1.4x a T4 Bone Saw); a hit drops a spore cloud at most once per 60 f (one revolution at base speed), cap 3. 2026-11-13 balance-analyst (docs/balance/2026-11-13-playtest-numbers.md): stats.damage 26 -> 18, effects.0.do.0.damage 8 -> 5. 2026-12-22 melee pass (user: 'way underpowered compared to the risk of getting close'; docs/balance/2026-12-22-melee-and-items.md): damage 18 -> 46, orbit 1.3 -> 1.8 u, saw 0.45 -> 0.55 u, whileHeld, to stay ahead of a T4 Bone Saw. 2026-12-23 (user: 'buff Rot Grinder too'; docs/balance/2026-12-23-melee-fusions.md): lobs spores on its own (autoPart weapon/rot-grinder-spores), damage 46 -> 54, orbit 1.8 -> 2 u, saw 0.55 -> 0.6 u, dropped cloud 5 -> 10 per tick, 1.5 -> 1.7 u, cap 3 -> 2, and the cloud now grows with the level.",
-  "description": "Saws circle you and shed spores where they cut. It also lobs a spore cloud at the nearest enemy. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "description": "Circling saws shed spores. Lobs spore clouds. Held: +2 armor, melee hits heal you for 1% of damage.",
   "autoPart": "weapon/rot-grinder-spores",
   "tags": [
     "mode:auto",

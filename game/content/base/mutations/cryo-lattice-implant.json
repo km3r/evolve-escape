@@ -1,7 +1,7 @@
 {
   "id": "mutation/cryo-lattice-implant",
   "display": "Cryo-Lattice",
-  "description": "Hand-aimed hits burst into frost, damaging and chilling nearby enemies (once per 0.5 s per weapon).",
+  "description": "Hand-aimed hits burst, damaging and chilling nearby enemies (0.5 s cooldown per weapon).",
   "kind": "implant",
   "strain": "strain:cryo",
   "slot": "slot:arms",
@@ -44,7 +44,7 @@
     }
   ],
   "mk2": {
-    "description": "Hand-aimed hits burst into frost, damaging and chilling nearby enemies (once per 0.35 s per weapon).",
+    "description": "Hand-aimed hits burst, damaging and chilling nearby enemies (0.35 s cooldown per weapon).",
     "effects": [
       {
         "on": "trigger:on-hit",

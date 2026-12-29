@@ -133,11 +133,11 @@ public sealed partial class MainMenu
     private static (List<string> HintLines, bool Below, float Height) RowLayout(HelpLegendRow r)
     {
         float icon = KeyRoom(r.Key);
-        float wordW = Ui.Width(r.Word, 24, Ui.Bold);
+        float wordW = Ui.Width(r.Word, TBody, Ui.Bold);
         if (r.Hint.Length == 0) return ([], false, Ui.Pitch(30));
         float beside = LegendColW - icon - wordW - 12;
-        if (Ui.Width(r.Hint, 22) <= beside) return ([r.Hint], false, Ui.Pitch(30));
-        List<string> lines = Ui.Wrap(r.Hint, 22, LegendColW - icon, 3);
+        if (Ui.Width(r.Hint, TMin) <= beside) return ([r.Hint], false, Ui.Pitch(30));
+        List<string> lines = Ui.Wrap(r.Hint, TMin, LegendColW - icon, 3);
         return (lines, true, Ui.Pitch(30) + lines.Count * Ui.Pitch(26));
     }
 
@@ -147,7 +147,7 @@ public sealed partial class MainMenu
     private static void LegendKey(CanvasItem c, string key, Vector2 pos, float s)
     {
         if (key.StartsWith("icon:", StringComparison.Ordinal)) Ui.Draw(c, Ui.IconByName(key[5..]), pos, s, Ui.Txt);
-        else if (key == "pair:twin") Ui.TextMid(c, pos, s, "×2", 22, Ui.Txt, Ui.Bold);
+        else if (key == "pair:twin") Ui.TextMid(c, pos, s, "×2", TMin, Ui.Txt, Ui.Bold);
         else if (key == "pair:fits") Ui.Draw(c, G.Link, pos, s, Ui.Txt);
         else Ui.TagMark(c, key, pos, s);
     }
@@ -168,10 +168,10 @@ public sealed partial class MainMenu
                 float rowH = Ui.Pitch(30), room = KeyRoom(r.Key);
                 LegendKey(c, r.Key, new Vector2(x, y + (rowH - 24) / 2), 24);
                 float wx = x + room;
-                float ww = Ui.TextMid(c, new Vector2(wx, y), rowH, r.Word, 24, Ui.Txt, Ui.Bold, LegendColW - room);
-                if (hint.Count > 0 && !below) Ui.TextMid(c, new Vector2(wx + ww + 12, y), rowH, hint[0], 22, Ui.Txt2, null, LegendColW - room - ww - 12);
+                float ww = Ui.TextMid(c, new Vector2(wx, y), rowH, r.Word, TBody, Ui.Txt, Ui.Bold, LegendColW - room);
+                if (hint.Count > 0 && !below) Ui.TextMid(c, new Vector2(wx + ww + 12, y), rowH, hint[0], TMin, Ui.Txt2, null, LegendColW - room - ww - 12);
                 if (below)
-                    for (int i = 0; i < hint.Count; i++) Ui.Text(c, new Vector2(wx, y + rowH + i * Ui.Pitch(26) - 4), hint[i], 22, Ui.Txt2, null, LegendColW - room);
+                    for (int i = 0; i < hint.Count; i++) Ui.Text(c, new Vector2(wx, y + rowH + i * Ui.Pitch(26) - 4), hint[i], TMin, Ui.Txt2, null, LegendColW - room);
                 y += h;
             }
             y += 6;

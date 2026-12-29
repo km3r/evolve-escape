@@ -1,5 +1,5 @@
 {
-  "notes": "UI design tokens (docs/design/ui/design-system.md §2, ADR-0006 §2; N1 Issue 20). Colours are #RRGGBB or #RRGGBBAA, or an alias: '@token' (another colour here), '@players[n]' / '@hostile' (presentation/palette.json, never copied). Starting values are the Ui.cs constants of the M6 build, so this file changes no pixels; folding the near-identical greys is Issue 22's job. type.* sizes are % of screen height (800 design px = 100%); 'floor' is the smallest text at any text size (22 px). Motion tokens each have a reduced-motion twin ('cut', 'fade:<s>', 'static', 'unchanged'). lint: contrastPairs [fg, bg, ratio] are checked in normal vision, the three Machado 2009 views and greyscale; deltaE keeps the listed tokens away from hostile, gold and every player colour. Packs may override any token (later packs win).",
+  "notes": "UI design tokens (docs/design/ui/design-system.md §2, ADR-0006 §2; N1 Issue 20). Colours are #RRGGBB or #RRGGBBAA, or an alias: '@token' (another colour here), '@players[n]' / '@hostile' (presentation/palette.json, never copied). Starting values are the Ui.cs constants of the M6 build, so this file changes no pixels; folding the near-identical greys is Issue 22's job. type.* sizes are % of screen height (800 design px = 100%); 'floor' is the smallest text at any text size (20 px; 22 until 2026-12-29). Motion tokens each have a reduced-motion twin ('cut', 'fade:<s>', 'static', 'unchanged'). lint: contrastPairs [fg, bg, ratio] are checked in normal vision, the three Machado 2009 views and greyscale; deltaE keeps the listed tokens away from hostile, gold and every player colour. Packs may override any token (later packs win).",
   "font": {
     "regular": "barlow/Barlow-Regular.ttf",
     "bold": "barlow/Barlow-SemiBold.ttf",
@@ -96,13 +96,13 @@
   "radius": { "sm": 4, "md": 6, "lg": 8 },
   "stroke": { "hair": 1, "frame": 2, "focus": 3, "glyph": 2 },
   "type": {
-    "floor": 2.75,
+    "floor": 2.5,
     "linePitch": 1.18,
-    "min": { "pct": 2.75, "weight": 400 },
-    "body": { "pct": 3.0, "weight": 400 },
-    "label": { "pct": 3.25, "weight": 600 },
-    "num": { "pct": 3.75, "weight": 600, "features": ["tnum"] },
-    "title": { "pct": 4.5, "weight": 600 },
+    "min": { "pct": 2.5, "weight": 400 },
+    "body": { "pct": 2.75, "weight": 400 },
+    "label": { "pct": 3.0, "weight": 600 },
+    "num": { "pct": 3.5, "weight": 600, "features": ["tnum"] },
+    "title": { "pct": 4.25, "weight": 600 },
     "display": { "pct": 6.0, "weight": 600 }
   },
   "motion": {

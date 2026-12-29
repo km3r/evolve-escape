@@ -1,7 +1,7 @@
 {
   "id": "mutation/spotter-lens",
   "display": "Spotter Lens",
-  "description": "Hand-aimed hits: +15% crit chance and +50% crit damage. Hand-aimed crits mark the target: it takes more damage from everyone. One mark at a time.",
+  "description": "Hand-aimed: +15% crit chance, +50% crit damage. Crits mark one target: it takes more damage from everyone.",
   "kind": "implant",
   "strain": "strain:neural",
   "slot": "slot:head",
@@ -62,7 +62,7 @@
     }
   ],
   "mk2": {
-    "description": "Hand-aimed hits: +25% crit chance and +75% crit damage. Hand-aimed crits mark the target: it takes more damage from everyone. One mark at a time.",
+    "description": "Hand-aimed: +25% crit chance, +75% crit damage. Crits mark one target: it takes more damage from everyone.",
     "modifiers": [
       {
         "stat": "stat/crit-chance",

@@ -1,7 +1,7 @@
 {
   "id": "weapon/breacher",
   "display": "Breacher",
-  "description": "Bashes the 3 nearest enemies and blasts whoever stands behind them. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "description": "Bashes the 3 nearest enemies and blasts those behind. Held: +2 armor, melee hits heal you for 1% of damage.",
   "notes": "Evolved. Spec: docs/design/content/evolved/breacher.md (Q-186). One blast per bash, at 120% of the bash that set it off; blasts never set off another.",
   "tags": [
     "mode:auto",

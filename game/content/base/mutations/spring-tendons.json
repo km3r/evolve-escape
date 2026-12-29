@@ -1,7 +1,7 @@
 {
   "id": "mutation/spring-tendons",
   "display": "Spring Tendons",
-  "description": "Your dash ends in a shockwave that damages nearby enemies.",
+  "description": "Dashes end in a damaging shockwave.",
   "kind": "implant",
   "strain": "strain:myo",
   "slot": "slot:legs",
@@ -25,7 +25,7 @@
     }
   ],
   "mk2": {
-    "description": "Your dash ends in a much stronger shockwave that damages nearby enemies.",
+    "description": "Dashes end in a much stronger shockwave.",
     "effects": [
       {
         "on": "trigger:on-dash-end",

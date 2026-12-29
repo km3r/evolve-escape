@@ -1,7 +1,7 @@
 {
   "id": "mutation/stim-injectors",
   "display": "Stim Injectors",
-  "description": "You attack 25% faster. Allies within 6 m attack 10% faster.",
+  "description": "+25% attack speed. Allies within 6 m: +10%.",
   "kind": "implant",
   "strain": "strain:myo",
   "slot": "slot:arms",
@@ -19,7 +19,7 @@
     "scaleStat": "stat/support-power"
   },
   "mk2": {
-    "description": "You attack 38% faster. Allies within 6 m attack 15% faster.",
+    "description": "+38% attack speed. Allies within 6 m: +15%.",
     "aura": {
       "stat": "stat/attack-speed",
       "radius": 6,

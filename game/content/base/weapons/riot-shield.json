@@ -1,7 +1,7 @@
 {
   "id": "weapon/riot-shield",
   "display": "Riot Shield",
-  "description": "Bashes the 2 nearest enemies and shoves them back. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "description": "Bashes the 2 nearest enemies back. Held: +2 armor, melee hits heal you for 1% of damage.",
   "notes": "Spec: docs/design/content/weapons/riot-shield.md (Proposed). Each enemy is shoved at most once per 2 s per shield, so it can't hold one in place.",
   "tags": [
     "mode:auto",

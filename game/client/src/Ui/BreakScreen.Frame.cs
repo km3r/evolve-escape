@@ -37,11 +37,11 @@ public sealed partial class BreakScreen
         /// <summary>The top bar's text size.</summary>
         public int HeadText => Large ? TLabel : TMin;
 
-        /// <summary>The card height a section gets: 300 at 1–2P; in a quadrant what the button row leaves.</summary>
-        public float CardH => Small ? MathF.Max(60, MathF.Min(230, Section.Size.Y - BtnH - S1)) : 300;
+        /// <summary>1–2P's cards; a quarter has tiles of its own (ShopPage).</summary>
+        public float CardH => 300;
         /// <summary>The button row under the cards (Reroll, the charge buy).</summary>
-        public float BtnH => Small ? MathF.Max(32, Line(TMin) + 8) : MathF.Max(40, Line(TLabel) + 9);
-        public float BtnY => Section.Position.Y + CardH + (Small ? S1 : S4);
+        public float BtnH => MathF.Max(40, Line(TLabel) + 9);
+        public float BtnY => Section.Position.Y + CardH + S4;
         /// <summary>The first line under the button row (1–2P).</summary>
         public float FocusY => BtnY + BtnH + 20;
         /// <summary>A modal inside the panel: from under the header to the hints.</summary>
@@ -78,6 +78,7 @@ public sealed partial class BreakScreen
     private static StripKind StripFor(World w, int p, int section) =>
         w.IsPrepBreak ? StripKind.None : section switch
         {
+            0 or 1 when w.Setup.PlayerCount >= 3 => StripKind.None, // a quarter's picks and shop have what you hold in their bottom row
             0 => w.CurrentOffer(p) is { Kind: PickKind.Mutation } ? StripKind.Body : StripKind.None, // a stat pick doesn't need your build (S-d)
             1 or TradeSection => StripKind.Weapons,
             _ => StripKind.None, // BUILD shows the body itself
@@ -243,7 +244,9 @@ public sealed partial class BreakScreen
         if (l.Kind != StripKind.None) BuildStrip(c, w, p, l, cur);
         switch (s.Section)
         {
+            case 0 when l.Small: DrawPickPage(c, w, p, l, items, cur, kb); break;
             case 0: DrawPicks(c, w, p, l, items, cur, dim); break;
+            case 1 when l.Small: DrawShopPage(c, w, p, l, items, cur, kb); break;
             case 1: DrawShop(c, w, p, l, items, cur, dim); break;
             case 2: DrawBuild(c, w, p, l, cur, kb); break;
             case ReadySection: DrawReady(c, w, p, l, items, cur); break;
@@ -259,7 +262,7 @@ public sealed partial class BreakScreen
         if (_time < s.ToastUntil)
         {
             // Over the button row, never the cards (S.4); a section with no button row: along its bottom edge.
-            float y = !dim && s.Section is 0 or 1 ? l.BtnY + (l.BtnH - ToastH) / 2 : l.Hints.Position.Y - S1 - ToastH;
+            float y = !dim && l.Small && s.Section is 0 or 1 ? l.Section.End.Y - ToastH : !dim && s.Section is 0 or 1 ? l.BtnY + (l.BtnH - ToastH) / 2 : l.Hints.Position.Y - S1 - ToastH;
             Kit.Kit.Toast(c, new Rect2(l.Section.Position.X, y, l.Section.Size.X, ToastH), s.Toast, p);
         }
     }

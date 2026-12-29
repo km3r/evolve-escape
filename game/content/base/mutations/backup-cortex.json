@@ -1,7 +1,7 @@
 {
   "id": "mutation/backup-cortex",
   "display": "Backup Cortex",
-  "description": "While you aim by hand, you take 25% less damage.",
+  "description": "25% less damage taken while aiming.",
   "kind": "implant",
   "strain": "strain:neural",
   "slot": "slot:torso",
@@ -24,7 +24,7 @@
     }
   ],
   "mk2": {
-    "description": "While you aim by hand, you take 35% less damage.",
+    "description": "35% less damage taken while aiming.",
     "modifiers": [
       {
         "stat": "stat/damage-reduction",

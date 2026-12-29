@@ -175,10 +175,10 @@ public sealed class WaveHud
         else if (Objective.Length > 0)
         {
             // Top centre of the window, with a 2 px shadow so it reads on any floor.
-            float ow = Ui.Width(Objective, 26, Ui.Bold);
+            float ow = Ui.Width(Objective, Kit.Kit.TLabel, Ui.Bold);
             var op = new Vector2((c.DesignSize.X - ow) / 2, MathF.Round(c.DesignSize.Y * 0.05f));
-            Ui.Text(c, op + new Vector2(0, 2), Objective, 26, Ui.Shadow, Ui.Bold);
-            Ui.Text(c, op, Objective, 26, Ui.Txt, Ui.Bold);
+            Ui.Text(c, op + new Vector2(0, 2), Objective, Kit.Kit.TLabel, Ui.Shadow, Ui.Bold);
+            Ui.Text(c, op, Objective, Kit.Kit.TLabel, Ui.Txt, Ui.Bold);
             if (ObjectiveProgress >= 0f)
             {
                 // A thin progress bar under the line (M3 Issue 3; ui-ux §11 refines it).
@@ -451,7 +451,7 @@ public sealed class WaveHud
             int sets = w.ActiveSetBonuses(p).Count(k => k.StartsWith(s.Id + "#", StringComparison.Ordinal));
             chips.Add($"{s.Display} {count}{new string('★', sets)}");
         }
-        if (chips.Count > 0) Ui.Text(c, new Vector2(x, at.Y + 6), string.Join(" · ", chips), 22, Ui.Txt with { A = 0.6f });
+        if (chips.Count > 0) Ui.Text(c, new Vector2(x, at.Y + 6), string.Join(" · ", chips), Kit.Kit.TMin, Ui.Txt with { A = 0.6f });
     }
 
     /// <summary>2 px diagonal hatching over a fill: the static warning look (reduced motion / flash reduction, §20.7.2–3).</summary>

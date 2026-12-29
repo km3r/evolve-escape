@@ -1,7 +1,7 @@
 {
   "id": "item/scar-tissue",
   "display": "Scar Tissue",
-  "description": "Melee hits give +1 armor for 3 s (up to 12 times).",
+  "description": "Melee hits: +1 armor for 3 s (max 12×).",
   "short": "Melee hits add armor",
   "tags": [],
   "price": 40,

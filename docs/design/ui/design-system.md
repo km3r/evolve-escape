@@ -227,3 +227,4 @@ The system itself is count-agnostic; the solver and `ui-matrix` make every scree
 - The font pick is the user's: raised to the main session for an `open-questions.md` entry (Barlow / IBM Plex Sans / Atkinson Hyperlegible Next).
 
 ## Review notes
+- **2026-12-29 (user: "shrink the font a tad"), changes §3.1:** the type scale is one step smaller (min 20 · body 22 · label 24 · num 28 · title 34 · display 48) and the floor is 20 px. `ui-theme.json`, the lint and the tests have it; §3.1's table and the other "22 px" mentions here still show the old values. Details: `ui-ux.md`, last note.

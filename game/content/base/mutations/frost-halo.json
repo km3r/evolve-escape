@@ -1,7 +1,7 @@
 {
   "id": "mutation/frost-halo",
   "display": "Frost Halo",
-  "description": "Every 2 seconds, chill the 6 enemies nearest you. You deal +30% damage to chilled enemies.",
+  "description": "Every 2 s, chill the 6 nearest enemies. +30% damage to chilled enemies.",
   "kind": "implant",
   "strain": "strain:cryo",
   "slot": "slot:head",
@@ -37,7 +37,7 @@
     }
   ],
   "mk2": {
-    "description": "Every 2 seconds, chill the 10 enemies nearest you. You deal +45% damage to chilled enemies.",
+    "description": "Every 2 s, chill the 10 nearest enemies. +45% damage to chilled enemies.",
     "modifiers": [
       {
         "stat": "stat/damage",

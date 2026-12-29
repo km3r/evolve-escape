@@ -1,7 +1,7 @@
 {
   "id": "weapon/slag-hammer",
   "display": "Slag Hammer",
-  "description": "A heavy swing that knocks the pack back and leaves burning ground in its way. Held: +2 armor, and melee hits heal you for 1% of their damage.",
+  "description": "Heavy swing: knocks enemies back and burns the ground. Held: +2 armor, melee hits heal you for 1% of damage.",
   "notes": "Evolved. Spec: docs/design/content/evolved/slag-hammer.md (Q-186). Fire is dropped by hand-aimed swings only, one patch per swing, 3 per owner. Damage is at E3, and the fire scales with the level too.",
   "tags": [
     "mode:aimed",

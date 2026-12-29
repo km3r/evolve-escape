@@ -1,7 +1,7 @@
 {
   "id": "item/panic-button",
   "display": "Panic Button",
-  "description": "When you're hit, blast nearby enemies away (once per 5 s).",
+  "description": "When hit, blast enemies away (5 s cooldown).",
   "short": "Blast when you are hit",
   "tags": [],
   "price": 26,
