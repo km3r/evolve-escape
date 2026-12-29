@@ -60,6 +60,7 @@ public class StateCoverageTests
         "_focusId",
         "_focusUntil",
         "_fxReadyAt",
+        "_fxOnce",
         "_features", // arena features (N1 Issue 6): MixShareHurtHash / MixTimedFeatureHash, in the old lists' byte order
         "_directorShare",
         "_god",
@@ -153,6 +154,7 @@ public class StateCoverageTests
         "_content",
         "_cueBossPhase", "_cueCoverBroke", "_cuePulse", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
         "_countedArmor", // as _countedCurrency, for armor
+        "_countedNear", // as _countedCurrency, for corroded enemies nearby
         "_countedCurrency", // the wallet the count modifiers (_countMods, hashed) were last computed for; derived from _currency and the items
         "_encounterVerbs", // a reused context object for boss pattern verbs (N1 Issue 8); the pattern state is on EnemyState.Pattern (hashed)
         "_camera",

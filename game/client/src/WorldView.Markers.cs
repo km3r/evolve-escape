@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Godot;
@@ -65,6 +66,39 @@ public sealed partial class WorldView
             var live = new HashSet<int>();
             foreach (HealPickupState k in heals) live.Add(k.Id);
             foreach (int id in new List<int>(_healBorn.Keys)) if (!live.Contains(id)) _healBorn.Remove(id);
+        }
+    }
+
+    private readonly MeshInstance3D?[] _groundRings = new MeshInstance3D?[SimConstants.MaxPlayers];
+
+    /// <summary>The ring a character's rule reaches (Meltdown's heat, Q-220): faint, in the element's colour, under a player who is up.</summary>
+    private void GroundRings(World w)
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            Evolve.Ui.GroundRingDef? def = w.IsActive(p) && !w.IsOut(p) && w.Character(p) is CharacterDef ch ? Presentation.Entry(ch.Id)?.GroundRing : null;
+            MeshInstance3D? ring = _groundRings[p];
+            if (def == null)
+            {
+                if (ring != null) ring.Visible = false;
+                continue;
+            }
+            if (ring == null)
+            {
+                Color tint = new(w.Content.Elements.First(e => e.Id == def.Element).Color);
+                var mat = new ShaderMaterial { Shader = _softDisc ??= GD.Load<Shader>("res://shaders/soft_disc.gdshader"), RenderPriority = -1 };
+                mat.SetShaderParameter("tint", new Color(tint, 0.3f));
+                mat.SetShaderParameter("feather", 0.06f);
+                mat.SetShaderParameter("inner", 0.95f);
+                _groundRings[p] = ring = FxMesh(new QuadMesh { Size = Vector2.One }, mat);
+                ring.RotationDegrees = new Vector3(-90f, 0f, 0f);
+                _root.AddChild(ring);
+            }
+            Vector3 at = PlayerPosition(p);
+            ring.Visible = true;
+            ring.Position = new Vector3(at.X, 0.03f, at.Z);
+            float grow = w.Content.Stats.ByRole(StatRole.BlastSize) is StatDef blast ? 1f + w.PlayerStat(p, blast).Value : 1f; // wider blasts widen the rule too
+            ring.Scale = new Vector3(def.Radius * 2f * grow, def.Radius * 2f * grow, 1f);
         }
     }
 

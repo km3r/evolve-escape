@@ -21,6 +21,8 @@ public class ContractTests
         ["verb/extra-shots"] = "{\"count\":2,\"spreadDegrees\":15,\"damage\":0.35}",
         ["verb/detonate-deployables"] = "{\"radius\":3}",
         ["verb/grant-currency"] = "{\"fraction\":0.1,\"max\":15}",
+        ["verb/heal"] = "{\"amount\":2}",
+        ["verb/spread-status"] = "{\"status\":\"status/corrode\",\"count\":3,\"radius\":4}",
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",
         ["verb/play-cue"] = "{\"cue\":\"cue/sonic-chime\",\"value\":1}",

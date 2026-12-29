@@ -32,6 +32,8 @@ public sealed record AreaDamageParams
     public bool ScalesWithWeapon { get; init; }
     /// <summary>Only this many enemies, the nearest first (0 = everyone in the area).</summary>
     public int MaxTargets { get; init; }
+    /// <summary>Not announced as a pulse: something else already shows it (Meltdown's ring, twice a second).</summary>
+    public bool Quiet { get; init; }
 }
 
 /// <summary>Damage that scales with a stat of the owner (<c>perStat</c>).</summary>
@@ -70,7 +72,7 @@ public sealed class AreaDamageVerb : EffectVerb<AreaDamageParams>
         if (p.PerStat != null) damage += p.PerStat.Amount * MathF.Max(0f, ctx.PlayerStat(ev.Source, p.PerStat.Stat));
         if (p.ScalesWithWeapon) damage *= ctx.WeaponTierDamage();
         int hits = ctx.DamageArea(ev.X, ev.Y, new AreaHit(p.Radius, damage, p.Tags, p.Status, p.StatusStacks, p.Knockback, p.Proc, p.React,
-                                                          p.Share * MathF.Max(0f, ev.Amount), p.ExcludeTarget ? ev.Target : -1, p.MaxTargets));
+                                                          p.Share * MathF.Max(0f, ev.Amount), p.ExcludeTarget ? ev.Target : -1, p.MaxTargets, p.Quiet));
         if (ctx.LogEnabled) ctx.Log($"area {p.Radius:0.#} u for {damage:0.#}: {hits} enemies");
     }
 }

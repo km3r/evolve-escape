@@ -255,11 +255,18 @@ public static class BotRunner
     /// <summary>The bots' loadout: the options' weapons, else the character's own (null), else the content's <c>botWeapons</c>.</summary>
     public static string[]? WeaponsFor(ContentSet content, BotRunOptions o) => o.Weapons ?? (o.Character != null ? null : content.Defaults.BotWeapons);
 
+    /// <summary>"a" = everyone plays a; "a,b" = one per slot, the last repeating.</summary>
+    private static string[] Team(string characters, int players)
+    {
+        string[] each = characters.Split(',');
+        return [.. Enumerable.Range(0, players).Select(p => each[Math.Min(p, each.Length - 1)])];
+    }
+
     public static WorldSetup SetupFor(ContentSet content, BotRunOptions o, ulong seed) => new()
     {
         PlayerCount = o.Players,
         PlayerLoadouts = WeaponsFor(content, o) is string[] loadout ? Enumerable.Repeat(loadout, o.Players).ToArray() : [],
-        PlayerCharacters = o.Character != null ? Enumerable.Repeat(o.Character, o.Players).ToArray() : [],
+        PlayerCharacters = o.Character != null ? Team(o.Character, o.Players) : [],
         PlayerItems = o.Items,
         Wave = o.Run == null ? WaveFor(content, o) : null,
         Run = o.Run,

@@ -134,8 +134,13 @@ public sealed class ContentSet
     /// <summary>A character's mechanic plug-in with its parameters (index into <see cref="CharacterList"/>), or null.</summary>
     public Characters.CompiledMechanic? CharacterMechanic(int characterIndex) => _mechanics[characterIndex];
 
-    internal void SetCharacters(CharacterDef[] characters, Characters.CompiledMechanic?[] mechanics)
+    private Dictionary<string, CompiledEffect[]> _characterEffects = new();
+    /// <summary>A character's own trigger effects (Q-220).</summary>
+    public IReadOnlyList<CompiledEffect> CharacterEffects(string id) => _characterEffects.TryGetValue(id, out CompiledEffect[]? fx) ? fx : [];
+
+    internal void SetCharacters(CharacterDef[] characters, Characters.CompiledMechanic?[] mechanics, Dictionary<string, CompiledEffect[]> effects)
     {
+        _characterEffects = effects;
         CharacterList = characters;
         _mechanics = mechanics;
         _characterIndex = characters.Select((c, i) => (c.Id, i)).ToDictionary(p => p.Id, p => p.i);

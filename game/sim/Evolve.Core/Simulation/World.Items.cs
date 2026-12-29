@@ -35,6 +35,8 @@ public sealed partial class World
         [ArmorHeld] = (w, p) => w._content.Stats.ByRole(StatRole.Armor) is StatDef a ? Math.Max(0, (int)(w.PlayerStat(p, a).Value + 0.001f)) : 0,
         // Unspent currency. It changes during a wave, so holders are re-checked every tick (RefreshLiveCounts).
         [CurrencyHeld] = (w, p) => w._currency[p],
+        // Enemies within 6 u (Antivenom Sac, Incubator: the corroded ones, by the modifier's own status). Re-checked every tick for holders.
+        [EnemiesNear] = (w, p) => w.CountNear(p, null),
     };
 
     private const string CurrencyHeld = "count/currency-held", ArmorHeld = "count/armor";
@@ -74,15 +76,16 @@ public sealed partial class World
     {
         foreach (ModifierDef m in _countMods[slot]) _modifiers[slot].Remove(m);
         _countMods[slot].Clear();
-        _countedCurrency[slot] = _countedArmor[slot] = -1;
+        _countedCurrency[slot] = _countedArmor[slot] = _countedNear[slot] = -1;
         void Add(CountModifierDef[] defs, bool armor = false)
         {
             foreach (CountModifierDef c in defs)
             {
                 if (c.Count == ArmorHeld != armor) continue;
-                int n = CountSources.TryGetValue(c.Count, out var source) ? source(this, slot) : 0;
+                int n = c.Count == EnemiesNear ? CountNear(slot, c.Status) : CountSources.TryGetValue(c.Count, out var source) ? source(this, slot) : 0;
                 if (c.Count == CurrencyHeld) _countedCurrency[slot] = _currency[slot];
                 if (armor) _countedArmor[slot] = n;
+                if (c.Count == EnemiesNear) _countedNear[slot] = NearKey(slot);
                 if (c.Max > 0) n = Math.Min(n, c.Max);
                 if (n <= 0) continue;
                 var mod = new ModifierDef { Stat = c.Stat, Op = c.Op, Value = c.ValuePer * n, Filter = c.Filter };
@@ -107,7 +110,8 @@ public sealed partial class World
     private void RefreshLiveCounts()
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            if (_countedCurrency[p] >= 0 && _countedCurrency[p] != _currency[p] || _countedArmor[p] >= 0 && _countedArmor[p] != CountSources[ArmorHeld](this, p)) RefreshCountModifiers(p);
+            if (_countedCurrency[p] >= 0 && _countedCurrency[p] != _currency[p] || _countedArmor[p] >= 0 && _countedArmor[p] != CountSources[ArmorHeld](this, p)
+                || _countedNear[p] >= 0 && _countedNear[p] != NearKey(p)) RefreshCountModifiers(p);
     }
 
     /// <summary>An item's shop price for this player this wave: inflation, then its rise per copy owned.</summary>

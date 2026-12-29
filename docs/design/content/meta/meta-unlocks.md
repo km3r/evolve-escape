@@ -107,6 +107,8 @@ Each character, base weapon, mutation and item file may carry an `unlock` block.
 | Overclocked | damage | starts unlocked |
 | **Triage** (new) | support | **research 80** (70–120) |
 | **Sightline** (new) | damage (aimed) | **challenge** `challenge/steady-hand` (§3) |
+| **Meltdown** (Q-220, Proposed) | tank | **research 80** |
+| **Carrier** (Q-220, Proposed) | control | **challenge** `challenge/outbreak`: beat the Warden Unit with the Toxin 2-set (same rule as §3) |
 
 Why this split: Sightline's challenge teaches hand-aimed play and the Neural strain, which is her whole identity (differentiator 1), and previews her. Triage by research is the "you'll get there" goal; a support is the role a fresh roster lacks, so the cost sits at the bottom of the range (80) to land within ~1 h whatever the player buys first. Their starters (Spore Pod, Railgun) stay unlocked for everyone; exclusives (Stim Injectors, Spotter Lens) follow their character.
 
@@ -129,10 +131,12 @@ Applied today: Auto-Shotgun passes as a variant (a second close-range firearm au
 | `mutation/hypertrophy-serum` | serum, Myo | research | 25 (20–40) | trade-off serums: a fresh profile sees pure upgrades; one per strain, so each strain keeps 3+ |
 | `mutation/overclock-serum` | serum, Volt | research | 25 (20–40) | same |
 | `mutation/reflex-serum` | serum, Neural | research | 25 (20–40) | same |
+| `mutation/accelerant-serum` | serum, Pyro | research | 25 | same (Q-220) |
+| `mutation/mutagen-serum` | serum, Toxin | research | 25 | same (Q-220) |
 | `item/minimalist-kit` | item, r2 | research | 35 (25–50) | a rule item that defines a named build (pillar 3), not a stat chip |
 | `item/ricochet-rounds` | item, r3 | research | 45 (35–60) | same; the only rarity 3 |
-| (implicit) Stim Injectors, Spotter Lens | exclusive implants | follow Triage / Sightline | — | no own rule |
-| **Total research catalogue** | | | **185** here + Triage 80 = **265** | |
+| (implicit) Stim Injectors, Spotter Lens, Core Breach, Incubator | exclusive implants | follow Triage / Sightline / Meltdown / Carrier | — | no own rule |
+| **Total research catalogue** | | | **235** here + Triage and Meltdown 80 each = **395** (was 265 before Q-220) | |
 
 **Pool check (fresh profile, any of the 4 starters):**
 | Strain | Still offered | Set bonuses |

@@ -116,12 +116,12 @@ Spreads, explosions and chains from set bonuses are follow-up events under the c
 | Strain | Theme | Leans toward | 2-set bonus (draft) | 3-set bonus (draft) |
 |---|---|---|---|---|
 | `strain:cryo` | coolant, nitrogen | control, Cryo | freezes last 30% longer | frozen enemies take +25% damage (vulnerability pool, capped) |
-| `strain:pyro` | plasma, incineration | damage, Thermal | burn spreads on death | burning enemies explode at low HP |
+| `strain:pyro` | plasma, incineration | damage, Thermal | +20% damage to burning enemies | burning enemies you kill explode and set others on fire (**built 2026-12-29**, `content/strains/pyro.md`) |
 | `strain:neural` | targeting, reflexes | aimed weapons | +15% aimed burst | reactions triggered by aimed hits deal +30% damage |
 | `strain:myo` | muscle, armor | tank, `family:melee` | +4 armor | taking a hit releases a shockwave (cooldown) |
 | `strain:hive` | drones, swarms | tech, summons | +1 summon (within the cap of 6) | element-less drones get your first element (a fill) |
 | `strain:cardio` | blood, regeneration | support, sustain | +HP regen | heals overheal into shields (max 25% max HP, proposal) |
-| `strain:toxin` | acids, pathogens | Toxic, DoT | corrosion stacks faster | corroded enemies spread corrosion on death |
+| `strain:toxin` | acids, pathogens | Toxic, DoT | Toxic hits add 1 more Corrode | corroded enemies you kill leave an acid pool (**built 2026-12-29**, `content/strains/toxin.md`) |
 | `strain:volt` | tesla, stun | Shock, chains | chains jump +1 | chain hits can trigger reactions |
 
 ### 3.6 Mutation examples (draft)

@@ -1,0 +1,26 @@
+{
+  "id": "mutation/caustic-serum",
+  "display": "Caustic Serum",
+  "description": "Toxic weapons: +15% damage. Blasts and clouds: 10% wider.",
+  "glyph": "serum-caustic",
+  "kind": "serum",
+  "strain": "strain:toxin",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.15,
+      "filter": {
+        "all": [
+          "element:toxic"
+        ]
+      }
+    },
+    {
+      "stat": "stat/blast-size",
+      "op": "flat",
+      "value": 0.1
+    }
+  ],
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/caustic-serum.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

@@ -1,0 +1,49 @@
+{
+  "id": "mutation/cauterizer",
+  "display": "Cauterizer",
+  "description": "Burning enemies you kill heal you 1 HP.",
+  "kind": "implant",
+  "strain": "strain:pyro",
+  "slot": "slot:torso",
+  "needs": [
+    {
+      "all": [
+        "element:thermal"
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "if": {
+        "targetStatus": "status/burn"
+      },
+      "cooldownFrames": 30,
+      "do": [
+        {
+          "verb": "verb/heal",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Burning enemies you kill heal you 2 HP.",
+    "effects": [
+      {
+        "on": "trigger:on-kill",
+        "if": {
+          "targetStatus": "status/burn"
+        },
+        "cooldownFrames": 45,
+        "do": [
+          {
+            "verb": "verb/heal",
+            "amount": 2
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/cauterizer.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

@@ -1,0 +1,39 @@
+{
+  "id": "mutation/antivenom-sac",
+  "display": "Antivenom Sac",
+  "description": "4% less damage taken per corroded enemy near you (max 40%).",
+  "kind": "implant",
+  "strain": "strain:toxin",
+  "slot": "slot:torso",
+  "needs": [
+    {
+      "all": [
+        "element:toxic"
+      ]
+    }
+  ],
+  "countModifiers": [
+    {
+      "stat": "stat/damage-reduction",
+      "op": "flat",
+      "valuePer": 0.04,
+      "count": "count/enemies-near",
+      "status": "status/corrode",
+      "max": 10
+    }
+  ],
+  "mk2": {
+    "description": "6% less damage taken per corroded enemy near you (max 48%).",
+    "countModifiers": [
+      {
+        "stat": "stat/damage-reduction",
+        "op": "flat",
+        "valuePer": 0.06,
+        "count": "count/enemies-near",
+        "status": "status/corrode",
+        "max": 8
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/antivenom-sac.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

@@ -218,6 +218,42 @@
       ],
       "currency": 150,
       "startLevel": 2.3
+    },
+    {
+      "id": "fire",
+      "stage": "mid",
+      "character": "character/meltdown",
+      "weapons": [
+        "weapon/incinerator@2",
+        "weapon/flare-pistol@1",
+        "weapon/security-smg@1",
+        "weapon/auto-shotgun@1"
+      ],
+      "mutations": [
+        "mutation/kindling-serum",
+        "mutation/accelerant-serum",
+        "mutation/volatile-serum"
+      ],
+      "currency": 60,
+      "startLevel": 1.15
+    },
+    {
+      "id": "toxic",
+      "stage": "mid",
+      "character": "character/carrier",
+      "weapons": [
+        "weapon/acid-sprayer@2",
+        "weapon/spore-pod@1",
+        "weapon/railgun@1",
+        "weapon/security-smg@1"
+      ],
+      "mutations": [
+        "mutation/neurotoxin-serum",
+        "mutation/caustic-serum",
+        "mutation/mutagen-serum"
+      ],
+      "currency": 60,
+      "startLevel": 1.15
     }
   ],
   "styles": [

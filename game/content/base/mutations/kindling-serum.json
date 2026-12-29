@@ -1,0 +1,17 @@
+{
+  "id": "mutation/kindling-serum",
+  "display": "Kindling Serum",
+  "description": "Firearms with no element become Thermal.",
+  "glyph": "serum-kindling",
+  "kind": "serum",
+  "strain": "strain:pyro",
+  "fill": {
+    "element": "element:thermal",
+    "filter": {
+      "all": [
+        "family:firearm"
+      ]
+    }
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/kindling-serum.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

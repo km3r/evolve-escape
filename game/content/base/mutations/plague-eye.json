@@ -1,0 +1,42 @@
+{
+  "id": "mutation/plague-eye",
+  "display": "Plague Eye",
+  "description": "Your first hit on each enemy adds 3 Corrode.",
+  "kind": "implant",
+  "strain": "strain:toxin",
+  "slot": "slot:head",
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "oncePerTarget": true
+      },
+      "do": [
+        {
+          "verb": "verb/apply-status",
+          "status": "status/corrode",
+          "stacks": 3
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Your first hit on each enemy adds 5 Corrode.",
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "if": {
+          "oncePerTarget": true
+        },
+        "do": [
+          {
+            "verb": "verb/apply-status",
+            "status": "status/corrode",
+            "stacks": 5
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/plague-eye.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

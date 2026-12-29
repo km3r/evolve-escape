@@ -648,6 +648,8 @@ public static class PluginContracts
         }
 
         public void Raise(string trigger, int targetId, float amount) => Calls.Add($"raise {trigger} {targetId} {amount}");
+        public float HealPlayer(int slot, float amount) { Calls.Add($"heal {slot} {amount}"); return amount; }
+        public int SpreadStatus(string statusId, int count, float radius, int stacks) { Calls.Add($"spread {statusId} {count} {radius} {stacks}"); return 0; }
         public void PlayCue(string cueId, float value) => Calls.Add($"cue {cueId} {value}");
         public bool AddFeature(string kind, float minX, float minY, float maxX, float maxY, float radius, int warningFrames, int frames, string? handle, float? damage)
         {

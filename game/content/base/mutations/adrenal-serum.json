@@ -2,6 +2,7 @@
   "id": "mutation/adrenal-serum",
   "display": "Adrenal Serum",
   "description": "+15% attack speed, +5% move speed.",
+  "glyph": "serum-adrenal",
   "kind": "serum",
   "strain": "strain:myo",
   "modifiers": [

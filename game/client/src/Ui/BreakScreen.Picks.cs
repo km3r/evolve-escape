@@ -131,6 +131,16 @@ public sealed partial class BreakScreen
                 words = b with { Size = new Vector2(b.Size.X - room - S1, b.Size.Y) };
             }
         }
+        else if (m is { Kind: MutationKind.Serum, Glyph: not null })
+        {
+            // A serum's pictogram in its strain's colour, where an implant shows its piece.
+            float need = name.Split(' ').Max(x => Ui.Width(x, TMin, Ui.Bold)) + 1, side = MathF.Min(MathF.Min(b.Size.Y - th, b.Size.X - need - S1), IconMin * 2.4f);
+            if (side >= IconMin)
+            {
+                Ui.Draw(c, Ui.PictureOf(m), new Vector2(b.End.X - side, b.Position.Y + (b.Size.Y - th - side) / 2), side, Ui.StrainColor(m.Strain));
+                words = b with { Size = new Vector2(b.Size.X - side - S1, b.Size.Y) };
+            }
+        }
         // The name: on one line, else two that end above the mark and stay left of the tag.
         Ui.Block n = Ui.Layout(name, TMin, words.Size.X, words.Size.Y - MathF.Max(IconMin, th), Ui.Bold, 1);
         float beside = MathF.Min(words.Size.X, b.Size.X - (tw > 0 ? tw + S1 : 0));

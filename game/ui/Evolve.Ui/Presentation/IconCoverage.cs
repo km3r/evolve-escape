@@ -25,6 +25,10 @@ public static class IconCoverage
         }
         foreach (ElementDef e in c.Elements) Need("registries/elements.json", e.Id, e.Glyph, "a plain dot");
         foreach (StrainDef s in c.StrainList) Need($"strains/{s.Id[(s.Id.IndexOf('/') + 1)..]}.json", s.Id, s.Glyph, "a letter");
+        foreach (MutationDef m in c.MutationList)
+            if (m.Kind == MutationKind.Serum) Need($"mutations/{m.Id[(m.Id.IndexOf('/') + 1)..]}.json", m.Id, m.Glyph, "the serum mark");
+        foreach (ItemDef i in c.ItemList)
+            if (i.Glyph != null) Need($"items/{i.Id[(i.Id.IndexOf('/') + 1)..]}.json", i.Id, i.Glyph, "the item mark");
         foreach (ReactionDef r in c.Reactions) Need("registries/reactions.json", r.Id, r.Glyph, "a spark");
         foreach (string ns in GlyphNamespaces)
             foreach (string v in c.Tags.Values(ns))

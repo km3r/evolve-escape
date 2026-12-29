@@ -1,0 +1,13 @@
+{
+  "id": "challenge/outbreak",
+  "display": "Outbreak",
+  "description": "Defeat the Warden Unit while a player has the Toxin 2-set bonus.",
+  "use": "challenge/boss-kill-with-build",
+  "params": {
+    "boss": "wave/warden-unit",
+    "set": "strain:toxin#2"
+  },
+  "order": 3,
+  "progressText": "Best: Toxin {current}/{target}",
+  "notes": "Q-220. Unlocks Carrier (its unlock block names this challenge); Incubator comes with it."
+}

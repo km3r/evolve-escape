@@ -2,6 +2,7 @@
   "id": "mutation/ionized-serum",
   "display": "Ionized Serum",
   "description": "Shock weapons: +15% damage, +10% attack speed.",
+  "glyph": "serum-ionized",
   "kind": "serum",
   "strain": "strain:volt",
   "modifiers": [

@@ -2,6 +2,7 @@
   "id": "mutation/adaptive-cortex-serum",
   "display": "Adaptive Cortex Serum",
   "description": "+3% damage per strain you have.",
+  "glyph": "serum-cortex",
   "kind": "serum",
   "strain": "strain:neural",
   "exclusive": "character/baseline",

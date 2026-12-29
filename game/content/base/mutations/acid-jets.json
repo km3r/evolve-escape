@@ -1,0 +1,52 @@
+{
+  "id": "mutation/acid-jets",
+  "display": "Acid Jets",
+  "description": "Dashing sprays acid where you started.",
+  "kind": "implant",
+  "strain": "strain:toxin",
+  "slot": "slot:legs",
+  "effects": [
+    {
+      "on": "trigger:on-dash",
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 3,
+          "damage": 40,
+          "perLevel": 4,
+          "status": "status/corrode",
+          "statusStacks": 3,
+          "react": true,
+          "tags": [
+            "delivery:area",
+            "element:toxic"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Dashing sprays a lot of acid where you started.",
+    "effects": [
+      {
+        "on": "trigger:on-dash",
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 4,
+            "damage": 60,
+            "perLevel": 6,
+            "status": "status/corrode",
+            "statusStacks": 5,
+            "react": true,
+            "tags": [
+              "delivery:area",
+              "element:toxic"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/acid-jets.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

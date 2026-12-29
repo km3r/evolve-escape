@@ -1,0 +1,17 @@
+{
+  "id": "mutation/neurotoxin-serum",
+  "display": "Neurotoxin Serum",
+  "description": "Aimed weapons with no element become Toxic.",
+  "glyph": "serum-neurotoxin",
+  "kind": "serum",
+  "strain": "strain:toxin",
+  "fill": {
+    "element": "element:toxic",
+    "filter": {
+      "all": [
+        "mode:aimed"
+      ]
+    }
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/neurotoxin-serum.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

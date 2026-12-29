@@ -114,20 +114,20 @@ public class LabTests
         IReadOnlyList<LabTab> tabs = LabRules.Catalog(C, p);
         Assert.Equal(LabRules.Kinds, tabs.Select(t => t.Kind));
         LabTab subjects = tabs[0];
-        Assert.Equal(["character/triage", "character/sightline"], subjects.Entries.Select(e => e.Id));
+        Assert.Equal(["character/meltdown", "character/triage", "character/carrier", "character/sightline"], subjects.Entries.Select(e => e.Id));
         Assert.Equal((LabState.Short, 40), (subjects.Entries[0].State, subjects.Entries[0].Need));
-        Assert.Equal(LabState.Challenge, subjects.Entries[1].State);
-        Assert.Equal("challenge/steady-hand", subjects.Entries[1].Challenge);
+        Assert.Equal([LabState.Challenge, LabState.Challenge], subjects.Entries.Skip(2).Select(e => e.State));
+        Assert.Equal("challenge/steady-hand", subjects.Entries[3].Challenge);
         LabTab mutations = tabs[2];
-        Assert.Equal(4, mutations.Locked); // three 25s + Hypothermic; exclusives follow their character (no cards)
+        Assert.Equal(6, mutations.Locked); // five 25s + Hypothermic; exclusives follow their character (no cards)
         Assert.Equal(LabState.Challenge, mutations.Entries[^1].State);
         Assert.DoesNotContain(mutations.Entries, e => e.Id is "mutation/stim-injectors" or "mutation/spotter-lens");
         LabTab items = tabs[3];
         Assert.Equal(["item/ricochet-rounds", "item/minimalist-kit"], items.Entries.Select(e => e.Id)); // short before unlocked
         Assert.Equal((LabState.Unlocked, true), (items.Entries[1].State, items.Entries[1].IsNew));
         Assert.Equal(1, items.Locked);
-        Assert.Equal(4, LabRules.Affordable(C, p)); // auto-shotgun 30 + the three 25 serums
-        Assert.Equal(8, LabRules.Locked(C, p)); // 2 subjects + 1 weapon + 4 mutations + 1 item
+        Assert.Equal(6, LabRules.Affordable(C, p)); // auto-shotgun 30 + the five 25 serums
+        Assert.Equal(12, LabRules.Locked(C, p)); // 4 subjects + 1 weapon + 6 mutations + 1 item
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class LabTests
         Assert.All(tabs.SelectMany(t => t.Entries), e => Assert.True(e.State is LabState.Short or LabState.Challenge));
         Assert.DoesNotContain(tabs.SelectMany(t => t.Entries), e => e.Id == "weapon/gone");
         Assert.Equal(0, LabRules.Affordable(C, With(0)));
-        Assert.Equal(9, LabRules.Locked(C, With(0))); // 2 subjects, 1 weapon, 4 mutations, 2 items
+        Assert.Equal(13, LabRules.Locked(C, With(0))); // 4 subjects, 1 weapon, 6 mutations, 2 items
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class LabTests
         NextGoal afford = LabRules.Next(C, With(25))!;
         Assert.True(afford.Affordable);
         Assert.StartsWith("Next: ", afford.Text);
-        Assert.EndsWith("· ready in the LAB (and 2 more)", afford.Text); // the three 25 serums
+        Assert.EndsWith("· ready in the LAB (and 4 more)", afford.Text); // the five 25 serums
         NextGoal shy = LabRules.Next(C, With(10))!;
         Assert.False(shy.Affordable);
         Assert.EndsWith(", 15 more", shy.Text);

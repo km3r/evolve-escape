@@ -1,0 +1,25 @@
+{
+  "id": "mutation/mutagen-serum",
+  "display": "Mutagen Serum",
+  "unlock": {
+    "type": "research",
+    "cost": 25
+  },
+  "description": "+20% bio damage. -8% tech damage.",
+  "glyph": "serum-mutagen",
+  "kind": "serum",
+  "strain": "strain:toxin",
+  "modifiers": [
+    {
+      "stat": "stat/bio-damage",
+      "op": "flat",
+      "value": 0.2
+    },
+    {
+      "stat": "stat/tech-damage",
+      "op": "flat",
+      "value": -0.08
+    }
+  ],
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/mutagen-serum.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

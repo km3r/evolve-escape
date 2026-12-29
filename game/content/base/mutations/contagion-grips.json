@@ -1,0 +1,75 @@
+{
+  "id": "mutation/contagion-grips",
+  "display": "Contagion Grips",
+  "description": "Once a second, a corroded enemy you hit splashes acid on 3 nearby.",
+  "kind": "implant",
+  "strain": "strain:toxin",
+  "slot": "slot:arms",
+  "needs": [
+    {
+      "all": [
+        "element:toxic"
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "targetStatus": "status/corrode"
+      },
+      "cooldownFrames": 60,
+      "do": [
+        {
+          "verb": "verb/spread-status",
+          "status": "status/corrode",
+          "count": 3,
+          "radius": 5
+        },
+        {
+          "verb": "verb/area-damage",
+          "radius": 5,
+          "maxTargets": 3,
+          "excludeTarget": true,
+          "damage": 16,
+          "perLevel": 1.6,
+          "tags": [
+            "element:toxic"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Once a second, a corroded enemy you hit splashes acid on 5 nearby.",
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "if": {
+          "targetStatus": "status/corrode"
+        },
+        "cooldownFrames": 60,
+        "do": [
+          {
+            "verb": "verb/spread-status",
+            "status": "status/corrode",
+            "count": 5,
+            "radius": 6
+          },
+          {
+            "verb": "verb/area-damage",
+            "radius": 6,
+            "maxTargets": 5,
+            "excludeTarget": true,
+            "damage": 16,
+            "perLevel": 1.6,
+            "tags": [
+              "element:toxic"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/contagion-grips.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

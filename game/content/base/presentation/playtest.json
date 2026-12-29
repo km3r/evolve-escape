@@ -100,6 +100,88 @@
   },
   "scenarios": [
     {
+      "id": "playtest/meltdown-pyro",
+      "title": "Meltdown and Pyro",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Pick Meltdown. You start with two Pyro pieces: the trail of fire and +20% damage to burning enemies.",
+      "try": [
+        "Walk into a crowd: everything inside the ring burns",
+        "Take a third Pyro card at the first break: burning enemies now explode",
+        "2P+: a teammate with a Shock or Toxic weapon stands behind you for reactions"
+      ],
+      "watch": [
+        "Is the ring easy to see, or in the way?",
+        "Is standing in the crowd fun, or just painful?",
+        "Do the explosions read, or is it noise?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give mutation hot-soles all",
+          "give mutation volatile-serum all",
+          "wave win",
+          "give currency 80 all",
+          "give xp 80 all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/carrier-toxin",
+      "title": "Carrier and Toxin",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Pick Carrier. You start with two Toxin pieces: your first hit corrodes, and Toxic hits add 1 more Corrode.",
+      "try": [
+        "Kill a weak enemy next to a strong one and watch the Corrode jump",
+        "Take a third Toxin card at the first break: corroded enemies leave acid pools",
+        "2P+: let a teammate shoot what you corroded"
+      ],
+      "watch": [
+        "Can you tell that the Corrode jumped?",
+        "Does the damage feel too low before it spreads?",
+        "Do the acid pools look like something that hurts you?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give mutation plague-eye all",
+          "give mutation caustic-serum all",
+          "wave win",
+          "give currency 80 all",
+          "give xp 80 all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/pyro-toxin-mix",
+      "title": "Pyro and Toxin on any character",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Any character. You start with one implant of each new strain that works with every weapon.",
+      "try": [
+        "Play your usual build and take the new cards when they come up",
+        "Look at the new cards, the Codex and MY BUILD: is every text clear?"
+      ],
+      "watch": [
+        "Which new card did you skip, and why?",
+        "Is there one you would always take?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give mutation flashpoint all",
+          "give mutation acid-jets all",
+          "wave win",
+          "give currency 80 all",
+          "give xp 80 all"
+        ]
+      }
+    },
+    {
       "id": "playtest/lift-test",
       "title": "Biome 3: guard the engine",
       "players": "1–4",

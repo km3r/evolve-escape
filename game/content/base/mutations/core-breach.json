@@ -1,0 +1,55 @@
+{
+  "id": "mutation/core-breach",
+  "display": "Core Breach",
+  "description": "When hit, burst into flames (6 m, 4 s cooldown).",
+  "kind": "implant",
+  "strain": "strain:pyro",
+  "slot": "slot:torso",
+  "exclusive": "character/meltdown",
+  "effects": [
+    {
+      "on": "trigger:on-hurt",
+      "cooldownFrames": 240,
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 6,
+          "damage": 60,
+          "perLevel": 6,
+          "status": "status/burn",
+          "statusStacks": 3,
+          "react": true,
+          "tags": [
+            "delivery:area",
+            "element:thermal"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "When hit, burst into flames (6 m, 2.5 s cooldown).",
+    "effects": [
+      {
+        "on": "trigger:on-hurt",
+        "cooldownFrames": 150,
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 6,
+            "damage": 60,
+            "perLevel": 6,
+            "status": "status/burn",
+            "statusStacks": 3,
+            "react": true,
+            "tags": [
+              "delivery:area",
+              "element:thermal"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/core-breach.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

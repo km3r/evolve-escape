@@ -1,0 +1,30 @@
+{
+  "id": "mutation/accelerant-serum",
+  "display": "Accelerant Serum",
+  "unlock": {
+    "type": "research",
+    "cost": 25
+  },
+  "description": "Thermal weapons: +25% damage. -2 armor.",
+  "glyph": "serum-accelerant",
+  "kind": "serum",
+  "strain": "strain:pyro",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.25,
+      "filter": {
+        "all": [
+          "element:thermal"
+        ]
+      }
+    },
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": -2
+    }
+  ],
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/accelerant-serum.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

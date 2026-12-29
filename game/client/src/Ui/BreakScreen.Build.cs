@@ -856,14 +856,14 @@ public sealed partial class BreakScreen
         {
             ItemDef d = w.Content.Item(id);
             lines.Add(new(d.Description, tx));
-            lines.Add(new($"Item · you have {w.Items(p).Count(x => x == id)}", t2, Icon: G.Item));
+            lines.Add(new($"Item · you have {w.Items(p).Count(x => x == id)}", t2, Icon: Ui.PictureOf(w.Content.Item(id))));
             WithBuild(AffectedWeapons(w, p, d.Modifiers));
             return new([d.Display.ToUpperInvariant()], lines);
         }
         MutationDef m = w.Content.Mutation(id);
         lines.Add(new(m.Description, tx));
         if (m.Kind == MutationKind.Implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant", t2, Slot: m.Slot));
-        else lines.Add(new($"Serum · you have {w.Mutations(p).ToArray().Count(x => x == id)}", t2, Icon: G.Serum));
+        else lines.Add(new($"Serum · you have {w.Mutations(p).ToArray().Count(x => x == id)}", t2, Icon: Ui.PictureOf(w.Content.Mutation(id))));
         if (w.Content.StrainForTag(m.Strain) is StrainDef st)
         {
             int have = w.StrainCount(p, m.Strain);

@@ -19,6 +19,11 @@ public static partial class Ui
     public static readonly Color Ink = Theme.C(UiTokens.Ink);
 
     /// <summary>A named glyph for data that names one (help.json, playtest.json, tags.json): the name itself when glyphs.json has it, else none.</summary>
+    /// <summary>A mutation's pictogram (Q-169): a serum's own, else its kind's.</summary>
+    public static string PictureOf(MutationDef m) => Theme.Glyphs.Has(m.Glyph) ? m.Glyph! : m.Kind == MutationKind.Serum ? G.Serum : G.Implant;
+    /// <summary>An item's pictogram: its own, else the item mark.</summary>
+    public static string PictureOf(ItemDef i) => Theme.Glyphs.Has(i.Glyph) ? i.Glyph! : G.Item;
+
     public static string IconByName(string? name) => Theme.Glyphs.Has(name) ? name! : G.None;
 
     // ---------------------------------------------------------------- the tag resolver

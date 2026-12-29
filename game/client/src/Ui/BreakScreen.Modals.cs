@@ -234,7 +234,7 @@ public sealed partial class BreakScreen
                 MutationDef m = w.Content.Mutation(card.Id);
                 lines.Add(new(m.Description, tx));
                 if (m.Kind == MutationKind.Implant) lines.Add(new($"{Ui.SlotWord(m.Slot)} implant", t2, Slot: m.Slot));
-                else lines.Add(new("Serum · stacks", t2, Icon: G.Serum));
+                else lines.Add(new("Serum · stacks", t2, Icon: Ui.PictureOf(m)));
                 string? old = w.ReplacedBy(p, m.Id);
                 if (old != null)
                 {

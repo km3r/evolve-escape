@@ -1704,7 +1704,9 @@ public partial class Main : Node3D
             router.TryJoin(Evolve.Core.Input.DeviceId.Pad(90)); // a stale router join (e.g. from the menu) must not block select
             var select = new Ui.SelectScreen(this, content, router);
             for (int i = 0; i < 4; i++) select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
-            for (int i = 0; i < 4; i++) select.Script(i, i < 3 ? "right A" : "left A"); // P4's right is Sightline: locked on a fresh profile (M4 Issue 12)
+            // Each moves right to the next open character (some tiles are locked on a fresh profile), then readies.
+            int NextOpen(int from) => Enumerable.Range(1, content.CharacterList.Count).First(k => !select.State.IsLocked(content.CharacterList[(from + k) % content.CharacterList.Count]));
+            for (int i = 0; i < 4; i++) select.Script(i, string.Concat(Enumerable.Repeat("right ", NextOpen(select.State.Cursor(i)))) + "A");
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
@@ -1727,9 +1729,11 @@ public partial class Main : Node3D
             mouseSelect.FakeMouse(new Vector2(640, 600), left: true); Frames(2);
             mouseSelect.FakeMouse(new Vector2(640, 600)); Frames(2);
             int mouseSlot = mouseRouter.SlotOf(Evolve.Core.Input.DeviceId.KeyboardMouse);
-            Vector2 tile2 = mouseSelect.TileCentre(2);
+            int openTile = 2;
+            while (mouseSelect.State.IsLocked(content.CharacterList[openTile])) openTile++;
+            Vector2 tile2 = mouseSelect.TileCentre(openTile);
             mouseSelect.FakeMouse(tile2); Frames(2);
-            bool hovered = mouseSlot == 0 && mouseSelect.State.Cursor(0) == 2;
+            bool hovered = mouseSlot == 0 && mouseSelect.State.Cursor(0) == openTile;
             mouseSelect.FakeMouse(tile2, left: true); Frames(2);
             mouseSelect.FakeMouse(tile2); Frames(2);
             bool mouseOk = hovered && mouseSelect.State.IsReady(0);

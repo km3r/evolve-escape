@@ -171,6 +171,16 @@ public interface IEffectContext
     /// <summary>A follow-up hit on the nearest other enemy near the event's target, for a share of the event's damage (Ricochet Rounds).</summary>
     bool BounceHit(float range, float share);
 
+    /// <summary>Heal a player who is up, never past max HP (<c>verb/heal</c>). Returns the HP gained.</summary>
+    float HealPlayer(int slot, float amount) => 0f;
+
+    /// <summary>
+    /// Copy a status from the event's target to its <paramref name="count"/> nearest neighbours within <paramref name="radius"/>
+    /// (<c>verb/spread-status</c>): <paramref name="stacks"/> each, or as many as the target has when 0. The copies don't
+    /// react. A target that died this tick still counts. Returns how many got it.
+    /// </summary>
+    int SpreadStatus(string statusId, int count, float radius, int stacks) => 0;
+
     /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
     void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks, float radius = 0f);
 
@@ -340,7 +350,7 @@ public sealed class PluginRegistry
 /// <summary>One area hit (<c>verb/area-damage</c>): damage before the owner's stats, tags for their modifiers, an optional
 /// status (stacks 0 = the status's own per-hit stacks), a push away from the centre, and whether its status can react.</summary>
 public readonly record struct AreaHit(float Radius, float Damage, string[] Tags, string? Status = null, int StatusStacks = 0,
-                                      float Knockback = 0f, float Proc = 0.5f, bool CanReact = false, float Extra = 0f, int Exclude = -1, int MaxTargets = 0);
+                                      float Knockback = 0f, float Proc = 0.5f, bool CanReact = false, float Extra = 0f, int Exclude = -1, int MaxTargets = 0, bool Quiet = false);
 
 /// <summary>A friendly zone from an effect (<c>verb/spawn-zone</c>).</summary>
 public readonly record struct ZoneSpawn(string Key, float Radius, int Frames, float Damage, string[] Tags, string? Status,
@@ -359,6 +369,8 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.DetonateDeployablesVerb());
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
+        registry.AddVerb(new Verbs.HealVerb());
+        registry.AddVerb(new Verbs.SpreadStatusVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());
         registry.AddVerb(new Verbs.PlayCueVerb());
         registry.AddVerb(new Verbs.FeatureAddVerb());

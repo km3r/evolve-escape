@@ -1,6 +1,7 @@
 {
   "notes": "Glyph atlas index (design-system §6.1, ADR-0006 §5; N1 Issue 20; replaces the client's Icon enum and Glyphs map). Each glyph is one white SVG on a 24-unit square (strokes >= 2 units) in presentation/glyphs/, or several layers, each tinted: 'main' = the colour the screen draws it in, 'a' / 'b' = a reaction's first / second element colour, '@token' = a ui-theme.json colour. Content names glyphs (elements.json, strains, reactions.json, tags.json, help.json and playtest.json icons), so a new strain, element, reaction or item glyph is one SVG plus one entry here, in any pack. The client rasterizes them at runtime into one atlas texture, at the sizes in use × the window scale. Frames (reaction hex, strain pill, family tag, mode badge) stay components drawn by the kit around the glyph. players: the P1–P4 shape glyphs. Device button glyphs (pad.*, key.*) are still drawn by the kit (Issue 21).",
   "families": [
+    "serum",
     "player",
     "element",
     "reaction",
@@ -110,6 +111,78 @@
     "hybrid": {
       "family": "mode",
       "file": "glyphs/hybrid.svg"
+    },
+    "vent": {
+      "family": "strain",
+      "file": "glyphs/vent.svg"
+    },
+    "canister": {
+      "family": "strain",
+      "file": "glyphs/canister.svg"
+    },
+    "serum-cortex": {
+      "family": "serum",
+      "file": "glyphs/serum-cortex.svg"
+    },
+    "serum-adrenal": {
+      "family": "serum",
+      "file": "glyphs/serum-adrenal.svg"
+    },
+    "serum-focus": {
+      "family": "serum",
+      "file": "glyphs/serum-focus.svg"
+    },
+    "serum-reflex": {
+      "family": "serum",
+      "file": "glyphs/serum-reflex.svg"
+    },
+    "serum-hypertrophy": {
+      "family": "serum",
+      "file": "glyphs/serum-hypertrophy.svg"
+    },
+    "serum-overclock": {
+      "family": "serum",
+      "file": "glyphs/serum-overclock.svg"
+    },
+    "serum-ionized": {
+      "family": "serum",
+      "file": "glyphs/serum-ionized.svg"
+    },
+    "serum-galvanic": {
+      "family": "serum",
+      "file": "glyphs/serum-galvanic.svg"
+    },
+    "serum-coolant": {
+      "family": "serum",
+      "file": "glyphs/serum-coolant.svg"
+    },
+    "serum-hypothermic": {
+      "family": "serum",
+      "file": "glyphs/serum-hypothermic.svg"
+    },
+    "serum-kindling": {
+      "family": "serum",
+      "file": "glyphs/serum-kindling.svg"
+    },
+    "serum-volatile": {
+      "family": "serum",
+      "file": "glyphs/serum-volatile.svg"
+    },
+    "serum-accelerant": {
+      "family": "serum",
+      "file": "glyphs/serum-accelerant.svg"
+    },
+    "serum-neurotoxin": {
+      "family": "serum",
+      "file": "glyphs/serum-neurotoxin.svg"
+    },
+    "serum-caustic": {
+      "family": "serum",
+      "file": "glyphs/serum-caustic.svg"
+    },
+    "serum-mutagen": {
+      "family": "serum",
+      "file": "glyphs/serum-mutagen.svg"
     },
     "serum": {
       "family": "slot",

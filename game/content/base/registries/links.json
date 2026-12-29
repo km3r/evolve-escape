@@ -6,7 +6,8 @@
       "display": "Crits",
       "mutations": [
         "mutation/focus-serum",
-        "mutation/spotter-lens"
+        "mutation/spotter-lens",
+        "mutation/flashpoint"
       ]
     },
     {
@@ -25,7 +26,8 @@
       "id": "link/kill",
       "display": "Kills",
       "mutations": [
-        "mutation/shard-spine"
+        "mutation/shard-spine",
+        "mutation/cauterizer"
       ]
     },
     {
@@ -33,7 +35,8 @@
       "display": "Dashing",
       "mutations": [
         "mutation/spring-tendons",
-        "mutation/frost-treads"
+        "mutation/frost-treads",
+        "mutation/acid-jets"
       ]
     },
     {

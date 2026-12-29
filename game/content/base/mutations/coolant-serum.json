@@ -2,6 +2,7 @@
   "id": "mutation/coolant-serum",
   "display": "Coolant Serum",
   "description": "Auto weapons with no element become Cryo.",
+  "glyph": "serum-coolant",
   "kind": "serum",
   "strain": "strain:cryo",
   "fill": {

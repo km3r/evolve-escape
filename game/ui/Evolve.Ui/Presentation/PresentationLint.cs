@@ -118,6 +118,11 @@ public static class PresentationLint
             if (slash <= 0) Error(file, "id", $"'{e.Id}' is not a '<kind>/<name>' ID");
             else if (ContentPrefixes.Contains(prefix) && !known.Contains(e.Id))
                 Error(file, "id", $"'{e.Id}' is not a loaded content ID (typo? the real one would then have no presentation)");
+            if (e.GroundRing is GroundRingDef ring)
+            {
+                if (!(ring.Radius > 0f)) Error(file, "groundRing.radius", "must be > 0");
+                if (!content.Elements.Any(el => el.Id == ring.Element)) Error(file, "groundRing.element", $"unknown element '{ring.Element}'");
+            }
             if (e.Greybox && (e.Model != null || e.Kit != null))
                 Warn(file, "greybox", $"'{e.Id}' is greybox but has a {(e.Model != null ? "model" : "kit")}; drop \"greybox\" once the art is in");
             if (e.Floor is FloorDef floor && Array.IndexOf(FloorDef.Styles, floor.Style) < 0)

@@ -1,0 +1,56 @@
+{
+  "id": "strain/toxin",
+  "display": "Toxin",
+  "tag": "strain:toxin",
+  "color": "#9BE03A",
+  "glyph": "canister",
+  "sets": [
+    {
+      "count": 2,
+      "description": "Toxic hits add 1 more Corrode.",
+      "modifiers": [
+        {
+          "stat": "stat/element-stacks",
+          "op": "flat",
+          "value": 1,
+          "filter": {
+            "all": [
+              "element:toxic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Corroded enemies you kill leave an acid pool.",
+      "effects": [
+        {
+          "on": "trigger:on-kill",
+          "if": {
+            "targetStatus": "status/corrode"
+          },
+          "do": [
+            {
+              "verb": "verb/spawn-zone",
+              "key": "strain/toxin#3",
+              "radius": 2.0,
+              "frames": 180,
+              "damage": 3,
+              "perLevel": 0.3,
+              "status": "status/corrode",
+              "statusStacks": 1,
+              "proc": 0.1,
+              "cap": 4,
+              "tags": [
+                "delivery:area",
+                "element:toxic"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Q-220. Spec: docs/design/content/strains/toxin.md (Proposed)."
+}

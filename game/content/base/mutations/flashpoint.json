@@ -1,0 +1,56 @@
+{
+  "id": "mutation/flashpoint",
+  "display": "Flashpoint",
+  "description": "+10% crit chance. Crits set enemies on fire.",
+  "kind": "implant",
+  "strain": "strain:pyro",
+  "slot": "slot:head",
+  "modifiers": [
+    {
+      "stat": "stat/crit-chance",
+      "op": "flat",
+      "value": 0.1
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "crit": true
+      },
+      "do": [
+        {
+          "verb": "verb/apply-status",
+          "status": "status/burn",
+          "stacks": 3
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "+16% crit chance. Crits set enemies ablaze.",
+    "modifiers": [
+      {
+        "stat": "stat/crit-chance",
+        "op": "flat",
+        "value": 0.16
+      }
+    ],
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "if": {
+          "crit": true
+        },
+        "do": [
+          {
+            "verb": "verb/apply-status",
+            "status": "status/burn",
+            "stacks": 5
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/flashpoint.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

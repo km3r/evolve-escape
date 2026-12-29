@@ -1,0 +1,51 @@
+{
+  "id": "strain/pyro",
+  "display": "Pyro",
+  "tag": "strain:pyro",
+  "color": "#FF7A1A",
+  "glyph": "vent",
+  "sets": [
+    {
+      "count": 2,
+      "description": "+20% damage to burning enemies.",
+      "modifiers": [
+        {
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.2,
+          "when": {
+            "targetStatus": "status/burn"
+          }
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "description": "Burning enemies you kill explode and set others on fire.",
+      "effects": [
+        {
+          "on": "trigger:on-kill",
+          "if": {
+            "targetStatus": "status/burn"
+          },
+          "do": [
+            {
+              "verb": "verb/area-damage",
+              "radius": 2.5,
+              "damage": 18,
+              "perLevel": 1.5,
+              "status": "status/burn",
+              "statusStacks": 2,
+              "react": true,
+              "tags": [
+                "delivery:area",
+                "element:thermal"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": "Q-220. Spec: docs/design/content/strains/pyro.md (Proposed)."
+}

@@ -460,7 +460,7 @@ public static partial class ContentLoader
             mutations[id] = m with
             {
                 Id = id, Display = m.Display + " Mk II", Description = up.Description, UpgradeOf = m.Id, Mk2 = null, Unlock = null,
-                Modifiers = up.Modifiers ?? m.Modifiers, Effects = up.Effects ?? m.Effects, Aura = up.Aura ?? m.Aura,
+                Modifiers = up.Modifiers ?? m.Modifiers, Effects = up.Effects ?? m.Effects, CountModifiers = up.CountModifiers ?? m.CountModifiers, Aura = up.Aura ?? m.Aura,
             };
             mutationFiles[id] = mutationFiles[m.Id];
         }
@@ -553,9 +553,15 @@ public static partial class ContentLoader
                 SetBonusDef bonus = st.Sets[i];
                 if (bonus.Count < 2) report.Error(sf, $"sets[{i}].count", "must be >= 2");
                 ValidateModifiers(bonus.Modifiers, $"sets[{i}].modifiers", sf, tags, stats, report);
+                foreach (ModifierDef mod in bonus.Modifiers)
+                    if (mod.When?.TargetStatus is string onStatus && !statusIds.Contains(onStatus)) report.Error(sf, $"sets[{i}].modifiers.when.targetStatus", $"unknown status '{onStatus}'");
                 setEffects[$"{st.Id}#{bonus.Count}"] = CompileEffects(bonus.Effects, $"{st.Id}#{bonus.Count}", sf, effectCtx, ref nextEffectKey);
             }
         }
+        // Last, so the keys of every other effect stay what they were.
+        var characterEffects = new Dictionary<string, CompiledEffect[]>();
+        foreach (CharacterDef c in characters.Values)
+            if (c.Effects.Length > 0) characterEffects[c.Id] = CompileEffects(c.Effects, c.Id, characterFiles[c.Id], effectCtx, ref nextEffectKey);
         foreach (CharacterDef c in characters.Values)
             foreach (string s in c.StrainLean)
                 if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
@@ -604,7 +610,7 @@ public static partial class ContentLoader
         set.SetCues(cues);
         set.SetFeatureKinds(features);
         set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
-        set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray());
+        set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray(), characterEffects);
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
     }
@@ -1121,8 +1127,10 @@ public static partial class ContentLoader
                     if (!ctx.Tags.Contains(t)) { ctx.Report.Error(file, $"{field}.if.source", $"unknown tag '{t}'"); ok = false; }
             if (fx.CooldownFrames < 0) { ctx.Report.Error(file, $"{field}.cooldownFrames", "must be >= 0"); ok = false; }
             if (fx.If?.TargetState is not (null or "frozen")) { ctx.Report.Error(file, $"{field}.if.targetState", "must be 'frozen' or left out"); ok = false; }
+            if (fx.If?.TargetStatus is string onStatus && !(onStatus.StartsWith("status/", StringComparison.Ordinal) && ctx.KnownIds.Contains(onStatus))) { ctx.Report.Error(file, $"{field}.if.targetStatus", $"unknown status '{onStatus}'"); ok = false; }
             if (ok) result.Add(new CompiledEffect(nextKey++, sourceId, fx.On, chance, calls.ToArray(), aimedOnly, fx.If?.Source, fx.CooldownFrames,
-                                                  fx.If?.Crit, fx.If?.TargetState == "frozen", fx.CooldownPerWeapon, fx.If?.Moving));
+                                                  fx.If?.Crit, fx.If?.TargetState == "frozen", fx.CooldownPerWeapon, fx.If?.Moving,
+                                                  fx.If?.TargetStatus, fx.If?.OncePerTarget == true));
         }
         return result.ToArray();
     }
@@ -1192,6 +1200,7 @@ public static partial class ContentLoader
             if (!stats.Contains(mods[i].Stat)) report.Error(file, $"countModifiers[{i}].stat", $"unknown stat '{mods[i].Stat}'");
             if (!World.CountSources.ContainsKey(mods[i].Count))
                 report.Error(file, $"countModifiers[{i}].count", $"unknown count '{mods[i].Count}' (known: {string.Join(", ", World.CountSources.Keys)})");
+            if (mods[i].Status != null && mods[i].Count != "count/enemies-near") report.Error(file, $"countModifiers[{i}].status", "only count/enemies-near reads a status");
         }
     }
 

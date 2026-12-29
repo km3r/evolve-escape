@@ -1,0 +1,64 @@
+{
+  "id": "mutation/hot-soles",
+  "display": "Hot Soles",
+  "description": "You leave a trail of fire as you run.",
+  "kind": "implant",
+  "strain": "strain:pyro",
+  "slot": "slot:legs",
+  "effects": [
+    {
+      "on": "trigger:on-pulse",
+      "if": {
+        "moving": true
+      },
+      "do": [
+        {
+          "verb": "verb/spawn-zone",
+          "key": "mutation/hot-soles",
+          "radius": 1.4,
+          "frames": 120,
+          "damage": 7,
+          "perLevel": 0.6,
+          "status": "status/burn",
+          "statusStacks": 1,
+          "proc": 0.1,
+          "cap": 5,
+          "tags": [
+            "delivery:area",
+            "element:thermal"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "You leave a wide trail of fire as you run.",
+    "effects": [
+      {
+        "on": "trigger:on-pulse",
+        "if": {
+          "moving": true
+        },
+        "do": [
+          {
+            "verb": "verb/spawn-zone",
+            "key": "mutation/hot-soles",
+            "radius": 1.9,
+            "frames": 150,
+            "damage": 9,
+            "perLevel": 0.8,
+            "status": "status/burn",
+            "statusStacks": 1,
+            "proc": 0.1,
+            "cap": 6,
+            "tags": [
+              "delivery:area",
+              "element:thermal"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/hot-soles.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}

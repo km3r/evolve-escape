@@ -353,6 +353,7 @@ public sealed partial class World
                     RebuildFills(p);
                 }
                 _mechState[p] = Characters.MechanicState.Fresh;
+                _itemEffects[p].AddRange(content.CharacterEffects(character.Id));
             }
             _weaponSlots[p] = character?.WeaponSlots ?? setup.WeaponSlots;
             string[] start = p < setup.PlayerLoadouts.Length && setup.PlayerLoadouts[p].Length > 0 ? setup.PlayerLoadouts[p]
@@ -3800,6 +3801,10 @@ public sealed partial class World
 
         public bool BounceHit(float range, float share) => _world.BounceHit(_current, range, share);
 
+        public float HealPlayer(int slot, float amount) => _world.HealPlayer(slot, amount);
+
+        public int SpreadStatus(string statusId, int count, float radius, int stacks) => _world.SpreadStatus(_current, statusId, count, radius, stacks);
+
         public void PlayCue(string cueId, float value) =>
             _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);
 
@@ -3817,7 +3822,7 @@ public sealed partial class World
         public int DamageArea(float x, float y, in AreaHit area)
         {
             // A weapon's own blast has its own look; an implant's or item's pulse is announced so the client can draw it.
-            if (!_ofWeapon && area.MaxTargets == 0) _world.RaisePulse(_current.Source, area, x, y, area.Radius * _world.BlastSize(_current.Source));
+            if (!_ofWeapon && !area.Quiet && area.MaxTargets == 0) _world.RaisePulse(_current.Source, area, x, y, area.Radius * _world.BlastSize(_current.Source));
             return _world.DamageArea(_current, x, y, area, zap: !_ofWeapon && area.MaxTargets > 0);
         }
 
@@ -3868,6 +3873,7 @@ public sealed partial class World
                 if (ev.Trigger == Triggers.OnHit) chance *= ev.ProcCoefficient; // proc coefficient scales on-hit chances
                 if (chance <= 0f) continue;
                 if (chance < 1f && Random.NextFloat() >= chance) continue;
+                if ((fx.TargetStatus != null || fx.OncePerTarget) && !_world.TargetAllows(fx, ev)) continue; // Q-220
                 if (fx.CooldownFrames > 0 && !_world.TryStartCooldown(ev.Source, fx, ev.Weapon)) continue; // per owner (or weapon) per effect
 
                 _current = ev with { Chain = new EffectChain(fx.Key, ev.Chain) };

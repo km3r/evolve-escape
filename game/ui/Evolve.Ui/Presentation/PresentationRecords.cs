@@ -6,6 +6,13 @@ namespace Evolve.Ui;
 // N1 Issue 11 so the runner can parse and lint them without Godot (ADR-0006 §1: Evolve.Ui holds the UI's pure C#
 // loaders and validators). Parsing is strict: an unknown field fails (PresentationBook).
 
+/// <summary>A ring on the floor around a character: its radius in units (keep it equal to the rule's) and the element whose colour it takes.</summary>
+public sealed record GroundRingDef
+{
+    public required float Radius { get; init; }
+    public required string Element { get; init; }
+}
+
 /// <summary>One <c>presentation/&lt;kind&gt;/&lt;name&gt;.json</c> file (ADR-0003 §8): a content ID's model and looks. The sim never reads it;
 /// the client draws from it and <c>evolve-runner validate</c> lints it (N1 Issue 11, <see cref="PresentationLint"/>).</summary>
 public sealed record PresentationEntry
@@ -54,6 +61,9 @@ public sealed record PresentationEntry
     public HeroDef? Hero { get; init; }
     /// <summary>Model enemies: how they walk, turn and pose for attacks (M6 enemy movement). Null = a rigid model.</summary>
     public CreatureDef? Creature { get; init; }
+
+    /// <summary>Characters: a faint ring on the floor around them, how far something they do reaches (Meltdown's heat).</summary>
+    public GroundRingDef? GroundRing { get; init; }
 
     public string? Notes { get; init; }
     /// <summary>

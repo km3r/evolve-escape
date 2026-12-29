@@ -1,0 +1,9 @@
+{
+  "id": "character/meltdown",
+  "greybox": true,
+  "groundRing": {
+    "radius": 3,
+    "element": "element/thermal"
+  },
+  "notes": "Q-220: stand-in body until the user approves the design (then a full art round, Q-164)."
+}

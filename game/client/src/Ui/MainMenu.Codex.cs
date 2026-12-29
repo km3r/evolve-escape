@@ -334,12 +334,12 @@ public sealed partial class MainMenu
         else if (content.HasMutation(id))
         {
             MutationDef m = content.Mutation(id);
-            if (m.Kind == MutationKind.Serum) { Icon(G.Serum); return; }
+            if (m.Kind == MutationKind.Serum) { Icon(Ui.PictureOf(m)); return; }
             if (!MayMake(id)) return;
             if (BuildModels.Weapon(BuildModels.KitPiece(m.Strain, m.Slot ?? ""), alone: true) is Texture2D t) Fit(t);
             else Icon(G.Implant);
         }
-        else if (content.HasItem(id)) Icon(G.Item);
+        else if (content.HasItem(id)) Icon(Ui.PictureOf(content.Item(id)));
         else if (content.StrainList.FirstOrDefault(s => s.Id == id) is StrainDef strain)
         {
             float s = MathF.Min(r.Size.X, r.Size.Y) * 0.8f;

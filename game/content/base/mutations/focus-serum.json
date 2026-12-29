@@ -2,6 +2,7 @@
   "id": "mutation/focus-serum",
   "display": "Focus Serum",
   "description": "Aimed weapons: +8% crit chance while aiming.",
+  "glyph": "serum-focus",
   "kind": "serum",
   "strain": "strain:neural",
   "modifiers": [

@@ -1,0 +1,41 @@
+{
+  "id": "character/carrier",
+  "display": "Carrier",
+  "role": "role/control",
+  "rule": "Corroded enemies you kill pass their Corrode to the 2 nearest.",
+  "description": "Patient number unknown: harmless to touch, terrible to stand next to. Infect one and watch it spread.",
+  "startingWeapons": [
+    "weapon/acid-sprayer"
+  ],
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": -0.08
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "if": {
+        "targetStatus": "status/corrode"
+      },
+      "do": [
+        {
+          "verb": "verb/spread-status",
+          "status": "status/corrode",
+          "count": 2,
+          "radius": 5
+        }
+      ]
+    }
+  ],
+  "strainLean": [
+    "strain:toxin"
+  ],
+  "unlock": {
+    "type": "challenge",
+    "challenge": "challenge/outbreak"
+  },
+  "notes": "Q-220. Spec: docs/design/content/characters/carrier.md (Proposed)."
+}

@@ -376,6 +376,7 @@ public sealed partial class WorldView
         RenderEnemyBullets(world, alpha);
         if (!Cinematic) RenderPickups(world, alpha);
         RenderHealPickups(world);
+        GroundRings(world);
         RenderShields(world, alpha);
         UpdateFlashes();
         UpdateFx();

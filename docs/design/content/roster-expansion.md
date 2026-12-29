@@ -2,7 +2,7 @@
 
 Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
 
-The plan for reaching the 1.0 minimum (Q-160 (b)) for characters and mutations. Decision: Q-220. Nothing here is built. All numbers are first guesses until the lab measures them.
+The plan for reaching the 1.0 minimum (Q-160 (b)) for characters and mutations. Decision: Q-220. **Batch 1 is built (2026-12-29, user: "Build batch one")**: its final card texts and numbers are in the data and each spec; the batch 1 tables below keep the first draft. Measured in `docs/balance/2026-12-29-pyro-toxin.md`. Batches 2 and 3 are ideas until approved; their numbers are first guesses.
 
 | | Now | After batch 1 | After batch 2 | After batch 3 | 1.0 minimum |
 |---|---|---|---|---|---|
@@ -105,7 +105,7 @@ Every strain is some character's lean.
 Five, one per role: Baseline, Bulwark, Overclocked, Cryo Failure, and **Medic Specimen** when batch 2 lands. Triage stays an unlock. Until then today's four stay.
 
 ## Items
-No new ones: the pool is already 10 over the target, and Pyro and Toxin need none. The work is **icons**: all items share one picture, and so do all serums (Q-169: vector pictograms). Batch 1 gives every serum its own; the 45 items come with batch 2.
+No new ones: the pool is already 10 over the target, and Pyro and Toxin need none. The work is **icons**: all items share one picture, and so do all serums (Q-169: vector pictograms). **Built in batch 1:** all 16 serums have their own. The 45 items come with batch 2.
 
 ## What it needs
 | Need | For | Kind |
@@ -122,4 +122,4 @@ No new ones: the pool is already 10 over the target, and Pyro and Toxin need non
 ## Worst combos to test in batch 1
 Pyro 3 chain explosions in dense 4P waves · Carrier + Toxin 3 + Contagion Grips (corrode everywhere) · Antivenom Sac on a tank (`playerDrCap` 0.65) · Volatile Serum stacked with Neural 3 · Combust from Pyro + Toxin together · Cauterizer healing in swarms.
 
-**Set odds:** batch 1 grows the mutation pool from 31 to 47 and the strains from 4 to 6, so off-lean sets get rarer. Re-run the Q-140 model and adjust `mutationOffers`.
+**Set odds:** measured. Off-lean 3-sets fall from 88% to 72% by wave 12, still above the ~65–70% goal of Q-142. At 8 strains they fall to 57%, so batch 2 has to adjust `mutationOffers`.

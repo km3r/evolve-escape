@@ -219,6 +219,7 @@ public sealed partial class World
     private void ClearTimedEffects(int p)
     {
         _fxReadyAt[p].Clear();
+        _fxOnce[p].Clear();
         for (int i = _buffs[p].Count - 1; i >= 0; i--) EndBuffs(p, _buffs[p][i].Key);
         _focusId[p] = -1;
     }

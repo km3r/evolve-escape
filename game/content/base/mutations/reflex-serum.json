@@ -3,6 +3,7 @@
   "display": "Reflex Serum",
   "unlock": { "type": "research", "cost": 25 },
   "description": "+12% aimed attack speed. -8% auto damage.",
+  "glyph": "serum-reflex",
   "kind": "serum",
   "strain": "strain:neural",
   "modifiers": [

@@ -460,6 +460,8 @@ public sealed record CountModifierDef
     public ModifierOp Op { get; init; } = ModifierOp.Flat;
     public required float ValuePer { get; init; }
     public required string Count { get; init; }
+    /// <summary><c>count/enemies-near</c>: only enemies with this status (null = every enemy).</summary>
+    public string? Status { get; init; }
     /// <summary>Cap on the count (0 = none).</summary>
     public int Max { get; init; }
     public TagFilterDef? Filter { get; init; }
@@ -495,6 +497,8 @@ public sealed record ItemDef
     public bool RevealsRecipes { get; init; }
     /// <summary>The effect in a few words for the shop card (about 30 characters); the full text shows when it's selected.</summary>
     public string? Short { get; init; }
+    /// <summary>Its pictogram, a name in <c>presentation/glyphs.json</c> (Q-169); null = the item mark.</summary>
+    public string? Glyph { get; init; }
     /// <summary>Combo themes it belongs to (<c>registries/links.json</c>): the shop leans toward items that share one with what the player owns.</summary>
     public string[] Links { get; init; } = [];
     /// <summary>A passive aura on the holder and nearby allies, like a mutation's (same-stat auras don't add up: the strongest wins).</summary>
@@ -572,6 +576,8 @@ public sealed record MutationDef
     public TagFilterDef[] Needs { get; init; } = [];
     /// <summary>Implants: what a second copy turns it into (Q-193). The loader makes it a mutation of its own, <c>&lt;id&gt;-mk2</c>.</summary>
     public MutationMk2Def? Mk2 { get; init; }
+    /// <summary>Its pictogram, a name in <c>presentation/glyphs.json</c> (Q-169: serums); null = the kind's own mark.</summary>
+    public string? Glyph { get; init; }
     /// <summary>Set by the loader on a Mk II: the implant it upgrades. Never written in data.</summary>
     [JsonIgnore] public string? UpgradeOf { get; init; }
     /// <summary>Offer weight (rare mutations below 1).</summary>
@@ -586,6 +592,7 @@ public sealed record MutationMk2Def
     public required string Description { get; init; }
     public ModifierDef[]? Modifiers { get; init; }
     public EffectDef[]? Effects { get; init; }
+    public CountModifierDef[]? CountModifiers { get; init; }
     public PlayerAuraDef? Aura { get; init; }
 }
 
@@ -641,6 +648,8 @@ public sealed record CharacterDef
     public CharacterMechanicDef? Mechanic { get; init; }
     /// <summary>Element fill (progression.md §3.3): element-less weapons of this player get this element tag (M1 Issue 20).</summary>
     public string? ElementFill { get; init; }
+    /// <summary>The character's own trigger effects (Q-220; Meltdown, Carrier): the same shape as a mutation's, from the start of the run.</summary>
+    public EffectDef[] Effects { get; init; } = [];
     /// <summary>Strain tags (<c>strain:…</c>) this character's mutation offers lean toward (economy-m2.md §6).</summary>
     public string[] StrainLean { get; init; } = [];
     /// <summary>A character aura (M4, Triage): same shape and tick as a mutation's <c>aura</c>; off while the holder is out.</summary>
@@ -880,6 +889,10 @@ public sealed record EffectConditionDef
     public string? TargetState { get; init; }
     /// <summary>true = only while the player is moving (false = only while they stand still).</summary>
     public bool? Moving { get; init; }
+    /// <summary>Only when the target has this status now (Q-220): on a kill, what it still had when it died.</summary>
+    public string? TargetStatus { get; init; }
+    /// <summary>true = once per enemy, wave and player (Plague Eye: your first hit on it).</summary>
+    public bool OncePerTarget { get; init; }
 }
 
 /// <summary>

@@ -1,0 +1,16 @@
+{
+  "id": "mutation/volatile-serum",
+  "display": "Volatile Serum",
+  "description": "Reactions: +25% damage.",
+  "glyph": "serum-volatile",
+  "kind": "serum",
+  "strain": "strain:pyro",
+  "modifiers": [
+    {
+      "stat": "stat/reaction-damage",
+      "op": "flat",
+      "value": 0.25
+    }
+  ],
+  "notes": "Q-220 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/volatile-serum.md. Numbers from the lab: docs/balance/2026-12-29-pyro-toxin.md."
+}
