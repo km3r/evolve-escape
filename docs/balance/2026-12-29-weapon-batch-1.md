@@ -88,7 +88,7 @@ The strongest late build the lab could find around each weapon, against a well-c
 
 - **The best gun builds got stronger:** 3.15–3.28 with the new guns against 2.99 without, so about 15 to 35% tougher enemies. Sunlance leads.
 - **Dragon's Breath's +110% is mostly one item.** Its best build is only as strong as the old gun builds; it starts from a weaker ordinary one. Blast Casing stacks without limit on area weapons.
-- Donor Bag is in seven of the nine best builds, with or without new weapons.
+- Donor Bag is in eight of the nine best builds, with or without new weapons.
 - None of these is changed. Blast Casing and Donor Bag are items, and one playtest will say more about Sunlance than another hunt.
 
 **If playtests say it's too much:** Sunlance damage 175 → 160 first, then a limit on Blast Casing copies.
