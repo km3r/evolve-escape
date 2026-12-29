@@ -183,6 +183,7 @@ public sealed partial class WorldView
             {
                 case "flame": case "spray": FeedStream(e.Owner, fired, e, !idle); return;
                 case "swing": StartSwing(e.Owner, fired, e, core, !idle); return;
+                case "whip": StartWhip(e.Owner, fired, e, core, !idle); return;
             }
         if (e.Amount > 0f) { AddWedge(e.X, e.Y, e.DX, e.DY, e.Amount, edge, 0.12, muzzle); return; }
         float width = 0.12f * look.StreakWidth * (idle ? AimCues.FallbackStreakWidth : 1f);
@@ -193,12 +194,36 @@ public sealed partial class WorldView
                 AddRibbon(e.X, e.Y, e.DX, e.DY, edge, width * 2.4f, 0.16, muzzle, 0f, 0.35f);
                 AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(Colors.White, 0.7f), width * 0.7f, 0.12, muzzle, 0f, 1f);
                 break;
+            case "burn":
+                BurnBeam(e, core, width, muzzle, idle);
+                break;
             case "bolt":
                 AddRibbon(e.X, e.Y, e.DX, e.DY, edge.Lerp(Colors.White, 0.25f), width, 0.12, muzzle, 0.22f, 1f);
                 break;
             default:
                 AddStreak(e.X, e.Y, e.DX, e.DY, edge, width, 0.12, muzzle);
                 break;
+        }
+    }
+
+    /// <summary>
+    /// A beam of fire (Sunlance): it keeps its element's own colour (the aim line already says whose it is), and flames lick
+    /// up along the line for a moment after it.
+    /// </summary>
+    private void BurnBeam(in SimEvent e, Color core, float width, Vector3? muzzle, bool idle)
+    {
+        int first = _streaks.Count;
+        AddRibbon(e.X, e.Y, e.DX, e.DY, core, width * 2.6f, 0.26, muzzle, 0f, idle ? 0.3f : 0.75f);
+        AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(new Color(1f, 0.93f, 0.7f), 0.8f), width * 0.9f, 0.2, muzzle, 0f, 1f);
+        for (int i = first; i < _streaks.Count; i++) _streaks[i].Material.BlendMode = BaseMaterial3D.BlendModeEnum.Add;
+        Vector3 from = muzzle ?? new Vector3(e.X, 0.6f, -e.Y), to = new(e.DX, 0.6f, -e.DY), along = to - from;
+        float len = along.Length();
+        if (idle || len < 0.05f) return;
+        int n = Math.Clamp((int)(len * 3.2f), 4, 48);
+        for (int k = 0; k < n; k++)
+        {
+            Vector3 at = from + along * ((k + PuffRand(0f, 1f)) / n);
+            AddPuff(new Puff { Kind = PuffKind.Flame, Start = at, Dir = new Basis(Vector3.Up, PuffRand(-3f, 3f)) * Vector3.Forward, Dist = PuffRand(0.05f, 0.35f), Rise = PuffRand(0.2f, 0.7f), Born = _time + PuffRand(0f, 0.07f), Life = PuffRand(0.3f, 0.55f), From = PuffRand(0.35f, 0.55f), To = PuffRand(0.5f, 0.95f), Tint = core, Alpha = 0.85f });
         }
     }
 

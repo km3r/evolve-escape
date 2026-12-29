@@ -74,6 +74,8 @@ Fires its auto part all the time (no fallback penalty). Aiming **adds** the aime
 | Thrown / knocked enemies | Gravity Gun throws, Sledge lanes and similar effects **damage the enemies they hit**, credited to the player (it's a player effect, not an enemy attack; `enemies.md`) |
 
 ## Roster and fusion plan to 1.0 (Status: Proposed · 2026-12-29 · Q-210)
+**Batch 1 is built** (user 2026-12-29: "Build batch 1"): 18 base weapons, 15 fusions. Measurements: `docs/balance/2026-12-29-weapon-batch-1.md`. Batches 2 and 3 are proposals.
+
 From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). Built and measured one batch at a time; the user approves each batch first. Names are working titles. The rest of the 30-weapon slate below stays for updates after 1.0.
 
 ### New base weapons (9)
@@ -94,7 +96,7 @@ From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). 
 |---|---|---|---|---|---|
 | 1 | **Sunlance** | Railgun + Flare Pistol | aimed | thermal | a beam that burns and marks everyone on the line |
 | 1 | **Permafrost Mortar** | Acid Sprayer + Cryo Grenade | aimed | toxic + cryo | a lobbed bomb that chills, then leaves acid: Frostbite by itself |
-| 1 | **Arc Saw** | Bone Saw + Cattle Prod | auto | shock | circling saws that chain lightning into the pack |
+| 1 | **Arc Saw** | Bone Saw + Cattle Prod | auto | shock | circling saws that chain lightning into the pack, and throw it a little further |
 | 1 | **Crop Duster** | Attack Drone + Spore Pod | auto | toxic | a drone that drops spore clouds on the crowd |
 | 1 | **Dragon's Breath** | Auto-Shotgun + Plasma Cutter | auto | thermal | short-range fire blasts |
 | 1 | **Stormshot** | Revolver + Eel Lash | aimed | shock | one heavy round that bounces and chains lightning |

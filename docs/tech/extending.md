@@ -95,7 +95,7 @@ Plug-ins live in C# and are registered by ID through an `IPluginModule`. Content
 **Effect fields and verbs added in M2** (pending pieces, 2026-11-06):
 - Effect: `cooldownFrames` (per owner per effect; `cooldownPerWeapon`), `if.crit`, `if.targetState: frozen`.
 - Triggers: `on-hurt`, `on-dash`, `on-dash-end`, `on-self-disable` (vent start), `on-freeze` (incl. a boss turning Frosted), `on-fire` (hand-aimed shots; raised only for players with an on-fire effect). On-kill events carry the killing hit's amount.
-- Verbs: `area-damage` (`perLevel`, `perStat`, `share`, `excludeTarget`, `status` + `statusStacks`, `knockback`, `proc`, `react`), `spawn-zone` (owned friendly zone; `key` shares a tick timer and the `cap`; on a weapon's own effects, `scalesWithWeapon` on either verb makes `damage` grow with its tier or fusion level), `seek-hits`, `extra-shots` (rotated copies of the shot, no weapon effects), `detonate-deployables`, `buff`, `grant-currency`, `bounce-hit`.
+- Verbs: `area-damage` (`perLevel`, `perStat`, `share`, `excludeTarget`, `status` + `statusStacks`, `knockback`, `proc`, `react`), `spawn-zone` (owned friendly zone; `key` shares a tick timer and the `cap`; on a weapon's own effects, `scalesWithWeapon` on either verb makes `damage` grow with its tier or fusion level), `seek-hits`, `extra-shots` (rotated copies of the shot, no weapon effects), `detonate-deployables`, `buff`, `grant-currency`, `bounce-hit` (`jumps`: a chain from enemy to enemy).
 - Status field `holdWhileFrozen` (Brittle); stat roles `chainJumps/Radius/Damage/CanReact`, `reactionDamage`, `damageReduction`, `focusTarget`.
 
 **Rules for verbs:**

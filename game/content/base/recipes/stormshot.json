@@ -1,0 +1,9 @@
+{
+  "id": "recipe/stormshot",
+  "parents": [
+    "weapon/revolver",
+    "weapon/eel-lash"
+  ],
+  "result": "weapon/stormshot",
+  "notes": "Spec: docs/design/content/evolved/stormshot.md (Q-210)."
+}

@@ -23,7 +23,7 @@ public sealed partial class WorldView
     /// <summary>A swung weapon this frame: turned from the aim (radians, + = left), raised, its head trailing the arm, and stretched by speed.</summary>
     private readonly record struct SwingPose(float Yaw, float Pitch, float Wrist, float Stretch, bool Moving);
 
-    private bool IsSwung(int weapon) => weapon >= 0 && _look[weapon].Cone == "swing";
+    private bool IsSwung(int weapon) => weapon >= 0 && _look[weapon].Cone is "swing" or "whip";
 
     private SwingPose SwingFor(World w, int p, int i)
     {

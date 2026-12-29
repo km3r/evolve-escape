@@ -605,7 +605,7 @@ public static class PluginContracts
         public int PlayerLevel(int slot) => 3;
         public int PlayerCurrency(int slot) => 50;
         public void GrantCurrency(int slot, int amount) => Calls.Add($"currency {slot} {amount}");
-        public bool BounceHit(float range, float share)
+        public bool BounceHit(float range, float share, int jumps = 1)
         {
             Calls.Add($"bounce {range} {share}");
             return true;

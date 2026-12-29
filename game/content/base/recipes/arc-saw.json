@@ -1,0 +1,9 @@
+{
+  "id": "recipe/arc-saw",
+  "parents": [
+    "weapon/bone-saw",
+    "weapon/cattle-prod"
+  ],
+  "result": "weapon/arc-saw",
+  "notes": "Spec: docs/design/content/evolved/arc-saw.md (Q-210)."
+}

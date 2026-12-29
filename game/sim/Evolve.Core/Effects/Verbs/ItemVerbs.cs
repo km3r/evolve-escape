@@ -37,11 +37,13 @@ public sealed record BounceHitParams
     public required float Range { get; init; }
     /// <summary>Share of the triggering hit's damage.</summary>
     public required float DamageShare { get; init; }
+    /// <summary>How many times it jumps, each from the last enemy it hit to the nearest one it hasn't hit yet (Stormshot: 3). Every jump deals the same share.</summary>
+    public int Jumps { get; init; } = 1;
 }
 
 /// <summary>
-/// <c>verb/bounce-hit</c> (M2 Issue 9, Ricochet Rounds): the hit jumps once to the nearest other enemy within range
-/// (line of sight) for a share of its damage, as a follow-up that carries the weapon's element and never reacts.
+/// <c>verb/bounce-hit</c> (M2 Issue 9, Ricochet Rounds): the hit jumps to the nearest other enemy within range (line of
+/// sight) for a share of its damage, as a follow-up that carries the weapon's element and never reacts. Once, or <c>jumps</c> times.
 /// </summary>
 public sealed class BounceHitVerb : EffectVerb<BounceHitParams>
 {
@@ -51,11 +53,12 @@ public sealed class BounceHitVerb : EffectVerb<BounceHitParams>
     {
         if (!(p.Range > 0f)) v.Error("range", "must be > 0");
         if (p.DamageShare is <= 0f or > 1f) v.Error("damageShare", "must be in (0, 1]");
+        if (p.Jumps is < 1 or > 6) v.Error("jumps", "must be 1-6");
     }
 
     protected override void Execute(BounceHitParams p, IEffectContext ctx)
     {
         if (ctx.Event.Target < 0) return;
-        ctx.BounceHit(p.Range, p.DamageShare);
+        ctx.BounceHit(p.Range, p.DamageShare, p.Jumps);
     }
 }

@@ -218,6 +218,182 @@
       ],
       "currency": 150,
       "startLevel": 2.3
+    },
+    {
+      "id": "late-arc-saw",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/arc-saw@2",
+        "weapon/riot-shield@3",
+        "weapon/bone-saw@3",
+        "weapon/sledge@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-stormshot",
+      "stage": "late",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/stormshot@2",
+        "weapon/railgun@3",
+        "weapon/security-smg@3",
+        "weapon/flare-pistol@2"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/adrenal-serum",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-sunlance",
+      "stage": "late",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/sunlance@2",
+        "weapon/revolver@3",
+        "weapon/security-smg@3",
+        "weapon/cryo-grenade@2"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/adrenal-serum",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-permafrost",
+      "stage": "late",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/permafrost-mortar@2",
+        "weapon/railgun@3",
+        "weapon/tesla-coil@3",
+        "weapon/security-smg@2"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/adrenal-serum",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-breath",
+      "stage": "late",
+      "character": "character/baseline",
+      "weapons": [
+        "weapon/dragons-breath@2",
+        "weapon/security-smg@3",
+        "weapon/tesla-coil@3",
+        "weapon/spore-pod@2"
+      ],
+      "mutations": [
+        "mutation/adrenal-serum",
+        "mutation/overclock-serum",
+        "mutation/targeting-eye",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/synapse-relay"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/power-cell",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-duster",
+      "stage": "late",
+      "character": "character/baseline",
+      "weapons": [
+        "weapon/crop-duster@2",
+        "weapon/incinerator@3",
+        "weapon/tesla-coil@3",
+        "weapon/security-smg@2"
+      ],
+      "mutations": [
+        "mutation/adrenal-serum",
+        "mutation/overclock-serum",
+        "mutation/targeting-eye",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/synapse-relay"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/power-cell",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-guns",
+      "stage": "late",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/revolver@3",
+        "weapon/railgun@3",
+        "weapon/security-smg@3",
+        "weapon/flare-pistol@2"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/adrenal-serum",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
     }
   ],
   "styles": [

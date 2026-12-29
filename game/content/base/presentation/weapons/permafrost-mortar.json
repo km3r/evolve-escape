@@ -1,0 +1,16 @@
+{
+  "id": "weapon/permafrost-mortar",
+  "model": "res://art/weapons/evo_permafrost-mortar.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "canister",
+    "shotLength": 1.4,
+    "shotWidth": 1.4,
+    "muzzle": "ring",
+    "muzzleSize": 1.4,
+    "aim": "lob"
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-29; not reviewed by the user yet."
+}

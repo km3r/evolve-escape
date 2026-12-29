@@ -12,9 +12,9 @@ public class HintAndRestrictionTests
     public void Hints_DescribeThePartnerByTags_UntilDiscovered()
     {
         var none = new HashSet<string>();
-        Assert.Equal(["fuses with a Shock tech weapon"], RecipeHints.For(TestContent.Base, "weapon/railgun", none));
+        Assert.Equal(["fuses with a Shock tech weapon", "fuses with a Thermal firearm weapon"], RecipeHints.For(TestContent.Base, "weapon/railgun", none).Order(StringComparer.Ordinal));
         Assert.Equal(["fuses with an aimed firearm weapon"], RecipeHints.For(TestContent.Base, "weapon/tesla-coil", none));
-        Assert.Equal(["fuses with Tesla Coil → Coilgun"], RecipeHints.For(TestContent.Base, "weapon/railgun", new HashSet<string> { "recipe/coilgun" }));
+        Assert.Equal(["fuses with Tesla Coil → Coilgun", "fuses with a Thermal firearm weapon"], RecipeHints.For(TestContent.Base, "weapon/railgun", new HashSet<string> { "recipe/coilgun" }).Order(StringComparer.Ordinal)); // one found, one still a hint
         Assert.Empty(RecipeHints.For(TestContent.Base, "weapon/coilgun", none));
         Assert.Equal("recipe/coilgun", RecipeHints.MadeBy(TestContent.Base, "weapon/coilgun")!.Id);
     }

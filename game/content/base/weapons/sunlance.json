@@ -1,0 +1,45 @@
+{
+  "id": "weapon/sunlance",
+  "display": "Sunlance",
+  "description": "A beam that sets everyone on the line on fire. Hand-aimed hits mark them.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/sunlance.md (Q-210). ",
+  "tags": [
+    "mode:aimed",
+    "family:firearm",
+    "delivery:beam",
+    "element:thermal",
+    "effect:pierce",
+    "effect:status",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 175,
+    "attacksPerSecond": 1,
+    "range": 16,
+    "procCoefficient": 0.9
+  },
+  "delivery": {
+    "use": "delivery/beam",
+    "params": {
+      "width": 0.55,
+      "chargedPierce": 5,
+      "chargedDamageScale": 1.05,
+      "unchargedPierce": 0
+    }
+  },
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "do": [
+        {
+          "verb": "verb/apply-status",
+          "status": "status/mark"
+        }
+      ]
+    }
+  ]
+}

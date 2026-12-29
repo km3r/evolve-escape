@@ -100,6 +100,147 @@
   },
   "scenarios": [
     {
+      "id": "playtest/new-weapons",
+      "title": "Three new weapons",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone starts with the three new weapons. The Revolver and Eel Lash are aimed; the Cutter works by itself.",
+      "try": [
+        "Aim the Eel Lash with the right stick and sweep it through a pack",
+        "Aim the Revolver: does the round bounce where you hoped?",
+        "Stand next to something big and let the Cutter work",
+        "Fuse Revolver + Eel Lash in the shop once both are tier 2"
+      ],
+      "watch": [
+        "Do the three feel different from what you already had?",
+        "Does aiming feel worth it next to letting go of the stick?"
+      ],
+      "questions": [
+        {
+          "id": "new-weapon-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Revolver",
+            "Eel Lash",
+            "Plasma Cutter",
+            "None"
+          ]
+        },
+        {
+          "id": "eel-feel",
+          "text": "The Eel Lash's whip felt…",
+          "options": [
+            "Weird",
+            "Fine",
+            "Great"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give weapon revolver all",
+          "give weapon eel-lash all",
+          "give weapon plasma-cutter all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-aimed",
+      "title": "New fusions you aim",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Sunlance, Permafrost Mortar and Stormshot, from the break before wave 5. All three are aimed by hand.",
+      "try": [
+        "Sunlance: line enemies up and burn the whole row",
+        "Permafrost: freeze a pack, then keep it in the acid",
+        "Stormshot: hit one enemy and watch the lightning jump"
+      ],
+      "watch": [
+        "Which one would you build a run around?",
+        "Can you tell your fire, ice and lightning apart in a crowd?"
+      ],
+      "questions": [
+        {
+          "id": "fusion-aimed-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Sunlance",
+            "Permafrost Mortar",
+            "Stormshot",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion-aimed-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon sunlance all",
+          "give weapon permafrost-mortar all",
+          "give weapon stormshot all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-auto",
+      "title": "New automatic fusions",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Arc Saw, Crop Duster and Dragon's Breath, from the break before wave 5. Just move: they do the rest.",
+      "try": [
+        "Arc Saw: walk through a pack and watch the lightning",
+        "Crop Duster: keep the fight inside its clouds",
+        "Dragon's Breath: let them come close"
+      ],
+      "watch": [
+        "Did moving around feel like enough to do?",
+        "Which weapon did the work?"
+      ],
+      "questions": [
+        {
+          "id": "fusion-auto-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Arc Saw",
+            "Crop Duster",
+            "Dragon's Breath",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion-auto-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon arc-saw all",
+          "give weapon crop-duster all",
+          "give weapon dragons-breath all"
+        ]
+      }
+    },
+    {
       "id": "playtest/lift-test",
       "title": "Biome 3: guard the engine",
       "players": "1–4",

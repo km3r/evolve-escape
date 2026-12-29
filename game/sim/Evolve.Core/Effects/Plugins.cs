@@ -169,7 +169,7 @@ public interface IEffectContext
     void GrantCurrency(int slot, int amount);
 
     /// <summary>A follow-up hit on the nearest other enemy near the event's target, for a share of the event's damage (Ricochet Rounds).</summary>
-    bool BounceHit(float range, float share);
+    bool BounceHit(float range, float share, int jumps = 1);
 
     /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
     void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks, float radius = 0f);

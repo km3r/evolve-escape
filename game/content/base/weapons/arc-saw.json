@@ -1,0 +1,48 @@
+{
+  "id": "weapon/arc-saw",
+  "display": "Arc Saw",
+  "description": "Circling saws that chain lightning, and throw it at enemies further out. Held: +2 armor, melee hits heal you for 1% of damage.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/arc-saw.md (Q-210). ",
+  "tags": [
+    "mode:auto",
+    "family:melee",
+    "delivery:strike",
+    "element:shock",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 70,
+    "attacksPerSecond": 1,
+    "range": 2.5,
+    "procCoefficient": 0.45
+  },
+  "delivery": {
+    "use": "delivery/orbit",
+    "params": {
+      "saws": 3,
+      "radius": 1.9,
+      "sawRadius": 0.55,
+      "revolutionsPerSecond": 1,
+      "maxRevolutionsPerSecond": 2.5
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ],
+  "autoPart": "weapon/arc-saw-bolt"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "weapon/eel-lash",
+  "display": "Eel Lash",
+  "description": "A wide whip crack: shocks everyone it sweeps.",
+  "notes": "Spec: docs/design/content/weapons/eel-lash.md (Q-210). By hand a wide, long sweep; fallback is a narrow flick at one enemy.",
+  "tags": [
+    "mode:aimed",
+    "family:bio",
+    "delivery:strike",
+    "element:shock",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 18,
+    "attacksPerSecond": 1.5,
+    "range": 5,
+    "procCoefficient": 0.5
+  },
+  "delivery": {
+    "use": "delivery/cone",
+    "params": {
+      "halfAngleDegrees": 55,
+      "targets": 5,
+      "fallbackHalfAngleDegrees": 14,
+      "fallbackTargets": 1
+    }
+  },
+  "fusesWith": [
+    "weapon/revolver"
+  ],
+  "price": 17
+}

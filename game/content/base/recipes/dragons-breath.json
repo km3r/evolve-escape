@@ -1,0 +1,9 @@
+{
+  "id": "recipe/dragons-breath",
+  "parents": [
+    "weapon/auto-shotgun",
+    "weapon/plasma-cutter"
+  ],
+  "result": "weapon/dragons-breath",
+  "notes": "Spec: docs/design/content/evolved/dragons-breath.md (Q-210)."
+}

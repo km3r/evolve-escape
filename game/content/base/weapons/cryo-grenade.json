@@ -4,6 +4,6 @@
   "tags": ["mode:aimed", "family:firearm", "delivery:projectile", "element:cryo", "tier:1"],
   "stats": { "damage": 23, "attacksPerSecond": 0.9, "range": 9, "procCoefficient": 0.5 },
   "delivery": { "use": "delivery/lob", "params": { "speed": 14, "minRange": 3, "burstRadius": 2.2, "coreRadius": 0.9, "coreExtraStacks": 1 } },
-  "fusesWith": ["weapon/cattle-prod"],
+  "fusesWith": ["weapon/cattle-prod", "weapon/acid-sprayer"],
   "price": 16
 }

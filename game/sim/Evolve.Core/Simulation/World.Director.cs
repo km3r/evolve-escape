@@ -170,7 +170,7 @@ public sealed partial class World
         public void SpawnZone(float x, float y, in ZoneSpawn zone) => throw PlayerOnly();
         public int PlayerCurrency(int slot) => 0;
         public void GrantCurrency(int slot, int amount) => throw PlayerOnly();
-        public bool BounceHit(float range, float share) => throw PlayerOnly();
+        public bool BounceHit(float range, float share, int jumps = 1) => throw PlayerOnly();
         public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks, float radius = 0f) => throw PlayerOnly();
     }
 

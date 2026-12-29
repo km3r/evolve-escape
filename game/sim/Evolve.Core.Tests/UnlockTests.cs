@@ -161,12 +161,13 @@ public class UnlockTests
     }
 
     [Fact]
-    public void TheBaseContent_PassesTheLint_AndOnlyTheBreacherWaitsForAnUnlock()
+    public void TheBaseContent_PassesTheLint_AndOnlyTheShotgunsFusionsWaitForAnUnlock()
     {
         LoadResult r = ContentLoader.Load(TestContent.ContentRoot);
         Assert.True(r.Ok, r.Report.ToString());
-        ValidationIssue hidden = Assert.Single(r.Report.Warnings, w => w.Field is "unlock" or "parents"); // on purpose: breacher.md "Unlock"
-        Assert.Equal("base/recipes/breacher.json", hidden.File);
+        // On purpose: the Auto-Shotgun is a research unlock (breacher.md, dragons-breath.md "Unlock").
+        Assert.Equal(["base/recipes/breacher.json", "base/recipes/dragons-breath.json"],
+            r.Report.Warnings.Where(w => w.Field is "unlock" or "parents").Select(w => w.File).Order(StringComparer.Ordinal));
     }
 
     // ---------------------------------------------------------------- the snapshot in the sim
@@ -243,7 +244,7 @@ public class UnlockTests
     [Fact]
     public void ALockedRecipeParent_HidesTheRecipe_TheHint_AndTheFusion()
     {
-        string[] available = [.. Fresh.Where(id => id != "weapon/tesla-coil")];
+        string[] available = [.. Fresh.Where(id => id is not ("weapon/tesla-coil" or "weapon/flare-pistol"))]; // both of its partners
         var s = new RunSession(C, new WorldSetup { PlayerCount = 1, PlayerLoadouts = [["weapon/railgun"]], Run = "run/biome-1", Seed = 2, Available = available });
         World w = s.World;
         Assert.NotNull(C.RecipeFor("weapon/railgun", "weapon/tesla-coil"));

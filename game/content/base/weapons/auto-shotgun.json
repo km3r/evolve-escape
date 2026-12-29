@@ -10,6 +10,6 @@
     "projectileSpeed": 18,
     "procCoefficient": 1.0
   },
-  "fusesWith": ["weapon/riot-shield"],
+  "fusesWith": ["weapon/riot-shield", "weapon/plasma-cutter"],
   "price": 14
 }

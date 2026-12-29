@@ -1,0 +1,26 @@
+{
+  "id": "weapon/arc-saw-bolt",
+  "display": "Arc Saw lightning",
+  "notes": "Auto part of weapon/arc-saw: a bolt from the saws to the 2 nearest enemies within 6 u, about half a T4 Cattle Prod.",
+  "tags": [
+    "mode:auto",
+    "family:melee",
+    "delivery:area",
+    "element:shock",
+    "tier:evolved"
+  ],
+  "part": true,
+  "inShop": false,
+  "stats": {
+    "damage": 24,
+    "attacksPerSecond": 1.4,
+    "range": 6,
+    "procCoefficient": 0.4
+  },
+  "delivery": {
+    "use": "delivery/aura",
+    "params": {
+      "arcs": 2
+    }
+  }
+}

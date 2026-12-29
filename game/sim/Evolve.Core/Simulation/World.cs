@@ -3798,7 +3798,7 @@ public sealed partial class World
             if (slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot]) _world.AddCurrency(slot, amount);
         }
 
-        public bool BounceHit(float range, float share) => _world.BounceHit(_current, range, share);
+        public bool BounceHit(float range, float share, int jumps = 1) => _world.BounceHit(_current, range, share, jumps);
 
         public void PlayCue(string cueId, float value) =>
             _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);

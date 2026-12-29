@@ -32,7 +32,7 @@
     }
   ],
   "fusesWith": [
-    "weapon/cryo-mine-layer"
+    "weapon/cryo-mine-layer", "weapon/railgun"
   ],
   "price": 14,
   "fallback": {

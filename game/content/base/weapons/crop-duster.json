@@ -1,0 +1,55 @@
+{
+  "id": "weapon/crop-duster",
+  "display": "Crop Duster",
+  "description": "A drone that drops spore clouds on the crowd.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/crop-duster.md (Q-210). One cloud a second at most, 3 out at once.",
+  "tags": [
+    "mode:auto",
+    "family:tech",
+    "family:bio",
+    "delivery:summon",
+    "delivery:area",
+    "element:toxic",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 22,
+    "attacksPerSecond": 2.5,
+    "range": 9,
+    "procCoefficient": 0.5,
+    "projectileSpeed": 18
+  },
+  "delivery": {
+    "use": "delivery/summon",
+    "params": {
+      "orbitRadius": 1.8
+    }
+  },
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "cooldownFrames": 60,
+      "cooldownPerWeapon": true,
+      "do": [
+        {
+          "verb": "verb/spawn-zone",
+          "key": "weapon/crop-duster",
+          "radius": 1.8,
+          "frames": 210,
+          "damage": 13,
+          "status": "status/corrode",
+          "statusStacks": 1,
+          "proc": 0.2,
+          "cap": 3,
+          "tags": [
+            "family:bio",
+            "delivery:area",
+            "element:toxic"
+          ],
+          "scalesWithWeapon": true
+        }
+      ]
+    }
+  ]
+}

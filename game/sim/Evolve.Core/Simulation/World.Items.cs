@@ -128,17 +128,33 @@ public sealed partial class World
         _queue.Process(_runner.Handle); // the break is frozen, so resolve them before it opens
     }
 
-    /// <summary>A bounce (Ricochet Rounds): a follow-up hit on the nearest other enemy within range of the event's target.</summary>
-    internal bool BounceHit(in EffectEvent cause, float range, float share)
+    /// <summary>
+    /// A bounce (Ricochet Rounds): a follow-up hit on the nearest other enemy within range of the event's target. With more
+    /// <paramref name="jumps"/> it goes on from there, to an enemy it hasn't hit yet.
+    /// </summary>
+    internal bool BounceHit(in EffectEvent cause, float range, float share, int jumps = 1)
     {
         if (!_enemyIndexById.TryGetValue(cause.Target, out int from)) return false;
-        EnemyState src = _enemies[from];
+        Span<int> struck = stackalloc int[jumps + 1];
+        struck[0] = cause.Target;
+        for (int j = 1; j <= jumps; j++)
+        {
+            from = BounceTo(cause, _enemies[from], struck[..j], range, share);
+            if (from < 0) return j > 1;
+            struck[j] = _enemies[from].Id;
+        }
+        return true;
+    }
+
+    /// <summary>One jump from an enemy to the nearest not in <paramref name="struck"/>; its index, or -1.</summary>
+    private int BounceTo(in EffectEvent cause, in EnemyState src, ReadOnlySpan<int> struck, float range, float share)
+    {
         int best = -1;
         float bestD2 = range * range;
         for (int i = 0; i < _enemies.Count; i++)
         {
             EnemyState e = _enemies[i];
-            if (e.Away || e.Id == src.Id) continue;
+            if (e.Away || struck.Contains(e.Id)) continue;
             float dx = e.X - src.X, dy = e.Y - src.Y, d2 = dx * dx + dy * dy;
             if (d2 <= bestD2 && _arena.ShotClear(src.X, src.Y, e.X, e.Y))
             {
@@ -146,7 +162,7 @@ public sealed partial class World
                 best = i;
             }
         }
-        if (best < 0) return false;
+        if (best < 0) return -1;
         EnemyState to = _enemies[best];
         int status = -1;
         if (cause.Source >= 0 && cause.Weapon >= 0 && WeaponElement(cause.Source, cause.Weapon) is ElementDef { Status: string st }) status = _content.StatusIndex(st);
@@ -156,7 +172,7 @@ public sealed partial class World
             FollowUpDamage = cause.Amount * share, FollowUpStatus = status,
         });
         _events.Add(new SimEvent(SimEventType.Attack, cause.Source, to.Id, src.X, src.Y, 0f, cause.Weapon, to.X, to.Y));
-        return true;
+        return best;
     }
 
     private void MixItemHash(ref ulong h)
