@@ -712,7 +712,8 @@ public sealed partial class MainMenu
 
     /// <summary>The frame every page shares (mockups §0.1): the inset, the title row's top, the hint bar's bottom.</summary>
     private const float X0 = 38, X1 = 1242, Top = 24, Bottom = 776, HelpEnd = 728;
-    private const int Wordmark = 96; // no type token yet (mockups §1 asks for type.wordmark)
+    private const string GameTitle = "EVOLVE ESCAPE";
+    private const int Wordmark = 80; // no type token yet (mockups §1 asks for type.wordmark)
     private static bool Big => Ui.TextScale > 1.2f;
 
     private void Paint(UiCanvas c)
@@ -767,7 +768,7 @@ public sealed partial class MainMenu
         float tx = scene ? 80 : 0, tw = scene ? 560 : Ui.W;
         HorizontalAlignment ta = scene ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         if (scene) PaintWordmark(c);
-        else Ui.TextMid(c, new Vector2(0, 170), 132, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, tw, ta);
+        else Ui.TextMid(c, new Vector2(0, 170), 132, GameTitle, Wordmark, Ui.Txt, Ui.Bold, tw, ta);
         float a = A11y.Pulse(_time, 0.4f); // 60↔100% at 1 Hz, no flash; static with reduced motion (§20.7.3)
         float y = 520;
         Ui.Text(c, new Vector2(tx, y), "Press any button", TTitle, Ui.Txt with { A = a }, Ui.Bold, tw, ta);
@@ -777,7 +778,7 @@ public sealed partial class MainMenu
 
     /// <summary>The title's wordmark over the picture or the live scene (the loading screen draws the same one).</summary>
     public static void PaintWordmark(UiCanvas c) =>
-        Ui.TextMid(c, new Vector2(80, 136), 108, "EVOLVE", Wordmark, Ui.Txt, Ui.Bold, 560);
+        Ui.TextMid(c, new Vector2(80, 136), 108, GameTitle, Wordmark, Ui.Txt, Ui.Bold, 560);
 
     /// <summary>What still loads behind the title and home: a thin line along the window's bottom edge, gone when it's done.</summary>
     private void PaintProgress(UiCanvas c)
@@ -793,7 +794,7 @@ public sealed partial class MainMenu
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(X1 - Ui.Width(BuildLine, TMin), Top), BuildLine, TMin, Ui.Off);
         DeviceChips(c, MathF.Max(56, Top + Line(TMin) + S1));
         // At 130% the wordmark steps down and the rows start higher (mockups §1).
-        Ui.TextMid(c, new Vector2(80, 136), Big ? 92 : 108, "EVOLVE", Big ? 72 : Wordmark, Ui.Txt, Ui.Bold);
+        Ui.TextMid(c, new Vector2(80, 136), Big ? 92 : 108, GameTitle, Big ? 64 : Wordmark, Ui.Txt, Ui.Bold);
         string[] shown = Shown;
         float top = Big ? 292 : 328, end = HelpEnd - Line(TBody) - S2; // the rows end above the help line whatever the text size
         float rh = MathF.Min(MathF.Max(52, Line(TLabel) + 20), (end - top) / Math.Max(6, shown.Length) - S2);

@@ -8,7 +8,7 @@ Status: Accepted (user approved the write-up 2026-12-11) · Owner: tech-architec
 - The next phase multiplies the art and adds audio: ~20 characters (6 today), ~60 weapons (22), ~30–40 enemies (12), 6 bosses (2) and 3 arena kits (1), plus music and SFX.
 - AI generation (`tools/assetgen`) regenerates assets often, so each asset gets several committed versions.
 - Whatever is committed stays in history for good, so the storage choice is effectively irreversible.
-- Agents work in many local worktrees. The remote is a private GitHub repo.
+- Agents work in many local worktrees. The remote is a GitHub repo (private at the time).
 
 ## Decision
 **C: Git LFS, with the existing binaries migrated by a history rewrite.** On 2026-11-21 the user chose C over the recommended D (plain Git with a size tripwire). The reasons: new art goes straight into LFS, and history never mixes plain and LFS versions of the same file.
@@ -16,7 +16,7 @@ Status: Accepted (user approved the write-up 2026-12-11) · Owner: tech-architec
 ### What goes where
 | Where | What | Rule |
 |---|---|---|
-| **Git LFS** | `*.glb`, `*.png`, `*.jpg`, `*.jpeg`, `*.psd`, `*.fbx`, `*.ogg`, `*.wav`, `*.mp3` | Matched by the `filter=lfs diff=lfs merge=lfs -text` lines in `.gitattributes`. A new binary type gets its line there first, in the same commit as the first file of that type |
+| **Git LFS** | `*.glb`, `*.png`, `*.jpg`, `*.jpeg`, `*.psd`, `*.fbx`, `*.ogg`, `*.wav`, `*.mp3`, `*.mp4` | Matched by the `filter=lfs diff=lfs merge=lfs -text` lines in `.gitattributes`. A new binary type gets its line there first, in the same commit as the first file of that type |
 | **Plain Git** | Fonts (`*.ttf`, `*.otf`: few, small and rarely changed) and all text: JSON, `.tscn`, `.tres`, `.gdshader`, `.cs`, Markdown, `.import` | Text must diff and merge, so it never goes to LFS |
 | **Outside the repo** | Masters: `.blend` files, music and SFX masters (WAV/FLAC sessions), raw generations | Raw generations stay in the gitignored `gen/`. Masters live in a backed-up folder outside the repo (TBD: art-director and audio-designer name it). Only shipping assets are committed (`.glb`, `.ogg`, textures) |
 
@@ -39,7 +39,7 @@ Status: Accepted (user approved the write-up 2026-12-11) · Owner: tech-architec
 ## Migration record (N1 Issue 28)
 | Step | Fact |
 |---|---|
-| Backup | A mirror of the pre-rewrite repo at `~\Documents\code\evolve-backups\2026-11-21-pre-lfs\evolve-mirror.git`, with the old branch tips in `refs-before.txt` and the untracked `gen/` copied alongside |
+| Backup | A mirror of the pre-rewrite repo kept outside the repo, with the old branch tips in `refs-before.txt` and the untracked `gen/` copied alongside |
 | Rewrite (2026-11-21) | `git lfs migrate import --everything --include="*.glb,*.png,*.jpg,*.jpeg,*.psd,*.fbx,*.ogg,*.wav,*.mp3"`, run in a separate clone. Every branch kept its commit count, authors, dates and messages. The only text change was `.gitattributes`. Each tip has 167 LFS files, `git lfs fsck` passed, and every binary is byte-identical to its original blob |
 | Fresh-clone check | 907/907 sim tests, `validate`, golden hash unchanged (`92369EAB9068D758`), client build, Godot import, `--selftest`, Windows export, and a 4P screenshot that matches one from the old history |
 | Force-push (2026-11-22) | With the user's go-ahead, `main` was replaced on `origin`. The pre-push hook uploaded 212 LFS objects (~66 MB) |

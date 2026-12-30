@@ -1,17 +1,19 @@
-# Phase 2 results: Godot 4.7.2 (.NET)
+# Engine spike, phase 2 results: Godot 4.7.2 (.NET)
 
 Date: 2026-11-03 · Machine: desktop CPU, desktop GPU + integrated graphics, Windows 11
 Godot: 4.7.2 .NET editor binary running the project directly (no export yet). C# runs on .NET 10.0.14 (Godot picked the newest installed runtime).
-Renderer: Forward+, Vulkan, MSAA 2×, one directional light with shadows. Raw output: `raw/godot-bench.md` + per-run CSVs.
+Renderer: Forward+, Vulkan, MSAA 2×, one directional light with shadows.
 
-## Verdict so far
+The prototype these numbers come from was thrown away when the real game replaced it (see ADR-0001).
+
+## Verdict
 | # | Test | Bar | Result |
 |---|---|---|---|
 | **P2** | Main-thread CPU per frame, 300 enemies / 2,000 proj | ≤ 4 ms avg | **PASS: 0.11 ms** avg, 0.26 ms p99. Whole frame p50 is 0.64 ms, an upper bound on all CPU work. |
 | **P3** | Integrated GPU at 1280×800 (pessimistic Deck proxy) | ≥ 60 fps, 1% low ≥ 50 | **PASS: 185 fps**, 1% low 180 (shadows on) |
 | **P4** | Headroom | find the limit | **Not reached.** 2,000 enemies + 4,000 proj: 1,182 fps on the desktop GPU; 1,000 enemies on the integrated GPU: 144 fps |
-| P5 | Windows handheld, low-power mode (optimistic proxy) | 60 fps, 1% low ≥ 50 | **Deferred** by the user (2026-11-03). The pessimistic proxy (P3) passes with ~3× headroom, which is enough for the decision. The kit is ready for later (see below). |
-| T1 | Input: Xbox pads + keyboard/mouse, hotplug | works | **Deferred** by the user (2026-11-03): multi-controller input is a well-solved problem in both engines. Join/leave/hotplug code and a test script are in place for later (steps below). |
+| P5 | Windows handheld, low-power mode (optimistic proxy) | 60 fps, 1% low ≥ 50 | **Deferred** by the user (2026-11-03). The pessimistic proxy (P3) passes with ~3× headroom, which is enough for the decision. |
+| T1 | Input: Xbox pads + keyboard/mouse, hotplug | works | **Deferred** by the user (2026-11-03): multi-controller input is a well-solved problem in both engines. |
 | **T2** | Headless tests from the command line | exit code reports pass/fail | **PASS:** `--headless -- --selftest` exits 0/1. Also `dotnet test` for the sim core. |
 | **T3** | Sim core used unchanged | no engine code in `Evolve.Sim` | **PASS:** referenced as a normal project; Godot loads it fine |
 | **T4** | Determinism inside the engine | matches golden hashes | **PASS:** both golden hashes reproduced exactly |
@@ -57,9 +59,6 @@ Export templates 4.7.2 .NET were downloaded from Godot's GitHub release (1.2 GB,
 
 **Same as the editor-binary runs**, because the scene is GPU-bound, so the editor numbers above stand.
 
-### Windows handheld test kit (P5)
-`spike/build/evolve-godot-allyx-kit.zip` (72 MB; build output, not in git). Unzip it on the handheld, set Armoury Crate SE to **Silent (~13 W)**, run `run-allyx-bench.bat` (about 4 minutes, hands off), and send back `allyx-results.md`. `README.txt` in the kit has the details.
-
 ## Caveats
 - Editor-binary and exported-build numbers match (see above).
 - **The scene is much simpler than the real game:** no particles, VFX, post-processing, UI or extra lights. The headroom is the budget for those.
@@ -74,20 +73,3 @@ Everything except plugging in controllers:
 - Took screenshots from inside the game and looked at them to check the visuals.
 - Godot passes the game's exit code through, so pass/fail is scriptable.
 
-## Input test (T1), deferred; about 5 minutes when picked up
-1. Turn on two Xbox controllers (three if you have them). Keep the keyboard and mouse handy.
-2. From the project folder run: `pwsh spike/godot/play.ps1`. A window opens; the top-left lists P1–P4 and an input log.
-3. Press **A** on controller 1, then controller 2. They join as P1 and P2. Press **Enter** on the keyboard to join as P3; the mouse aims.
-4. Move and aim with each. The aim arrow should be **bright while the right stick is held** and dim when it's released (the aimed weapon keeps firing, slower).
-5. **Turn controller 2 off** (hold the Xbox button ~6 s, then *Turn off controller*). The game should pause and say P2 is disconnected.
-6. **Turn it back on.** It should resume with P2 still in.
-7. Turn controller 2 off again. Then press **A on controller 3** (it takes over P2), or **Start on controller 1** (P2 is dropped).
-8. Press **Back/View** on a controller. That player leaves.
-9. Close the window and tell me. The log is saved to `spike/results/raw/godot-input-log.txt`, and I'll check it.
-
-## Reproduce
-```
-pwsh spike/godot/bench.ps1                 # full benchmark suite (~6 min; windows open)
-& "<godot>_console.exe" --headless --path spike/godot -- --selftest
-pwsh spike/godot/play.ps1                  # play mode for the input test
-```

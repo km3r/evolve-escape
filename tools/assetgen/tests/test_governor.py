@@ -1,6 +1,6 @@
 """assetgen under a real gpushare broker (private instance, fake GPU telemetry) with a fake ComfyUI.
 
-Never touches the broker on 127.0.0.1:8095, so tests can't make another project drop its model."""
+Never touches the broker on 127.0.0.1:8095, so tests can't take the GPU from a real job."""
 
 import asyncio
 import socket

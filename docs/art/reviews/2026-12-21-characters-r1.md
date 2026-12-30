@@ -14,12 +14,12 @@ Date: 2026-12-21 · Shown by: `assetgen review sheet` · Verdicts by: user (2026
 ## Entries
 | Asset | Version (last commit) | Screenshots | Lint pre-check | Verdict | Next change |
 |---|---|---|---|---|---|
-| chr_baseline | 66b8a1a 2026-11-14 | tile `tiles/chr_baseline.png` | waived silhouette | Accept |  |
-| chr_bulwark | cd0567d 2026-11-15 | tile `tiles/chr_bulwark.png` | waived silhouette,value | Accept |  |
-| chr_cryo-failure | 7d53c32 2026-11-15 | tile `tiles/chr_cryo-failure.png` | waived silhouette | Accept |  |
-| chr_overclocked | 7d53c32 2026-11-15 | tile `tiles/chr_overclocked.png` | waived silhouette,value | Accept |  |
-| chr_sightline | 7d53c32 2026-11-15 | tile `tiles/chr_sightline.png` | waived silhouette,value | Accept |  |
-| chr_triage | 7d53c32 2026-11-15 | tile `tiles/chr_triage.png` | waived silhouette,value | Revise | Too jagged of a model |
+| chr_baseline | 8be6437 2026-11-14 | tile `tiles/chr_baseline.png` | waived silhouette | Accept |  |
+| chr_bulwark | 8ba3055 2026-11-15 | tile `tiles/chr_bulwark.png` | waived silhouette,value | Accept |  |
+| chr_cryo-failure | f3e61d1 2026-11-15 | tile `tiles/chr_cryo-failure.png` | waived silhouette | Accept |  |
+| chr_overclocked | f3e61d1 2026-11-15 | tile `tiles/chr_overclocked.png` | waived silhouette,value | Accept |  |
+| chr_sightline | f3e61d1 2026-11-15 | tile `tiles/chr_sightline.png` | waived silhouette,value | Accept |  |
+| chr_triage | f3e61d1 2026-11-15 | tile `tiles/chr_triage.png` | waived silhouette,value | Revise | Too jagged of a model |
 
 ## Lint waivers
 | Waiver (asset / lint) | Reason | Assets it covers | Verdict | Note |

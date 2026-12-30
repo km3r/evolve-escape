@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="Evolve.Sim.Bench/Evolve.Sim.Bench.csproj" />
-  <Project Path="Evolve.Sim.Tests/Evolve.Sim.Tests.csproj" />
-  <Project Path="Evolve.Sim/Evolve.Sim.csproj" />
-</Solution>

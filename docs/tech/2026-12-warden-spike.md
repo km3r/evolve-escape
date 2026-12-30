@@ -2,7 +2,7 @@
 
 Status: Proposed · Owner: tech-architect · Last updated: 2026-12-18
 
-The gate for ADR-0004 ("Warden spike bar"). Branch `n1-issue-8`. Base: `n1` at 5d218bf (Issue 24 merged, SimVersion 6). Measured on commit 689b40a. Both arms come from one build. Legacy = `game/content`. Pattern = base plus the `warden-pattern` test pack (`--content`, built by `game/tools/warden-spike-content.ps1`).
+The gate for ADR-0004 ("Warden spike bar"). Branch `n1-issue-8`. Base: `n1` at b34e108 (Issue 24 merged, SimVersion 6). Measured on commit aa0677c. Both arms come from one build. Legacy = `game/content`. Pattern = base plus the `warden-pattern` test pack (`--content`, built by `game/tools/warden-spike-content.ps1`).
 
 **Verdict: every row of the bar passes.** The pattern Warden plays the same fight as the C# one, tick for tick. Every seed at every player count gave the same outcome, wave time, kills and phase times in both arms (god runs: same final hash too).
 
@@ -74,7 +74,4 @@ The validator (§9) rejects a telegraph-step or piece wind-up under 24 f (Hard a
 - The client rig (`channel/jammed` → pose) is Issue 12; the client still reads `VulnTicks`, which `channel/vuln` drives, so the look is unchanged.
 
 ## Reproduce
-```
-pwsh game/tools/warden-spike.ps1 -Seeds 50 -Jobs 16
-python game/tools/warden-spike-report.py game/build/warden-spike 50
-```
+Not possible any more: the coded boss is gone, and the scripts that compared it with the pattern went with it. The frozen baseline (`game/fixtures/m6/boss-baseline-warden-unit.jsonl`) is the reference.

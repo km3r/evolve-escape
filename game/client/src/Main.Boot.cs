@@ -23,6 +23,7 @@ public partial class Main
     {
         string[] args = OS.GetCmdlineUserArgs();
         LaunchMark("engine start");
+        GetWindow().Title = "Evolve Escape"; // project.godot keeps the short name: it is also the save folder
         if (DisplayServer.GetName() == "headless" || Array.IndexOf(args, "--selftest") >= 0)
         {
             foreach (string _ in Boot(args)) { }

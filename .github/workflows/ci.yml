@@ -194,7 +194,7 @@ jobs:
             echo "All checks passed, and both builds passed their own self-test."
           } > notes.md
           if [[ $GITHUB_REF == refs/tags/* ]]; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evolve $GITHUB_REF_NAME" --notes-file notes.md *.zip
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evolve Escape $GITHUB_REF_NAME" --notes-file notes.md *.zip
           else
             # One rolling release: moving its tag means making it again.
             gh release delete latest --cleanup-tag --yes 2>/dev/null || true

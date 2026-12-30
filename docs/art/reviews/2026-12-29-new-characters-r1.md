@@ -21,7 +21,7 @@ Date: 2026-12-29 · Shown by: `assetgen review sheet` · Verdicts by: user (2026
 | chr_the-gambler | 23677915 2026-12-29 | tile `tiles/chr_the-gambler.png` | waived silhouette,value | Accept |  |
 | chr_twin | 23677915 2026-12-29 | tile `tiles/chr_twin.png` | waived silhouette,value | Accept |  |
 | chr_breaker | 23677915 2026-12-29 | tile `tiles/chr_breaker.png` | lint ok | Accept |  |
-| enm_brute | d526fc31 2026-12-21 | tile `tiles/enm_brute.png` | waived silhouette | Accept |  |
+| enm_brute | 5c46c624 2026-12-21 | tile `tiles/enm_brute.png` | waived silhouette | Accept |  |
 
 ## Lint waivers
 | Waiver (asset / lint) | Reason | Assets it covers | Verdict | Note |

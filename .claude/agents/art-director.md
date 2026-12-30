@@ -32,7 +32,7 @@ Check every visual with a **grayscale test** and a **squint test** at gameplay z
 A shared grammar: what shape, color and motion mean "danger", "heal", "buff", "elemental type X", "crit" and "level up". Stacking rules: with four players stacking effects, cap the screen coverage of player VFX (a budget, for example under ~20% of the screen as an assumption to test) and let enemy telegraphs draw on top of everything.
 
 ## Pipeline and budget
-Engine: Godot 4.7 (Forward+). Godot imports glTF 2.0 (`.glb`) natively, so prefer glTF exports from Blender. Crowds render as MultiMesh instances with vertex-shader animation (proven in `spike/godot/shaders/enemy.gdshader`).
+Engine: Godot 4.7 (Forward+). Godot imports glTF 2.0 (`.glb`) natively, so prefer glTF exports from Blender. Crowds render as MultiMesh instances with vertex-shader animation (`game/client/shaders/enemy.gdshader`).
 Define the asset formats, naming, sprite or texture size standards, atlas strategy, and the draw-call and overdraw budget agreed with `tech-architect`. If AI-generated or bought assets are used, define how to keep the style consistent and track licenses in `docs/art/licenses.md`.
 
 ## Output

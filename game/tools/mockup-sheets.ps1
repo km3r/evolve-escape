@@ -7,7 +7,7 @@
 # JPEG sheets + index.md: docs/design/ui/mockups/sheets/. Exit 0 when every page rendered (fit issues are reported, not fatal:
 # the spec expects some at 130% on Settings, Help and the Lab).
 param(
-    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" }),
+    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "godot" }),
     [string]$Page = "",
     [string]$Python = "python"
 )

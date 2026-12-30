@@ -2,7 +2,9 @@
 
 Status: Draft · Owner: tech-architect (pipeline code) / art-director (prompts, classes, budgets) · Last updated: 2026-11-03
 
-Turns a short **brief** into raw assets on this PC's desktop GPU (16 GB): 3D models (characters, enemies, weapons, stage and shop kit), 2D images (icons, backgrounds), tileable textures and sound effects. Every GPU job runs under the **gpushare** governor (`~\Documents\code\gpushare`), so assetgen takes turns with another project and another project, and your games and manual pauses always win.
+Turns a short **brief** into raw assets on a local NVIDIA GPU with 16 GB of VRAM: 3D models (characters, enemies, weapons, stage and shop kit), 2D images (icons, backgrounds), tileable textures and sound effects. Every GPU job runs under **gpushare**, a small broker that lets several programs share one GPU.
+
+> **gpushare is a separate project that isn't published**, so generating new assets doesn't work from a fresh clone. The parts that don't use the GPU (`lint`, `review`, `ledger`, `list`, `--dry-run`) do. If you have gpushare, install its client once per checkout: `uv pip install -e <gpushare>/client` (add `-e <gpushare>` to run the governor test).
 
 Outputs are **starting points**: they land in `art-src/<class>/<name>/gen/` for the cleanup pass in `docs/art/pipeline.md` §2, with a provenance record for the `licenses.md` ledger.
 

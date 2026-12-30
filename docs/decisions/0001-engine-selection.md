@@ -25,7 +25,7 @@ See `docs/tech/engine-evaluation.md`. Weighted totals on paper: **Godot 93, Unit
 Checked 2026-11-02 and 2026-11-03; sources are in the evaluation doc.
 
 ## Validation spike
-Plan: `docs/tech/spike-plan.md`. Results: `spike/results/sim.md`, `spike/results/godot.md`.
+Plan: `docs/tech/spike-plan.md`. Results: `docs/tech/2026-11-spike-sim.md`, `docs/tech/2026-11-spike-godot.md`. The prototype itself was deleted once `game/` replaced it.
 
 | Bar | Target | Godot 4.7.2 .NET |
 |---|---|---|
@@ -37,7 +37,7 @@ Plan: `docs/tech/spike-plan.md`. Results: `spike/results/sim.md`, `spike/results
 | Edit → running | fast | 2.4 s |
 | Release export | from the command line | 6.5 s, 181 MB including its own .NET runtime |
 
-Deferred by the user: the Windows handheld run (P5) and the hands-on controller test (T1). The handheld kit and input test script are kept for later.
+Deferred by the user: the Windows handheld run (P5) and the hands-on controller test (T1).
 
 **The Unity half of the spike was not run.** Godot cleared every bar by a wide margin, and under the decision rule Unity could only have won with more than 30% extra headroom (which doesn't matter at these margins) or by matching Godot's zero manual editor work (unlikely for an editor-centric engine).
 

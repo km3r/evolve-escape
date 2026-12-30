@@ -1,7 +1,8 @@
-# Phase 1 results: sim core (engine-independent)
+# Engine spike, phase 1 results: sim core (engine-independent)
 
 Date: 2026-11-03 · Machine: desktop CPU (16 threads), Windows 11 · Runtimes: .NET 8.0.33 (what Godot 4.7 uses) and .NET 10.0.14
-Raw output: `raw/sim-bench-net8.md`, `raw/sim-bench-net10.md`
+
+The prototype these numbers come from was thrown away when the real game replaced it (see ADR-0002).
 
 ## Verdict
 | Check | Bar | Result |
@@ -45,10 +46,3 @@ Engines must reproduce these exactly (scenario, seed 12345, `BotInputs` seed 1, 
 - Hit rate in stress mode is low (≈9 events per tick at 300 enemies), because the stress emitter fires in random directions. The engine benchmarks use the same scenario, so the comparison stays fair.
 - Measured on one machine. Cross-machine float determinism (relevant only to lockstep netcode) is untested.
 
-## Reproduce
-```
-cd spike/sim
-dotnet test Evolve.Spike.Sim.slnx
-dotnet build Evolve.Sim.Bench -c Release
-Evolve.Sim.Bench/bin/Release/net8.0/Evolve.Sim.Bench.exe suite
-```
