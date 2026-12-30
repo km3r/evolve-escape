@@ -64,6 +64,7 @@ public partial class Main : Node3D
     private World? _crowdWorld;
     private string[] _loadout = [];
     private string[] _characters = []; // picks per slot (character select or --character)
+    private string[] _starts = []; // each slot's chosen starting weapon ("" = the character's own); kept for retry and the same team
     private Ui.SelectScreen? _select;
     private Ui.MainMenu? _menu;
     private MenuScene? _menuScene; // the live 3D backdrop (presentation/menu-scene.json); null = flat background
@@ -861,7 +862,8 @@ public partial class Main : Node3D
         }
         _characters = _select.State.Picks;
         _difficulty = _select.State.DifficultyId;
-        if (_cliCharacter != null) _characters[0] = _cliCharacter;
+        _starts = _select.State.StartPicks;
+        if (_cliCharacter != null) (_characters[0], _starts[0]) = (_cliCharacter, "");
         _select.Close();
         _select = null;
         _input.ManualJoin = false;
@@ -894,8 +896,8 @@ public partial class Main : Node3D
         {
             Seed = _scenario?.Launch.Seed ?? _runSeed, // a fixed-seed scenario plays the same spawns and shops every time
             PlayerCount = players,
-            // With characters, each starts with its own weapons (--weapon still overrides P1's loadout).
-            PlayerWeapons = picked ? [] : Enumerable.Repeat(defaults.Weapon, players).ToArray(),
+            // With characters, each starts with its own weapons, or the one picked at select (--weapon still overrides P1's loadout).
+            PlayerWeapons = picked ? mode == Mode.Playing ? _starts : [] : Enumerable.Repeat(defaults.Weapon, players).ToArray(),
             // --character sets P1 (repeat it for P2..P4); extra demo players reuse the last one (joined play has a pick per player).
             PlayerCharacters = picked ? Enumerable.Range(0, players).Select(i => _characters[Math.Min(i, _characters.Length - 1)]).ToArray() : [],
             PlayerLoadouts = [_loadout], // --weapon <id> (repeatable) sets P1's loadout
@@ -948,7 +950,7 @@ public partial class Main : Node3D
         var devices = Enumerable.Range(0, SimConstants.MaxPlayers)
             .Where(s => _input.Router.DeviceInSlot(s) != null && _input.Router.IsConnected(s))
             .Select(s => _input.Router.DeviceInSlot(s)!.Value).ToList();
-        string[] last = _characters;
+        string[] last = _characters, starts = _starts;
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
@@ -960,6 +962,7 @@ public partial class Main : Node3D
             int slot = _select.Join(devices[i]);
             if (slot < 0 || i >= last.Length) continue;
             for (int k = 0; k < _select.State.Entries && _select.State.Shown(slot)?.Id != last[i]; k++) _select.State.Move(slot, +1);
+            if (i < starts.Length && starts[i].Length > 0) _select.State.SetStart(slot, starts[i]);
         }
     }
 

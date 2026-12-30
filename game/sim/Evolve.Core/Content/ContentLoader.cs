@@ -1633,6 +1633,15 @@ public static partial class ContentLoader
             else if (w.Tags.FirstOrDefault(c.CannotUse.Contains) is string banned)
                 report.Error(file, $"startingWeapons[{i}]", $"'{id}' carries '{banned}', which this character can't use");
         }
+        for (int i = 0; i < c.StartingChoices.Length; i++)
+        {
+            string id = c.StartingChoices[i];
+            if (!weapons.TryGetValue(id, out WeaponDef? w)) report.Error(file, $"startingChoices[{i}]", $"unknown weapon '{id}'");
+            else if (c.StartingWeapons.Contains(id) || Array.IndexOf(c.StartingChoices, id) != i) report.Error(file, $"startingChoices[{i}]", $"'{id}' is already a start");
+            else if (!Runs.StartRules.IsBase(w)) report.Error(file, $"startingChoices[{i}]", $"'{id}' is not a base weapon the shop sells");
+            else if (!Runs.StartRules.CanHold(c, w)) report.Error(file, $"startingChoices[{i}]", $"this character can't hold '{id}' (onlyUse, cannotUse)");
+        }
+        if (c.StartingAny && c.StartingChoices.Length > 0) report.Error(file, "startingAny", "startingAny already covers startingChoices");
         if (c.ElementFill != null && !elements.Any(e => e.Tag == c.ElementFill))
             report.Error(file, "elementFill", $"'{c.ElementFill}' is not an element tag (registries/elements.json)");
     }

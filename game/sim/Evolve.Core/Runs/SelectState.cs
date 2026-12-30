@@ -20,16 +20,24 @@ public sealed class SelectState
     private readonly string?[] _pick = new string?[SimConstants.MaxPlayers];
     private readonly Random _rng;
     private readonly HashSet<string> _unlocked;
+    private readonly ContentSet _content;
+    private readonly HashSet<string> _weapons;
+    /// <summary>Each slot's chosen start per character (an option index), so browsing away and back keeps it.</summary>
+    private readonly Dictionary<string, int>[] _start = [new(), new(), new(), new()];
+    private readonly Dictionary<string, IReadOnlyList<string>> _options = new(StringComparer.Ordinal);
 
+    /// <param name="weapons">Weapons the profile has, for the choice of a start (<see cref="StartRules"/>); null = all that start unlocked.</param>
     /// <param name="unlocked">Characters the profile can play (<see cref="Profile.UnlockRules.Available(ContentSet, IEnumerable{string})"/>); null = those that start unlocked.</param>
     /// <param name="launchSeconds">Countdown from "all ready" to the run (ui-ux §6.1: 2–4 s, proposal 3).</param>
     /// <param name="openSteps">The ladder's open steps (<see cref="Profile.LadderRules.Open"/>); null = every difficulty.</param>
-    public SelectState(ContentSet content, IEnumerable<string>? unlocked = null, float launchSeconds = 3f, int seed = 1, IReadOnlyCollection<string>? openSteps = null)
+    public SelectState(ContentSet content, IEnumerable<string>? unlocked = null, float launchSeconds = 3f, int seed = 1, IReadOnlyCollection<string>? openSteps = null, IEnumerable<string>? weapons = null)
     {
         Roster = content.CharacterList;
         if (Roster.Count == 0) throw new InvalidOperationException("no characters in content");
         _unlocked = new HashSet<string>(unlocked ?? Roster.Where(c => content.StartsUnlocked(c.Id)).Select(c => c.Id), StringComparer.Ordinal);
         if (!Roster.Any(c => _unlocked.Contains(c.Id))) throw new InvalidOperationException("no unlocked characters");
+        _content = content;
+        _weapons = new HashSet<string>(weapons ?? content.WeaponList.Where(w => content.StartsUnlocked(w.Id)).Select(w => w.Id), StringComparer.Ordinal);
         LaunchSeconds = launchSeconds;
         _rng = new Random(seed);
         Difficulties = content.Difficulties;
@@ -90,6 +98,32 @@ public sealed class SelectState
     public CharacterDef? Shown(int slot) =>
         _pick[slot] is string id ? Roster.First(c => c.Id == id) : _cursor[slot] < Roster.Count ? Roster[_cursor[slot]] : null;
 
+    /// <summary>The weapons the slot's shown character can start with, its own first (empty: Random or a locked character).</summary>
+    public IReadOnlyList<string> StartOptions(int slot) => Shown(slot) is CharacterDef c && !IsLocked(c) ? OptionsFor(c) : [];
+
+    /// <summary>The start the slot has now, as an index into <see cref="StartOptions"/> (0 = the character's own).</summary>
+    public int StartIndex(int slot) => Shown(slot) is CharacterDef c ? _start[slot].GetValueOrDefault(c.Id) : 0;
+
+    private IReadOnlyList<string> OptionsFor(CharacterDef c) =>
+        _options.TryGetValue(c.Id, out IReadOnlyList<string>? o) ? o : _options[c.Id] = StartRules.Options(_content, c, _weapons);
+
+    /// <summary>Next or previous starting weapon (wraps). False while ready, or when there is nothing to choose.</summary>
+    public bool StepStart(int slot, int direction)
+    {
+        if (!_joined[slot] || _ready[slot] || direction == 0 || StartOptions(slot) is not { Count: > 1 } o) return false;
+        _start[slot][Shown(slot)!.Id] = (StartIndex(slot) + Math.Sign(direction) + o.Count) % o.Count;
+        return true;
+    }
+
+    /// <summary>Choose a start by weapon ID for the shown character (the same team again). False when it isn't one of its options.</summary>
+    public bool SetStart(int slot, string weapon)
+    {
+        IReadOnlyList<string> o = StartOptions(slot);
+        for (int i = 0; i < o.Count; i++)
+            if (o[i] == weapon && !_ready[slot]) { _start[slot][Shown(slot)!.Id] = i; return true; }
+        return false;
+    }
+
     /// <summary>Join the lowest free slot. Returns the slot, or -1 when four have joined.</summary>
     public int Join()
     {
@@ -102,6 +136,7 @@ public sealed class SelectState
         _joined[slot] = true;
         _ready[slot] = false;
         _pick[slot] = null;
+        _start[slot].Clear();
         int[] playable = [.. Enumerable.Range(0, Roster.Count).Where(i => !IsLocked(Roster[i]))]; // never start on a locked one
         _cursor[slot] = playable[slot % playable.Length];
         Cancel($"P{slot + 1} joined");
@@ -112,8 +147,10 @@ public sealed class SelectState
     public bool Leave(int slot)
     {
         if (!_joined[slot]) return false;
+        Dictionary<string, int> freed = _start[slot];
         for (int p = slot; p < SimConstants.MaxPlayers - 1; p++)
         {
+            _start[p] = _start[p + 1];
             _joined[p] = _joined[p + 1];
             _ready[p] = _ready[p + 1];
             _cursor[p] = _cursor[p + 1];
@@ -121,6 +158,7 @@ public sealed class SelectState
         }
         int last = SimConstants.MaxPlayers - 1;
         (_joined[last], _ready[last], _cursor[last], _pick[last]) = (false, false, 0, null);
+        (_start[last] = freed).Clear();
         Cancel($"P{slot + 1} left");
         return true;
     }
@@ -132,7 +170,7 @@ public sealed class SelectState
         _cursor[slot] = ((_cursor[slot] + Math.Sign(direction)) % Entries + Entries) % Entries;
     }
 
-    /// <summary>Ready on the hovered character (Random picks an unlocked one at once). Locked characters are refused.</summary>
+    /// <summary>Ready on the hovered character (Random picks an unlocked one and one of its starts at once). Locked characters are refused.</summary>
     public ActionResult Confirm(int slot)
     {
         if (!_joined[slot]) return ActionResult.Fail("not joined");
@@ -141,7 +179,9 @@ public sealed class SelectState
         if (_cursor[slot] == RandomIndex)
         {
             var open = Roster.Where(c => !IsLocked(c)).ToList();
-            id = open[_rng.Next(open.Count)].Id;
+            CharacterDef c = open[_rng.Next(open.Count)];
+            id = c.Id;
+            _start[slot][id] = _rng.Next(OptionsFor(c).Count);
         }
         else
         {
@@ -209,6 +249,9 @@ public sealed class SelectState
 
     /// <summary>The picked character IDs for joined slots 0..n-1 (call once <see cref="AllReady"/>).</summary>
     public string[] Picks => Enumerable.Range(0, Players).Select(p => _pick[p] ?? Shown(p)?.Id ?? Roster[0].Id).ToArray();
+
+    /// <summary>The chosen starting weapons for joined slots 0..n-1, for <see cref="WorldSetup.PlayerWeapons"/>: "" = the character's own start.</summary>
+    public string[] StartPicks => Enumerable.Range(0, Players).Select(p => StartIndex(p) is > 0 and int i ? StartOptions(p)[i] : "").ToArray();
 
     private void Cancel(string? notice)
     {

@@ -81,6 +81,7 @@ public static class BotInput
                 DodgeBeams(world, p, px, py, commands, prof);
                 BotLink.OffTheLeash(world, p, commands, prof);
                 commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
+                HandsOff(world, p, commands);
                 continue;
             }
             bool objectiveAim = commands[p].AimX != enemyAimX || commands[p].AimY != enemyAimY;
@@ -91,7 +92,19 @@ public static class BotInput
             if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
             BotLink.OffTheLeash(world, p, commands, prof);
             commands[p] = BotFloor.StayDry(world, p, commands[p], prof);
+            HandsOff(world, p, commands);
         }
+    }
+
+    /// <summary>With only auto weapons and something that pays for not aiming (Autopilot), leave the aim alone, as a player would.
+    /// Everyone else plays as before.</summary>
+    private static void HandsOff(World world, int p, Span<PlayerCommand> commands)
+    {
+        if (!world.GainsHandsOff(p) || world.Character(p)?.DronePoint != null) return;
+        for (int i = 0; i < world.WeaponCount(p); i++)
+            if (System.Array.IndexOf(world.Content.Weapon(world.WeaponId(p, i)).Tags, Content.EngineTags.ModeAuto) < 0) return;
+        PlayerCommand c = commands[p];
+        commands[p] = new PlayerCommand(c.MoveX, c.MoveY, 0f, 0f, c.Buttons);
     }
 
     // ------------------------------------------------------------------ human-strength handicaps (difficulty.md C1)

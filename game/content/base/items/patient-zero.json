@@ -1,0 +1,29 @@
+{
+  "id": "item/patient-zero",
+  "display": "Patient Zero",
+  "glyph": "item-patient-zero",
+  "description": "Enemies you kill pass their burn, chill, jolt and corrode at full strength to 5 others nearby.",
+  "short": "Kills spread their statuses",
+  "tags": [],
+  "price": 60,
+  "rarity": 3,
+  "unique": true,
+  "links": [
+    "link/kill",
+    "link/status"
+  ],
+  "notes": "Spec: docs/design/content/items/patient-zero.md. Numbers from the item lab, docs/balance/2026-12-30-more-to-build-with.md.",
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "do": [
+        {
+          "verb": "verb/spread-status",
+          "count": 5,
+          "radius": 5,
+          "stacks": 5
+        }
+      ]
+    }
+  ]
+}

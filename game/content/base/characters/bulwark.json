@@ -5,6 +5,7 @@
   "rule": "Every 3 s your dash is a shield: it shoves enemies and protects you and allies.",
   "description": "Slow and armored: the thing every enemy wants to hit first.",
   "startingWeapons": ["weapon/bone-saw"],
+  "startingChoices": ["weapon/riot-shield"],
   "modifiers": [
     { "stat": "stat/armor", "op": "flat", "value": 4 },
     { "stat": "stat/threat", "op": "flat", "value": 1.5 },

@@ -100,6 +100,36 @@
   },
   "scenarios": [
     {
+      "id": "playtest/more-to-build",
+      "title": "New items, two starts",
+      "players": "1–4",
+      "minutes": 10,
+      "summary": "Every character can start with a second weapon; Baseline with any. Then a Normal run where everyone holds the four new items.",
+      "try": [
+        "At select: LB / RB (Q / E) changes the starting weapon under your portrait. Try Baseline",
+        "Autopilot: hold automatic guns, let go of the right stick, then aim: they hit softer while you do",
+        "Patient Zero: kill a burning or chilled enemy inside a pack and watch the others catch it",
+        "Crash Cart: every 10th kill heals whoever is hurt most, and they hit harder for 5 s"
+      ],
+      "watch": [
+        "Did you find the weapon choice without being told?",
+        "Does the second weapon make a character play differently?",
+        "Which of the four items would you buy again, and which did you never notice?",
+        "Drones and turrets only: is it fun, or just weak?"
+      ],
+      "launch": {
+        "run": "run/two-biomes",
+        "difficulty": "difficulty/normal",
+        "unlocks": "all",
+        "console": [
+          "give item docking-bay all",
+          "give item autopilot all",
+          "give item patient-zero all",
+          "give item crash-cart all"
+        ]
+      }
+    },
+    {
       "id": "playtest/new-abilities",
       "title": "New character abilities",
       "players": "1–4",

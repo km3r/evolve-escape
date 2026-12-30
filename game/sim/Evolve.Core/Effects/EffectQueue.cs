@@ -48,7 +48,8 @@ public readonly record struct EffectEvent(
     bool TargetFrozen = false,
     int Slot = -1,
     bool Extra = false,
-    bool AllyFirst = false); // on-reaction: a consumed stack of the status already on the target belongs to another player (coop.md "Credit details")
+    bool AllyFirst = false, // on-reaction: a consumed stack of the status already on the target belongs to another player (coop.md "Credit details")
+    int Healed = -1); // on-heal: the player who gained the HP (a slot; may be the healer)
 
 /// <summary>
 /// The deferred event queue (interactions.md §3). Follow-ups never run inside the event that caused them: they are
@@ -147,6 +148,7 @@ public sealed class EffectQueue
             StateHash.Mix(ref h, ev.FollowUpDamage);
             StateHash.Mix(ref h, ev.FollowUpStatus);
             StateHash.Mix(ref h, ev.Aimed);
+            if (ev.Healed >= 0) StateHash.Mix(ref h, ev.Healed);
             for (EffectChain? c = ev.Chain; c != null; c = c.Parent) StateHash.Mix(ref h, c.EffectKey);
         }
     }

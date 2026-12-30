@@ -2,8 +2,9 @@
   "id": "character/baseline",
   "display": "Subject 01 \"Baseline\"",
   "role": "role/balanced",
-  "rule": "No modifiers, no rule: the control subject.",
+  "rule": "No modifiers. Starts with any weapon you've unlocked.",
   "description": "The reference every other character is balanced against.",
   "startingWeapons": ["weapon/security-smg"],
+  "startingAny": true,
   "notes": "docs/design/content/characters/baseline.md (Proposed)."
 }

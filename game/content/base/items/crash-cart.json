@@ -1,0 +1,48 @@
+{
+  "id": "item/crash-cart",
+  "display": "Crash Cart",
+  "glyph": "item-crash-cart",
+  "description": "Every 10th kill heals whoever is hurt most nearby. Anyone you heal: +20% damage for 5 s.",
+  "short": "Heal others, they hit harder",
+  "tags": [],
+  "price": 54,
+  "rarity": 2,
+  "unique": true,
+  "links": [
+    "link/kill",
+    "link/heal"
+  ],
+  "notes": "Spec: docs/design/content/items/crash-cart.md. Every heal of yours counts for the bonus, yourself included. Numbers from the item lab, docs/balance/2026-12-30-more-to-build-with.md.",
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "if": {
+        "everyNth": 10
+      },
+      "do": [
+        {
+          "verb": "verb/heal",
+          "mostHurt": true,
+          "amount": 1,
+          "ally": 3,
+          "radius": 8,
+          "scaleStat": "stat/support-power"
+        }
+      ]
+    },
+    {
+      "on": "trigger:on-heal",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/damage",
+          "op": "increased",
+          "value": 0.2,
+          "frames": 300,
+          "toHealed": true,
+          "key": "item/crash-cart"
+        }
+      ]
+    }
+  ]
+}

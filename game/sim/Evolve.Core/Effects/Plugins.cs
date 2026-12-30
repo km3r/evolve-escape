@@ -180,9 +180,9 @@ public interface IEffectContext
     /// <summary>
     /// Copy a status from the event's target to its <paramref name="count"/> nearest neighbours within <paramref name="radius"/>
     /// (<c>verb/spread-status</c>): <paramref name="stacks"/> each, or as many as the target has when 0. The copies don't
-    /// react. A target that died this tick still counts. Returns how many got it.
+    /// react. A target that died this tick still counts. No status = every element's status it has. Returns how many got one.
     /// </summary>
-    int SpreadStatus(string statusId, int count, float radius, int stacks) => 0;
+    int SpreadStatus(string? statusId, int count, float radius, int stacks) => 0;
 
     /// <summary>Heal teammates who are up within <paramref name="radius"/> of a player, or only the nearest hurt one (<c>verb/heal</c>). Returns the HP gained.</summary>
     float HealAllies(int slot, float amount, float radius, bool nearestOnly) => 0f;

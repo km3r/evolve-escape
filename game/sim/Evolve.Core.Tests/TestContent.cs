@@ -70,16 +70,32 @@ internal static class TestContent
         File.WriteAllText(file, triage.ToJsonString());
     }));
 
+    /// <summary>Base plus an item that answers every heal with another heal.</summary>
+    public static ContentSet HealEcho => HealEchoSet.Value;
+    private static readonly Lazy<ContentSet> HealEchoSet = new(() => BaseWith(to => File.WriteAllText(Path.Combine(to, "items", "echo.json"), """
+        {"id":"item/echo","display":"Echo","description":"x","effects":[{"on":"trigger:on-heal","do":[{"verb":"verb/heal","amount":1}]}]}
+        """)));
+
+    /// <summary>What loading base with one changed file says.</summary>
+    public static LoadResult LoadBaseWith(string file, Action<System.Text.Json.Nodes.JsonObject> change) => TryBaseWith(to =>
+    {
+        string path = Path.Combine(to, file);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        change(json);
+        File.WriteAllText(path, json.ToJsonString());
+    });
+
     /// <summary>A private copy of the base pack, changed by <paramref name="edit"/> (it gets the pack's folder), loaded.</summary>
-    private static ContentSet BaseWith(Action<string> edit)
+    private static ContentSet BaseWith(Action<string> edit) => TryBaseWith(edit) is { Content: ContentSet c } ? c : throw new InvalidOperationException(TryBaseWith(edit).Report.ToString());
+
+    private static LoadResult TryBaseWith(Action<string> edit)
     {
         using var temp = new TempContent();
         string to = Path.Combine(temp.Root, "base");
         Copy(Path.Combine(ContentRoot, "base"), to);
         edit(to);
         File.WriteAllText(Path.Combine(temp.Root, "manifest.json"), """{"format":1,"packs":["base"]}""");
-        LoadResult r = temp.Load();
-        return r.Content ?? throw new InvalidOperationException(r.Report.ToString());
+        return temp.Load();
     }
 
     private static void Copy(string from, string to)

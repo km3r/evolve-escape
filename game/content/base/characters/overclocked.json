@@ -5,6 +5,7 @@
   "rule": "Firing builds heat for more fire rate. At 100% you vent: weapons stop, half speed.",
   "description": "A nervous system pushed past spec: the longer you fire, the faster you fire, until you vent.",
   "startingWeapons": ["weapon/flare-pistol"],
+  "startingChoices": ["weapon/revolver"],
   "modifiers": [
     { "stat": "stat/max-hp", "op": "increased", "value": -0.08 }
   ],

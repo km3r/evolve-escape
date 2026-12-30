@@ -277,6 +277,22 @@
       "family": "item",
       "file": "glyphs/item-hollow-needles.svg"
     },
+    "item-docking-bay": {
+      "family": "item",
+      "file": "glyphs/item-docking-bay.svg"
+    },
+    "item-autopilot": {
+      "family": "item",
+      "file": "glyphs/item-autopilot.svg"
+    },
+    "item-patient-zero": {
+      "family": "item",
+      "file": "glyphs/item-patient-zero.svg"
+    },
+    "item-crash-cart": {
+      "family": "item",
+      "file": "glyphs/item-crash-cart.svg"
+    },
     "item-hot-mic": {
       "family": "item",
       "file": "glyphs/item-hot-mic.svg"

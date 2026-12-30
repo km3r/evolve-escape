@@ -162,6 +162,10 @@
           "description": "When the owner picks up currency from the floor (Q-220: Medic Specimen)"
         },
         {
+          "id": "on-heal",
+          "description": "When one of the owner's heals gives a player HP, themself included: verb/heal or a heal pickup they collect; not regen, weapon healing or the heal between waves (Crash Cart)"
+        },
+        {
           "id": "on-pulse",
           "description": "Every half second of a wave while the owner is up; cooldownFrames makes it slower (Q-193: Frost Halo, Static Soles)"
         },

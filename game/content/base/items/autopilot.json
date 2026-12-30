@@ -1,0 +1,27 @@
+{
+  "id": "item/autopilot",
+  "display": "Autopilot",
+  "glyph": "item-autopilot",
+  "description": "Auto weapons: +25% damage while you don't aim. At most 3.",
+  "short": "Autos +25% while not aiming",
+  "tags": [],
+  "price": 30,
+  "rarity": 1,
+  "notes": "Spec: docs/design/content/items/autopilot.md. The mirror of Trigger Grip. Numbers from the item lab, docs/balance/2026-12-30-more-to-build-with.md.",
+  "modifiers": [
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.25,
+      "when": {
+        "handsOff": true
+      },
+      "filter": {
+        "all": [
+          "mode:auto"
+        ]
+      }
+    }
+  ],
+  "maxHeld": 3
+}

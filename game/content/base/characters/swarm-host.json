@@ -7,6 +7,7 @@
   "startingWeapons": [
     "weapon/attack-drone"
   ],
+  "startingChoices": ["weapon/leech-swarm"],
   "cannotUse": [
     "family:firearm"
   ],

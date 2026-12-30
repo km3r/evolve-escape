@@ -7,6 +7,7 @@
   "startingWeapons": [
     "weapon/tesla-coil"
   ],
+  "startingChoices": ["weapon/gravity-gun"],
   "modifiers": [
     {
       "stat": "stat/luck",

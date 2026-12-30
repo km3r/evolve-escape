@@ -43,7 +43,8 @@ public sealed class HealVerb : EffectVerb<HealParams>
 
 public sealed record SpreadStatusParams
 {
-    public required string Status { get; init; }
+    /// <summary>null = every element's status the target has, each as strong as it was there (Patient Zero).</summary>
+    public string? Status { get; init; }
     /// <summary>The nearest other enemies that get it.</summary>
     public required int Count { get; init; }
     public required float Radius { get; init; }
@@ -51,14 +52,14 @@ public sealed record SpreadStatusParams
     public int Stacks { get; init; }
 }
 
-/// <summary><c>verb/spread-status</c> (Q-220: Contagion Grips, Carrier): copies a status from the event's target to enemies near it.</summary>
+/// <summary><c>verb/spread-status</c> (Q-220: Contagion Grips, Carrier, Patient Zero): copies a status from the event's target to enemies near it.</summary>
 public sealed class SpreadStatusVerb : EffectVerb<SpreadStatusParams>
 {
     public override string Id => "verb/spread-status";
 
     protected override void Validate(SpreadStatusParams p, ParamValidation v)
     {
-        if (!v.HasStatus(p.Status)) v.Error("status", $"unknown status '{p.Status}'");
+        if (p.Status != null && !v.HasStatus(p.Status)) v.Error("status", $"unknown status '{p.Status}'");
         if (p.Count is < 1 or > 12) v.Error("count", "must be 1-12");
         if (!(p.Radius > 0f)) v.Error("radius", "must be > 0");
         if (p.Stacks < 0) v.Error("stacks", "must be >= 0");
@@ -68,6 +69,6 @@ public sealed class SpreadStatusVerb : EffectVerb<SpreadStatusParams>
     {
         if (ctx.Event.Source < 0 || ctx.Event.Target < 0) return;
         int n = ctx.SpreadStatus(p.Status, p.Count, p.Radius, p.Stacks);
-        if (ctx.LogEnabled) ctx.Log($"spread {p.Status} to {n}");
+        if (ctx.LogEnabled) ctx.Log($"spread {p.Status ?? "every element"} to {n}");
     }
 }

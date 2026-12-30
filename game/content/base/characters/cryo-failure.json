@@ -5,6 +5,7 @@
   "rule": "Element-less weapons fire Cryo. +1 chill per Cryo hit, freezes last 70% longer.",
   "description": "A cryo-sleep experiment that never fully thawed: set up the freeze, let your team break it.",
   "startingWeapons": ["weapon/security-smg"],
+  "startingChoices": ["weapon/frost-harpoon"],
   "elementFill": "element:cryo",
   "modifiers": [
     { "stat": "stat/element-stacks", "op": "flat", "value": 1, "filter": { "all": ["element:cryo"] } },

@@ -1067,8 +1067,8 @@ public sealed partial class World
         return ApplyStatus(enemyId, s, owner, stacks, weapon, null);
     }
 
-    /// <summary>Apply a status by index; <paramref name="cause"/> is the hit that applied it (status logic sees it).</summary>
-    private bool ApplyStatus(int enemyId, int s, int owner, int stacks, int weapon, EffectEvent? cause, bool canReact = true)
+    /// <summary>Apply a status by index; <paramref name="cause"/> is the hit that applied it (status logic sees it). <paramref name="copiedDps"/>: each stack's damage, taken from another enemy's.</summary>
+    private bool ApplyStatus(int enemyId, int s, int owner, int stacks, int weapon, EffectEvent? cause, bool canReact = true, float copiedDps = 0f)
     {
         if (!_enemyIndexById.TryGetValue(enemyId, out int index)) return false;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
@@ -1087,7 +1087,7 @@ public sealed partial class World
         if (owner >= 0 && weapon < 0 && _loadout[owner].Count > 0) weapon = _loadout[owner][0].Weapon;
         IReadOnlyCollection<string> tags = weapon >= 0 && owner >= 0 ? EffectiveTags(owner, weapon) : weapon >= 0 ? _content.WeaponList[weapon].Tags : [];
         // DoT per stack: a snapshot of the applying hit (§4.6), or the flat rate when there is no hit.
-        float dps = def.DotFraction > 0f && cause is EffectEvent hit && hit.Amount > 0f
+        float dps = copiedDps > 0f ? copiedDps : def.DotFraction > 0f && cause is EffectEvent hit && hit.Amount > 0f
             ? def.DotFraction * hit.Amount
             : owner >= 0 ? DamageFormula.ScaleNonHit(_content.Stats, _modifiers[owner], tags, def.DamagePerSecond) : def.DamagePerSecond;
         bool damaging = def.DotFraction > 0f || def.DamagePerSecond > 0f;
@@ -3909,15 +3909,15 @@ public sealed partial class World
 
         public bool BounceHit(float range, float share, int jumps = 1, float drag = 0f) => _world.BounceHit(_current, range, share, jumps, drag);
 
-        public float HealPlayer(int slot, float amount) => _world.HealPlayer(slot, amount);
+        public float HealPlayer(int slot, float amount) => _world.HealPlayer(slot, amount, _current);
 
-        public int SpreadStatus(string statusId, int count, float radius, int stacks) => _world.SpreadStatus(_current, statusId, count, radius, stacks);
+        public int SpreadStatus(string? statusId, int count, float radius, int stacks) => _world.SpreadStatus(_current, statusId, count, radius, stacks);
 
         public int SpawnDrone(string kind, int count, int frames) => _world.SpawnDrone(_current, kind, count, frames);
 
-        public float HealAllies(int slot, float amount, float radius, bool nearestOnly) => _world.HealAllies(slot, amount, radius, nearestOnly);
+        public float HealAllies(int slot, float amount, float radius, bool nearestOnly) => _world.HealAllies(slot, amount, radius, nearestOnly, _current);
 
-        public float HealMostHurt(int slot, float self, float ally, float radius, int rest) => _world.HealMostHurt(slot, self, ally, radius, rest);
+        public float HealMostHurt(int slot, float self, float ally, float radius, int rest) => _world.HealMostHurt(slot, self, ally, radius, rest, _current);
 
         public void PlayCue(string cueId, float value) =>
             _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);

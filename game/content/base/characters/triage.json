@@ -5,6 +5,7 @@
   "rule": "Every 4 s, heals whoever is hurt most near you. Revives twice as fast.",
   "description": "A field-medicine trial whose skin vents a regenerative mist: weaker alone, but whoever stands near Triage keeps fighting.",
   "startingWeapons": ["weapon/spore-pod"],
+  "startingChoices": ["weapon/flare-pistol"],
   "modifiers": [
     { "stat": "stat/damage", "op": "increased", "value": -0.09 },
     { "stat": "stat/support-power", "op": "flat", "value": 0.3 },

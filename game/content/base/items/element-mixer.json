@@ -16,5 +16,8 @@
       "count": "count/elements-held"
     }
   ],
-  "notes": "Spec: docs/design/content/items/element-mixer.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md."
+  "notes": "Spec: docs/design/content/items/element-mixer.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
+  "links": [
+    "link/status"
+  ]
 }

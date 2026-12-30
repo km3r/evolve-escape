@@ -42,6 +42,10 @@ public static class EngineTags
     /// players with something that listens, so a pack that doesn't define it stays valid.</summary>
     public const string OnPickup = "trigger:on-pickup";
 
+    /// <summary>One of the owner's heals gave a player HP, themself included (Crash Cart): a <c>verb/heal</c> or a heal pickup they collected; not
+    /// regeneration, weapon healing or the heal between waves. Not in <see cref="All"/>, for the same reason as <see cref="OnPickup"/>.</summary>
+    public const string OnHeal = "trigger:on-heal";
+
     public static readonly string[] All = [ModeAuto, ModeAimed, ModeHybrid, TierEvolved, EnemyElite, OnHit, OnKill, OnDeath, OnReaction, OnDash, OnHurt, OnWaveEnd, OnDashEnd, OnSelfDisable, EnemyBoss, OnFreeze, OnFire, OnPulse];
 }
 

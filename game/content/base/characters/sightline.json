@@ -5,6 +5,7 @@
   "rule": "Dead eye: hits you aim by hand deal +25% damage and +10% crit chance. Your auto weapons deal 25% less.",
   "description": "A targeting-implant trial with one eye replaced by a rangefinder: shots you aim yourself hit hard; weapons that fire on their own are an afterthought.",
   "startingWeapons": ["weapon/railgun"],
+  "startingChoices": ["weapon/revolver"],
   "modifiers": [
     { "stat": "stat/damage", "op": "increased", "value": 0.25, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } },
     { "stat": "stat/crit-chance", "op": "flat", "value": 0.1, "filter": { "all": ["mode:aimed"] }, "when": { "aimed": true } },

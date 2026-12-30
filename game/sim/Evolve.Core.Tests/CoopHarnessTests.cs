@@ -55,9 +55,10 @@ public class CoopHarnessTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 2, Players = 1, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = TestBudget.Ms,
+            Seeds = 4, Players = 1, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = TestBudget.Ms,
         });
-        Assert.All(s.Runs, r => Assert.Equal(1, r.Revives)); // one starting charge, used by the second wind
-        Assert.All(s.Runs, r => Assert.Equal(0, r.ChargesLeft));
+        // One starting charge, used by the second wind; a run that never went down keeps it.
+        Assert.All(s.Runs, r => Assert.Equal(1, r.Revives + r.ChargesLeft));
+        Assert.Contains(s.Runs, r => r.Revives == 1);
     }
 }

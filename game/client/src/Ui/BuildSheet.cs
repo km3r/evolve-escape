@@ -419,6 +419,7 @@ public sealed class BuildSheet
         {
             if (wc.Aimed == true) parts.Add("while aiming");
             if (wc.Aimed == false) parts.Add("on fallback fire");
+            if (wc.HandsOff == true) parts.Add("while not aiming");
             if (wc.HpAbove is float ha) parts.Add($"above {ha * 100:0}% HP");
             if (wc.HpAtOrBelow is float hb) parts.Add($"at or below {hb * 100:0}% HP");
             if (wc.FirstHit is bool fh) parts.Add(fh ? "first hit on each enemy" : "after the first hit");

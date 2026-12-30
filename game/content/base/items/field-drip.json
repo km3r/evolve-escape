@@ -22,6 +22,7 @@
   "notes": "Spec: docs/design/content/items/field-drip.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
   "unique": true,
   "links": [
-    "link/health"
+    "link/health",
+    "link/heal"
   ]
 }

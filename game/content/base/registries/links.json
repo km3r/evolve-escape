@@ -77,6 +77,43 @@
         "mutation/targeting-eye",
         "mutation/spotter-lens"
       ]
+    },
+    {
+      "id": "link/tech",
+      "display": "Tech",
+      "weaponTags": [
+        "family:tech"
+      ],
+      "mutations": [
+        "mutation/brood-serum",
+        "mutation/royal-serum",
+        "mutation/pheromone-serum",
+        "mutation/carapace-nest",
+        "mutation/drop-pods",
+        "mutation/hatchery-grips",
+        "mutation/hive-mind",
+        "mutation/hive-spine"
+      ]
+    },
+    {
+      "id": "link/status",
+      "display": "Elements",
+      "weaponTags": [
+        "element:thermal",
+        "element:cryo",
+        "element:shock",
+        "element:toxic"
+      ]
+    },
+    {
+      "id": "link/heal",
+      "display": "Healing",
+      "mutations": [
+        "mutation/cauterizer",
+        "mutation/transfusion-grips",
+        "mutation/donor-serum",
+        "mutation/second-heart"
+      ]
     }
   ]
 }

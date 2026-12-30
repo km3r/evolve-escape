@@ -88,6 +88,7 @@ public sealed partial class World
                 float before = _hp[p];
                 _hp[p] = Math.Min(MaxHp(p), _hp[p] + share * MaxHp(p));
                 healed += _hp[p] - before;
+                RaiseHeal(collector, p, _hp[p] - before);
             }
             _events.Add(new SimEvent(SimEventType.HealPickup, collector, k.Id, k.X, k.Y, healed));
             _heals.RemoveAt(i);

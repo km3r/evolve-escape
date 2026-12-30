@@ -7,6 +7,7 @@
   "startingWeapons": [
     "weapon/sledge"
   ],
+  "startingChoices": ["weapon/cattle-prod"],
   "onlyUse": [
     "family:melee"
   ],

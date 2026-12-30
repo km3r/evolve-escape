@@ -501,7 +501,8 @@ public sealed partial class MainMenu
                 CharacterDef cd = content.Character(entry);
                 if (cd.Rule.Length > 0) lines.Add(cd.Rule);
                 if (cd.Description.Length > 0) lines.Add(cd.Description);
-                lines.Add("Starts with " + string.Join(", ", cd.StartingWeapons.Where(content.HasWeapon).Select(w => content.Weapon(w).Display)));
+                lines.Add("Starts with " + string.Join(", ", cd.StartingWeapons.Where(content.HasWeapon).Select(w => content.Weapon(w).Display))
+                    + (cd.StartingAny ? ", or any weapon you've unlocked" : cd.StartingChoices.Length > 0 ? " or " + string.Join(", ", cd.StartingChoices.Where(content.HasWeapon).Select(w => content.Weapon(w).Display)) : ""));
                 foreach (MutationDef m in content.MutationList.Where(m => m.Exclusive == entry)) lines.Add($"Own {(m.Kind == MutationKind.Serum ? "serum" : "implant")}: {m.Display}");
                 break;
             case "weapon":

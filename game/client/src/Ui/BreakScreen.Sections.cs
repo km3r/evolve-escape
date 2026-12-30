@@ -261,7 +261,7 @@ public sealed partial class BreakScreen
         if (offer.Kind == PickKind.Item)
         {
             ItemDef item = w.Content.Item(card.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, 0, value: "", detail: WithTradeOff(item.Description), detailShort: item.Short, picture: Ui.PictureOf(item));
+            return Card(c, r, CardKind.Item, st, item.Display, 0, shortName: BuildSheet.ShortName(item.Display), value: "", detail: WithTradeOff(item.Description), detailShort: item.Short, picture: Ui.PictureOf(item));
         }
         MutationDef m = w.Content.Mutation(card.Id);
         bool implant = m.Kind == MutationKind.Implant;
@@ -363,7 +363,7 @@ public sealed partial class BreakScreen
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef item = w.Content.Item(o.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, o.Price, detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money, picture: Ui.PictureOf(item), normal: o.Normal);
+            return Card(c, r, CardKind.Item, st, item.Display, o.Price, shortName: BuildSheet.ShortName(item.Display), detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money, picture: Ui.PictureOf(item), normal: o.Normal);
         }
         WeaponDef wd = w.Content.Weapon(o.Id);
         string? elem = wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));

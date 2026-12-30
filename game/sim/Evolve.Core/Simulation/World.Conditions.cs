@@ -24,6 +24,9 @@ public sealed partial class World
         TickConditionals(slot);
     }
 
+    /// <summary>Something pays this player for keeping their hands off the aim (bots with only auto weapons then don't aim).</summary>
+    internal bool GainsHandsOff(int slot) => _condSources[slot].Exists(m => m.When!.HandsOff == true);
+
     /// <summary>Remove one copy of each modifier (plain or conditional).</summary>
     internal void RemoveModifiers(int slot, IEnumerable<ModifierDef> mods)
     {
@@ -42,6 +45,7 @@ public sealed partial class World
     private bool HoldsNow(int slot, ModifierConditionDef when)
     {
         if (when.Aimed is bool aimed && aimed != (_aim[slot] != AimState.Fallback)) return false;
+        if (when.HandsOff is bool off && off != (_aim[slot] == AimState.Fallback)) return false;
         if (when.HpAbove == null && when.HpAtOrBelow == null) return true;
         float frac = _hp[slot] / MathF.Max(1f, MaxHpBase(slot));
         if (when.HpAbove is float above && !(frac > above)) return false;

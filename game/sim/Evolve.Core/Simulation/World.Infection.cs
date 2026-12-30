@@ -72,15 +72,29 @@ public sealed partial class World
     private readonly int[] _hurtAt = new int[SimConstants.MaxPlayers];
     private readonly SortedDictionary<int, int>[] _fxCount = [new(), new(), new(), new()];
 
-    /// <summary>verb/spread-status.</summary>
-    internal int SpreadStatus(in EffectEvent cause, string statusId, int count, float radius, int stacks)
+    /// <summary>verb/spread-status. No status = every element's status the target has, each stack as strong as its strongest there.</summary>
+    internal int SpreadStatus(in EffectEvent cause, string? statusId, int count, float radius, int stacks)
     {
-        int status = _content.StatusIndex(statusId);
+        if (statusId != null) return SpreadOne(cause, _content.StatusIndex(statusId), count, radius, stacks, false);
+        int most = 0;
+        foreach (ElementDef e in _content.Elements)
+            if (e.Status is string s) most = Math.Max(most, SpreadOne(cause, _content.StatusIndex(s), count, radius, stacks, true));
+        return most;
+    }
+
+    private int SpreadOne(in EffectEvent cause, int status, int count, float radius, int stacks, bool asStrong)
+    {
         if (!_enemyIndexById.TryGetValue(cause.Target, out int from)) return 0;
         if (stacks <= 0)
         {
             if (!HasStatus(_enemies[from], status)) return 0;
             stacks = _enemies[from].Statuses![status]!.StackList.Count;
+        }
+        float dps = 0f;
+        if (asStrong)
+        {
+            if (!HasStatus(_enemies[from], status)) return 0;
+            foreach (StatusStack s in _enemies[from].Statuses![status]!.StackList) dps = MathF.Max(dps, s.DamagePerSecond);
         }
         var near = new List<(float D2, int Id)>();
         foreach (EnemyState e in _enemies)
@@ -92,22 +106,32 @@ public sealed partial class World
         near.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Id.CompareTo(b.Id));
         int n = 0;
         for (int i = 0; i < near.Count && n < count; i++)
-            if (ApplyStatus(near[i].Id, status, cause.Source, stacks, cause.Weapon, null, canReact: false)) n++;
+            if (ApplyStatus(near[i].Id, status, cause.Source, stacks, cause.Weapon, null, canReact: false, copiedDps: dps)) n++;
         return n;
     }
 
-    /// <summary>verb/heal: a player who is up gains HP, never past their max.</summary>
-    internal float HealPlayer(int slot, float amount)
+    /// <summary>verb/heal: a player who is up gains HP, never past their max. <paramref name="cause"/>: the healer's event.</summary>
+    internal float HealPlayer(int slot, float amount, in EffectEvent cause)
     {
         if (slot < 0 || slot >= SimConstants.MaxPlayers || !_active[slot] || _out[slot] || amount <= 0f) return 0f;
         float gain = MathF.Min(amount, MathF.Max(0f, MaxHp(slot) - _hp[slot]));
         _hp[slot] += gain;
         if (gain > 0f) _events.Add(new SimEvent(SimEventType.Healed, slot, -1, _x[slot], _y[slot], gain));
+        RaiseHeal(cause.Source, slot, gain, cause);
         return gain;
     }
 
+    /// <summary><c>trigger:on-heal</c>, only for healers with something that listens. A heal from an effect is its follow-up, so heals that heal end (§3).</summary>
+    private void RaiseHeal(int healer, int healed, float gain, EffectEvent? cause = null)
+    {
+        if (gain <= 0f || healer < 0 || !_itemEffects[healer].Exists(fx => fx.Trigger == EngineTags.OnHeal)) return;
+        var ev = new EffectEvent(EngineTags.OnHeal, 0, healer, -1, -1, _x[healed], _y[healed], gain, 1f, cause?.Chain, Healed: healed);
+        if (cause is EffectEvent c) _queue.RaiseFollowUp(c, ev);
+        else _queue.RaiseRoot(ev);
+    }
+
     /// <summary>verb/heal: teammates up within <paramref name="radius"/>, or only the nearest who is hurt.</summary>
-    internal float HealAllies(int slot, float amount, float radius, bool nearestOnly)
+    internal float HealAllies(int slot, float amount, float radius, bool nearestOnly, in EffectEvent cause)
     {
         if (amount <= 0f || radius <= 0f) return 0f;
         float total = 0f, best = float.MaxValue;
@@ -117,10 +141,10 @@ public sealed partial class World
             if (p == slot || !_active[p] || _out[p]) continue;
             float dx = _x[p] - _x[slot], dy = _y[p] - _y[slot], d2 = dx * dx + dy * dy;
             if (d2 > radius * radius) continue;
-            if (!nearestOnly) total += HealPlayer(p, amount);
+            if (!nearestOnly) total += HealPlayer(p, amount, cause);
             else if (d2 < best && _hp[p] < MaxHp(p)) (best, nearest) = (d2, p);
         }
-        return nearest >= 0 ? HealPlayer(nearest, amount) : total;
+        return nearest >= 0 ? HealPlayer(nearest, amount, cause) : total;
     }
 
     /// <summary>Who last healed a player as the most hurt, and until when others pass them over.</summary>
@@ -128,7 +152,7 @@ public sealed partial class World
 
     /// <summary>verb/heal with <c>mostHurt</c>: one heal for the player up within the radius who has lost the largest share of their HP (ties: the lowest slot).
     /// Whoever somebody else healed this way within the last <paramref name="rest"/> ticks is passed over. Nobody hurt = nothing.</summary>
-    internal float HealMostHurt(int slot, float self, float ally, float radius, int rest)
+    internal float HealMostHurt(int slot, float self, float ally, float radius, int rest, in EffectEvent cause)
     {
         int worst = -1;
         float least = 1f - 1e-4f;
@@ -141,7 +165,7 @@ public sealed partial class World
         }
         if (worst < 0) return 0f;
         (_mendRestUntil[worst], _mendedBy[worst]) = (Tick + rest, slot);
-        float healed = HealPlayer(worst, worst == slot ? self : ally);
+        float healed = HealPlayer(worst, worst == slot ? self : ally, cause);
         RaiseCue(_content.CueIndex(EngineCues.Mended), slot, worst, _x[worst], _y[worst], healed);
         return healed;
     }

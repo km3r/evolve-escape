@@ -488,6 +488,9 @@ public sealed record ModifierConditionDef
 {
     /// <summary>true = only while aiming by hand (aiming, grace, focus); false = only on fallback.</summary>
     public bool? Aimed { get; init; }
+    /// <summary>true = only while the player isn't aiming at all, whatever weapon the hit comes from (Autopilot): <see cref="Aimed"/> reads
+    /// the hit, and an auto weapon's hits are never aimed.</summary>
+    public bool? HandsOff { get; init; }
     /// <summary>Owner's HP share strictly above this.</summary>
     public float? HpAbove { get; init; }
     /// <summary>Owner's HP share at or below this.</summary>
@@ -700,6 +703,10 @@ public sealed record CharacterDef
     public string Description { get; init; } = "";
     /// <summary>Starting weapons (at least one; at most <see cref="WeaponSlots"/>).</summary>
     public required string[] StartingWeapons { get; init; }
+    /// <summary>Weapons the player may start with instead, one of them, in place of all of <see cref="StartingWeapons"/> (character select; <see cref="Runs.StartRules"/>). Bots keep the default.</summary>
+    public string[] StartingChoices { get; init; } = [];
+    /// <summary>Any unlocked base weapon the character can hold may be that choice (Baseline).</summary>
+    public bool StartingAny { get; init; }
     public int WeaponSlots { get; init; } = 4;
     public ModifierDef[] Modifiers { get; init; } = [];
     /// <summary>Tags this character can't hold: any weapon carrying one is refused (interactions.md §5.2).</summary>

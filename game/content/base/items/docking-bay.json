@@ -1,0 +1,36 @@
+{
+  "id": "item/docking-bay",
+  "display": "Docking Bay",
+  "glyph": "item-docking-bay",
+  "description": "+1 small drone. Drones, turrets and mines: +35% damage. At most 3.",
+  "short": "+1 drone, machines +35%",
+  "tags": [],
+  "price": 44,
+  "rarity": 2,
+  "maxHeld": 3,
+  "links": [
+    "link/tech"
+  ],
+  "notes": "Spec: docs/design/content/items/docking-bay.md. Numbers from the item lab, docs/balance/2026-12-30-more-to-build-with.md.",
+  "modifiers": [
+    {
+      "stat": "stat/drones",
+      "op": "flat",
+      "value": 1
+    },
+    {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.35,
+      "filter": {
+        "all": [
+          "family:tech"
+        ],
+        "any": [
+          "delivery:summon",
+          "delivery:deployable"
+        ]
+      }
+    }
+  ]
+}
