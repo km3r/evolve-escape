@@ -37,11 +37,18 @@
     "enemy/splitter": "Slow. Leaves three Splitlings when it dies.",
     "enemy/splitling": "What's left of a Splitter: fast, and gone in one hit.",
     "enemy/cutter": "After the lift's engine, not you. Hit it and it turns on you for a moment.",
+    "enemy/boarder": "Climbs over the rail and leaps at you. After it lands it lies there for a second: hit it then.",
+    "enemy/hook-drone": "Hangs at the rail and holds the lift back with a cable. Never attacks. Kill it or push it.",
+    "enemy/rail-gunner": "Rides the rail and fires three shots where you stood. Walk sideways, then go and push it off.",
+    "enemy/ballast": "A walking weight. It sits down where it hurts most and slows the lift. Shove it off its spot, or over the rail.",
 
     "enemy/warden-unit": "Walks out of the yard gate to put you back in your cell. Bait its charge into a wall.",
     "enemy/lockdown-core": "Seals the room into sectors. Override its terminals together to open the core.",
     "enemy/brood-claw": "Charges and rakes. Its charge ends in a wall, and it's stuck there for a moment.",
     "enemy/brood-maw": "Stays back, spits and lobs. It stands still after each attack.",
-    "enemy/specimen-zero": "The first experiment, out of its tank. Acid floods the room, and it wades after you."
+    "enemy/specimen-zero": "The first experiment, out of its tank. Acid floods the room, and it wades after you.",
+    "enemy/foreman": "A repair crane that thinks the engines are safest under it. When it sits down, run at it: hit it hard enough and it falls off, dazed.",
+    "enemy/retriever-claw": "One of two hands on the lift. It slams, then lies still: that is your moment. Hooked? Dash, or have a friend hit the claw.",
+    "enemy/retriever-head": "It came up the shaft to take you back. When its lamp has swept past, the shutter stays open."
   }
 }

@@ -1,0 +1,20 @@
+{
+  "id": "run/three-biomes",
+  "display": "The whole run",
+  "notes": "All three biomes, to the last boss and the ending. In PLAYTEST, not in the menu yet.",
+  "biomes": [
+    "biome/containment",
+    "biome/overgrown-labs",
+    "biome/long-lift"
+  ],
+  "startingPicks": [
+    {
+      "kind": "mutation",
+      "only": "implant"
+    },
+    {
+      "kind": "mutation",
+      "only": "serum"
+    }
+  ]
+}

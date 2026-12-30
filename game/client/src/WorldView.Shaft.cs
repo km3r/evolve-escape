@@ -176,6 +176,17 @@ public sealed partial class WorldView
     }
 
     /// <summary>The shaft slides past at the lift's speed: a stopped engine stops it, which is the biggest sign there is.</summary>
+    /// <summary>The lift's speed in a wave without engines to guard: clamps hold it still, Hold's zones bring it up to speed, else a steady climb.</summary>
+    private float WithoutEngines(World w)
+    {
+        foreach (int id in w.MarkedTargets) if (w.FindEnemy(id) is EnemyState e && _content.EnemyList[e.Def].ObjectiveTarget) return 0f;
+        if (w.BossLink?.Stage is BossStageView stage) return stage.Stage == stage.Count - 1 ? 0f : 0.25f; // the Retriever holds it back; then it is at the top
+        if (w.ObjectiveZones.Count == 0) return 0.6f;
+        float fill = 0f;
+        foreach (Evolve.Core.Encounters.ObjectiveZone z in w.ObjectiveZones) fill += z.Fill / w.ObjectiveZones.Count;
+        return 0.15f + 0.85f * fill;
+    }
+
     private void RenderShaft(World w)
     {
         float dt = (float)Math.Clamp(_time - _shaftTime, 0.0, 0.1);
@@ -187,7 +198,7 @@ public sealed partial class WorldView
         }
         int running = 0;
         foreach (GuardedState g in w.Guarded) running += g.Running ? 1 : 0;
-        float want = w.InBreak ? 0f : w.Guarded.Count == 0 ? 0.6f : running / (float)w.Guarded.Count;
+        float want = w.InBreak ? 0f : w.Guarded.Count == 0 ? WithoutEngines(w) : running == 0 ? 0f : MathF.Max(0.5f, running / (float)w.Guarded.Count - w.ObjectiveDrag); // Hook Drones hold it back: shoot one and it picks up
         bool moving = want > 0f;
         if (moving != s.Moving)
         {
@@ -213,6 +224,7 @@ public sealed partial class WorldView
         {
             bool called = false;
             foreach ((float x, float y) in at) called |= SideOf(x, y) == side;
+            if (side == "north" && _lastStage) (called, l.Down) = (true, 0f); // the doors at the top
             if (called && l.Down > Landing.Closed) l.Down = 0f; // the next floor comes level
             l.Down = Math.Min(Landing.Gone, l.Down + (called ? 0.06f : ClimbSpeed) * s.Speed * dt);
             l.Light += ((called ? 1f : 0f) - l.Light) * Math.Min(1f, dt * 3f);

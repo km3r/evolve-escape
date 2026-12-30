@@ -1,0 +1,7 @@
+{
+  "id": "feature/bay-engine",
+  "renderer": "renderer/engine",
+  "model": "res://art/kit/env_warehouse-engine.glb",
+  "outline": 0.05,
+  "notes": "The lift engine's model, smaller; without lamps, because it has no health. It shakes and glows while the Foreman winds itself up on it (WorldView.Engine.cs). Not reviewed by the user yet."
+}

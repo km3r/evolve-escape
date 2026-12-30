@@ -1,0 +1,25 @@
+{
+  "id": "feature/smoke-front",
+  "renderer": "renderer/volume",
+  "feature": {
+    "fill": [
+      0.13,
+      0.12,
+      0.13,
+      0.62
+    ],
+    "edge": [
+      1,
+      0.62,
+      0.7,
+      0.95
+    ],
+    "warningEdge": [
+      1,
+      0.85,
+      0.2,
+      0.95
+    ]
+  },
+  "notes": "Biome 3 Escape: thick dark smoke with the hostile edge; amber outline = fills next. Not reviewed by the user yet."
+}

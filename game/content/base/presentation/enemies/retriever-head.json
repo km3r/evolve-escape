@@ -1,0 +1,33 @@
+{
+  "id": "enemy/retriever-head",
+  "model": "res://art/bosses/bos_retriever-head.glb",
+  "scale": 0.2222,
+  "yOffset": 0,
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/retriever-kit.json), 2026-12-29; built at game size: scale = 0.4 / the sim radius. A stand-in, not reviewed by the user yet. A lamp on a long neck over the north rail; the shutter parts while it can be hurt more.",
+  "rig": {
+    "drivers": [
+      {
+        "use": "rig-driver/limb",
+        "nodes": [
+          "shutter_0",
+          "shutter_1"
+        ],
+        "from": "channel/jammed",
+        "params": {
+          "slide": 0.75,
+          "arm": 0.7,
+          "slump": 8,
+          "sink": 0.2,
+          "hitFlash": 0.35
+        }
+      }
+    ]
+  },
+  "attackLooks": [
+    {
+      "shape": "Line",
+      "minWidth": 0.6,
+      "look": "sweep"
+    }
+  ]
+}

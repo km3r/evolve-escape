@@ -70,3 +70,4 @@ Needs registration: enemies that sit on a spot, lift slow (cap 50%).
 - Smallest test: W4 solo with one Ballast. Players say "get it off there" within one sitting; no build needs more than 8 s.
 
 ## Review notes
+- **2026-12-29, built** (`enemies/ballast.json`, `behaviour/sit-on-spot`; the spec's `seek-objective` with `target: centre` became a plug-in of its own, because sitting has its own rules). For the owner to accept or change: at 1P it sits north or south of the engine, whichever is closer; a full Hold zone lets it go, and it looks for the next one; when no spot is free it chases you like anything else; small pushes add up until it has been left alone for 3 s. Getting up takes 45 f. On the way it doesn't sweep. Placeholder model from primitives, not reviewed; the lift slows visibly while it sits.

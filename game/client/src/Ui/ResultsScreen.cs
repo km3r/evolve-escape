@@ -30,7 +30,7 @@ public sealed record ResearchView(Evolve.Core.Profile.ApplyResult Applied, int B
 /// sheet, with RUN STATS as its last page), Ⓧ the research lines. One player's Ⓐ on an exit starts a named 2 s
 /// countdown at 2P+ (Q-100 UQ-4); any Ⓑ cancels.
 /// </summary>
-public sealed class ResultsScreen
+public sealed partial class ResultsScreen
 {
     private const double Guard = 1.0;
 
@@ -263,6 +263,7 @@ public sealed class ResultsScreen
         _w = w;
         Research = null; // the caller sets it once the profile has applied the run
         _cardOpen = false;
+        OpenEnding(w);
         _layer.Visible = true;
         _openedAt = _time;
         _launchBy = -1;
@@ -281,6 +282,7 @@ public sealed class ResultsScreen
     internal void ProbeState(bool card, bool research, bool details, int page = 0)
     {
         _openedAt = _time - 2 * Guard;
+        _ending = null;
         _cardOpen = card;
         for (int p = 0; p < SimConstants.MaxPlayers; p++) { _researchModal[p] = research; _details[p] = details; _sheets[p].Reset(); for (int i = 0; i < page; i++) _sheets[p].Page(+1); }
         _canvas.QueueRedraw();
@@ -308,6 +310,7 @@ public sealed class ResultsScreen
                 _toast = $"P{p + 1}'s controller disconnected";
                 _toastUntil = _time + 2;
             }
+        if (_ending != null) { UpdateEnding(w, delta, buttons); return ResultsAction.None; }
         bool cardClosed = false;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
@@ -433,6 +436,7 @@ public sealed class ResultsScreen
         if (_w is not World w || !Visible) return;
         int n = w.Setup.PlayerCount;
         using var text = Ui.TextFor(n); // Q-182
+        if (_ending is Evolve.Core.Content.EndingDef ending) { PaintEnding(c, w, ending); return; }
         Backdrop(c, new Vector2(Ui.W, Ui.H));
         // Header: the outcome, then the run track (it wraps at large text).
         float titleW = X1 - X0;

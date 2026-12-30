@@ -474,19 +474,226 @@
       }
     },
     {
-      "id": "playtest/lift-test",
-      "title": "Biome 3: guard the engine",
+      "id": "playtest/three-biomes",
+      "title": "The whole run: three biomes",
+      "players": "1–4",
+      "minutes": 35,
+      "summary": "Start to finish: Containment, Overgrown Labs, the Long Lift, the last boss and the ending.",
+      "try": [
+        "Play it as a normal run",
+        "See how each biome's bosses compare"
+      ],
+      "watch": [
+        "Where did you die, or where did it get easy?",
+        "Does the end feel like an end?"
+      ],
+      "questions": [
+        {
+          "id": "full-run-length",
+          "text": "The whole run was…",
+          "options": [
+            "Too long",
+            "A bit long",
+            "Right",
+            "Too short"
+          ]
+        },
+        {
+          "id": "last-biome-hard",
+          "text": "Next to the second biome, the third was…",
+          "options": [
+            "Easier",
+            "The same",
+            "Harder"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/three-biomes",
+        "unlocks": "all"
+      }
+    },
+    {
+      "id": "playtest/retriever",
+      "title": "Biome 3: the Retriever",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Straight to the last boss, two claws and a head that hold the lift, and the ending after it.",
+      "try": [
+        "After a slam the claw lies still: go and hit it",
+        "Hooked? Dash. Or let a teammate hit the claw",
+        "Dash through the lamp, then hit the open shutter",
+        "Break the last three in any order"
+      ],
+      "watch": [
+        "Did you walk to the claw after a slam?",
+        "2+ players: did anyone help a hooked friend without being told?",
+        "Could you say what hit you?"
+      ],
+      "questions": [
+        {
+          "id": "retriever-hook",
+          "text": "Being hooked was…",
+          "options": [
+            "Annoying",
+            "Fine",
+            "Exciting"
+          ]
+        },
+        {
+          "id": "retriever-busy",
+          "text": "With all three parts at once I…",
+          "options": [
+            "Lost track",
+            "Mostly coped",
+            "Knew what to do"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 4",
+          "give weapon napalm-lance all 4",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all",
+          "give item surgical-steel all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item ballistics-chip all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation overclock-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation overclock-serum all",
+          "give mutation adrenal-serum all",
+          "run goto 7"
+        ]
+      }
+    },
+    {
+      "id": "playtest/foreman",
+      "title": "Biome 3: the Foreman",
       "players": "1–4",
       "minutes": 4,
-      "summary": "A first look at The Long Lift: three short waves from a fresh start. Keep the lift's engine running to the top.",
+      "summary": "Straight to the new mini-boss, a repair crane that sits down on the engines, with a build strong enough to fight it.",
       "try": [
-        "Hit a Cutter to pull it off the engine and onto you",
-        "Read the lamps on the engine: they are its health",
-        "If it stops, stand beside it"
+        "When it sits down on an engine, run at it and unload: it falls off dazed",
+        "2+ players: stand at an engine and it picks another one",
+        "Let it finish once, and dodge the ring",
+        "At the end, bait its charges into a bollard"
+      ],
+      "watch": [
+        "Did you run towards it when it sat down?",
+        "Which attack hit you without you seeing why?"
+      ],
+      "questions": [
+        {
+          "id": "foreman-sit",
+          "text": "When it sat down, I…",
+          "options": [
+            "Backed off",
+            "Kept shooting from where I was",
+            "Ran at it"
+          ]
+        },
+        {
+          "id": "foreman-length",
+          "text": "The fight was…",
+          "options": [
+            "Too short",
+            "About right",
+            "Too long"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 4",
+          "give weapon napalm-lance all 4",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all",
+          "give item surgical-steel all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item ballistics-chip all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation overclock-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "run goto 4"
+        ]
+      }
+    },
+    {
+      "id": "playtest/lift-test",
+      "title": "Biome 3: the climb",
+      "players": "1–4",
+      "minutes": 14,
+      "summary": "The whole Long Lift: five waves, two votes, both bosses and the ending, with the kind of build a good run brings there.",
+      "try": [
+        "Hit a Cutter: it leaves the engine and comes for you",
+        "Shove the Ballast off its spot: it holds the lift back",
+        "Vote for something else each time you play",
+        "If an engine stops, stand beside it"
       ],
       "watch": [
         "Is guarding the engine fun, or a chore?",
-        "Did you fight around it, or away from it?"
+        "Which wave would you skip, and which would you play again?"
       ],
       "questions": [
         {
@@ -499,18 +706,98 @@
           ]
         },
         {
-          "id": "engine-health",
-          "text": "The engine stopped…",
+          "id": "climb-hard",
+          "text": "The climb was…",
           "options": [
-            "Never",
-            "Just enough",
-            "Too often"
+            "Too easy",
+            "About right",
+            "Too hard"
           ]
         }
       ],
       "launch": {
         "run": "run/lift-test",
-        "unlocks": "all"
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 2",
+          "give weapon napalm-lance all 2",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/lift-edge",
+      "title": "Biome 3: over the edge",
+      "players": "1–4",
+      "minutes": 9,
+      "summary": "The same climb with a hammer, a shield and a ram. The lift has no walls: push enemies over the rail and they're gone.",
+      "try": [
+        "Meet them at the lit side and swing outward",
+        "Push at the cut corners too",
+        "Lure a crowd under the striped girder"
+      ],
+      "watch": [
+        "Did you go to the rail on your own?",
+        "Did the girder ever feel unfair?"
+      ],
+      "questions": [
+        {
+          "id": "edge-fun",
+          "text": "Pushing them off was…",
+          "options": [
+            "I never did",
+            "Fine",
+            "The best part"
+          ]
+        },
+        {
+          "id": "girder",
+          "text": "The girder was…",
+          "options": [
+            "Annoying",
+            "Fine",
+            "Useful"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon sledge all 4",
+          "give weapon riot-shield all 4",
+          "give weapon siege-ram all 2",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all"
+        ]
       }
     },
     {

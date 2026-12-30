@@ -110,6 +110,20 @@ public class WeaponBatchThreeTests
     }
 
     [Fact]
+    public void A_pull_along_an_open_rail_never_throws_an_enemy_over_but_a_push_does()
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/gravity-gun"], Arena = "arena/lift-deck", Seed = 3 });
+        w.SetGodMode(0, true);
+        w.SpawnEnemy("enemy/crawler", 0f, 11f);
+        int id = w.Enemies[0].Id;
+        w.PullEnemy(0, 5f, 11.4f, 4f, 0f); // toward an orb that landed at the rail
+        Assert.NotNull(w.FindEnemy(id));
+        Assert.True(w.FindEnemy(id)!.Value.X > 2f);
+        w.PushEnemyAt(0, w.Enemies[0].X, 9f, 3f);
+        Assert.Null(w.FindEnemy(id));
+    }
+
+    [Fact]
     public void Fumigator_leaves_a_trail_only_with_enemies_near_and_keeps_to_its_cap()
     {
         World alone = Run("weapon/fumigator", Idle, 60);

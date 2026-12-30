@@ -45,6 +45,8 @@ public sealed record AscendParams
     public PointsRef East { get; init; } = PointsRef.Empty;
     public PointsRef South { get; init; } = PointsRef.Empty;
     public PointsRef West { get; init; } = PointsRef.Empty;
+    /// <summary>Where a Ballast may sit down; points inside or against an engine of this player count don't count.</summary>
+    public PointsRef SitSpots { get; init; } = PointsRef.Empty;
 
     internal PointsRef EnginesFor(int players) => players >= 4 && !EnginesFour.IsEmpty ? EnginesFour : players >= 2 && !EnginesTeam.IsEmpty ? EnginesTeam : EnginesSolo;
 }
@@ -59,10 +61,10 @@ public sealed class AscendObjective : ObjectiveType<AscendParams>, IObjectiveDir
     public override string Id => "objective/ascend";
 
     // ObjectiveState: Charge = seconds climbed; NextTick = the next side call; Spawned = calls so far; Counter = ticks stood still;
-    // Meters = [first side, second side (-1 = none), engines running, engines, the worst running engine's HP share].
-    private const int Side = 0, Side2 = 1, Running = 2, Engines = 3, Worst = 4;
+    // Meters = [first side, second side (-1 = none), engines running, engines, the worst running engine's HP share, what hooked enemies slow it by].
+    private const int Side = 0, Side2 = 1, Running = 2, Engines = 3, Worst = 4, Slowed = 5;
     /// <summary>The HUD line says how much the worst engine has left once it has lost this much: it can be off the screen.</summary>
-    private const float Untouched = 0.99f;
+    private const float Untouched = 0.95f;
 
     protected override void Validate(AscendParams p, ParamValidation v)
     {
@@ -90,14 +92,22 @@ public sealed class AscendObjective : ObjectiveType<AscendParams>, IObjectiveDir
                 bodies.Add(new ObjectiveArea(e[0] - p.EngineWidth / 2f, e[1] - p.EngineDepth / 2f, e[0] + p.EngineWidth / 2f, e[1] + p.EngineDepth / 2f));
             }
             w.SetFeatures(p.EngineFeature, bodies, []);
-            s.Meters = [-1f, -1f, at.Length, at.Length, 1f];
+            s.Meters = [-1f, -1f, at.Length, at.Length, 1f, 0f];
+        }
+        foreach (float[] at in p.SitSpots.IsEmpty ? [] : p.SitSpots.Resolve(w.Layouts))
+        {
+            bool free = true;
+            foreach (GuardedState g in w.Guarded) free &= g.Edge(at[0], at[1]).Distance >= 1f;
+            if (free) w.OfferSpot(at[0], at[1]);
         }
         Call(p, ref s, w);
         int running = TickEngines(p, ref s, w);
         s.Meters![Running] = running;
         s.Meters[Worst] = 1f;
         foreach (GuardedState g in w.Guarded) if (g.Running && g.MaxHp > 0f) s.Meters[Worst] = MathF.Min(s.Meters[Worst], g.Hp / g.MaxHp);
-        float speed = s.Meters[Engines] == 0f ? 1f : running == 0 ? 0f : MathF.Max(p.SlowestShare, running / MathF.Max(1f, s.Meters[Engines]));
+        float engines = s.Meters[Engines] == 0f ? 1f : running / s.Meters[Engines];
+        float speed = engines <= 0f ? 0f : MathF.Max(p.SlowestShare, engines - w.Drag);
+        s.Meters[Slowed] = MathF.Max(0f, engines - speed);
         s.Charge += speed / SimConstants.TickRate;
     }
 
@@ -171,7 +181,12 @@ public sealed class AscendObjective : ObjectiveType<AscendParams>, IObjectiveDir
         float share = Math.Clamp(ctx.State.Charge / p.ClimbSeconds, 0f, 1f);
         if (share >= 1f) return new(ObjectiveStatus.Success, "Top floor", 1f);
         int floor = (int)MathF.Ceiling((1f - share) * p.Floors);
-        bool stopped = ctx.State.Meters is { } m && m[Engines] > 0f && m[Running] <= 0f;
-        return new(ObjectiveStatus.Running, stopped ? "ENGINE STOPPED · STAND BY IT" : $"ASCEND · FLOOR −{floor}" + (ctx.State.Meters is { } e && e[Worst] < Untouched ? $" · ENGINE {MathF.Max(5f, MathF.Ceiling(e[Worst] * 20f) * 5f):0}%" : ""), share);
+        if (ctx.State.Meters is not { } m) return new(ObjectiveStatus.Running, $"ASCEND · FLOOR −{floor}", share);
+        // The restart rings show in the same bar, so a team's line stays short; alone there is room to say what to do.
+        if (m[Engines] > 0f && m[Running] <= 0f) return new(ObjectiveStatus.Running, m[Engines] > 1f ? "ENGINES STOPPED" : "ENGINE STOPPED · STAND BY IT", share);
+        string line = $"FLOOR −{floor}";
+        if (m[Running] >= m[Engines] && m[Worst] < Untouched) line += $" · ENGINE {MathF.Max(5f, MathF.Ceiling(m[Worst] * 20f) * 5f):0}%";
+        if (m[Slowed] > 0.01f) line += $" · SLOWED {m[Slowed] * 100f:0}%";
+        return new(ObjectiveStatus.Running, line.Contains(" · ") ? line : "ASCEND · " + line, share);
     }
 }

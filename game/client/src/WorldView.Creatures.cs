@@ -56,6 +56,7 @@ public sealed partial class WorldView
         public double Seen;
         public float Fx, Fz = 1f;           // facing (Godot x, z)
         public float VelX, VelZ, AccX, AccZ, Phase, Move;
+        public float Sat;                   // 0-1: sunk down on its spot (Ballast)
         public float Gait, Stride;          // stepping limbs: 0-1 how much it steps, ground covered per cycle (u)
         public Foot[] Feet = [];            // per limb: where its foot stands
         public float ActiveAt, Span = 1f;   // when it struck; how long its wind-up lasts (s)
@@ -240,6 +241,13 @@ public sealed partial class WorldView
         float leanAngle = st.Lean.Length();
         if (leanAngle > 1e-4f) lean = new Basis(new Vector3(st.Lean.Y, 0f, -st.Lean.X).Normalized(), Mathf.DegToRad(leanAngle));
         node.Root.Visible = true;
+        if (def.Sit > 0f)
+        {
+            float was = st.Sat;
+            st.Sat = Math.Clamp(st.Sat + (e.Sits ? dt * 6f : -dt * 2f), 0f, 1f); // down with a thud, up slowly
+            crouch += def.Sit * st.Sat;
+            if (e.Sits && was < 1f && st.Sat >= 1f && !Cinematic) AddFlash(cx, cy, _content.EnemyList[e.Def].Stats.Radius * 1.9f, new Color("#A39C86"), 0.35);
+        }
         crouch -= LeapHeight(w, e.Id); // a leap (Slammer): the body leaves the ground, its landing circle stays
         // The model's own fix (yaw, scale), then the pose in its frame, then the enemy's size, facing and lean.
         node.Root.Transform = new Transform3D(lean * facing * Basis.FromScale(new Vector3(sc, sc, sc)) * local * entry.Fix(),
@@ -548,6 +556,7 @@ public sealed partial class WorldView
         float fx = st.Fx, fz = st.Fz;
         bool turn = false;
         if (showing && st.Shape != (int)TelegraphShape.Circle && def.FaceAttack) { fx = st.DirX; fz = st.DirZ; turn = true; }
+        else if (e.Hooked) { fx = e.HookX - e.X; fz = -(e.HookY - e.Y); turn = true; } // it pulls on its cable
         else if (def.Face == "target" && e.Target >= 0 && e.Target < SimConstants.MaxPlayers)
         {
             var (px, py) = w.Position(e.Target);

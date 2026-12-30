@@ -80,6 +80,9 @@ public sealed class FlowField
 
     private readonly float _clearance;
 
+    /// <summary>Goes up when a wall, door or hole changes.</summary>
+    public int WallVersion => _floor.Version;
+
     /// <summary>A rectangle grown by this field's clearance (dynamic cells match the fixed ones).</summary>
     public Rect Grow(Rect r) => r with { MinX = r.MinX - _clearance, MinY = r.MinY - _clearance, MaxX = r.MaxX + _clearance, MaxY = r.MaxY + _clearance };
 

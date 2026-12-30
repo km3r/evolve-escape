@@ -1,0 +1,49 @@
+{
+  "id": "enemy/ballast",
+  "display": "Ballast",
+  "notes": "Spec: docs/design/content/enemies/ballast.md (Draft). Walks to the middle of the lift (or a Hold zone) past everyone, sits down and slows the climb by a quarter. Shove it 2.5 u off its spot, over the rail, or kill it. Sitting, it sweeps whoever is close.",
+  "tags": [
+    "enemy:heavy"
+  ],
+  "threatCost": 8,
+  "stats": {
+    "hp": 220,
+    "armor": 4,
+    "moveSpeed": 1.8,
+    "radius": 0.9,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    1,
+    1,
+    2,
+    2
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/sit-on-spot",
+      "params": {
+        "share": 0.25,
+        "shoveDistance": 2.5,
+        "shoveTicks": 180,
+        "standTicks": 45
+      }
+    },
+    {
+      "use": "behaviour/sweep",
+      "heavy": true,
+      "params": {
+        "onlySitting": true,
+        "triggerRange": 2.8,
+        "windupTicks": 42,
+        "radius": 3,
+        "halfAngleDegrees": 60,
+        "damage": 22,
+        "kind": "hit",
+        "knockback": 1,
+        "recoveryTicks": 50,
+        "cooldownTicks": 150
+      }
+    }
+  ]
+}

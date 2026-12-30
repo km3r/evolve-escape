@@ -103,3 +103,23 @@ Dock (sit, knock-off by damage), engines as boss places.
 - TBD: does dazing it with Stun or Freeze count as a knock-off? Bosses resist both today, so no for now.
 
 ## Review notes
+- **2026-12-29, build step 5: the fight is in the game** (slot 4 of the biome, after choice 1; PLAYTEST, "Biome 3: the Foreman"). Built as specified: three phases, sit and knock-off, overload ring, swing, scrap, double charge, an engine worn in the last phase, engines by player count. The model is a stand-in made from primitives, not reviewed. **Its question, "do players run towards it when it sits down?", needs a person.** For the owner to accept or change:
+  - **HP 26,000 × 1 / 2.5 / 3.8 / 5.4** (spec 20,000 × 1 / 1.3 / 1.6 / 1.9): with the spec's team numbers four players killed it in about 30 s.
+  - **Knock-off at 6.5 / 7 / 7.5 / 7.5% of max HP** (spec 10%), after two missed sits half of that.
+  - **Adds 8 threat a second** × 1 / 1.5 / 2 / 2.5 (spec 14): at 14 an average solo bot spent the fight on the crowd.
+  - **The first sit comes in the first seconds** (spec: after the full 14 s clock), so everyone sees the idea before anything else.
+  - **Engines are 5 × 3.6** (spec 4 × 3), the lift's engine model made smaller. At 4P they stand in a row, x −11, 0 and 11, y 0 (spec (−11, −4), (11, −4), (0, 6)): with the spec's places the crane got stuck between an engine and a bollard.
+  - Of the engines nobody holds it prefers one it can run straight at, then the one furthest from the team. It walks by a way wide enough for its body.
+  - **Its charges stop at engines and bollards.** Bollards never break.
+  - While it sits, a small meter over it says "KNOCK IT OFF": white fills with damage, the red line under it runs out. Not in the spec; without it nothing on screen said that damage matters more now.
+  - **Bots, average player** (64 runs each, builds from two whole biomes, best-damage picks; targets: 70–90 s, 50–75% of sits broken):
+
+    | | 1P | 2P | 3P | 4P |
+    |---|---|---|---|---|
+    | Won | 40 of 55 | 59 of 64 | 63 of 63 | 63 of 64 |
+    | Median length | 61 s | 70 s | 75 s | 61 s |
+    | Health bars lost each | 0.96 | 0.81 | 0.64 | 0.56 |
+    | Sits, broken | 5.0, 53% | 4.1, 77% | 4.1, 81% | 3.6, 78% |
+
+    Random picks: 80 / 84 / 72 / 69 s, 55–76% broken, 125 of 128 won. Picks that follow one tag: 85 / 103 / 97 / 113 s, but only 11–24 runs a cell, and they lose a third to two thirds of them.
+  - **Teams break a little more sits than the target**, and best-damage builds end it early solo and at 4P. Left there until someone has played it: bots always go for it when it sits, people may not.

@@ -1,0 +1,187 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-29 (Biome 3, build step 4). Blender frame: z up, front -Y, metres at game size. Placeholder until the user approves the enemy; not reviewed. A torso on a rail clamp, a long gun in front, no legs.",
+ "_prefix": "enm",
+ "rail-gunner": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.95,
+     0.3,
+     0.16
+    ],
+    "at": [
+     0,
+     0.3,
+     0.1
+    ],
+    "colour": "steel-dark",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.5,
+     0.26
+    ],
+    "at": [
+     0.38,
+     0.3,
+     0.16
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.5,
+     0.26
+    ],
+    "at": [
+     -0.38,
+     0.3,
+     0.16
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.13,
+    "length": 0.34,
+    "axis": "z",
+    "at": [
+     0,
+     0.18,
+     0.32
+    ],
+    "colour": "steel",
+    "segments": 10
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.52,
+     0.42,
+     0.4
+    ],
+    "at": [
+     0,
+     0.12,
+     0.62
+    ],
+    "colour": "steel-mid",
+    "bevel": 0.08,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "dome",
+    "radius": 0.2,
+    "squash": 0.8,
+    "segments": 12,
+    "at": [
+     0,
+     -0.02,
+     0.82
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.24,
+     0.05,
+     0.06
+    ],
+    "at": [
+     0,
+     -0.2,
+     0.88
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.5,
+     0.2
+    ],
+    "at": [
+     0.3,
+     -0.18,
+     0.62
+    ],
+    "colour": "steel-dark",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.075,
+    "length": 1.15,
+    "axis": "y",
+    "at": [
+     0.3,
+     -0.75,
+     0.62
+    ],
+    "colour": "grey-light",
+    "segments": 8
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.11,
+    "length": 0.16,
+    "axis": "y",
+    "at": [
+     0.3,
+     -1.28,
+     0.62
+    ],
+    "colour": "steel-dark",
+    "segments": 8
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.08,
+    "length": 0.4,
+    "axis": "y",
+    "segments": 8,
+    "at": [
+     -0.24,
+     -0.2,
+     0.6
+    ],
+    "rotate": [
+     0,
+     0,
+     28
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.34,
+     0.24,
+     0.34
+    ],
+    "at": [
+     -0.12,
+     0.4,
+     0.7
+    ],
+    "colour": "steel-dark",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   }
+  ]
+ }
+}

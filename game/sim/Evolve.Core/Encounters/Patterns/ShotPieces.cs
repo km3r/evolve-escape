@@ -122,7 +122,7 @@ public sealed class LobVolleyPiece : PatternPiece<LobVolleyParams>
         if (!p.Target.StartsWith("target/", StringComparison.Ordinal)) v.Error("target", "a target/… selector");
         foreach (float n in p.Count.All) if (n is < 1 or > 6) v.Error("count", "must be 1-6");
         if (!(p.Radius > 0f) || p.PoolRadius < 0f) v.Error("radius", "radius must be > 0, poolRadius >= 0");
-        if (p.Damage < 0f || p.PoolDamage < 0f || p.PoolFrames < 1) v.Error("damage", "damage and poolDamage must be >= 0, poolFrames >= 1");
+        if (p.Damage < 0f || p.PoolDamage < 0f || p.PoolFrames < 0) v.Error("damage", "damage, poolDamage and poolFrames must be >= 0 (0 frames = no pool)");
     }
 
     protected override IEnumerable<int> WindupTicks(LobVolleyParams p)

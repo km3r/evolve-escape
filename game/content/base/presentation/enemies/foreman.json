@@ -1,0 +1,80 @@
+{
+  "id": "enemy/foreman",
+  "model": "res://art/bosses/bos_foreman.glb",
+  "scale": 0.25,
+  "yOffset": 0,
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/foreman-kit.json), 2026-12-29; built at game size: scale = 0.4 / the sim radius. A stand-in, not reviewed by the user yet. Poses: it climbs onto the engine it docks at and wraps its boom round it, trembling harder as it winds up and tipping back as it takes damage; boom up for the swing, torch up for the scrap, a dazed slump. The 'pack' group (the engine it wears) shows from phase 3.",
+  "rig": {
+    "drivers": [
+      {
+        "use": "rig-driver/gait",
+        "arms": [
+          "arm_boom",
+          "arm_torch"
+        ],
+        "params": {
+          "stride": 0,
+          "stepLength": 1.2,
+          "bob": 0.04
+        }
+      },
+      {
+        "use": "rig-driver/poses",
+        "arms": [
+          "arm_torch",
+          "arm_boom"
+        ],
+        "from": "channel/jammed",
+        "params": {
+          "ramPull": 0.2,
+          "ramThrust": 0.3,
+          "batonRaise": 40,
+          "overheadRaise": 60,
+          "jamLean": 15,
+          "hitFlash": 0.3
+        },
+        "poses": [
+          {
+            "shape": "Line",
+            "maxWidth": 0.5,
+            "pose": "baton"
+          },
+          {
+            "shape": "Line",
+            "minWidth": 1.5,
+            "pose": "ram"
+          },
+          {
+            "shape": "Circle",
+            "pose": "overhead"
+          }
+        ]
+      },
+      {
+        "use": "rig-driver/dock",
+        "nodes": [
+          "pack"
+        ],
+        "arms": [
+          "arm_boom"
+        ],
+        "from": "channel/winding",
+        "timer": "channel/shaken",
+        "params": {
+          "wearFrom": 2,
+          "reach": 34,
+          "lean": 10,
+          "tip": 26,
+          "rise": 0.25
+        }
+      }
+    ]
+  },
+  "attackLooks": [
+    {
+      "shape": "Line",
+      "minWidth": 1.5,
+      "look": "ram"
+    }
+  ]
+}

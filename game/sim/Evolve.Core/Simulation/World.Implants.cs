@@ -133,7 +133,7 @@ public sealed partial class World
                 ProcCoefficient = area.Proc, FollowUpDamage = scaled, FollowUpStatus = status,
                 FollowUpCanReact = area.CanReact, FollowUpStacks = area.StatusStacks,
             });
-            if (area.Knockback > 0f) PushEnemy(ref e, x, y, area.Knockback);
+            if (area.Knockback > 0f) PushEnemy(ref e, x, y, area.Knockback, owner);
             if (zap) RaisePulse(owner, area, e.X, e.Y, EnemyRadius(e) + 0.4f);
             hits++;
         }
@@ -166,18 +166,19 @@ public sealed partial class World
     /// Knockback (interactions.md §5.8): elites move half as far; bosses and <c>resist.displace: immune</c> enemies don't
     /// move. A push of at least 0.5 u interrupts a wind-up (matrix "forced move"; bosses never).
     /// </summary>
-    internal void PushEnemy(ref EnemyState e, float fromX, float fromY, float distance)
+    internal void PushEnemy(ref EnemyState e, float fromX, float fromY, float distance, int credit = -1, int weapon = -1, bool over = true)
     {
         EnemyDef def = _content.EnemyList[e.Def];
         if (def.Resist.Displace == "immune" || Array.IndexOf(def.Tags, EngineTags.EnemyBoss) >= 0) return;
         if (e.Elite >= 0 || Array.IndexOf(def.Tags, EngineTags.EnemyElite) >= 0) distance *= 0.5f;
         float dx = e.X - fromX, dy = e.Y - fromY, d = SimMath.Sqrt(dx * dx + dy * dy);
         if (d < 1e-4f) (dx, dy, d) = (1f, 0f, 1f);
+        if (over && _arena.HasOpenEdge && PushedOver(ref e, e.X + dx / d * distance, e.Y + dy / d * distance, credit, weapon)) return;
         (e.X, e.Y) = _arena.Resolve(e.X + dx / d * distance, e.Y + dy / d * distance, EnemyRadius(e));
         if (distance >= 0.5f) InterruptBehaviours(ref e);
     }
 
-    /// <summary>Pull an enemy up to <paramref name="distance"/> toward a point, never closer than <paramref name="stopAt"/>: a push from its far side, so the same resists and interrupts. An armed mine on the way catches it.</summary>
+    /// <summary>Pull an enemy up to <paramref name="distance"/> toward a point, never closer than <paramref name="stopAt"/>: a push from its far side, so the same resists and interrupts. An armed mine on the way catches it. It reels in: never over an open edge.</summary>
     internal void PullEnemy(int index, float toX, float toY, float distance, float stopAt)
     {
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
@@ -192,7 +193,7 @@ public sealed partial class World
                 if (mine.ArmTicks <= 0 && along > 0f && across <= mine.TriggerRadius) distance = MathF.Min(distance, along);
             }
         }
-        if (!e.Dead && distance > 0f) PushEnemy(ref e, e.X + dx, e.Y + dy, distance);
+        if (!e.Dead && distance > 0f) PushEnemy(ref e, e.X + dx, e.Y + dy, distance, over: false);
     }
 
     private readonly Dictionary<string, int> _zoneKeys = new(StringComparer.Ordinal);

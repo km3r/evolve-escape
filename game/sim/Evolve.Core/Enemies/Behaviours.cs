@@ -67,7 +67,13 @@ public interface IEnemyContext
     // Movement claims: the last claim this tick wins. No claim = stand still.
     void MoveAlongFlow(float speedScale = 1f);
     void MoveDirection(float dx, float dy, float speed, bool dash = false);
+    /// <summary>This tick's move goes over things that stop feet but not shots (a leap over the lift's engine).</summary>
+    void FlyOver() { }
     void Hold();
+    /// <summary>Stand at this point from this tick on, whatever is in the way (a body on a rail).</summary>
+    void SlideTo(float x, float y) { }
+    /// <summary>Walk to a point round walls, by a way wide enough for the body (a boss among engines).</summary>
+    void MoveToPoint(float x, float y) => MoveAlongFlow();
 
     /// <summary>Show a telegraph; impact comes after <paramref name="windupTicks"/> (never fewer than the floor). Returns its id.</summary>
     int BeginTelegraph(TelegraphShape shape, float dirX, float dirY, float length, float width, int windupTicks, int count = 0);
@@ -162,6 +168,16 @@ public interface IEnemyContext
     bool GuardedInReach(out float distance) { distance = float.MaxValue; return false; }
     /// <summary>Damage the closest one.</summary>
     void HurtGuarded(float damage) { }
+    /// <summary>A cable from this enemy to a point on the floor for this tick (the client draws it); <paramref name="drag"/> is the
+    /// share it takes off the objective's progress while hooked, 0 while the cable is still flying (Hook Drone).</summary>
+    void HookTo(float x, float y, float drag) { }
+    /// <summary>Take one of the objective's spots, or keep the one it has (Ballast); false when none is free.</summary>
+    bool TakeSpot(out float x, out float y) { (x, y) = (0f, 0f); return false; }
+    /// <summary>Walk to the spot it has taken, round walls.</summary>
+    void MoveToSpot(float speedScale) => MoveAlongFlow(speedScale);
+    bool Sitting => false;
+    /// <summary>Sit down or get up; sitting takes <paramref name="weight"/> (a share) off the objective's progress, frozen or not.</summary>
+    void SitDown(bool on, float weight = 0f) { }
     /// <summary>Ticks since a player last hurt this enemy (1000 = long ago or never).</summary>
     int TicksSinceHit => 1000;
 
@@ -258,6 +274,8 @@ public sealed record CompiledBehaviour(IEnemyBehaviour Behaviour, object Params,
 public sealed record ChaseParams
 {
     public float SpeedScale { get; init; } = 1f;
+    /// <summary>Take a way wide enough for the whole body (a big boss among engines and bollards), not the crowd's.</summary>
+    public bool Wide { get; init; }
 }
 
 /// <summary><c>behaviour/chase</c>: walk the flow field toward the nearest player (around walls). Enemies with no behaviours chase.</summary>
@@ -270,7 +288,12 @@ public sealed class ChaseBehaviour : EnemyBehaviour<ChaseParams>
         if (p.SpeedScale < 0f) v.Error("speedScale", "must be >= 0");
     }
 
-    protected override void Tick(ChaseParams p, ref BehaviourState state, IEnemyContext ctx) => ctx.MoveAlongFlow(p.SpeedScale);
+    protected override void Tick(ChaseParams p, ref BehaviourState state, IEnemyContext ctx)
+    {
+        if (!p.Wide) ctx.MoveAlongFlow(p.SpeedScale);
+        else if (ctx.TargetPlayer(out float x, out float y, out float d) && d > ctx.Radius + 0.5f) ctx.MoveToPoint(x, y);
+        else ctx.Hold();
+    }
 }
 
 public sealed record LungeParams

@@ -1,17 +1,99 @@
 {
   "id": "biome/long-lift",
   "display": "The Long Lift",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 1: three waves to find out whether guarding an engine is fun.",
+  "notes": "docs/design/content/biomes/long-lift.md: the whole biome.",
   "arena": "arena/lift-deck",
   "slots": [
-    {
-      "wave": "wave/lift-survive"
-    },
     {
       "wave": "wave/lift-ascend"
     },
     {
-      "wave": "wave/lift-ascend-2"
+      "wave": "wave/lift-purge"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/lift-hunt",
+          "reward": "branch-reward/bonus-item"
+        },
+        {
+          "wave": "wave/lift-clamps",
+          "reward": "branch-reward/extra-money"
+        },
+        {
+          "wave": "wave/lift-ascend-c1",
+          "reward": "branch-reward/normal",
+          "default": true
+        }
+      ],
+      "fallback": {
+        "wave": "wave/lift-ascend-c1",
+        "reward": "branch-reward/normal"
+      }
+    },
+    {
+      "wave": "wave/foreman",
+      "role": "slot-role/mini-boss",
+      "reward": "branch-reward/bonus-item"
+    },
+    {
+      "wave": "wave/lift-hold"
+    },
+    {
+      "branches": [
+        {
+          "wave": "wave/lift-escape",
+          "reward": "branch-reward/extra-xp",
+          "default": true
+        },
+        {
+          "wave": "wave/lift-ascend-hard",
+          "reward": "branch-reward/special-shop"
+        },
+        {
+          "wave": "wave/dock-hunt",
+          "reward": "branch-reward/exchange"
+        }
+      ],
+      "fallback": {
+        "wave": "wave/lift-escape",
+        "reward": "branch-reward/extra-xp"
+      }
+    },
+    {
+      "wave": "wave/retriever",
+      "role": "slot-role/boss",
+      "reward": "branch-reward/bonus-item"
     }
-  ]
+  ],
+  "arrival": {
+    "healToFraction": 1,
+    "reviveCharges": 1,
+    "card": [
+      {
+        "icon": "bolt",
+        "text": "Engine: if it stops, stand by it"
+      },
+      {
+        "icon": "triangle",
+        "text": "Rail: push them over"
+      },
+      {
+        "icon": "square",
+        "text": "Stripes: a girder is coming"
+      }
+    ]
+  },
+  "ending": {
+    "cleared": {
+      "title": "YOU'RE OUT",
+      "text": "It's a staff car park. It's ten to seven. Nobody looks up.",
+      "sign": "Thank you for your visit."
+    },
+    "survived": {
+      "title": "SO CLOSE",
+      "text": "The doors opened. It pulled you back in.",
+      "sign": "Please wait here. Someone will be with you shortly."
+    }
+  }
 }
