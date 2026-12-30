@@ -31,7 +31,7 @@
     },
     "pointMinPlayerDistance": 4,
     "budget": {
-      "threat": 252.0,
+      "threat": 277.2,
       "seconds": 40,
       "curve": [
         0,
@@ -47,10 +47,10 @@
         1.0
       ],
       "playerMultiplier": [
-        1.0,
-        1.4,
-        1.75,
-        2.1
+        0.7,
+        1.2,
+        1.95,
+        2.7
       ],
       "maxAlive": [
         120,

@@ -43,11 +43,11 @@ public class LabTests
         ProfileData p = With(500, "weapon/auto-shotgun", "item/not-installed");
         Assert.Equal(BuyStatus.AlreadyUnlocked, ProfileRules.Buy(p, "weapon/auto-shotgun", C).Status);
         Assert.Equal(BuyStatus.ChallengeOnly, ProfileRules.Buy(p, "character/sightline", C).Status);
-        Assert.Equal(BuyStatus.ChallengeOnly, ProfileRules.Buy(p, "mutation/hypothermic-serum", C).Status);
+        Assert.Equal(BuyStatus.StartsUnlocked, ProfileRules.Buy(p, "mutation/hypothermic-serum", C).Status); // serums come with their step (Q-230)
         Assert.Equal("Unlocked by a challenge · see CHALLENGES", ProfileRules.Buy(p, "character/sightline", C).Reason);
         Assert.Equal(BuyStatus.Unknown, ProfileRules.Buy(p, "item/not-installed", C).Status); // dormant (Q-102)
         Assert.Equal(BuyStatus.Unknown, ProfileRules.Buy(p, "item/nothing", C).Status);
-        Assert.Equal(BuyStatus.Unknown, ProfileRules.Buy(p, "challenge/cold-storage", C).Status); // not lockable content
+        Assert.Equal(BuyStatus.Unknown, ProfileRules.Buy(p, "challenge/steady-hand", C).Status); // not lockable content
         Assert.Equal(BuyStatus.StartsUnlocked, ProfileRules.Buy(p, "character/baseline", C).Status);
         Assert.Equal(BuyStatus.StartsUnlocked, ProfileRules.Buy(p, "mutation/stim-injectors", C).Status); // follows Triage, not bought
         Assert.Equal(BuyStatus.ReadOnly, ProfileRules.Buy(p, "character/triage", C, readOnly: true).Status);
@@ -119,15 +119,13 @@ public class LabTests
         Assert.Equal(Enumerable.Repeat(LabState.Challenge, 4), subjects.Entries.Skip(4).Select(e => e.State));
         Assert.Equal("challenge/steady-hand", subjects.Entries[6].Challenge);
         LabTab mutations = tabs[2];
-        Assert.Equal(8, mutations.Locked); // seven 25s + Hypothermic; exclusives follow their character (no cards)
-        Assert.Equal(LabState.Challenge, mutations.Entries[^1].State);
-        Assert.DoesNotContain(mutations.Entries, e => e.Id is "mutation/stim-injectors" or "mutation/spotter-lens");
+        Assert.Empty(mutations.Entries); // serums and implants come with their step of the ladder (Q-230); exclusives follow their character
         LabTab items = tabs[3];
         Assert.Equal(["item/ricochet-rounds", "item/minimalist-kit"], items.Entries.Select(e => e.Id)); // short before unlocked
         Assert.Equal((LabState.Unlocked, true), (items.Entries[1].State, items.Entries[1].IsNew));
         Assert.Equal(1, items.Locked);
-        Assert.Equal(8, LabRules.Affordable(C, p)); // auto-shotgun 30 + the seven 25 serums
-        Assert.Equal(18, LabRules.Locked(C, p)); // 8 subjects + 1 weapon + 8 mutations + 1 item
+        Assert.Equal(1, LabRules.Affordable(C, p)); // auto-shotgun 30
+        Assert.Equal(10, LabRules.Locked(C, p)); // 8 subjects + 1 weapon + 1 item
     }
 
     [Fact]
@@ -137,17 +135,17 @@ public class LabTests
         Assert.All(tabs.SelectMany(t => t.Entries), e => Assert.True(e.State is LabState.Short or LabState.Challenge));
         Assert.DoesNotContain(tabs.SelectMany(t => t.Entries), e => e.Id == "weapon/gone");
         Assert.Equal(0, LabRules.Affordable(C, With(0)));
-        Assert.Equal(19, LabRules.Locked(C, With(0))); // 8 subjects, 1 weapon, 8 mutations, 2 items
+        Assert.Equal(11, LabRules.Locked(C, With(0))); // 8 subjects, 1 weapon, 2 items
     }
 
     [Fact]
     public void NextGoal_CheapestAffordable_ElseNearest_ElseNothing()
     {
-        NextGoal afford = LabRules.Next(C, With(25))!;
+        NextGoal afford = LabRules.Next(C, With(30))!;
         Assert.True(afford.Affordable);
         Assert.StartsWith("Next: ", afford.Text);
-        Assert.EndsWith("· ready in the LAB (and 6 more)", afford.Text); // the seven 25 serums
-        NextGoal shy = LabRules.Next(C, With(10))!;
+        Assert.EndsWith("· ready in the LAB", afford.Text); // the auto-shotgun
+        NextGoal shy = LabRules.Next(C, With(15))!;
         Assert.False(shy.Affordable);
         Assert.EndsWith(", 15 more", shy.Text);
         string[] everything = [.. LabRules.Catalog(C, With(0)).SelectMany(t => t.Entries).Where(e => e.Cost > 0).Select(e => e.Id)];

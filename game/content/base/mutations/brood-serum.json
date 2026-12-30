@@ -1,10 +1,6 @@
 {
   "id": "mutation/brood-serum",
   "display": "Brood Serum",
-  "unlock": {
-    "type": "research",
-    "cost": 25
-  },
   "description": "+1 small drone. Everything but drones and leeches: -8% damage.",
   "glyph": "serum-brood",
   "kind": "serum",

@@ -45,16 +45,16 @@
   "xpPerThreat": 1.2,
   "currencyPerThreat": 0.6,
   "xpMultiplier": [
-    1.0,
-    0.72,
-    0.58,
-    0.47
+    1.4,
+    0.83,
+    0.51,
+    0.37
   ],
   "currencyMultiplier": [
-    1.0,
-    1.43,
-    1.72,
-    1.91
+    1.4,
+    1.67,
+    1.54,
+    1.48
   ],
   "eliteRewardMultiplier": 3.0,
   "levelXpBase": 45,
@@ -103,5 +103,6 @@
     "maxHealFraction": 0.4,
     "radius": 5.0,
     "collectRadius": 0.9
-  }
+  },
+  "freeItems": {"cards": 3, "rarityWeights": [40, 45, 15], "minRarityByBiome": [1, 2, 3]}
 }

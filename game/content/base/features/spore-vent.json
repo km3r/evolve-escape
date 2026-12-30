@@ -3,7 +3,8 @@
   "display": "Spores",
   "notes": "docs/design/content/biomes/overgrown-labs.md Hazards: a floor vent on a timetable (the arena's schedule). The grille swells for 60 f, then the cloud is up. Damage only, no slow (user decision). Hurts players and enemies alike; shares the pools' damage timer, so bad floor never adds up.",
   "hurts": {
-    "damagePerTick": 5
+    "damagePerTick": 5,
+    "enemyMultiplier": 3
   },
   "hurtsEnemies": true,
   "sharesPoolTimer": true,

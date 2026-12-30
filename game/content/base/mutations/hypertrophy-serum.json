@@ -1,7 +1,6 @@
 {
   "id": "mutation/hypertrophy-serum",
   "display": "Hypertrophy Serum",
-  "unlock": { "type": "research", "cost": 25 },
   "description": "+20% melee damage. -8% firearm damage.",
   "glyph": "serum-hypertrophy",
   "kind": "serum",

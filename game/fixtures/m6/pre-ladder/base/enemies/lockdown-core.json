@@ -1,0 +1,656 @@
+{
+  "id": "enemy/lockdown-core",
+  "display": "Lockdown AI",
+  "notes": "M3 Issues 14-15: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%; attacks: sweep laser, turret deploy, live floor and purge ring (phase 3). XP/currency placeholders until the boss clear reward (QA G04). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 5800 -> 2400, hpByPlayers -> 1.8/2.6/3.3. 2026-11-13: Meltdown phase at 10% (no deploys or live floor, a purge ring every 5 s; the core stays open). 2026-11-16 boss pass (M4 playtest F2 'too easy', docs/reviews/2026-11-16-lockdown-ai-pass.md): hp 2400 -> 4500 (spec range floor; skilled bot god-mode kill 60 -> ~95 s solo Normal, every phase now 2+ windows); deployEvery 20/20/25 -> 16/16/20; liveFloorEvery 12 -> 10; pods now drop an impact ring (podRadius 1.2, podDamage 8). 2026-11-20 (playtest 2026-11-17 G2 'a little too easy now'): a small step through threat, not HP (more HP pushes slow teams into the time limit): sweepDamage 16 -> 18, purgeDamage 22 -> 25, liveFloorDamage 6 -> 7, podDamage 8 -> 10, sweepEvery 6/6/8/6 -> 5.5/5.5/7/5.5. All inside the spec's damage tiers. 2026-12-04: rewardByPlayers follows the co-op density retune (= N / currencyMultiplier = 1/1.4/1.75/2.1) so each player still gets about the solo boss reward.",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 120,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 60,
+  "stats": {
+    "hp": 4500,
+    "armor": 0,
+    "moveSpeed": 0,
+    "radius": 1.8,
+    "contactDamage": 0,
+    "solid": true
+  },
+  "resist": {
+    "displace": "immune"
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "idle": "hold",
+        "pick": "priority",
+        "usesAttackToken": false,
+        "gapFrames": 30,
+        "attacks": [
+          {
+            "attack": "purge",
+            "if": {
+              "phaseAtLeast": 2,
+              "pending": "channel-closed:channel/shell"
+            }
+          },
+          {
+            "attack": "purge",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                0,
+                5
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "deploy",
+            "everySeconds": {
+              "byPhase": [
+                16,
+                16,
+                20,
+                0
+              ]
+            },
+            "gapFrames": 75
+          },
+          {
+            "attack": "live-floor",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                10,
+                0
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "sweep-laser",
+            "everySeconds": {
+              "byPhase": [
+                5.5,
+                5.5,
+                7,
+                5.5
+              ]
+            },
+            "resetAt": "end"
+          }
+        ]
+      },
+      {
+        "fromHp": 0.7,
+        "idle": "hold",
+        "pick": "priority",
+        "usesAttackToken": false,
+        "gapFrames": 30,
+        "attacks": [
+          {
+            "attack": "purge",
+            "if": {
+              "phaseAtLeast": 2,
+              "pending": "channel-closed:channel/shell"
+            }
+          },
+          {
+            "attack": "purge",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                0,
+                5
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "deploy",
+            "everySeconds": {
+              "byPhase": [
+                16,
+                16,
+                20,
+                0
+              ]
+            },
+            "gapFrames": 75
+          },
+          {
+            "attack": "live-floor",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                10,
+                0
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "sweep-laser",
+            "everySeconds": {
+              "byPhase": [
+                5.5,
+                5.5,
+                7,
+                5.5
+              ]
+            },
+            "resetAt": "end"
+          }
+        ]
+      },
+      {
+        "fromHp": 0.35,
+        "idle": "hold",
+        "pick": "priority",
+        "usesAttackToken": false,
+        "gapFrames": 30,
+        "attacks": [
+          {
+            "attack": "purge",
+            "if": {
+              "phaseAtLeast": 2,
+              "pending": "channel-closed:channel/shell"
+            }
+          },
+          {
+            "attack": "purge",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                0,
+                5
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "deploy",
+            "everySeconds": {
+              "byPhase": [
+                16,
+                16,
+                20,
+                0
+              ]
+            },
+            "gapFrames": 75
+          },
+          {
+            "attack": "live-floor",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                10,
+                0
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "sweep-laser",
+            "everySeconds": {
+              "byPhase": [
+                5.5,
+                5.5,
+                7,
+                5.5
+              ]
+            },
+            "resetAt": "end"
+          }
+        ]
+      },
+      {
+        "fromHp": 0.1,
+        "idle": "hold",
+        "pick": "priority",
+        "usesAttackToken": false,
+        "gapFrames": 30,
+        "attacks": [
+          {
+            "attack": "purge",
+            "if": {
+              "phaseAtLeast": 2,
+              "pending": "channel-closed:channel/shell"
+            }
+          },
+          {
+            "attack": "purge",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                0,
+                5
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "deploy",
+            "everySeconds": {
+              "byPhase": [
+                16,
+                16,
+                20,
+                0
+              ]
+            },
+            "gapFrames": 75
+          },
+          {
+            "attack": "live-floor",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                0,
+                10,
+                0
+              ]
+            },
+            "clock": "c"
+          },
+          {
+            "attack": "sweep-laser",
+            "everySeconds": {
+              "byPhase": [
+                5.5,
+                5.5,
+                7,
+                5.5
+              ]
+            },
+            "resetAt": "end"
+          }
+        ]
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.8,
+      2.6,
+      3.3
+    ],
+    "interruptGapFrames": 0,
+    "channels": [
+      "channel/shell",
+      "channel/window-left",
+      "channel/sync-need",
+      "channel/sync-armed"
+    ],
+    "attacks": {
+      "purge": {
+        "notes": "Migrated from behaviour/lockdown-ai (content format 2): the purge ring; as coded, its first strike tick is a frame after impact.",
+        "steps": [
+          {
+            "telegraph": {
+              "shape": "circle",
+              "aim": "self",
+              "length": 24,
+              "windupFrames": 36,
+              "strike": {
+                "mode": "ring",
+                "start": 2,
+                "speed": 12,
+                "max": 24,
+                "band": 1,
+                "damage": 25,
+                "delayFrames": 1
+              }
+            }
+          }
+        ]
+      },
+      "deploy": {
+        "notes": "Turret deploy; the attack takes the wind-up + the gap (the entry's gapFrames).",
+        "steps": [
+          {
+            "do": [
+              {
+                "verb": "verb/spawn-enemy",
+                "enemy": "enemy/sentry",
+                "count": {
+                  "byUp": [
+                    1,
+                    2,
+                    2,
+                    3
+                  ]
+                },
+                "at": "free-point",
+                "minPlayerDistance": 4,
+                "markerFrames": 45,
+                "impact": {
+                  "radius": 1.2,
+                  "damage": 10
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "live-floor": {
+        "notes": "Live floor: stripes across the quadrant of the player nearest the core; the piece holds until the bands end.",
+        "steps": [
+          {
+            "use": "piece/stripe-field",
+            "params": {
+              "target": "target/nearest",
+              "feature": "feature/live-floor",
+              "coreClearance": 2,
+              "stripeWidth": 2.5,
+              "laneWidth": 2,
+              "warnFrames": 60,
+              "liveFrames": 180,
+              "damagePerTick": 7
+            }
+          }
+        ]
+      },
+      "sweep-laser": {
+        "notes": "Sweep laser (piece/sweep-beam); a threshold mid-turn leaves the frames turned as the gap (as coded).",
+        "steps": [
+          {
+            "use": "piece/sweep-beam",
+            "params": {
+              "aim": "target",
+              "windupFrames": 40,
+              "radius": 24,
+              "width": 0.6,
+              "damage": 18,
+              "halfDegrees": 60,
+              "frames": 60,
+              "beams": 1,
+              "interruptGap": "elapsed"
+            }
+          }
+        ]
+      }
+    },
+    "director": [
+      {
+        "use": "piece/feature-deck",
+        "notes": "Migrated from objective/lockdown-ai (content format 2): the door cross.",
+        "params": {
+          "segments": {
+            "layout": "doors"
+          },
+          "feature": "feature/door",
+          "pushDamage": 8,
+          "dropWarningFrames": 60,
+          "riseWarningFrames": 90,
+          "mode": [
+            "none",
+            "alternate",
+            "deck",
+            "drop-all"
+          ],
+          "lines": [
+            [
+              0,
+              1,
+              2,
+              3
+            ],
+            [
+              4,
+              5,
+              6,
+              7
+            ]
+          ],
+          "firstLine": 0,
+          "lineOrder": "alternate",
+          "downSeconds": {
+            "byPhase": [
+              8,
+              3,
+              8,
+              8
+            ]
+          },
+          "cards": [
+            {
+              "id": "single",
+              "weight": 3,
+              "downSeconds": 8,
+              "sets": [
+                [
+                  0
+                ],
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ],
+                [
+                  5
+                ],
+                [
+                  6
+                ],
+                [
+                  7
+                ]
+              ]
+            },
+            {
+              "id": "pair",
+              "weight": 2,
+              "downSeconds": 7,
+              "sets": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  4,
+                  6
+                ],
+                [
+                  5,
+                  7
+                ]
+              ]
+            },
+            {
+              "id": "ring",
+              "weight": 1,
+              "downSeconds": 5,
+              "sets": [
+                [
+                  0,
+                  3,
+                  5,
+                  7
+                ]
+              ]
+            },
+            {
+              "id": "hub",
+              "weight": 1,
+              "downSeconds": 5,
+              "sets": [
+                [
+                  1,
+                  2,
+                  4,
+                  6
+                ]
+              ]
+            }
+          ],
+          "cardEverySeconds": [
+            [
+              5,
+              7
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ]
+          ],
+          "lineHandle": "door-line"
+        }
+      },
+      {
+        "use": "piece/revive-path-doors",
+        "params": {
+          "holdSeconds": 6,
+          "warningFrames": 60,
+          "sectors": [
+            "one",
+            "halves",
+            "quadrants",
+            "one"
+          ],
+          "phases": [
+            1,
+            2
+          ],
+          "connectors": {
+            "0-1": [
+              2,
+              3
+            ],
+            "1-2": [
+              6,
+              7
+            ],
+            "2-3": [
+              0,
+              1
+            ],
+            "0-3": [
+              4,
+              5
+            ]
+          }
+        }
+      },
+      {
+        "use": "piece/terminal-sync",
+        "params": {
+          "terminal": "enemy/terminal",
+          "sockets": {
+            "layout": "terminals"
+          },
+          "overrideDamage": 60,
+          "introSeconds": 8,
+          "lightMode": [
+            "one",
+            "all",
+            "all",
+            "expose"
+          ],
+          "sectors": [
+            "one",
+            "halves",
+            "quadrants",
+            "one"
+          ],
+          "windowSeconds": {
+            "byPhase": [
+              7,
+              8,
+              8,
+              8
+            ]
+          },
+          "soloWindowSeconds": 7,
+          "relightSeconds": 2,
+          "windowRelightSeconds": {
+            "byPhase": [
+              2,
+              4,
+              2,
+              2
+            ]
+          },
+          "failRelightSeconds": 1.5,
+          "syncSeconds": {
+            "byUp": [
+              0,
+              3,
+              4,
+              4
+            ]
+          },
+          "widenPerFailSeconds": 1,
+          "widenCapSeconds": 4,
+          "stallAfterFails": 3,
+          "exposeFrames": 121,
+          "zoneRadius": 1.2,
+          "shellChannel": "channel/shell"
+        },
+        "on": {
+          "closed": [
+            {
+              "do": [
+                {
+                  "verb": "verb/feature-set",
+                  "handle": "door-line",
+                  "op": "drop"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "use": "piece/occupied-sector-spawns",
+        "params": {
+          "vents": {
+            "layout": "vents"
+          },
+          "sectors": [
+            "one",
+            "halves",
+            "quadrants",
+            "one"
+          ]
+        }
+      }
+    ]
+  },
+  "epithet": "facility security AI"
+}

@@ -49,6 +49,8 @@ public static class StatEvaluator
         {
             StatStacking.Diminishing => 1f - (1f - stat.Default) * diminishing,
             StatStacking.Max => max,
+            // Damage is a bonus on each weapon's own damage, so its default is 0 and "increased" adds to it (DamageFormula, step 3); flat points aren't a percentage.
+            _ when stat.Role == StatRole.Damage => (1f + stat.Default + increased) * more - 1f,
             _ => (stat.Default + flat) * (1f + increased) * more,
         };
         if (set is float s) value = s;

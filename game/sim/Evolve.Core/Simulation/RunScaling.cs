@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Evolve.Core.Content;
 
 namespace Evolve.Core.Simulation;
@@ -35,19 +36,27 @@ public sealed class RunScaling
     }
 
     /// <summary>
-    /// Resolve the setup's difficulty (null = the registry default; no registry = neutral) at a player count. Throws on an
-    /// unknown difficulty ID, like an unknown run.
+    /// Resolve the setup's difficulty at a player count. Null = no step of the ladder: every knob neutral (demos, tools, tests;
+    /// since Q-230 no step is neutral itself). Throws on an unknown difficulty ID, like an unknown run.
     /// </summary>
     public static RunScaling Resolve(ContentSet content, int playerCount, string? difficultyId)
     {
         DifficultyDef? d = difficultyId != null
             ? content.Difficulty(difficultyId) ?? throw new ArgumentException($"unknown difficulty '{difficultyId}'", nameof(difficultyId))
-            : content.DefaultDifficulty;
+            : null;
         return new RunScaling(d?.Id, d ?? NeutralDef, playerCount, content.Combat.TelegraphFloorTicks);
     }
 
     /// <summary>The same run with other difficulty knobs (live tuning, <see cref="World.Tune"/>); the ID stays.</summary>
-    public RunScaling With(DifficultyDef d) => new(DifficultyId, d, PlayerCount, TelegraphFloorTicks);
+    public RunScaling With(DifficultyDef d) => new(DifficultyId, d, PlayerCount, TelegraphFloorTicks) { Biome = Biome };
+
+    /// <summary>The biome being played, for the step's <c>budgetByBiome</c>. Follows the wave index, so it isn't state either.</summary>
+    internal string? Biome { get; set; }
+
+    /// <summary>The step's own share of the budget: by player count × by biome. Rewards per kill divide by it, so income doesn't move.</summary>
+    private float StepShare => ByPlayers(Difficulty.BudgetByPlayers) * (Biome != null ? Difficulty.BudgetByBiome.GetValueOrDefault(Biome, 1f) : 1f);
+
+    private float BudgetScale => Difficulty.BudgetMultiplier * StepShare;
 
     /// <summary>The resolved difficulty ID (null when no difficulty registry is loaded).</summary>
     public string? DifficultyId { get; }
@@ -69,11 +78,11 @@ public sealed class RunScaling
     // ---------------------------------------------------------------- budget
 
     /// <summary>A wave's spawn budget scale: its <c>playerMultiplier</c>[n] × <c>budgetMultiplier</c> (threat and rate).</summary>
-    public float Budget(float[] playerMultiplier) => ByPlayers(playerMultiplier) * Difficulty.BudgetMultiplier;
+    public float Budget(float[] playerMultiplier) => ByPlayers(playerMultiplier) * BudgetScale;
 
     /// <summary>A count that follows the budget (Purge quota and minAlive, escorts): rounded, at least 1 (0 stays 0).</summary>
     public int BudgetCount(int count) =>
-        Difficulty.BudgetMultiplier == 1f || count <= 0 ? count : Math.Max(1, (int)Math.Round(count * (decimal)Difficulty.BudgetMultiplier, MidpointRounding.AwayFromZero));
+        BudgetScale == 1f || count <= 0 ? count : Math.Max(1, (int)Math.Round(count * (decimal)BudgetScale, MidpointRounding.AwayFromZero));
 
     // ---------------------------------------------------------------- enemies
 
@@ -81,7 +90,7 @@ public sealed class RunScaling
     public float EnemyHp(float waveScale) => waveScale * Difficulty.EnemyHpMultiplier;
 
     /// <summary>An enemy- or boss-sourced hit, bullet, contact or boss hazard.</summary>
-    public float EnemyDamage(float amount) => amount * Difficulty.EnemyDamageMultiplier;
+    public float EnemyDamage(float amount) => amount * Difficulty.EnemyDamageMultiplier * ByPlayers(Difficulty.EnemyDamageByPlayers);
 
     /// <summary>A wave's elite chance: base × its player-count row × <c>eliteChanceMultiplier</c>, clamped (see <see cref="EliteChanceClamp"/>).</summary>
     public float EliteChance(float chance, float[] byPlayers)
@@ -133,8 +142,8 @@ public sealed class RunScaling
     public int HealMaxPerWave(int count) => ScaleTicks(count, Difficulty.HealDropMultiplier);
 
     /// <summary>XP per kill ×: the player-count row × <c>xpPerKillMultiplier</c>.</summary>
-    public float XpPerKill(float[] byPlayers) => ByPlayers(byPlayers) * Difficulty.XpPerKillMultiplier;
+    public float XpPerKill(float[] byPlayers) => ByPlayers(byPlayers) * Difficulty.XpPerKillMultiplier / StepShare;
 
     /// <summary>Currency per kill ×: the player-count row × <c>currencyPerKillMultiplier</c>.</summary>
-    public float CurrencyPerKill(float[] byPlayers) => ByPlayers(byPlayers) * Difficulty.CurrencyPerKillMultiplier;
+    public float CurrencyPerKill(float[] byPlayers) => ByPlayers(byPlayers) * Difficulty.CurrencyPerKillMultiplier / StepShare;
 }

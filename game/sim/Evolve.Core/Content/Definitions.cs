@@ -304,6 +304,8 @@ public sealed record EnemyResistDef
 {
     /// <summary><c>immune</c>: knockback, pull and throw do nothing (anchored enemies: Sentry). Null = the default rule.</summary>
     public string? Displace { get; init; }
+    /// <summary>A push shorter than this moves it but doesn't cancel its attack (Q-233; the general rule is 0.5 u).</summary>
+    public float SteadyUnder { get; init; }
 }
 
 public sealed record EnemyStatsDef
@@ -506,6 +508,10 @@ public sealed record ItemDef
     public EffectDef[] Effects { get; init; } = [];
     /// <summary>Offered once: never stocked again after the player owns it (rule items, items/*.md).</summary>
     public bool Unique { get; init; }
+    /// <summary>At most this many per player (0 = no limit): never offered past it.</summary>
+    public int MaxHeld { get; init; }
+    /// <summary>Does nothing without this system (<c>registries/tools.json</c> ID): not offered on a step that closes it.</summary>
+    public string? NeedsTool { get; init; }
     /// <summary>Modifiers that scale with a live count (M2: "+10% damage per empty weapon slot").</summary>
     public CountModifierDef[] CountModifiers { get; init; } = [];
     /// <summary>Recipe hints show the exact partner and result for the player's weapons, this run (Recipe Scanner).</summary>
@@ -1306,6 +1312,20 @@ public sealed record DifficultyDef
     public float CurrencyPerKillMultiplier { get; init; } = 1f;
     /// <summary>Research data × (meta spec, M4 Issue 5). May be 0 (a practice mode).</summary>
     public float ResearchMultiplier { get; init; } = 1f;
+    /// <summary>The run this step of the ladder plays (Q-230); null = whatever the client or runner picks.</summary>
+    public string? Run { get; init; }
+    /// <summary>Systems that don't exist on this step (<c>registries/tools.json</c> IDs; Q-230). They are left out of the run's
+    /// snapshot (<see cref="Profile.UnlockRules"/>), so the sim itself never asks for the step.</summary>
+    public string[] ClosedTools { get; init; } = [];
+    /// <summary>What beating the step before brings, for the unlock line ("Serums", "The Overgrown Labs").</summary>
+    public string NewHere { get; init; } = "";
+    /// <summary>The budget again × by locked player count 1-4: levels team sizes on this step. Rewards per kill divide by it.</summary>
+    public float[] BudgetByPlayers { get; init; } = [1f, 1f, 1f, 1f];
+
+    /// <summary>Times <see cref="EnemyDamageMultiplier"/> by team size: alone, every attack is meant for you and nobody can revive you.</summary>
+    public float[] EnemyDamageByPlayers { get; init; } = [1f, 1f, 1f, 1f];
+    /// <summary>The budget again × by biome ID (missing = 1): how much the step climbs. Rewards per kill divide by it.</summary>
+    public Dictionary<string, float> BudgetByBiome { get; init; } = new(System.StringComparer.Ordinal);
     /// <summary>Tooling: the runner's default bot profile for a sweep of this difficulty (checked by the runner).</summary>
     public string? AnchorBotProfile { get; init; }
     public string? Notes { get; init; }
@@ -1314,6 +1334,27 @@ public sealed record DifficultyDef
 public sealed record DifficultyRegistryDef
 {
     public required DifficultyDef[] Difficulties { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>
+/// A row of <c>registries/tools.json</c> (Q-230): a system of the game a ladder step can close, and the content that belongs
+/// to it. Closing it leaves that content out of the run's snapshot. A new system is a new row.
+/// </summary>
+public sealed record ToolDef
+{
+    public required string Id { get; init; }
+    public required string Display { get; init; }
+    /// <summary>Mutations of this kind belong to it.</summary>
+    public MutationKind? MutationKind { get; init; }
+    /// <summary>Evolved weapons (the results of recipes) belong to it: without them no recipe exists.</summary>
+    public bool Evolved { get; init; }
+    public string? Notes { get; init; }
+}
+
+public sealed record ToolRegistryDef
+{
+    public required ToolDef[] Tools { get; init; }
     public string? Notes { get; init; }
 }
 
@@ -1611,9 +1652,21 @@ public sealed record ProgressionRulesDef
     public RerollRulesDef Rerolls { get; init; } = new();
     /// <summary>How mutation offers are built (economy-m2.md §6).</summary>
     public MutationOfferRulesDef MutationOffers { get; init; } = new();
+    /// <summary>The free item pick that stands in for a mutation pick when the run has no mutations (Q-231).</summary>
+    public FreeItemRulesDef FreeItems { get; init; } = new();
     /// <summary>Heal pickups (Q-108); null = no heal drops.</summary>
     public HealPickupRulesDef? HealPickups { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>Q-231: on steps without serums and implants, even levels and the pick before wave 1 give one of <see cref="Cards"/> items.</summary>
+public sealed record FreeItemRulesDef
+{
+    public int Cards { get; init; } = 3;
+    /// <summary>Draw weights for rarity 1, 2 and 3.</summary>
+    public int[] RarityWeights { get; init; } = [40, 45, 15];
+    /// <summary>At least one card is this rare, by biome of the run (first, second, ...; the last entry repeats).</summary>
+    public int[] MinRarityByBiome { get; init; } = [1, 2, 3];
 }
 
 /// <summary>

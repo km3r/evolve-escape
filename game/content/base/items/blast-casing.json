@@ -2,7 +2,7 @@
   "id": "item/blast-casing",
   "display": "Blast Casing",
   "glyph": "item-blast-casing",
-  "description": "Area attacks: +70% damage.",
+  "description": "Area attacks: +70% damage. At most 3.",
   "short": "Area attacks +70% damage",
   "tags": [],
   "price": 30,
@@ -22,5 +22,6 @@
   "notes": "Spec: docs/design/content/items/blast-casing.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
   "links": [
     "link/blast"
-  ]
+  ],
+  "maxHeld": 3
 }

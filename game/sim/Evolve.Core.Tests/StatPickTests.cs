@@ -148,4 +148,12 @@ public class StatPreviewTests
             }
         }
     }
+
+    [Fact]
+    public void Preview_ShowsADamageBonus_ThoughTheStatStartsAtZero()
+    {
+        var w = new World(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Wave = "wave/cellblock-survive" });
+        StatChange damage = w.PreviewStats(0, TestContent.Base.Item("item/cracked-ampoule").Modifiers).Single(c => c.Stat.Role == StatRole.Damage);
+        Assert.Equal((0f, 0.2f), (damage.Before, MathF.Round(damage.After, 4)));
+    }
 }

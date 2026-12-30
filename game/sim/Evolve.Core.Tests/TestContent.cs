@@ -40,6 +40,45 @@ internal static class TestContent
     /// <summary>The real base content, loaded once.</summary>
     public static ContentSet Base => BaseSet.Value;
 
+    /// <summary>Base plus one challenge on the set-bonus plug-in (no base challenge uses it since Q-230) that unlocks Hypothermic Serum.</summary>
+    public static ContentSet SetChallenge => SetChallengeSet.Value;
+    private static readonly Lazy<ContentSet> SetChallengeSet = new(() => BaseWith(to =>
+    {
+        File.WriteAllText(Path.Combine(to, "challenges", "cold-storage.json"), """
+            {"id":"challenge/cold-storage","display":"Cold Storage","description":"Defeat the Warden Unit while a player has the Cryo 2-set bonus.",
+             "use":"challenge/boss-kill-with-build","params":{"boss":"wave/warden-unit","set":"strain:cryo#2"},"order":2,"progressText":"Best: Cryo {current}/{target}"}
+            """);
+        string serum = Path.Combine(to, "mutations", "hypothermic-serum.json");
+        string json = File.ReadAllText(serum);
+        File.WriteAllText(serum, json.Insert(json.IndexOf('{') + 1, "\"unlock\":{\"type\":\"challenge\",\"challenge\":\"challenge/cold-storage\"},"));
+    }));
+
+    /// <summary>Base with the two Biome 1 bosses as they were before the ladder moved their numbers (Q-230): what the frozen boss baselines were recorded on.</summary>
+    public static ContentSet PreLadderBosses => PreLadderSet.Value;
+    private static readonly Lazy<ContentSet> PreLadderSet = new(() => BaseWith(to => Copy(Path.Combine(GameDir, "fixtures", "m6", "pre-ladder", "base"), to)));
+
+    /// <summary>A private copy of the base pack, changed by <paramref name="edit"/> (it gets the pack's folder), loaded.</summary>
+    private static ContentSet BaseWith(Action<string> edit)
+    {
+        using var temp = new TempContent();
+        string to = Path.Combine(temp.Root, "base");
+        Copy(Path.Combine(ContentRoot, "base"), to);
+        edit(to);
+        File.WriteAllText(Path.Combine(temp.Root, "manifest.json"), """{"format":1,"packs":["base"]}""");
+        LoadResult r = temp.Load();
+        return r.Content ?? throw new InvalidOperationException(r.Report.ToString());
+    }
+
+    private static void Copy(string from, string to)
+    {
+        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string dest = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.Copy(file, dest, true);
+        }
+    }
+
     public static string BaseTagsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "tags.json"));
     public static string BaseStatsJson => File.ReadAllText(Path.Combine(ContentRoot, "base", "registries", "stats.json"));
 

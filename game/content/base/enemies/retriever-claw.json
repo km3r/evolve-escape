@@ -10,10 +10,10 @@
   "threatCost": 0,
   "xp": 50,
   "rewardByPlayers": [
-    1,
-    1.4,
-    1.75,
-    2.1
+    0.714,
+    1.2,
+    1.96,
+    2.7
   ],
   "currency": 25,
   "stats": {
@@ -21,7 +21,7 @@
     "armor": 4,
     "moveSpeed": 0,
     "radius": 1.7,
-    "contactDamage": 8,
+    "contactDamage": 12,
     "solid": true
   },
   "boss": {
@@ -143,7 +143,7 @@
               "goneFrames": 60,
               "windupFrames": 60,
               "radius": 2,
-              "damage": 15
+              "damage": 22
             }
           }
         ]
@@ -161,7 +161,7 @@
               "windupFrames": 45,
               "strike": {
                 "mode": "once",
-                "damage": 28
+                "damage": 42
               }
             }
           },
@@ -199,7 +199,7 @@
               "windupFrames": 40,
               "strike": {
                 "mode": "once",
-                "damage": 18
+                "damage": 27
               }
             }
           },

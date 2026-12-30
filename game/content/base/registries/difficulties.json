@@ -1,47 +1,228 @@
 {
-  "notes": "Base modes (difficulty.md 'Base modes', M4 Issue 4). Every knob is optional and neutral when absent; Normal is all-neutral (golden hash). Q-112 (a): Hard enemy damage x1.2, heal drops x1.0. Q-113 (a): XP and currency per kill = 1 / budgetMultiplier, so per-wave income is the same on every difficulty. 2026-11-14 balance pass (M4 Issue 10, docs/balance/2026-11-14-m4-balance-pass.md): human-normal v1 not frozen, so Easy and Hard fitted as ratios to Normal. Hard: budget 1.3 -> 1.2 (xp/currency 0.77 -> 0.83), enemyHp 1.1 -> 1.0, bossHp 1.3 -> 1.5. Easy unchanged (its ratio fit conflicts with the ordering check while Normal sits at 0%; see report).",
+  "notes": "The ladder (Q-230, user 2026-12-29): each row is a step; beating one opens the next. run: what it plays. closedTools: systems it does not have (registries/tools.json). newHere: what it brings. budgetByPlayers and enemyDamageByPlayers level team sizes (alone, every attack is meant for you), budgetByBiome makes the step climb; XP and currency per kill divide by both, and are 1 / budgetMultiplier here (Q-113), so income holds; Easy to Hard pay 10% less (Q-235). Numbers: docs/reviews/2026-12-29-balance-review/difficulty.md. Ascension 4 and 5 come with their new threats.",
   "difficulties": [
     {
       "id": "difficulty/easy",
       "display": "Easy",
-      "description": "Fewer enemies, slower attacks, an extra revive. For learning the game.",
+      "description": "One biome. Fewer enemies, slower attacks, an extra revive.",
       "order": 10,
+      "run": "run/biome-1",
+      "closedTools": [
+        "tool/serums",
+        "tool/implants",
+        "tool/fusion"
+      ],
+      "newHere": "",
       "budgetMultiplier": 0.7,
-      "enemyDamageMultiplier": 0.85,
+      "budgetByPlayers": [
+        0.8,
+        1,
+        0.95,
+        0.88
+      ],
+      "budgetByBiome": {},
+      "enemyDamageMultiplier": 0.8,
+      "enemyDamageByPlayers": [
+        0.85,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 0.7,
+      "objectiveHpMultiplier": 0.8,
       "eliteChanceMultiplier": 0.75,
       "telegraphMultiplier": 1.2,
       "reviveChargesBonus": 1,
       "healDropMultiplier": 1.5,
-      "bossHpMultiplier": 0.8,
-      "objectiveHpMultiplier": 0.8,
-      "xpPerKillMultiplier": 1.43,
-      "currencyPerKillMultiplier": 1.43,
+      "xpPerKillMultiplier": 1.429,
+      "currencyPerKillMultiplier": 1.286,
       "researchMultiplier": 0.75,
       "anchorBotProfile": "novice"
     },
     {
       "id": "difficulty/normal",
       "display": "Normal",
-      "description": "The intended challenge.",
+      "description": "Two biomes. The intended challenge.",
       "order": 20,
       "default": true,
+      "run": "run/two-biomes",
+      "closedTools": [
+        "tool/serums",
+        "tool/implants",
+        "tool/fusion"
+      ],
+      "newHere": "the Overgrown Labs",
+      "budgetMultiplier": 0.9,
+      "budgetByPlayers": [
+        0.72,
+        0.87,
+        0.86,
+        0.77
+      ],
+      "budgetByBiome": {
+        "biome/overgrown-labs": 1.05
+      },
+      "enemyDamageMultiplier": 0.95,
+      "enemyDamageByPlayers": [
+        0.85,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 0.9,
+      "objectiveHpMultiplier": 0.75,
+      "xpPerKillMultiplier": 1.111,
+      "currencyPerKillMultiplier": 1.0,
+      "researchMultiplier": 1,
       "anchorBotProfile": "human-normal"
     },
     {
       "id": "difficulty/hard",
       "display": "Hard",
-      "description": "More and faster threats. For teams that have beaten Normal.",
+      "description": "All three biomes, with more and faster elites.",
       "order": 30,
-      "budgetMultiplier": 1.2,
-      "enemyHpMultiplier": 1.0,
-      "enemyDamageMultiplier": 1.2,
+      "run": "run/three-biomes",
+      "closedTools": [
+        "tool/serums",
+        "tool/implants",
+        "tool/fusion"
+      ],
+      "newHere": "the Long Lift",
+      "budgetMultiplier": 1.0,
+      "budgetByPlayers": [
+        0.85,
+        0.97,
+        0.97,
+        0.87
+      ],
+      "budgetByBiome": {
+        "biome/overgrown-labs": 1.15,
+        "biome/long-lift": 1.3
+      },
+      "enemyDamageMultiplier": 1.05,
+      "enemyDamageByPlayers": [
+        0.95,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 1,
+      "objectiveHpMultiplier": 0.85,
       "eliteChanceMultiplier": 1.5,
       "eliteSpeedMultiplier": 1.15,
-      "bossHpMultiplier": 1.5,
-      "objectiveHpMultiplier": 1.2,
-      "xpPerKillMultiplier": 0.83,
-      "currencyPerKillMultiplier": 0.83,
+      "xpPerKillMultiplier": 1.0,
+      "currencyPerKillMultiplier": 0.9,
       "researchMultiplier": 1.4,
+      "anchorBotProfile": "skilled"
+    },
+    {
+      "id": "difficulty/a1",
+      "display": "Ascension 1",
+      "description": "Serums, and more enemies to use them on.",
+      "order": 40,
+      "run": "run/three-biomes",
+      "closedTools": [
+        "tool/implants",
+        "tool/fusion"
+      ],
+      "newHere": "serums",
+      "budgetMultiplier": 1.15,
+      "budgetByPlayers": [
+        0.88,
+        0.88,
+        0.9,
+        0.87
+      ],
+      "budgetByBiome": {
+        "biome/overgrown-labs": 1.05,
+        "biome/long-lift": 1.15
+      },
+      "enemyDamageMultiplier": 1.1,
+      "enemyDamageByPlayers": [
+        0.85,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 1,
+      "objectiveHpMultiplier": 1,
+      "eliteChanceMultiplier": 1.5,
+      "eliteSpeedMultiplier": 1.15,
+      "xpPerKillMultiplier": 0.87,
+      "currencyPerKillMultiplier": 0.87,
+      "researchMultiplier": 1.6,
+      "anchorBotProfile": "skilled"
+    },
+    {
+      "id": "difficulty/a2",
+      "display": "Ascension 2",
+      "description": "Implants, and crowds that grow with every biome.",
+      "order": 50,
+      "run": "run/three-biomes",
+      "closedTools": [
+        "tool/fusion"
+      ],
+      "newHere": "implants",
+      "budgetMultiplier": 1.4,
+      "budgetByPlayers": [
+        0.92,
+        0.95,
+        0.92,
+        0.88
+      ],
+      "budgetByBiome": {
+        "biome/overgrown-labs": 1.25,
+        "biome/long-lift": 1.35
+      },
+      "enemyDamageMultiplier": 1.1,
+      "enemyDamageByPlayers": [
+        0.85,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 1,
+      "objectiveHpMultiplier": 1,
+      "eliteChanceMultiplier": 1.5,
+      "eliteSpeedMultiplier": 1.15,
+      "xpPerKillMultiplier": 0.714,
+      "currencyPerKillMultiplier": 0.714,
+      "researchMultiplier": 1.8,
+      "anchorBotProfile": "skilled"
+    },
+    {
+      "id": "difficulty/a3",
+      "display": "Ascension 3",
+      "description": "Fusion, and the biggest crowds yet.",
+      "order": 60,
+      "run": "run/three-biomes",
+      "closedTools": [],
+      "newHere": "fusion",
+      "budgetMultiplier": 1.45,
+      "budgetByPlayers": [
+        0.86,
+        0.95,
+        0.93,
+        0.88
+      ],
+      "budgetByBiome": {
+        "biome/overgrown-labs": 1.35,
+        "biome/long-lift": 1.6
+      },
+      "enemyDamageMultiplier": 1.1,
+      "enemyDamageByPlayers": [
+        0.85,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 1,
+      "objectiveHpMultiplier": 1,
+      "eliteChanceMultiplier": 1.5,
+      "eliteSpeedMultiplier": 1.15,
+      "xpPerKillMultiplier": 0.69,
+      "currencyPerKillMultiplier": 0.69,
+      "researchMultiplier": 2,
       "anchorBotProfile": "skilled"
     }
   ]

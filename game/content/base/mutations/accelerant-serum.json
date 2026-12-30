@@ -1,10 +1,6 @@
 {
   "id": "mutation/accelerant-serum",
   "display": "Accelerant Serum",
-  "unlock": {
-    "type": "research",
-    "cost": 25
-  },
   "description": "Thermal weapons: +25% damage. -2 armor.",
   "glyph": "serum-accelerant",
   "kind": "serum",

@@ -11,7 +11,7 @@ Explosions, sprays and other area attacks deal +70% damage.
 | Triggers | none |
 | Rarity | 1 |
 | Base price | 30 |
-| Stackable | yes, copies add up |
+| Stackable | yes, copies add up, **at most 3 per player** (Q-238) |
 | Ownership in co-op | per player |
 
 The exact numbers are in `game/content/base/items/blast-casing.json`.

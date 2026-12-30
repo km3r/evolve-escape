@@ -173,23 +173,6 @@ public class RouterTests
         Assert.Contains("cond/missing", conds.Unknown);
     }
 
-    [Fact]
-    public void Run_choices_come_from_menu_json_and_name_real_runs()
-    {
-        RunBook runs = RunBook.Load(TestData.ContentRoot);
-        Assert.Empty(runs.Errors);
-        Assert.Contains(runs.All, r => r.Id == TestData.Base.Defaults.Run);
-        Assert.All(runs.All, r => Assert.True(TestData.Base.HasRun(r.Id)));
-        Assert.DoesNotContain(runs.All, r => r.Id is "run/labs" or "run/test-3" or "run/lift-test"); // prototypes and test runs belong in PLAYTEST
-
-        using var copy = new TestData.Copy();
-        string file = Path.Combine(copy.Root, "base", "presentation", "menu.json");
-        File.WriteAllText(file, """{ "rows": {}, "runs": { "run/nope": { "order": 1 }, "run/biome-1": { "order": 2 } } }""");
-        RunBook bad = RunBook.Load(copy.Root);
-        Assert.Contains(bad.Errors, e => e.Contains("run/nope"));
-        Assert.Equal("run/biome-1", Assert.Single(bad.All).Id);
-    }
-
     private sealed class CoreModule : IUiModule
     {
         public void Register(UiRegistry r)

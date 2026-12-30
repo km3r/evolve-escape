@@ -138,7 +138,7 @@ static int Validate(string[] args)
     // Build-icon colours (ui-ux §21, F14): element and strain colours live with their content, thresholds in palette.json.
     if (result.Content is ContentSet built)
     {
-        foreach (string w in Evolve.Ui.CodexBook.Load(root).Gaps(built, Evolve.Ui.Router.RunBook.Load(root).All.Select(r => r.Id))) Console.WriteLine($"WARNING {w}");
+        foreach (string w in Evolve.Ui.CodexBook.Load(root).Gaps(built, Evolve.Core.Profile.LadderRules.Runs(built))) Console.WriteLine($"WARNING {w}");
         var bl = Evolve.Core.Feedback.PaletteDef.Load(palette).BuildLint;
         var groups = new[]
         {
@@ -395,7 +395,9 @@ static int RunBots(string[] args)
         if (Opt(args, "--difficulty") is string difficulty)
         {
             if (content.Difficulty(difficulty) == null) return UnknownDifficulty(content, difficulty);
-            o = o with { Difficulty = difficulty };
+            // A step of the ladder (Q-230): its own run and its own systems, unless --run / --wave or --unlocks all say otherwise.
+            o = o with { Difficulty = difficulty, Available = Evolve.Core.Profile.UnlockRules.EverythingOn(content, difficulty) };
+            if (Opt(args, "--run") == null && Opt(args, "--wave") == null && content.Difficulty(difficulty)!.Run is string stepRun) o = o with { Run = stepRun };
         }
         if (Opt(args, "--unlocks") is string unlocks) // M4 Issue 6 (QA G05): all (no snapshot, the default) or fresh (a new profile's snapshot)
         {
@@ -404,7 +406,7 @@ static int RunBots(string[] args)
                 Console.Error.WriteLine($"--unlocks takes all or fresh, not '{unlocks}'");
                 return 2;
             }
-            o = o with { Available = unlocks == "fresh" ? Evolve.Core.Profile.UnlockRules.Available(content, []) : null };
+            o = o with { Available = unlocks == "fresh" ? Evolve.Core.Profile.UnlockRules.Available(content, [], o.Difficulty) : null };
         }
         if (Opt(args, "--character") is string character)
         {

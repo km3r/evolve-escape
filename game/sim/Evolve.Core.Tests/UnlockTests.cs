@@ -17,8 +17,8 @@ public class UnlockTests
     [
         "character/breaker", "character/carrier", "character/meltdown", // Q-220; their exclusives follow them
         "character/sightline", "character/swarm-host", "character/the-gambler", "character/triage", "character/twin", // M4 Issue 12 (Q-114); their exclusives follow them
-        "item/minimalist-kit", "item/ricochet-rounds", "mutation/accelerant-serum", "mutation/brood-serum", "mutation/carapace-nest", "mutation/core-breach", "mutation/donor-serum", "mutation/hypertrophy-serum", "mutation/hypothermic-serum",
-        "mutation/incubator", "mutation/jackpot-gland", "mutation/mutagen-serum", "mutation/overclock-serum", "mutation/reflex-serum", "mutation/spotter-lens", "mutation/stim-injectors", "mutation/synced-cortex", "mutation/wrecking-knuckles", "weapon/auto-shotgun",
+        "item/minimalist-kit", "item/ricochet-rounds", "mutation/carapace-nest", "mutation/core-breach",
+        "mutation/incubator", "mutation/jackpot-gland", "mutation/spotter-lens", "mutation/stim-injectors", "mutation/synced-cortex", "mutation/wrecking-knuckles", "weapon/auto-shotgun",
     ];
 
     private static string[] Fresh => UnlockRules.Available(C, []);
@@ -43,19 +43,15 @@ public class UnlockTests
         Assert.Equal((80, "challenge/outbreak"), (C.UnlockOf("character/meltdown")!.Cost, C.UnlockOf("character/carrier")!.Challenge));
         Assert.True(C.StartsUnlocked("mutation/stim-injectors") && C.StartsUnlocked("mutation/spotter-lens")); // own rule start; follow the character
         Assert.Equal(30, C.UnlockOf("weapon/auto-shotgun")!.Cost);
-        Assert.Equal([25, 25, 25, 25, 25, 25, 25], new[] { "accelerant", "mutagen", "brood", "donor", "hypertrophy", "overclock", "reflex" }.Select(n => C.UnlockOf($"mutation/{n}-serum")!.Cost!.Value));
-        Assert.Equal((35, 45), (C.UnlockOf("item/minimalist-kit")!.Cost, C.UnlockOf("item/ricochet-rounds")!.Cost));
-        UnlockDef cold = C.UnlockOf("mutation/hypothermic-serum")!;
-        Assert.Equal(("challenge", "challenge/cold-storage"), (cold.Type, cold.Challenge));
-        Assert.Equal("Cold Storage", C.Challenge("challenge/cold-storage")!.Display);
-        Assert.True(C.Contains("challenge/cold-storage")); // a known ID for the profile's dormant check
+        Assert.All(C.MutationList.Where(m => m.Exclusive == null), m => Assert.True(C.StartsUnlocked(m.Id), m.Id)); // serums and implants come with their step (Q-230)
+        Assert.True(C.Contains("challenge/steady-hand")); // a known ID for the profile's dormant check
     }
 
     [Fact]
     public void Unlocking_AddsTheId_AndExclusivesFollowTheirCharacter()
     {
         Assert.Contains("weapon/auto-shotgun", UnlockRules.Available(C, ["weapon/auto-shotgun"]));
-        Assert.Contains("mutation/hypothermic-serum", UnlockRules.Available(C, ["mutation/hypothermic-serum", "item/not-installed"]));
+        Assert.DoesNotContain("item/not-installed", UnlockRules.Available(C, ["item/ricochet-rounds", "item/not-installed"]));
         using var c = new TempContent().Pack("p", new()
         {
             ["registries/unlock-types.json"] = File.ReadAllText(Path.Combine(TestContent.ContentRoot, "base", "registries", "unlock-types.json")),

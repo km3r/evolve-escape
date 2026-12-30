@@ -77,8 +77,6 @@ public partial class Main : Node3D
     private string? _cliCharacter;
     /// <summary>The team's difficulty (select's run setup, or --difficulty); null = the registry default. Kept for retry and the next select.</summary>
     private string? _difficulty;
-    /// <summary>The run the team picked in select's run setup (menu.json <c>runs</c>), kept like the difficulty; null = the default run.</summary>
-    private string? _teamRun;
     private string[] _consoleLines = [];
     private (double At, string Line)[] _consoleAt = [];
     private int _consoleAtNext;
@@ -837,10 +835,9 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips, Runs = RunChoices };
-            _select.SetRun(_teamRun ?? _content.Defaults.Run);
+            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile, OpenSteps) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips };
             if (_scenario?.Launch.Difficulty is string sd) _select.State.SetDifficulty(sd); // a scenario presets it
-            else if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // defaults to the last used (§20.2)
+            else if ((_difficulty ?? FirstStep) is string step) _select.State.SetDifficulty(step); // the last used (§20.2), else the highest open step
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
             for (int i = 0; i < _fakePads; i++) _select.Join(Evolve.Core.Input.DeviceId.Pad(90 + i));
             foreach (DeviceId d in _joinOnSelect) _select.Join(d); // joining resets its edges: the PLAY press is swallowed
@@ -864,7 +861,6 @@ public partial class Main : Node3D
         }
         _characters = _select.State.Picks;
         _difficulty = _select.State.DifficultyId;
-        _teamRun = _select.RunId ?? _teamRun;
         if (_cliCharacter != null) _characters[0] = _cliCharacter;
         _select.Close();
         _select = null;
@@ -873,9 +869,14 @@ public partial class Main : Node3D
         StartRun(_input.Router.JoinedCount, Mode.Playing);
     }
 
-    /// <summary>The runs select offers; none when a playtest scenario, <c>--run</c>, <c>--wave</c> or <c>--arena</c> already says what is played.</summary>
-    private System.Collections.Generic.IReadOnlyList<Evolve.Ui.Router.RunChoice> RunChoices =>
-        _scenario == null && _runId == null && _waveId == null && _arenaId == null ? Ui.UiHost.Runs.All : [];
+    /// <summary>The ladder counts (Q-230) unless a playtest scenario, <c>--run</c>, <c>--wave</c> or <c>--arena</c> already says what is played.</summary>
+    private bool OnLadder => _scenario == null && _runId == null && _waveId == null && _arenaId == null;
+
+    /// <summary>The steps this profile may play; null = all of them (scenarios and test flags).</summary>
+    private string[]? OpenSteps => OnLadder ? Evolve.Core.Profile.LadderRules.Open(_content, _profile, _settings.On(GS.OpenAllSteps)) : null;
+
+    /// <summary>Where a profile starts: the highest step it has earned.</summary>
+    private string? FirstStep => OnLadder ? Evolve.Core.Profile.LadderRules.Start(_content, _profile) : null;
 
     private void StartRun(int players, Mode mode)
     {
@@ -901,11 +902,11 @@ public partial class Main : Node3D
             PlayerItems = [_items], // --item <id> (repeatable) gives P1 items for testing
             Difficulty = _difficulty, // the team's pick (select's run setup); null = the default
             // M4 Issue 6: the profile's unlock snapshot, fixed for the run and recorded in the replay.
-            Available = _scenario?.Launch.AllUnlocked == true ? null : Evolve.Core.Profile.UnlockRules.Available(_content, _profile), // null = everything
+            Available = _scenario?.Launch.AllUnlocked == true ? null : Evolve.Core.Profile.UnlockRules.Available(_content, _profile.Unlocks, OnLadder ? _difficulty : null), // null = everything; a step closes systems (Q-230)
         };
         // Joined play: the default run (Biome 1) unless --run, --wave or --arena picks a scene. Demo stays the fixed crawler ring
         // unless --wave or --arena is given.
-        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = _teamRun ?? defaults.Run };
+        if (mode == Mode.Playing && _runId == null && _waveId == null && _arenaId == null) setup = setup with { Arena = null, Enemies = [], Wave = null, Run = (_difficulty != null ? _content.Difficulty(_difficulty)?.Run : null) ?? defaults.Run };
         else if (_runId != null)
             setup = setup with { Arena = _arenaId, Enemies = [], Wave = null, Run = _runId }; // the run's arena unless --arena
         else if (mode == Mode.Playing || _waveId != null)
@@ -951,8 +952,7 @@ public partial class Main : Node3D
         EndSession();
         _mode = Mode.Joining;
         _input.ManualJoin = true;
-        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips, Runs = RunChoices }; // same team keeps the scenario
-        _select.SetRun(_teamRun ?? _content.Defaults.Run); // and the run
+        _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile, OpenSteps) { Banner = ScenarioBanner, Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips }; // same team keeps the scenario
         if (_difficulty != null) _select.State.SetDifficulty(_difficulty); // and the difficulty (last used)
         if (!sameTeam) return;
         for (int i = 0; i < devices.Count; i++)
@@ -1691,8 +1691,8 @@ public partial class Main : Node3D
                 // M4 Issue 8: a completed challenge adds its line, the NEW UNLOCK line and the card.
                 res.Research = new Ui.ResearchView(applied with { Challenges = [] }, 0, applied.Profile.ResearchData, true, false);
                 int plain = res.Exercise(s.World);
-                var done = new Evolve.Core.Profile.ChallengeOutcome("challenge/cold-storage", "Cold Storage", true, n - 1, ["mutation/hypothermic-serum"],
-                    [Evolve.Core.Profile.UnlockRules.UnlockLine(content, "mutation/hypothermic-serum")], new(1, 2), new(2, 2), "Best: Cryo 2/2");
+                var done = new Evolve.Core.Profile.ChallengeOutcome("challenge/steady-hand", "Steady Hand", true, n - 1, ["character/sightline"],
+                    [Evolve.Core.Profile.UnlockRules.UnlockLine(content, "character/sightline")], new(1, 2), new(2, 2), "2/2");
                 res.Research = new Ui.ResearchView(applied with { Challenges = [done] }, 0, applied.Profile.ResearchData, true, false);
                 researchOk &= res.Exercise(s.World) >= plain + 4;
                 res.Research = new Ui.ResearchView(applied, 0, applied.Profile.ResearchData, true, false);
@@ -1710,16 +1710,23 @@ public partial class Main : Node3D
             bool launched = false;
             for (int f = 0; f < 600 && !launched; f++) launched = select.Update(1.0 / 60.0, []);
             select.Close();
-            // Run setup's RUN (N2): starts on the run it's given, steps without wrapping, and restarts a running countdown.
-            var runSelect = new Ui.SelectScreen(this, content, new SlotRouter()) { Runs = Ui.UiHost.Runs.All };
-            runSelect.SetRun(content.Defaults.Run);
-            string? firstRun = runSelect.RunId;
+            // Run setup's ladder (Q-230): a new profile starts on the first step and can't go past it; one win opens the next.
+            var fresh = new Evolve.Core.Profile.ProfileData();
+            var closedSelect = new Ui.SelectScreen(this, content, new SlotRouter(), fresh, Evolve.Core.Profile.LadderRules.Open(content, fresh));
+            closedSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            closedSelect.Script(0, "Start right right");
+            for (int f = 0; f < 60; f++) closedSelect.Update(1.0 / 60.0, []);
+            string? stuck = closedSelect.State.DifficultyId;
+            closedSelect.Close();
+            var beaten = fresh with { StepsBeaten = [content.Difficulties[0].Id] };
+            var runSelect = new Ui.SelectScreen(this, content, new SlotRouter(), beaten, Evolve.Core.Profile.LadderRules.Open(content, beaten));
+            runSelect.State.SetDifficulty(content.Difficulties[0].Id);
             runSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
-            runSelect.Script(0, "A wait:1 Start RB right right");
+            runSelect.Script(0, "A wait:1 Start right right");
             bool early = false;
             for (int f = 0; f < 120; f++) early |= runSelect.Update(1.0 / 60.0, []);
-            bool runOk = Ui.UiHost.Runs.All.Count > 1 && firstRun == content.Defaults.Run && runSelect.RunId == Ui.UiHost.Runs.All[^1].Id && !early && runSelect.State.Countdown > 1.9f;
-            GD.Print($"{(runOk ? "PASS" : "FAIL")}  ui: select's run choice: {firstRun} → {runSelect.RunId}, countdown {runSelect.State.Countdown:0.0} s");
+            bool runOk = stuck == content.Difficulties[0].Id && runSelect.State.DifficultyId == content.Difficulties[1].Id && !early && runSelect.State.Countdown > 1.9f;
+            GD.Print($"{(runOk ? "PASS" : "FAIL")}  ui: the ladder in run setup: new profile stays on {stuck}, one win reaches {runSelect.State.DifficultyId}, countdown {runSelect.State.Countdown:0.0} s");
             runSelect.Close();
             // Select by mouse (ui-ux §6.6, BUG-0009): a click joins the keyboard/mouse, hover moves its bracket, a click on a tile readies.
             var mouseRouter = new SlotRouter();

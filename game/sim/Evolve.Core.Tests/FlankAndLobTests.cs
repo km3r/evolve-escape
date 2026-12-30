@@ -101,7 +101,7 @@ public class FlankAndLobTests
         for (int t = 0; t < 30; t++) w.Step(Idle); // in the air
         EnemyState e = w.Enemies[0];
         float full = w.Hp(0);
-        w.PushEnemyAt(0, e.X - 1f, e.Y, 1f);
+        w.PushEnemyAt(0, e.X - 1f, e.Y, 1.2f); // a nudge under 1.1 u isn't enough (Q-233)
         for (int t = 0; t < 25; t++) w.Step(Idle);
         Assert.Equal(full, w.Hp(0));
     }

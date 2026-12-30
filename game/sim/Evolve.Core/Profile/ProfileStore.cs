@@ -41,6 +41,8 @@ public sealed record ProfileData
     public RunSummary[] RunHistory { get; init; } = [];
     public int RunsEnded { get; init; }
     public int RunsCleared { get; init; }
+    /// <summary>Steps of the ladder this profile has beaten, by difficulty ID (Q-230; <see cref="LadderRules"/>).</summary>
+    public string[] StepsBeaten { get; init; } = [];
     public Dictionary<string, string> Settings { get; init; } = new();
 }
 

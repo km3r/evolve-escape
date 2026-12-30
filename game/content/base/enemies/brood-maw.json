@@ -10,18 +10,18 @@
   "threatCost": 0,
   "xp": 30,
   "rewardByPlayers": [
-    1,
-    1.4,
-    1.75,
-    2.1
+    0.714,
+    1.2,
+    1.96,
+    2.7
   ],
   "currency": 15,
   "stats": {
-    "hp": 5400,
+    "hp": 4100,
     "armor": 1,
     "moveSpeed": 3.0,
     "radius": 1.4,
-    "contactDamage": 8,
+    "contactDamage": 5,
     "solid": true
   },
   "boss": {
@@ -89,10 +89,10 @@
     ],
     "breatherTicks": 120,
     "hpByPlayers": [
-      1.0,
-      1.3,
-      1.6,
-      1.9
+      1,
+      1.5,
+      2.2,
+      3.1
     ],
     "channels": [
       "channel/jammed"
@@ -108,7 +108,7 @@
               "spreadDegrees": 70,
               "speed": 7,
               "range": 16,
-              "damage": 11
+              "damage": 7
             }
           },
           {
@@ -135,9 +135,9 @@
               "windupFrames": 30,
               "flightFrames": 48,
               "radius": 1.5,
-              "damage": 14,
+              "damage": 9,
               "poolFrames": 240,
-              "poolDamage": 4,
+              "poolDamage": 3,
               "avoidLanes": true
             }
           },
@@ -159,7 +159,7 @@
               "windupFrames": 45,
               "radius": 12,
               "width": 0.8,
-              "damage": 20,
+              "damage": 13,
               "halfDegrees": 60,
               "frames": 80,
               "beams": 1

@@ -1,0 +1,20 @@
+{
+  "notes": "Systems a step of the ladder can close (Q-230): difficulties.json closedTools names them. mutationKind / evolved say which content belongs to one; items name theirs with needsTool.",
+  "tools": [
+    {
+      "id": "tool/serums",
+      "display": "Serums",
+      "mutationKind": "serum"
+    },
+    {
+      "id": "tool/implants",
+      "display": "Implants",
+      "mutationKind": "implant"
+    },
+    {
+      "id": "tool/fusion",
+      "display": "Fusion",
+      "evolved": true
+    }
+  ]
+}

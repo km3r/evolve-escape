@@ -1,13 +1,13 @@
 {
   "id": "challenge/outbreak",
   "display": "Outbreak",
-  "description": "Defeat the Warden Unit while a player has the Toxin 2-set bonus.",
-  "use": "challenge/boss-kill-with-build",
+  "description": "Defeat the Warden Unit while a player holds only Toxic weapons.",
+  "use": "challenge/boss-kill-with-weapons",
   "params": {
     "boss": "wave/warden-unit",
-    "set": "strain:toxin#2"
+    "tag": "element:toxic"
   },
   "order": 3,
-  "progressText": "Best: Toxin {current}/{target}",
-  "notes": "Q-220. Unlocks Carrier (its unlock block names this challenge); Incubator comes with it."
+  "progressText": "{current}/{target}",
+  "notes": "Q-220. Unlocks Carrier (its unlock block names this challenge); Incubator comes with it. 2026-12-29 (Q-230): weapons instead of the Toxin 2-set, so it can be done on every step of the ladder."
 }

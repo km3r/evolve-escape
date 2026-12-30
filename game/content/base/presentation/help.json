@@ -79,9 +79,9 @@
               "blocks": [
                 { "icon": "circle", "heading": "Waves", "text": "Short arena fights. The goal is at the top of the screen; complete it to end the wave." },
                 { "icon": "coin", "heading": "The break", "text": "After every wave: level-up picks, then the shop. Everyone shops at once; the next wave starts when all are READY." },
-                { "icon": "stat", "heading": "Levels", "text": "Kills give XP to every player. Level-ups alternate a stat pick and a mutation pick, taken in the break." },
+                { "icon": "stat", "heading": "Levels", "text": "Kills give XP to every player. Level-ups alternate a stat pick with a free item or, from Ascension 1, a mutation. You pick in the break." },
                 { "icon": "check", "heading": "Route votes", "text": "Before waves 3 and 5 you vote on the next wave and its reward. See Choices & rewards." },
-                { "icon": "star", "heading": "Biome 1: Containment", "text": "Six waves, a mini-boss and a biome boss: about 12 minutes. More biomes come in later builds." }
+                { "icon": "star", "heading": "Biomes", "text": "Containment, Overgrown Labs and the Long Lift: each has six waves, with a mini-boss and a biome boss, about 12 minutes." }
               ]
             },
             {
@@ -89,8 +89,16 @@
                 { "icon": "lock", "heading": "The limit track", "text": "Most waves have a LIMIT rail under the goal. Finish early for the quick-clear bonus shown next to it." },
                 { "icon": "triangle", "heading": "Soft limit", "text": "Past the soft limit mark the rail is hatched: more enemies arrive the longer you take." },
                 { "icon": "square", "heading": "Fail", "text": "When the rail fills, the wave fails. The run goes on: you keep XP and currency and lose only that wave's prize." },
-                { "icon": "coin", "heading": "Wave end", "text": "Leftover currency is pulled in to you, everyone heals a little, and dashes are ready again." },
+                { "icon": "coin", "heading": "Wave end", "text": "Leftover currency is pulled in to you, everyone heals about a third, and dashes are ready again." },
                 { "icon": "diamond", "heading": "Survive waves", "text": "Survive has a countdown instead of a limit: stay alive until it reaches zero." }
+              ]
+            },
+            {
+              "blocks": [
+                { "icon": "star", "heading": "Steps", "text": "Easy, Normal, Hard, then the ascensions. Beat a step's last boss and the next one opens. Pick yours in Run setup, on character select." },
+                { "icon": "item", "heading": "Easy to Hard", "text": "One, two, then three biomes. You build with weapons, items and stats; between stat picks, levels give a free item." },
+                { "icon": "serum", "heading": "Ascension 1 to 3", "text": "Each brings a new way to build: serums, then implants, then weapon fusion. A step keeps everything the one before it had." },
+                { "icon": "check", "heading": "Know the game?", "text": "Settings has a switch that opens every step at once." }
               ]
             }
           ]
@@ -150,7 +158,7 @@
             {
               "blocks": [
                 { "icon": "chain", "heading": "Combine", "text": "Two copies of the same weapon at the same tier combine into one at the next tier, up to tier 4." },
-                { "icon": "evolved", "heading": "Fusion", "text": "Some pairs of different weapons fuse into an Evolved weapon. Both must be tier 2 or higher, and fusing costs a fee." },
+                { "icon": "evolved", "heading": "Fusion", "text": "From Ascension 3, some pairs of different weapons fuse into an Evolved weapon. Both must be tier 2 or higher, and fusing costs a fee." },
                 { "icon": "star", "heading": "Evolved weapons", "text": "Usually keep both parents' tags, so more of your mutations apply. An Evolved weapon is never fused again." },
                 { "icon": "lock", "heading": "Recipes", "text": "Weapons hint at what kind of weapon they fuse with. Finding the pair is up to you; it's remembered in later runs." },
                 { "icon": "coin", "heading": "Where", "text": "Combine and fuse from your loadout in the break. The fee is shown before you confirm." }
@@ -166,7 +174,7 @@
                 { "icon": "flame", "heading": "Elements", "text": "Thermal, Cryo, Shock and Toxic. A weapon with an element applies that element's status with every hit." },
                 { "icon": "stat", "heading": "Stacks", "text": "Statuses stack up to 5 and wear off after a few seconds unless you keep hitting." },
                 { "icon": "bolt", "heading": "Reactions", "text": "Two different elements on one enemy react, using up both statuses, whoever applied them: teammates' elements react with yours." },
-                { "icon": "serum", "heading": "Getting elements", "text": "Some weapons have one. Serums like Coolant and Galvanic give one to weapons that have none." },
+                { "icon": "serum", "heading": "Getting elements", "text": "Some weapons have one. From Ascension 1, serums like Coolant and Galvanic give one to weapons that have none." },
                 { "icon": "evolved", "heading": "Two elements", "text": "Only Evolved weapons carry two elements. They alternate them, hit by hit." }
               ]
             }
@@ -177,7 +185,7 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "serum", "heading": "Mutation picks", "text": "Every other level-up offers 2 serums and 1 implant; take one. Your character's own strain, and strains you've started, come up more often." },
+                { "icon": "serum", "heading": "Mutation picks", "text": "From Ascension 1, every other level-up offers 3 serums; from Ascension 2, 2 serums and 1 implant. Take one. Your character's own strain, and strains you've started, come up more often." },
                 { "icon": "serum", "heading": "Serums", "text": "Round cards. No limit: take as many as you like, the same one again too. Each copy stacks its effect and counts for its strain. Some are only offered to one character." },
                 { "icon": "implant", "heading": "Implants", "text": "Square cards. Passive parts for your 4 body slots: head, arms, torso and legs. They show on your subject. A new one in a full slot replaces the old one." },
                 { "icon": "chain", "heading": "Tags", "text": "Mutations change every weapon that shares their tag: aimed, melee, Shock and so on. Some trade a bonus for a cost." }
@@ -200,7 +208,7 @@
             {
               "blocks": [
                 { "icon": "stat", "heading": "Stat picks", "text": "Every other level: pick one of several stat cards (tiers I to III). You can reroll the offer." },
-                { "icon": "serum", "heading": "Mutation picks", "text": "The levels between: pick one of 2 serums and 1 implant. These change how your build plays." },
+                { "icon": "serum", "heading": "Other picks", "text": "The levels between: one of 3 free items on Easy to Hard, one of 3 mutations from Ascension 1." },
                 { "icon": "check", "heading": "Previews", "text": "Pick and item cards show your stats before and after. Weapon previews come in a later build." },
                 { "icon": "coin", "heading": "Currency", "text": "Each player has their own wallet. Enemies drop currency; what's left on the floor is pulled in at wave end." },
                 { "icon": "diamond", "heading": "Picks wait", "text": "Level-ups during a wave are saved for the break, so you never stop to choose mid-fight." }

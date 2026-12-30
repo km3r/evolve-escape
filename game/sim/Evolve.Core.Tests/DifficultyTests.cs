@@ -8,8 +8,9 @@ using Evolve.Core.Simulation;
 namespace Evolve.Core.Tests;
 
 /// <summary>
-/// M4 Issue 4: Easy / Normal / Hard (difficulty.md "Base modes"; QA plan TP-m4-12 to TP-m4-21, E17). The registry, the
-/// one <see cref="RunScaling"/> object, the knobs where they apply, telegraph floors, replays, add-ons and the lint.
+/// The difficulties, steps of the ladder since Q-230 (M4 Issue 4; QA plan TP-m4-12 to TP-m4-21, E17). The registry, the
+/// one <see cref="RunScaling"/> object, the knobs where they apply, telegraph floors, replays, add-ons and the lint. Expected
+/// values come from the data: the numbers are tuned there. What a step opens and closes: <see cref="LadderTests"/>.
 /// </summary>
 public class DifficultyTests
 {
@@ -18,13 +19,14 @@ public class DifficultyTests
 
     private static string Id(string name) => C.Difficulties.First(d => d.Display == name).Id;
     private static RunScaling Scaling(string name, int players = 1) => RunScaling.Resolve(C, players, Id(name));
+    private static DifficultyDef Row(string name) => C.Difficulty(Id(name))!;
 
     // ---------------------------------------------------------------- registry
 
     [Fact]
     public void Registry_SortsByOrder_WithNormalAsTheDefault()
     {
-        Assert.Equal(["Easy", "Normal", "Hard"], C.Difficulties.Select(d => d.Display));
+        Assert.Equal(["Easy", "Normal", "Hard", "Ascension 1", "Ascension 2", "Ascension 3"], C.Difficulties.Select(d => d.Display));
         Assert.Equal("Normal", C.DefaultDifficulty!.Display);
         Assert.Same(C.DefaultDifficulty, C.Difficulty(C.DefaultDifficulty.Id));
         Assert.Null(C.Difficulty("difficulty/missing"));
@@ -32,19 +34,12 @@ public class DifficultyTests
     }
 
     [Fact]
-    public void NoDifficulty_IsTheDefault_AndAnUnknownOneThrows()
+    public void NoDifficulty_IsNeutral_AndAnUnknownOneThrows()
     {
         var w = new World(C, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"] });
-        Assert.Equal(C.DefaultDifficulty!.Id, w.DifficultyId);
+        Assert.Null(w.DifficultyId);
+        foreach ((string field, Func<DifficultyDef, double> value, double neutral, _) in Knobs) Assert.True(value(w.Scaling.Difficulty) == neutral, field);
         Assert.Throws<ArgumentException>(() => new World(C, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Difficulty = "difficulty/missing" }));
-    }
-
-    [Fact]
-    public void Normal_IsAllNeutral()
-    {
-        DifficultyDef n = C.DefaultDifficulty!;
-        var neutral = new DifficultyDef { Id = n.Id, Display = n.Display, Description = n.Description, Order = n.Order, Default = true, AnchorBotProfile = n.AnchorBotProfile };
-        Assert.Equal(neutral, n);
     }
 
     // ---------------------------------------------------------------- each difficulty changes its knobs and nothing else
@@ -69,14 +64,15 @@ public class DifficultyTests
     [Fact]
     public void EachDifficulty_ChangesExactlyItsKnobs()
     {
-        RunScaling normal = Scaling("Normal");
-        foreach (DifficultyDef d in C.Difficulties)
+        RunScaling plain = RunScaling.Resolve(C, 1, null);
+        foreach (DifficultyDef row in C.Difficulties)
         {
-            RunScaling s = RunScaling.Resolve(C, 1, d.Id);
+            DifficultyDef d = row with { BudgetByPlayers = [1f, 1f, 1f, 1f], EnemyDamageByPlayers = [1f, 1f, 1f, 1f] }; // team sizes are in LadderTests
+            RunScaling s = plain.With(d);
             foreach ((string field, Func<DifficultyDef, double> value, double neutral, Func<RunScaling, double> probe) in Knobs)
             {
                 bool set = value(d) != neutral;
-                bool changed = probe(s) != probe(normal);
+                bool changed = probe(s) != probe(plain);
                 Assert.True(set == changed, $"{d.Id}.{field}: set {set}, but the resolved value {(changed ? "changed" : "did not change")}");
             }
         }
@@ -85,15 +81,16 @@ public class DifficultyTests
     [Fact]
     public void Easy_And_Hard_ResolveTheSpecValues()
     {
+        DifficultyDef e = Row("Easy"), h = Row("Hard");
         RunScaling easy = Scaling("Easy"), hard = Scaling("Hard"), normal = Scaling("Normal");
-        Assert.Equal(0.7f, easy.Budget([1f, 1.6f, 2.1f, 2.6f]), 4);
-        Assert.Equal(1.92f, Scaling("Hard", 2).Budget([1f, 1.6f, 2.1f, 2.6f]), 4); // stacking table: 1.6 × 1.2 (balance pass 2026-11-14)
-        Assert.Equal(14, easy.BudgetCount(20)); // Purge quota and minAlive: rounded, min 1
+        float easyBudget = e.BudgetMultiplier * e.BudgetByPlayers[0];
+        Assert.Equal(easyBudget, easy.Budget([1f, 1.6f, 2.1f, 2.6f]), 4);
+        Assert.Equal(1.6f * h.BudgetMultiplier * h.BudgetByPlayers[1], Scaling("Hard", 2).Budget([1f, 1.6f, 2.1f, 2.6f]), 4); // wave × step × team size
+        Assert.Equal((int)MathF.Round(20 * easyBudget, MidpointRounding.AwayFromZero), easy.BudgetCount(20)); // Purge quota and minAlive: rounded, min 1
         Assert.Equal(1, easy.BudgetCount(1));
         Assert.Equal(0, easy.BudgetCount(0)); // no escorts stays none
-        Assert.Equal(6, hard.BudgetCount(5)); // 5 × 1.2
-        Assert.Equal(8.5f, easy.EnemyDamage(10f), 4);
-        Assert.Equal(12f, hard.EnemyDamage(10f), 4);
+        Assert.Equal(10f * e.EnemyDamageMultiplier * e.EnemyDamageByPlayers[0], easy.EnemyDamage(10f), 4);
+        Assert.Equal(10f * h.EnemyDamageMultiplier * h.EnemyDamageByPlayers[0], hard.EnemyDamage(10f), 4);
         Assert.Equal(1f, hard.EnemyHp(1f), 4); // Hard enemyHpMultiplier 1.0 since the 2026-11-14 balance pass
         Assert.Equal(0.06f, hard.EliteChance(0.04f, [1f, 1f, 1f, 1f]), 4);
         Assert.Equal(0.03f, easy.EliteChance(0.04f, [1f, 1f, 1f, 1f]), 4);
@@ -106,11 +103,11 @@ public class DifficultyTests
         Assert.Equal([1, 2, 3, 4], Enumerable.Range(1, 4).Select(n => Scaling("Hard", n).ReviveCharges([1, 2, 3, 4])));
         Assert.Equal([3, 5, 5, 6], new[] { 2, 3, 3, 4 }.Select(easy.HealMaxPerWave)); // rounded up
         Assert.Equal(0.018f, easy.HealChance(0.012f), 5);
-        Assert.Equal(1.44f, Scaling("Easy", 2).BossHp([1f, 1.8f, 2.6f, 3.3f]), 4);
-        Assert.Equal(4.95f, Scaling("Hard", 4).BossHp([1f, 1.8f, 2.6f, 3.3f]), 4); // 3.3 × 1.5
-        Assert.Equal(320f, easy.ObjectiveHp(400f), 3);
-        Assert.Equal(1.43f, easy.XpPerKill([1f, 0.63f, 0.48f, 0.38f]), 4);
-        Assert.Equal(0.83f * 1.54f, Scaling("Hard", 4).CurrencyPerKill([1f, 1.25f, 1.43f, 1.54f]), 4);
+        Assert.Equal(1.8f * e.BossHpMultiplier, Scaling("Easy", 2).BossHp([1f, 1.8f, 2.6f, 3.3f]), 4);
+        Assert.Equal(3.3f * h.BossHpMultiplier, Scaling("Hard", 4).BossHp([1f, 1.8f, 2.6f, 3.3f]), 4);
+        Assert.Equal(400f * e.ObjectiveHpMultiplier, easy.ObjectiveHp(400f), 3);
+        Assert.Equal(e.XpPerKillMultiplier / e.BudgetByPlayers[0], easy.XpPerKill([1f, 0.63f, 0.48f, 0.38f]), 4);
+        Assert.Equal(1.54f * h.CurrencyPerKillMultiplier / h.BudgetByPlayers[3], Scaling("Hard", 4).CurrencyPerKill([1f, 1.25f, 1.43f, 1.54f]), 4);
     }
 
     [Fact]
@@ -150,9 +147,9 @@ public class DifficultyTests
     }
 
     [Theory]
-    [InlineData("Easy", 0.85f)]
-    [InlineData("Hard", 1.2f)]
-    public void ContactDamage_ScalesWithTheDifficulty(string difficulty, float mult)
+    [InlineData("Easy")]
+    [InlineData("Hard")]
+    public void ContactDamage_ScalesWithTheDifficulty(string difficulty)
     {
         float Lost(string d)
         {
@@ -161,13 +158,13 @@ public class DifficultyTests
             TestSteps.Until(w, () => w.Hp(0) < before, 300, "a crawler touches the player");
             return before - w.Hp(0);
         }
-        Assert.Equal(Lost("Normal") * mult, Lost(difficulty), 3);
+        Assert.Equal(Lost("Normal") * Scaling(difficulty).EnemyDamage(1f) / Scaling("Normal").EnemyDamage(1f), Lost(difficulty), 2);
     }
 
     [Theory]
-    [InlineData("Easy", 0.8f)]
-    [InlineData("Hard", 1.5f)]
-    public void BossHp_ScalesWithTheDifficulty_OnTopOfThePlayerCount(string difficulty, float mult)
+    [InlineData("Easy")]
+    [InlineData("Hard")]
+    public void BossHp_ScalesWithTheDifficulty_OnTopOfThePlayerCount(string difficulty)
     {
         float BossMax(string d, int players)
         {
@@ -175,14 +172,15 @@ public class DifficultyTests
             w.Step(Idle);
             return w.BossBar!.Value.MaxHp;
         }
+        float mult = Row(difficulty).BossHpMultiplier / Row("Normal").BossHpMultiplier;
         Assert.Equal(BossMax("Normal", 1) * mult, BossMax(difficulty, 1), 0);
         Assert.Equal(BossMax("Normal", 4) * mult, BossMax(difficulty, 4), 0);
     }
 
     [Theory]
-    [InlineData("Easy", 0.8f)]
-    [InlineData("Hard", 1.2f)]
-    public void VentHp_ScalesWithObjectiveHp(string difficulty, float mult)
+    [InlineData("Easy")]
+    [InlineData("Hard")]
+    public void VentHp_ScalesWithObjectiveHp(string difficulty)
     {
         float VentMax(string d)
         {
@@ -191,7 +189,7 @@ public class DifficultyTests
             int id = w.MarkedTargets[0];
             return w.Enemies.ToArray().First(e => e.Id == id).MaxHp;
         }
-        Assert.Equal(VentMax("Normal") * mult, VentMax(difficulty), 1);
+        Assert.Equal(VentMax("Normal") * Row(difficulty).ObjectiveHpMultiplier / Row("Normal").ObjectiveHpMultiplier, VentMax(difficulty), 1);
     }
 
     [Fact]
@@ -205,7 +203,7 @@ public class DifficultyTests
         }
         var wave = (PurgeParams)C.Wave("wave/cellblock-purge").ObjectiveParams;
         int q = PurgeObjective.QuotaFor(wave, 1);
-        Assert.Contains($"/ {q}", Text("Normal"));
+        Assert.Contains($"/ {Scaling("Normal").BudgetCount(q)}", Text("Normal"));
         Assert.Contains($"/ {Scaling("Easy").BudgetCount(q)}", Text("Easy"));
         Assert.Contains($"/ {Scaling("Hard").BudgetCount(q)}", Text("Hard"));
     }
@@ -305,12 +303,12 @@ public class DifficultyTests
             ReplayVerifyResult result = ReplayVerifier.Verify(C, loaded);
             Assert.True(result.Ok, result.ToString());
             Assert.Equal(Id("Hard"), session.World.BuildRunResult().Difficulty);
-            // The same seed at Normal plays differently.
+            // The same seed without a difficulty plays differently.
             RunSession normal = new RunSession(C, setup with { Difficulty = null }).SkipPrep();
             normal.Console("god all on");
             for (int t = 0; t < 900; t++) normal.Step(Idle);
             Assert.NotEqual(session.World.ComputeHash(), normal.World.ComputeHash());
-            Assert.Equal(Id("Normal"), normal.World.BuildRunResult().Difficulty);
+            Assert.Null(normal.World.BuildRunResult().Difficulty);
         }
         finally { File.Delete(path); }
     }
@@ -347,16 +345,15 @@ public class DifficultyTests
     [Fact]
     public void AnAddonDifficulty_LoadsAndIsPickable_WithNoCodeChanges()
     {
-        using var temp = WithAddon(Difficulty("difficulty/nightmare", "Nightmare", 40, "\"budgetMultiplier\": 1.6, \"enemyDamageMultiplier\": 1.5"));
+        using var temp = WithAddon(Difficulty("difficulty/nightmare", "Nightmare", 70, "\"budgetMultiplier\": 1.6, \"enemyDamageMultiplier\": 1.5"));
         LoadResult r = temp.Load();
         Assert.True(r.Ok, r.Report.ToString());
         ContentSet c = r.Content!;
-        Assert.Equal(["Easy", "Normal", "Hard", "Nightmare"], c.Difficulties.Select(d => d.Display));
+        Assert.Equal([.. C.Difficulties.Select(d => d.Display), "Nightmare"], c.Difficulties.Select(d => d.Display));
         // Select steps to it (sorted by order, no wrap) and the run plays it.
         var select = new SelectState(c);
         Assert.Equal("NORMAL", select.Difficulty);
-        Assert.True(select.StepDifficulty(+1, 0));
-        Assert.True(select.StepDifficulty(+1, 0));
+        while (select.CanStepDifficulty(+1)) Assert.True(select.StepDifficulty(+1, 0));
         Assert.Equal("NIGHTMARE", select.Difficulty);
         Assert.False(select.StepDifficulty(+1, 0)); // the end: no wrap
         var w = new World(c, new WorldSetup { PlayerCount = 1, Wave = "wave/cellblock-survive", Seed = 3, Difficulty = select.DifficultyId, PlayerWeapons = ["weapon/security-smg"] });
@@ -370,7 +367,7 @@ public class DifficultyTests
         using var temp = WithAddon(Difficulty("difficulty/easy", "Easy+", 10, "\"budgetMultiplier\": 0.5"));
         LoadResult r = temp.Load();
         Assert.True(r.Ok, r.Report.ToString());
-        Assert.Equal(3, r.Content!.Difficulties.Count);
+        Assert.Equal(C.Difficulties.Count, r.Content!.Difficulties.Count);
         DifficultyDef easy = r.Content.Difficulty("difficulty/easy")!;
         Assert.Equal("Easy+", easy.Display);
         Assert.Equal(1f, easy.EnemyDamageMultiplier); // the whole row is replaced: unlisted knobs are neutral

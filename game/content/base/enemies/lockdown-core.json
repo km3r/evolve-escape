@@ -8,14 +8,14 @@
   "threatCost": 0,
   "xp": 120,
   "rewardByPlayers": [
-    1,
-    1.4,
-    1.75,
-    2.1
+    0.714,
+    1.2,
+    1.96,
+    2.7
   ],
   "currency": 60,
   "stats": {
-    "hp": 4500,
+    "hp": 3500,
     "armor": 0,
     "moveSpeed": 0,
     "radius": 1.8,
@@ -286,10 +286,10 @@
     ],
     "breatherTicks": 120,
     "hpByPlayers": [
-      1.0,
-      1.8,
-      2.6,
-      3.3
+      1,
+      2.0,
+      3.6,
+      5.6
     ],
     "interruptGapFrames": 0,
     "channels": [
@@ -314,7 +314,7 @@
                 "speed": 12,
                 "max": 24,
                 "band": 1,
-                "damage": 25,
+                "damage": 18,
                 "delayFrames": 1
               }
             }
@@ -342,7 +342,7 @@
                 "markerFrames": 45,
                 "impact": {
                   "radius": 1.2,
-                  "damage": 10
+                  "damage": 7
                 }
               }
             ]
@@ -362,7 +362,7 @@
               "laneWidth": 2,
               "warnFrames": 60,
               "liveFrames": 180,
-              "damagePerTick": 7
+              "damagePerTick": 5
             }
           }
         ]
@@ -377,7 +377,7 @@
               "windupFrames": 40,
               "radius": 24,
               "width": 0.6,
-              "damage": 18,
+              "damage": 13,
               "halfDegrees": 60,
               "frames": 60,
               "beams": 1,
@@ -396,7 +396,7 @@
             "layout": "doors"
           },
           "feature": "feature/door",
-          "pushDamage": 8,
+          "pushDamage": 6,
           "dropWarningFrames": 60,
           "riseWarningFrames": 90,
           "mode": [

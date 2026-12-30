@@ -23,7 +23,8 @@ public sealed class SelectState
 
     /// <param name="unlocked">Characters the profile can play (<see cref="Profile.UnlockRules.Available(ContentSet, IEnumerable{string})"/>); null = those that start unlocked.</param>
     /// <param name="launchSeconds">Countdown from "all ready" to the run (ui-ux §6.1: 2–4 s, proposal 3).</param>
-    public SelectState(ContentSet content, IEnumerable<string>? unlocked = null, float launchSeconds = 3f, int seed = 1)
+    /// <param name="openSteps">The ladder's open steps (<see cref="Profile.LadderRules.Open"/>); null = every difficulty.</param>
+    public SelectState(ContentSet content, IEnumerable<string>? unlocked = null, float launchSeconds = 3f, int seed = 1, IReadOnlyCollection<string>? openSteps = null)
     {
         Roster = content.CharacterList;
         if (Roster.Count == 0) throw new InvalidOperationException("no characters in content");
@@ -32,7 +33,9 @@ public sealed class SelectState
         LaunchSeconds = launchSeconds;
         _rng = new Random(seed);
         Difficulties = content.Difficulties;
+        _openSteps = openSteps;
         _difficulty = Math.Max(0, Array.IndexOf([.. Difficulties], content.DefaultDifficulty));
+        while (_difficulty > 0 && !IsStepOpen(Difficulties[_difficulty])) _difficulty--; // the first step is always open
     }
 
     /// <summary>Every character, in content order. The roster has one more entry after these: Random (<see cref="RandomIndex"/>).</summary>
@@ -42,6 +45,13 @@ public sealed class SelectState
     public float LaunchSeconds { get; }
 
     private int _difficulty;
+    private readonly IReadOnlyCollection<string>? _openSteps;
+
+    /// <summary>Whether the team may play this step of the ladder yet (Q-230).</summary>
+    public bool IsStepOpen(DifficultyDef d) => _openSteps == null || _openSteps.Contains(d.Id);
+
+    /// <summary>The first closed step, or null when all are open: beat the one before it.</summary>
+    public DifficultyDef? NextClosed => Difficulties.FirstOrDefault(d => !IsStepOpen(d));
 
     /// <summary>The difficulties to pick from (registry order: <c>order</c>, ties by ID; add-on entries included).</summary>
     public IReadOnlyList<DifficultyDef> Difficulties { get; }
@@ -60,7 +70,7 @@ public sealed class SelectState
 
     /// <summary>True when the difficulty can step that way (the list doesn't wrap).</summary>
     public bool CanStepDifficulty(int direction) =>
-        Difficulties.Count > 0 && _difficulty + Math.Sign(direction) is int i && i >= 0 && i < Difficulties.Count && direction != 0;
+        Difficulties.Count > 0 && _difficulty + Math.Sign(direction) is int i && i >= 0 && i < Difficulties.Count && direction != 0 && IsStepOpen(Difficulties[i]);
 
     /// <summary>Seconds left in the launch countdown, or a negative number when not counting.</summary>
     public float Countdown { get; private set; } = -1f;
@@ -169,7 +179,7 @@ public sealed class SelectState
     {
         int i = -1;
         for (int k = 0; k < Difficulties.Count; k++) if (Difficulties[k].Id == id) i = k;
-        if (i < 0) return false;
+        if (i < 0 || !IsStepOpen(Difficulties[i])) return false;
         if (i == _difficulty) return true;
         _difficulty = i;
         Cancel(bySlot >= 0 ? $"P{bySlot + 1} set {Difficulty}" : null);

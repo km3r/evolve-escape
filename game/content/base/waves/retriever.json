@@ -100,11 +100,11 @@
     },
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 3,
+      "rate": 4.5,
       "rampSeconds": 20,
       "rampFrom": 0.3,
       "playerMultiplier": [
-        1,
+        0.7,
         1.5,
         2,
         2.5

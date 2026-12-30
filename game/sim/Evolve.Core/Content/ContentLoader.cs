@@ -145,6 +145,7 @@ public static partial class ContentLoader
         var shop = new ShopRulesDef();
         var meta = new MetaRulesDef();
         var unlockTypes = new SortedDictionary<string, (UnlockTypeDef Def, string File)>(StringComparer.Ordinal);
+        var tools = new List<ToolDef>();
         var challenges = new SortedDictionary<string, ChallengeDef>(StringComparer.Ordinal);
         var challengeFiles = new Dictionary<string, string>();
         var deployableDefs = new List<(DeployableKindDef Def, string File)>();
@@ -348,6 +349,15 @@ public static partial class ContentLoader
             string unlockTypesPath = Path.Combine(packDir, "registries", "unlock-types.json");
             if (File.Exists(unlockTypesPath) && Read<UnlockTypeRegistryDef>(unlockTypesPath, root, report) is UnlockTypeRegistryDef utr)
                 foreach (UnlockTypeDef t in utr.UnlockTypes) unlockTypes[t.Id] = (t, Rel(root, unlockTypesPath)); // later packs replace a row
+
+            string toolsPath = Path.Combine(packDir, "registries", "tools.json");
+            if (File.Exists(toolsPath) && Read<ToolRegistryDef>(toolsPath, root, report) is ToolRegistryDef tor)
+                foreach (ToolDef t in tor.Tools)
+                {
+                    int at = tools.FindIndex(x => x.Id == t.Id);
+                    if (at >= 0) tools[at] = t; // later packs replace a row in place
+                    else tools.Add(t);
+                }
 
             string waveTypesPath = Path.Combine(packDir, "registries", "wave-types.json");
             if (File.Exists(waveTypesPath))
@@ -584,6 +594,19 @@ public static partial class ContentLoader
                 if (!s.StartsWith("strain:", StringComparison.Ordinal) || !tags.Contains(s)) report.Error(characterFiles[c.Id], "strainLean", $"'{s}' is not a strain tag");
         ValidateStatPicks(statPicks, statPicksFile, stats, characters, report);
         ValidateDifficulties(difficultyDefs, combat, compiledWaves, enemies, behaviours, report);
+        foreach ((DifficultyDef d, string file) in difficultyDefs.Values)
+        {
+            foreach (string t in d.ClosedTools)
+                if (!tools.Exists(x => x.Id == t)) report.Error(file, $"difficulties[{d.Id}].closedTools", $"unknown tool '{t}'");
+            if (d.Run != null && !runs.ContainsKey(d.Run)) report.Error(file, $"difficulties[{d.Id}].run", $"unknown run '{d.Run}'");
+            foreach (string b in d.BudgetByBiome.Keys)
+                if (!biomes.ContainsKey(b)) report.Error(file, $"difficulties[{d.Id}].budgetByBiome", $"unknown biome '{b}'");
+        }
+        foreach (ItemDef i in items.Values)
+        {
+            if (i.NeedsTool != null && !tools.Exists(x => x.Id == i.NeedsTool)) report.Error(itemFiles[i.Id], "needsTool", $"unknown tool '{i.NeedsTool}'");
+            if (i.MaxHeld < 0) report.Error(itemFiles[i.Id], "maxHeld", "must be >= 0 (0 = no limit)");
+        }
         foreach (CompiledWave cw in compiledWaves)
             foreach (string least in cw.Def.Spawns.FromDifficulty.Values)
                 if (!difficultyDefs.ContainsKey(least)) report.Error(waveFiles[cw.Def.Id], "spawns.fromDifficulty", $"unknown difficulty '{least}'");
@@ -627,6 +650,7 @@ public static partial class ContentLoader
         set.SetCues(cues);
         set.SetFeatureKinds(features);
         set.SetDifficulties(difficultyDefs.Values.Select(d => d.Def));
+        set.Tools = tools;
         set.SetCharacters(characters.Values.ToArray(), characters.Values.Select(c => CompileMechanic(c, characterFiles[c.Id], effectCtx)).ToArray(), characterEffects);
         set.SetDeliveries(weapons.Values.Select(w => CompileDelivery(w, weaponFiles[w.Id], effectCtx)).ToArray());
         return new LoadResult(set, report);
@@ -1261,6 +1285,11 @@ public static partial class ContentLoader
                 if (!float.IsFinite(v) || v < 0f || (v == 0f && !zeroOk)) report.Error(file, $"{f}.{name}", zeroOk ? "must be finite and >= 0" : "must be finite and > 0");
                 else if (v != 0f && v is < 0.25f or > 4f) report.Warn(file, $"{f}.{name}", $"{v} is outside 0.25-4");
             }
+            foreach ((string name, float[] v) in new[] { ("budgetByPlayers", d.BudgetByPlayers), ("enemyDamageByPlayers", d.EnemyDamageByPlayers) })
+                if (v.Length != SimConstants.MaxPlayers || Array.Exists(v, x => !float.IsFinite(x) || x <= 0f))
+                    report.Error(file, $"{f}.{name}", "needs 4 values > 0 (1-4 players)");
+            foreach ((string biome, float v) in d.BudgetByBiome)
+                if (!float.IsFinite(v) || v <= 0f) report.Error(file, $"{f}.budgetByBiome", $"{biome} must be > 0");
             // Research is fixed-point (‰, QA G02): more than 3 decimals would be rounded.
             if (float.IsFinite(d.ResearchMultiplier) && d.ResearchMultiplier is >= 0f and < 1000f
                 && (decimal)d.ResearchMultiplier * 1000m is decimal permille && permille != decimal.Truncate(permille))

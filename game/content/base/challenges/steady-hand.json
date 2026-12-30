@@ -1,10 +1,10 @@
 {
   "id": "challenge/steady-hand",
   "display": "Steady Hand",
-  "description": "Defeat the Warden Unit while a player has the Neural 2-set bonus.",
-  "use": "challenge/boss-kill-with-build",
-  "params": { "boss": "wave/warden-unit", "set": "strain:neural#2" },
+  "description": "Defeat the Warden Unit while a player holds only aimed weapons.",
+  "use": "challenge/boss-kill-with-weapons",
+  "params": {"boss": "wave/warden-unit", "tag": "mode:aimed"},
   "order": 1,
-  "progressText": "Best: Neural {current}/{target}",
-  "notes": "meta-unlocks.md §3. Unlocks Sightline (her unlock block names this challenge); Spotter Lens comes with her. Order 1: first in the results and on the unlock card (G21)."
+  "progressText": "{current}/{target}",
+  "notes": "meta-unlocks.md §3. Unlocks Sightline (her unlock block names this challenge); Spotter Lens comes with her. Order 1: first in the results and on the unlock card (G21). 2026-12-29 (Q-230): weapons instead of the Neural 2-set, so it can be done on every step of the ladder."
 }

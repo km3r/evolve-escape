@@ -43,7 +43,8 @@ public sealed class SelectScreen
     private double _toastUntil, _time;
 
     /// <param name="profile">The player profile: locked characters and their unlock conditions (M4 Issue 6); null = start rules only.</param>
-    public SelectScreen(Node parent, ContentSet content, SlotRouter router, Evolve.Core.Profile.ProfileData? profile = null)
+    /// <param name="openSteps">The ladder's open steps (Q-230); null = every step (playtest scenarios, self-tests).</param>
+    public SelectScreen(Node parent, ContentSet content, SlotRouter router, Evolve.Core.Profile.ProfileData? profile = null, IReadOnlyCollection<string>? openSteps = null)
     {
         _content = content;
         _profile = profile ?? new Evolve.Core.Profile.ProfileData();
@@ -52,7 +53,7 @@ public sealed class SelectScreen
         // Select owns the router's slots while it is open: a slot nobody joined here (a stale join from an earlier screen)
         // would make SlotOf(device) >= 0, so that device could never join.
         if (_router.Phase == RouterPhase.Joining && _router.JoinedCount > 0) _router.EndRun();
-        _state = new SelectState(content, Evolve.Core.Profile.UnlockRules.Available(content, _profile).Where(id => content.HasCharacter(id)));
+        _state = new SelectState(content, Evolve.Core.Profile.UnlockRules.Available(content, _profile).Where(id => content.HasCharacter(id)), openSteps: openSteps);
         _new.UnionWith(_profile.NewUnlocks.Where(content.HasCharacter));
         _layer = new CanvasLayer { Layer = 4 };
         parent.AddChild(_layer);
@@ -249,8 +250,8 @@ public sealed class SelectScreen
             if (e.Pressed(Btn.LB)) _setupField = Math.Max(0, _setupField - 1);
             if (e.Pressed(Btn.RB)) _setupField = Math.Min(fields.Count - 1, _setupField + 1);
             string field = fields[Math.Min(_setupField, fields.Count - 1)];
-            if (field == FieldDifficulty && e.StepX != 0) _state.StepDifficulty(e.StepX, s); // the toast comes from the state's notice
-            if (field == FieldRun && e.StepX != 0) StepRun(e.StepX, s);
+            if (field == FieldDifficulty && e.StepX != 0 && !_state.StepDifficulty(e.StepX, s) && e.StepX > 0 && _state.NextClosed is DifficultyDef closed) // a done step's toast comes from the state's notice
+                Toast($"Beat {_state.CurrentDifficulty!.Display} to open {closed.Display}");
             if (field == FieldMenu && e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) MainMenuChosen = true;
             return false;
         }
@@ -296,42 +297,17 @@ public sealed class SelectScreen
         return false;
     }
 
-    // ------------------------------------------------------------------ run setup: the fields, and the team's run
+    // ------------------------------------------------------------------ run setup: the fields, and the step of the ladder
 
-    private const string FieldMenu = "menu", FieldDifficulty = "difficulty", FieldRun = "run", FieldAscension = "ascension";
+    private const string FieldMenu = "menu", FieldDifficulty = "difficulty";
 
-    /// <summary>Run setup's fields, left to right. RUN only when there's a choice.</summary>
-    private List<string> SetupFields() => Runs.Count > 1 ? [FieldMenu, FieldDifficulty, FieldRun, FieldAscension] : [FieldMenu, FieldDifficulty, FieldAscension];
+    /// <summary>Run setup's fields, left to right.</summary>
+    private static List<string> SetupFields() => [FieldMenu, FieldDifficulty];
 
-    private int _run;
-
-    /// <summary>The runs the team can pick (menu.json <c>runs</c>); empty when a scenario or a flag has set what is played.</summary>
-    public IReadOnlyList<RunChoice> Runs { get; init; } = [];
-
-    private RunChoice? Run => Runs.Count > 1 ? Runs[_run] : null;
-
-    /// <summary>The picked run's ID, or null when there's nothing to pick.</summary>
-    public string? RunId => Run?.Id;
-
-    /// <summary>Set the run by ID (the last one used, or the default). An unknown one keeps the first.</summary>
-    public void SetRun(string id)
-    {
-        for (int i = 0; i < Runs.Count; i++) if (Runs[i].Id == id) _run = i;
-    }
-
-    private bool CanStepRun(int direction) => _run + direction >= 0 && _run + direction < Runs.Count;
-
-    /// <summary>Step the run (no wrap), named and with a fresh countdown, as a difficulty change does.</summary>
-    private void StepRun(int direction, int bySlot)
-    {
-        if (!CanStepRun(direction)) return;
-        _run += direction;
-        if (_state.Launching) _state.Tick(_state.Countdown - _state.LaunchSeconds);
-        Toast($"P{bySlot + 1} set {RunName(Runs[_run])}");
-    }
-
-    private string RunName(RunChoice r) => r.Label.Length > 0 ? r.Label : _content.Run(r.Id).Display;
-    private string RunWords(RunChoice r) => r.Badge.Length > 0 ? $"{RunName(r)} · {r.Badge}" : RunName(r);
+    /// <summary>What the picked step plays ("Containment + Overgrown Labs"), from its run's biomes.</summary>
+    private string StepRun() => _state.CurrentDifficulty?.Run is string id
+        ? string.Join(" + ", _content.Run(id).Biomes.Select(b => _content.Biome(b).Display))
+        : "";
 
     /// <summary>Run setup's help line for the difficulty (ui-ux §20.2): description · research × (hidden at ×1). All data.</summary>
     private string DifficultyHelp()
@@ -375,8 +351,8 @@ public sealed class SelectScreen
             float x0 = (X0 + X1 - (inRow * wide + (inRow - 1) * gap)) / 2;
             tiles[i] = new Rect2(x0 + i % perRow * (wide + gap), y + i / perRow * (tile + gap), wide, tile);
         }
-        float end = tiles[^1].End.Y;
-        return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + Line(TMin) + S4));
+        float end = tiles[^1].End.Y, band = _setupBy >= 0 ? S1 + StepperH + S1 + Line(TMin) + 2 * S1 : Line(TMin) + S4; // run setup needs its fields and a help line: the columns give way while it's open
+        return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + band + (_setupBy >= 0 ? S1 : 0)));
     }
 
     private Rect2 ColumnRect(int s)
@@ -417,11 +393,6 @@ public sealed class SelectScreen
             Ui.TextMid(c, new Vector2(x, Top), at.TitleH, setup, TMin, _setupBy >= 0 ? Ui.Txt : Ui.Txt2, Ui.Bold);
             x -= S3 + ChipWidth(_state.Difficulty, G.Diamond);
             Chip(c, new Vector2(x, chipY), ChipKind.Difficulty, _state.Difficulty, G.Diamond);
-            if (Run is RunChoice run)
-            {
-                x -= S2 + ChipWidth(RunWords(run));
-                Chip(c, new Vector2(x, chipY), ChipKind.Difficulty, RunWords(run));
-            }
             x -= S4;
         }
         var bar = new Rect2(barX, Top + (at.TitleH - ReadyBarH) / 2, x - barX, ReadyBarH);
@@ -433,8 +404,8 @@ public sealed class SelectScreen
         if (n == 0) words = ""; // P1's column says how to join
         else if (_state.Launching)
         {
-            string on = $"on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0}", start = Run is RunChoice run ? $"Starting {RunName(run)} {on}" : $"Starting {on}", keys = (n == 1 ? " · A now" : "") + " · B cancels";
-            words = Ui.First(room, TMin, Ui.Bold, start + keys, start, $"Starting {on}");
+            string on = $"on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0}", start = $"Starting {on}", keys = (n == 1 ? " · A now" : "") + " · B cancels";
+            words = Ui.First(room, TMin, Ui.Bold, start + keys, start);
         }
         else words = Ui.First(room, TMin, Ui.Bold, "waiting on " + string.Join(" ", left.Select(s => $"P{s + 1}")), $"waiting on {left.Length}", $"{left.Length} to go", "");
         if (n > 0) ReadyBar(c, bar, [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(_state.IsReady)], n, words);
@@ -449,11 +420,11 @@ public sealed class SelectScreen
         var box = new Rect2(X0 - S2, at.BandY, X1 - X0 + 2 * S2, at.ColumnY - S1 - at.BandY);
         Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(_setupBy), FrameW, RMd);
         float helpH = Line(TMin) * Ui.MinPx / Ui.Scaled(TMin), h = box.Size.Y - S1 - S1 - helpH - S1, y = box.Position.Y + S1 + 2, x = X0;
-        float[] weights = [.. fields.Select(f => f switch { FieldMenu => 244f, FieldRun => 372f, FieldDifficulty => 310f, _ => 254f })];
-        float k = (X1 - X0 - S2 * (fields.Count - 1)) / weights.Sum();
+        const float menuW = 244;
+        float[] widths = [menuW, 380];
         for (int i = 0; i < fields.Count; i++)
         {
-            var r = new Rect2(x, y, weights[i] * k, h);
+            var r = new Rect2(x, y, widths[i], h);
             bool focus = fields[i] == on;
             StepperState Step(Func<int, bool> can) => !focus ? StepperState.Normal : !can(-1) ? StepperState.AtMin : !can(+1) ? StepperState.AtMax : StepperState.Focus;
             switch (fields[i])
@@ -461,25 +432,37 @@ public sealed class SelectScreen
                 case FieldMenu:
                     HoldButton(c, r, "Main menu", focus ? _edges[_setupBy].HeldFor(Btn.A) / MenuEdges.HoldSeconds : 0f, false, false, focus, Ui.IsKeyboard(_devices[_setupBy]));
                     break;
-                case FieldRun when Run is RunChoice run:
-                    Stepper(c, r, "Run", RunName(run), Step(CanStepRun));
-                    if (run.Badge.Length > 0) Chip(c, new Vector2(r.Position.X + S3 + Ui.Width("Run", TLabel) + S2, y + (h - ChipH) / 2), ChipKind.Status, run.Badge);
-                    break;
-                case FieldDifficulty: Stepper(c, r, "Difficulty", _state.Difficulty, Step(_state.CanStepDifficulty)); break;
-                default: Stepper(c, r, "Ascension", "0", focus ? StepperState.Focus : StepperState.Normal); break;
+                default: Stepper(c, r, "Difficulty", _state.Difficulty, Step(_state.CanStepDifficulty)); break;
             }
             x += r.Size.X + S2;
         }
+        Ladder(c, new Rect2(x + S2, y, X1 - x - S2, h));
         string help = on switch
         {
             FieldMenu => "Everyone leaves.",
-            FieldRun => Run?.Help ?? "",
-            FieldDifficulty => DifficultyHelp(),
-            _ => "Ascension unlocks later.",
+            _ => DifficultyHelp(),
         };
         float hy = box.End.Y - S1 - helpH;
         Ui.Draw(c, Ui.Shape(_setupBy), new Vector2(X0, hy + (helpH - IconMin) / 2), IconMin, Ui.PlayerColor(_setupBy));
         Ui.Para(c, new Vector2(X0 + IconMin + S2, hy), $"P{_setupBy + 1} · {help}", TMin, Ui.Txt2, X1 - X0 - IconMin - S2, helpH + 1, null, 1);
+    }
+
+    /// <summary>The ladder (Q-230): one mark per step, filled up to the picked one, locked past the last open one, and what the picked step plays.</summary>
+    private void Ladder(CanvasItem c, Rect2 r)
+    {
+        IReadOnlyList<DifficultyDef> steps = _state.Difficulties;
+        int at = Math.Max(0, steps.ToList().FindIndex(d => d.Id == _state.DifficultyId));
+        float gap = IconMin + S3, x = r.Position.X, y = r.Position.Y + (r.Size.Y - IconMin) / 2;
+        c.DrawLine(new Vector2(x + IconMin / 2, r.GetCenter().Y), new Vector2(x + (steps.Count - 1) * gap + IconMin / 2, r.GetCenter().Y), Ui.Rule, 2);
+        for (int i = 0; i < steps.Count; i++, x += gap)
+        {
+            var cell = new Rect2(x, y, IconMin, IconMin);
+            bool open = _state.IsStepOpen(steps[i]);
+            Ui.Box(c, cell, i <= at ? Ui.Txt : Ui.SlotBg with { A = 1f }, open ? Ui.Txt : Ui.LineIdle, Hair, RSm);
+            if (!open) Ui.Draw(c, G.Lock, cell.Position + new Vector2(IconMin, IconMin) * 0.15f, IconMin * 0.7f, Ui.Txt2);
+        }
+        string plays = StepRun();
+        Ui.TextMid(c, new Vector2(x + S1, r.Position.Y), r.Size.Y, Ui.First(r.End.X - x - S1, TMin, null, plays, $"{plays.Split(" + ").Length} biomes"), TMin, Ui.Txt2);
     }
 
     private void Roster(CanvasItem c, Places at)
@@ -572,13 +555,13 @@ public sealed class SelectScreen
         y += ps + S2;
 
         // From the hints up: what it leans to, the Tips row. The room between belongs to the stats and the rule.
-        float leansY = hintTop - S1 - lh, tipsH = StepperH, tipsY = leansY - S1 - tipsH, end = tipsY - S1;
+        float leansY = HasStrains ? hintTop - S1 - lh : hintTop, tipsH = StepperH, tipsY = leansY - S1 - tipsH, end = tipsY - S1;
         bool tips = TipsOn(_devices[s]);
         var tr = new Rect2(x, tipsY, w, tipsH);
         Stepper(c, tr, "Tips", tips ? "ON" : "OFF", StepperState.Normal);
         Ui.Button(c, new Vector2(x + S3 + Ui.Width("Tips", TLabel) + S2, tipsY + (tipsH - IconCard) / 2), "View", kb); // the row's own button: no room for it in the hints
         if (ch == null) { TextBlock(c, new Rect2(x, y, w, end - y), "A random unlocked subject, shown to the team at once.", TMin, Ui.Txt); return; }
-        LeansLine(c, ch, new Vector2(x, leansY), w);
+        if (HasStrains) LeansLine(c, ch, new Vector2(x, leansY), w);
         if (locked) { Unlock(c, ch, s, new Rect2(x, y, w, end - y)); return; }
         List<(string Name, string From, string To, int Sign)> mods = Mods(ch);
         if (mods.Count == 0) { Ui.Text(c, new Vector2(x, y), "Every stat at base", TMin, Ui.Txt, null, w); y += lh; }
@@ -667,6 +650,9 @@ public sealed class SelectScreen
         if (tail.Length > 0) Ui.Text(c, new Vector2(x, at.Y), tail, TMin, Ui.Txt2);
     }
 
+    /// <summary>Strains come with the first mutations: a step without them doesn't mention any (Q-230).</summary>
+    private bool HasStrains => Evolve.Core.Profile.LadderRules.Has(_state.CurrentDifficulty, "tool/serums");
+
     private string StrainName(string tag) => _content.StrainForTag(tag)?.Display ?? tag;
 
     /// <summary>Info or Controls inside the player's own column: titled pages with dots, split where the text runs out of room (never "…").</summary>
@@ -696,7 +682,7 @@ public sealed class SelectScreen
             pages.Add(("Stats", [.. stats.Count > 0 ? stats : ["Every stat at base"], $"Weapon slots: {ch.WeaponSlots}"]));
             foreach (WeaponDef wd in ch.StartingWeapons.Where(_content.HasWeapon).Select(_content.Weapon))
                 pages.Add(("Starting weapon", [$"{wd.Display} · {Ui.ModeWord(wd.Tags).ToLowerInvariant()}", wd.Description]));
-            pages.Add(("Leans to", [ch.StrainLean.Length == 0 ? "No strain: build anything." : string.Join(", ", ch.StrainLean.Select(StrainName)) + (ch.StrainLean.Length == 1 ? " strain" : " strains")]));
+            if (HasStrains) pages.Add(("Leans to", [ch.StrainLean.Length == 0 ? "No strain: build anything." : string.Join(", ", ch.StrainLean.Select(StrainName)) + (ch.StrainLean.Length == 1 ? " strain" : " strains")]));
         }
         // Sections share a page while they fit.
         float w = r.Size.X - 2 * S4, room = r.Size.Y - Line(TLabel) - S2 - S3 - S2, used = 0, lh = Line(TMin);

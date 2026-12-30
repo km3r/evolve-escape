@@ -1,14 +1,31 @@
 # Difficulty
 
-Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-20
+Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-12-30
 
 ## Structure (decided)
-> **Superseded in part by Q-230 (user, 2026-12-29):** one ladder, Easy to Ascension 5; each step opens the next and has its own length and tools. New numbers and threats: `docs/reviews/2026-12-29-balance-review/difficulty.md` (Proposed, not built). The bullets below on open modes and ascension, and the A1–A10 draft, are out of date.
-- **Easy / Normal / Hard**, available from the start.
-- **Ascension levels** unlock after a win (proposal: after the first Normal win). Each one stacks one named twist on top of the base mode. The first profile to unlock an ascension level unlocks it for the whole group (owner call).
+- **One ladder (Q-230, user 2026-12-29):** Easy, Normal, Hard, then Ascension 1 to 5. Beating a step's own run opens the next; only Easy is open at first. A setting (off by default) opens every step.
+- **Each step has its own length and tools.** Easy to Hard: weapons, items and stat picks only. Serums from A1, implants from A2, fusion from A3; A4 and A5 add only threats and rules.
 - **One difficulty for the whole team** (Q-036). No per-player difficulty and no per-player assists that change difficulty. **Input settings** (aim-assist strength, remapping, hold/toggle, deadzones) are per player; **visual settings** (shake, flashes, colorblind mode, text size) are global, because everyone shares one screen (Q-043).
 - **No permanent power between runs**, so difficulty is never padded by meta upgrades.
 - **Player count `n` is locked at run start** (Q-053). Every co-op knob below uses `n`, never the number of players still alive. An unplug pauses the game until the pad reconnects.
+
+## The ladder (Q-230; built 2026-12-30, A4 and A5 still to come)
+| Step | Plays | New | Target (bots) | Measured 1P / 2P / 3P / 4P |
+|---|---|---|---|---|
+| Easy | 1 biome | | beginner 2 in 3, average 9 in 10 | beginner 69 / 69 / 74 / 75% |
+| Normal | 2 biomes | Overgrown Labs | average 1 in 3 | average 35 / 34 / 37 / 32% |
+| Hard | 3 biomes | the Long Lift | good 55% | good 59 / 57 / 59 / 62% |
+| Ascension 1 | 3 biomes | serums, strain sets (Q-234) | good 50% | good 54 / 59 / 61 / 63% |
+| Ascension 2 | 3 biomes | implants | good 47% | good 55 / 65 / 59 / 57% |
+| Ascension 3 | 3 biomes | fusion | good 45% | good 59 / 57 / 60 / 63% |
+
+150 runs a cell (A3 with 3 and 4 players: 300); expect ±8 points. A1 to A3 sit above their targets on purpose: their new enemies and moves aren't built yet and will use up the gap. "Good" bots aim perfectly.
+
+- **Data:** `registries/difficulties.json`, one row per step: `run`, `closedTools`, `newHere` and the knobs below. `registries/tools.json` says what content belongs to a tool. A closed tool's content is simply not in the run's unlock snapshot, so no rule asks which step it is.
+- **Level for 1 to 4 players:** `budgetByPlayers` (crowd size) and `enemyDamageByPlayers`. Alone, enemies hit 15% softer (5% on Hard): every attack is meant for you. Smaller crowds or weaker bosses alone changed almost nothing for solo players.
+- **Climbing inside a run:** `budgetByBiome`. XP and money per kill are divided by both budget values, so a step's crowd never changes its income.
+- **Free items (Q-231):** where a step has no mutations, even levels and the pick before wave 1 give 1 of 3 items instead (`progression.json` `freeItems`).
+- **No difficulty at all** (test waves, some tools) is neutral: every knob 1, every tool open.
 
 ## Model
 **Felt difficulty = enemy pressure − player power**, tracked per wave.
@@ -218,7 +235,9 @@ Boss numbers E1–F4 fall outside the ranges in `warden-unit.md` (3,500–5,500)
 - `--set` for any content def field (`wave/…`, `enemy/…`). Today it only reaches the `progression` and `shop` registries.
 - Metrics per wave and player: HP lost, second winds and deaths, alive mean and peak, threat killed vs spawned, boss time per phase and HP at the end (death / withdraw / clear), vent break times. Currency and level per break already exist.
 
-## Base modes (Proposed 2026-11-13, M4 Issue 1)
+## Base modes (2026-11-13, M4 Issue 1)
+> **The values and bands here are out of date** (the ladder above; values in `difficulties.json`), and Normal is no longer all-neutral. What each knob means, the telegraph rule and the validation still hold.
+
 **Idea.** Each mode is tuned so that **its anchor bot lands in the same per-slot bands** (the Normal targets above): Easy with `novice`, Normal with `human-normal` v1, Hard with `skilled` (perfect aim + reliable dodges, `BotProfile.Skilled`). Waves then last the same and feel equally tight for the player each mode is for, which is why limits and target times don't change. Pressure moves **count first, sponge second** (as in co-op), plus a few forgiveness knobs on Easy. Hard changes behaviour only lightly (faster elites); named behaviour twists are the ascension ladder's job.
 
 | Mode | One line the player reads (`description`) | Anchor |
@@ -306,21 +325,10 @@ Every mode: no slot with more than 2× the average share of run deaths (spike ch
 ## Telegraphs
 Normal ≈ **30 frames** (60 fps) for the fastest attacks. Multipliers stack, the result rounds up, then clamps to an **absolute floor of 24 frames** that no mode, ascension or modifier can break. Example: Easy 36 · Normal 30 · Ascension 2 → 26. Objective and arena warnings follow the same multipliers with their own 60-frame floor (Base modes, telegraph rule). `qa-lead`: lint every attack's final telegraph ≥ 24 frames at every difficulty.
 
-## Ascension (draft ladder; each adds one twist with a one-line description)
-| # | Name (placeholder) | What the player reads |
-|---|---|---|
-| 1 | Veterans | Elites gain one random extra trait. |
-| 2 | Quick Draw | Enemy telegraphs are 15% faster (never below 24 frames). |
-| 3 | Lean Stock | Shops show one fewer offer. |
-| 4 | Encore | Bosses gain an extra attack per phase. |
-| 5 | Costly Lives | Bought revive charges cost double (each revive still uses one charge). |
-| 6 | Rigged Routes | Choice points show at most 2 branches, and one always carries an extra wave modifier. |
-| 7 | Hunters | Ranged enemies lead their shots at where you're moving. |
-| 8 | Alarm Protocol | Every wave rolls at least one modifier. |
-| 9 | Thin Blood | The between-wave heal is 15% instead of 25%. |
-| 10 | Crossfire | Friendly fire is on: your attacks hurt allies for 25%. |
+## Ascension 4 and 5, and later twists
+A4 (big boss changes, Sapper, two-trait elites) and A5 (friendly fire) are planned in `docs/reviews/2026-12-29-balance-review/difficulty.md`. Kept for A6 and up: shorter warnings (never below 24 frames), one shop card fewer, dearer revives, 2 branches with one always trouble, a modifier on every wave, less healing between waves.
 
-**Crossfire (Q-042) is last on purpose**: it hurts the weaker player's teammates most, so only a group that has cleared everything else meets it. Rules (proposal): ally damage = 25% of normal, capped at 10% of the target's max HP per hit; no crits, statuses, reactions or procs on allies (keeps cascades out); kill credit unchanged. Solo: your own blasts and patches hurt you at 25%. Check: allies cause ≤ 15% of team damage taken at A10.
+**Friendly fire (Q-042) comes last on purpose**: it hurts the weaker player's teammates most. Rules (proposal): ally damage = 25% of normal, capped at 10% of the target's max HP per hit; no crits, statuses, reactions or procs on allies; kill credit unchanged. Solo: your own blasts and patches hurt you at 25%. Check: allies cause ≤ 15% of team damage taken.
 
 ## Medium bullet density + universal dash
 Enemy shots are a real dodge layer, readable and timed around the dash's cooldown. Ranged enemies must never fill the screen. At any moment a player should be able to see an escape lane.

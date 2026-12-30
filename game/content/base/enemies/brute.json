@@ -10,5 +10,6 @@
     { "use": "behaviour/chase" },
     { "use": "behaviour/sweep", "heavy": true, "params": { "triggerRange": 3.2, "windupTicks": 42, "radius": 3, "halfAngleDegrees": 60,
       "damage": 25, "kind": "hit", "knockback": 1, "recoveryTicks": 40, "cooldownTicks": 180 } }
-  ]
+  ],
+  "resist": {"steadyUnder": 1.1}
 }

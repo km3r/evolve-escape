@@ -408,22 +408,22 @@ public class TriageSightlineTests
     [Fact]
     public void SteadyHand_FromARunResult_UnlocksSightline_AndSpotterLensFollows() // TP-m4-80, 83
     {
-        static PlayerBuild B(int slot, params string[] sets) =>
-            new(slot, Baseline, true, new SortedDictionary<string, int> { ["strain:neural"] = 2, ["strain:cryo"] = 2 }, []) { ActiveSets = sets };
+        static PlayerBuild B(int slot, params string[] tags) =>
+            new(slot, Baseline, true, new SortedDictionary<string, int>(), []) { SharedWeaponTags = tags };
         RunResult r = new()
         {
             Run = "run/biome-1", Seed = 1, PlayerCount = 2, Outcome = RunOutcome.Lost, Ticks = 100, Characters = [Baseline, Baseline],
-            Slots = [new SlotRecord("wave/warden-unit", "mini-boss", SlotResult.Cleared, -1, 100, [B(0, "strain:neural#2"), B(1, "strain:cryo#2")])],
+            Slots = [new SlotRecord("wave/warden-unit", "mini-boss", SlotResult.Cleared, -1, 100, [B(0, "mode:aimed"), B(1, "family:firearm")])],
         };
         ApplyResult a = ProfileRules.Apply(new ProfileData(), r, "2026-11-14", C);
-        Assert.Equal(["challenge/steady-hand", "challenge/cold-storage"], a.Challenges.Where(c => c.Completed).Select(c => c.Id)); // registry order (G21)
+        Assert.Equal(["challenge/steady-hand"], a.Challenges.Where(c => c.Completed).Select(c => c.Id));
         ChallengeOutcome steady = a.Challenges.First();
         Assert.Equal((0, "Sightline unlocked + Spotter Lens"), (steady.Slot, steady.Lines.Single()));
         string[] next = UnlockRules.Available(C, a.Profile);
         Assert.Contains(Sightline, next);
         Assert.Contains("mutation/spotter-lens", next);
         Assert.DoesNotContain(Triage, next);
-        Assert.Equal("Best: Neural 2/2", a.Challenges.First().Text);
+        Assert.Equal("1/1", a.Challenges.First().Text);
     }
 
     // ---------------------------------------------------------------- bots

@@ -48,7 +48,7 @@ None. An elite adds `enemy:elite` + one `elite-trait/<id>`. Attack data fields (
 HP × 1.0 / 1.1 / 1.2 / 1.3 (`difficulty.md`); count via spawn budget; damage and timings unchanged. Two players standing together are both in the arc, which teaches splitting up.
 
 ## Statuses
-- Interrupt rule (`enemies.md`; `interactions.md` §6): freeze, stun or a ≥ 0.5 u forced move cancels the sweep; 30 f re-arm.
+- Interrupt rule (`enemies.md`; `interactions.md` §6): freeze, stun or a forced move of **1.1 u or more** (big enemies ignore smaller pushes, Q-233) cancels the sweep; 30 f re-arm.
 - Knockback, pull, throw: full (normal enemy). A thrown Brute is a great projectile: it hurts enemies, credited to the thrower.
 - Corrode and Thermal shock shred its armor from the shared pool, floor 0 (`interactions.md` §5.5).
 

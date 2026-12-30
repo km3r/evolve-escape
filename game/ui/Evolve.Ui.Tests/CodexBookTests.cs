@@ -14,7 +14,7 @@ public class CodexBookTests
         Assert.Empty(book.Errors);
         Assert.False(book.HideLocked);
         Assert.Equal(Codex.Sources.Keys.Order(), book.Categories.Select(c => c.Source).Order());
-        Assert.Empty(book.Gaps(TestData.Base, RunBook.Load(TestData.ContentRoot).All.Select(r => r.Id)));
+        Assert.Empty(book.Gaps(TestData.Base, Evolve.Core.Profile.LadderRules.Runs(TestData.Base)));
     }
 
     [Fact]

@@ -14,5 +14,6 @@
       "kind": "mutation",
       "only": "serum"
     }
-  ]
+  ],
+  "waveEndHealFraction": 0.35
 }

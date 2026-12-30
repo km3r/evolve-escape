@@ -5,7 +5,7 @@
   "type": "wave-type/purge",
   "params": {
     "quota": [
-      96,
+      67,
       134,
       168,
       202
@@ -59,14 +59,14 @@
     ],
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 13.3,
+      "rate": 16.62,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [
-        1.0,
-        1.4,
-        1.75,
-        2.1
+        0.7,
+        1.2,
+        1.95,
+        2.7
       ],
       "maxAlive": [
         120,

@@ -20,7 +20,7 @@ public partial class Main
     /// <summary>The codex over <paramref name="content"/> for a profile (the live one, or a self-test's).</summary>
     private static Ui.CodexHost NewCodex(ContentSet content, Func<ProfileData> profile) => new()
     {
-        Rules = new Codex(content, Ui.UiHost.Runs.All.Select(r => r.Id)),
+        Rules = new Codex(content, Evolve.Core.Profile.LadderRules.Runs(content)),
         Book = CodexBook.Load(ContentPaths.ContentRoot()),
         Profile = profile,
     };

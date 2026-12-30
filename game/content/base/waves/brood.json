@@ -31,9 +31,9 @@
       "enragedSpeedScale": 1.2,
       "pauseScale": {
         "byUp": [
-          1.0,
-          1.0,
-          1.0,
+          1.4,
+          1.2,
+          1,
           0.9
         ]
       },
@@ -69,14 +69,14 @@
     },
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 11,
+      "rate": 8.03,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [
-        1.0,
-        1.4,
-        1.75,
-        2.1
+        0.4,
+        1.2,
+        1.95,
+        2.7
       ],
       "maxAlive": [
         25,

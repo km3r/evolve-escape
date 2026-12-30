@@ -25,5 +25,6 @@
   "notes": "Spec: docs/design/content/items/rejection-meds.md. Numbers from the item lab, docs/balance/2026-12-23-items-shipped.md.",
   "links": [
     "link/implant"
-  ]
+  ],
+  "needsTool": "tool/implants"
 }

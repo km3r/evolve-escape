@@ -164,7 +164,8 @@ public sealed partial class World
 
     /// <summary>
     /// Knockback (interactions.md §5.8): elites move half as far; bosses and <c>resist.displace: immune</c> enemies don't
-    /// move. A push of at least 0.5 u interrupts a wind-up (matrix "forced move"; bosses never).
+    /// move. A push of at least 0.5 u interrupts a wind-up (matrix "forced move"; bosses never); big enemies
+    /// need more (<c>resist.steadyUnder</c>, Q-233).
     /// </summary>
     internal void PushEnemy(ref EnemyState e, float fromX, float fromY, float distance, int credit = -1, int weapon = -1, bool over = true)
     {
@@ -175,7 +176,7 @@ public sealed partial class World
         if (d < 1e-4f) (dx, dy, d) = (1f, 0f, 1f);
         if (over && _arena.HasOpenEdge && PushedOver(ref e, e.X + dx / d * distance, e.Y + dy / d * distance, credit, weapon)) return;
         (e.X, e.Y) = _arena.Resolve(e.X + dx / d * distance, e.Y + dy / d * distance, EnemyRadius(e));
-        if (distance >= 0.5f) InterruptBehaviours(ref e);
+        if (distance >= MathF.Max(0.5f, def.Resist.SteadyUnder)) InterruptBehaviours(ref e);
     }
 
     /// <summary>Pull an enemy up to <paramref name="distance"/> toward a point, never closer than <paramref name="stopAt"/>: a push from its far side, so the same resists and interrupts. An armed mine on the way catches it. It reels in: never over an open edge.</summary>

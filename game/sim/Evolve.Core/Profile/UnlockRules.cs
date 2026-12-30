@@ -31,6 +31,31 @@ public static class UnlockRules
         return [.. ids];
     }
 
+    /// <summary>
+    /// <see cref="Available(ContentSet, IEnumerable{string})"/> on one step of the ladder (Q-230): without the content of the
+    /// systems the step closes, and without items that need them. An unknown or null step closes nothing.
+    /// </summary>
+    public static string[] Available(ContentSet content, IEnumerable<string> unlocks, string? step) => OnStep(content, Available(content, unlocks), step);
+
+    /// <summary>Everything content has, on one step of the ladder; null when the step closes nothing (the sim's "everything").</summary>
+    public static string[]? EverythingOn(ContentSet content, string? step) =>
+        step != null && content.Difficulty(step) is { ClosedTools.Length: > 0 }
+            ? OnStep(content, [.. content.CharacterList.Select(c => c.Id), .. content.WeaponList.Select(w => w.Id), .. content.ItemList.Select(i => i.Id), .. content.MutationList.Select(m => m.Id)], step)
+            : null;
+
+    private static string[] OnStep(ContentSet content, string[] ids, string? step)
+    {
+        if (step == null || content.Difficulty(step) is not { ClosedTools.Length: > 0 } d) return ids;
+        var gone = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ToolDef t in content.Tools.Where(t => d.ClosedTools.Contains(t.Id)))
+        {
+            if (t.MutationKind is MutationKind kind) gone.UnionWith(content.MutationList.Where(m => m.Kind == kind).Select(m => m.Id));
+            if (t.Evolved) gone.UnionWith(content.RecipeList.Select(r => r.Result));
+            gone.UnionWith(content.ItemList.Where(i => i.NeedsTool == t.Id).Select(i => i.Id));
+        }
+        return [.. ids.Where(id => !gone.Contains(id)).OrderBy(id => id, StringComparer.Ordinal)];
+    }
+
     /// <summary>The player-facing name of a character, weapon, mutation or item (the ID if content doesn't have it).</summary>
     public static string Display(ContentSet content, string id) =>
         content.CharacterList.FirstOrDefault(c => c.Id == id)?.Display

@@ -102,7 +102,7 @@ public sealed partial class World
         {
             _xp[slot] -= XpToNext(slot);
             _level[slot]++;
-            _picks[slot].Add(new PendingPick(_level[slot], _level[slot] % 2 == 1 ? PickKind.Stat : PickKind.Mutation));
+            _picks[slot].Add(_level[slot] % 2 == 1 ? new PendingPick(_level[slot], PickKind.Stat) : EvenLevelPick(_level[slot]));
             _events.Add(new SimEvent(SimEventType.LevelUp, slot, _level[slot], _x[slot], _y[slot], _level[slot]));
         }
         RefreshOffer(slot); // levels gained during a break (debug) get an offer at once

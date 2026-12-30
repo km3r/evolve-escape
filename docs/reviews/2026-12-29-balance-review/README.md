@@ -42,7 +42,9 @@ The user allowed obvious number fixes. All tests, content validation and goldens
 
 Whole-run win rates on today's Normal didn't move beyond the error (average 0 → 1% alone, 4 → 3% with two; skilled 28 → 26%). The rest of the difficulty numbers only work together with the ladder.
 
-## Build order (proposed)
+## Build order
+**Piece 1 is built (2026-12-30).** Results per step: `docs/design/difficulty.md` "The ladder". Two things came out differently: solo is levelled by enemies hitting 15% softer alone, not by a second revive, and A4 has no row until its threats exist.
+
 The values for piece 1 are saved here: [difficulty-values.txt](difficulty-values.txt) (every wave and boss value, old and new) and [difficulty-steps.json](difficulty-steps.json) (the step rows, Easy to A4; proposed, not loaded by the game).
 
 | # | Piece | Contains | Size |
@@ -56,6 +58,8 @@ The values for piece 1 are saved here: [difficulty-values.txt](difficulty-values
 | - | Alongside | bots that shop properly (the fusion-seeking bot sells its fusions) and bots that know the new moves | M |
 
 ## Choices for the user
+**Answered 2026-12-29:** yes to all, with four changes: Q-232 only the healing, no second revive · Q-233 only slightly · Q-235 slightly less · Q-238 at most three. See `docs/open-questions.md`.
+
 | ID | Question | Recommendation |
 |---|---|---|
 | Q-231 | Free item (1 of 3) on every second level of Easy to Hard, where a serum or implant would be? | **Yes.** With stat picks instead, Normal falls from 43 to 14% alone |
@@ -70,4 +74,4 @@ The values for piece 1 are saved here: [difficulty-values.txt](difficulty-values
 Smaller choices are in the change table of each report.
 
 ## Not covered
-People playing, any new enemy or boss move, characters on Easy and Hard, builds in teams, and the character changes together with the ladder's numbers. Two players on Normal (30%) and A1 (44%) are still behind the other team sizes.
+People playing, any new enemy or boss move, characters on Easy and Hard, builds in teams, and the character changes together with the ladder's numbers. (Two players on Normal and A1 were behind; levelled in piece 1.)

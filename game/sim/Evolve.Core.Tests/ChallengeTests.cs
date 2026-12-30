@@ -13,7 +13,7 @@ namespace Evolve.Core.Tests;
 /// </summary>
 public class ChallengeTests
 {
-    private static ContentSet C => TestContent.Base;
+    private static ContentSet C => TestContent.SetChallenge;
     private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
     private const string Cold = "challenge/cold-storage";
     private const string Hypothermic = "mutation/hypothermic-serum";

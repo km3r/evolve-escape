@@ -180,7 +180,10 @@ public sealed partial class World
             for (int p = 0; p < SimConstants.MaxPlayers; p++)
             {
                 if (!_active[p]) continue;
-                foreach (StartingPickDef sp in run.StartingPicks) _picks[p].Add(new PendingPick(0, PickKind.Mutation, Only: sp.Only));
+                foreach (StartingPickDef sp in run.StartingPicks)
+                    if (sp.Only == MutationKind.Serum ? HasSerums : sp.Only == MutationKind.Implant ? HasImplants : HasMutations)
+                        _picks[p].Add(new PendingPick(0, PickKind.Mutation, Only: sp.Only));
+                if (!HasMutations) _picks[p].Add(FreeItemPick()); // one free item stands in for all of them (Q-231)
             }
             StartBreakOffers(); // no shop: it opens after wave 1
         }
@@ -215,6 +218,7 @@ public sealed partial class World
         ResetObjectiveState();
         // The wave's own arena, else its biome's, else the run's (after the doors are cleared on the old arena).
         RunSlot slot = _slots[index];
+        _scaling.Biome = slot.BiomeId;
         UseArena(_wave.Def.Arena ?? (slot.BiomeId != null ? _content.Biome(slot.BiomeId).Arena : null) ?? _content.RunArena(_run!.Id));
         RestoreCover(); // broken pillars and crates are back for the next fight
         PlaceArenaFeatures(); // the arena's static features (N1 Issue 6), after the old wave's were cleared

@@ -12,7 +12,7 @@ A cryo-sleep experiment that never fully thawed: everything you fire comes out f
 | Playstyle push | auto-focused, wide coverage (spread chill everywhere) |
 | Tags favored | element-less weapons (they take the fill), `element:cryo`; offers weighted toward `strain:cryo` (proposal) |
 | Difficulty to play | medium (the payoff is reactions, which need a second element) |
-| Unlock condition | available at start (Q-114, 2026-11-14; `content/meta/meta-unlocks.md` §2). Cold Storage now unlocks Hypothermic Serum |
+| Unlock condition | available at start (Q-114, 2026-11-14; `content/meta/meta-unlocks.md` §2) |
 | Mechanic plug-in | none: the fill is data on the character (`verb/fill-element`), reused by serums in M2 (Issue 20) |
 
 ## Starting kit

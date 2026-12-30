@@ -24,13 +24,13 @@ public class BossTests
 
     [Theory]
     [InlineData(1, 1f, false)]
-    [InlineData(4, 3.3f, false)]
+    [InlineData(4, 4.6f, false)]
     [InlineData(1, 1f, true)]
-    [InlineData(4, 3.3f, true)]
+    [InlineData(4, 4.6f, true)]
     public void BossHp_ScalesByThePlayerCount(int players, float scale, bool pattern)
     {
         World w = WardenWave(players, pattern);
-        Assert.Equal(2400f * scale, w.BossBar!.Value.MaxHp, 0); // warden-unit.json (human-strength retune 2026-11-13)
+        Assert.Equal(2200f * scale, w.BossBar!.Value.MaxHp, 0); // warden-unit.json (ladder retune 2026-12-29)
         Assert.Equal([0.65f, 0.35f], w.BossBar!.Value.Thresholds); // phase 3 from 35% (warden-unit.md 2026-11-13)
     }
 
@@ -141,7 +141,7 @@ public class BossTests
     [InlineData(true)]
     public void ABossPaysEachPlayer_AboutTheSoloReward_AtEveryPlayerCount(bool pattern)
     {
-        // Q-152 (a): rewardByPlayers [1, 1.4, 1.75, 2.1] (= N / currencyMultiplier) cancels the per-kill division by the player count (Q-052).
+        // Q-152 (a): rewardByPlayers [0.714, 1.2, 1.96, 2.7] (= N / currencyMultiplier = 1 / xpMultiplier) cancels the per-kill division by the player count (Q-052).
         float Gain(int players)
         {
             World w = WardenWave(players, pattern);

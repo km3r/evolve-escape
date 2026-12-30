@@ -46,7 +46,7 @@ public sealed record WorldSetup
     public string? Arena { get; init; }
 
     /// <summary>
-    /// The team's difficulty (<c>difficulty/…</c>, M4 Issue 4). Null = the registry's default (old replays, the runner);
+    /// The team's difficulty (<c>difficulty/…</c>, M4 Issue 4). Null = none, all knobs neutral (demos, the runner without --difficulty);
     /// the world resolves it once into <see cref="RunScaling"/>.
     /// </summary>
     public string? Difficulty { get; init; }

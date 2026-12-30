@@ -231,7 +231,7 @@ public sealed partial class World
         odds = LuckyTiers(slot, odds);
         var items = new List<ItemDef>();
         foreach (ItemDef item in _content.ItemList)
-            if (item.Price > 0 && !(item.Unique && _ownedItems[slot].Contains(item.Id)) && IsAvailable(item.Id)) items.Add(item); // unique items: offered once
+            if (item.Price > 0 && CanHoldMore(slot, item) && IsAvailable(item.Id)) items.Add(item); // unique items: offered once
         var weapons = new List<WeaponDef>();
         foreach (WeaponDef wd in _content.WeaponList)
             if (wd.InShop && !IsEvolved(_content.WeaponIndex(wd.Id)) && WhyCannotHold(slot, wd.Id) == null && IsAvailable(wd.Id)) weapons.Add(wd); // banned families aren't rolled (economy-m2.md §2)

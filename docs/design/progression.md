@@ -29,7 +29,8 @@ LEVEL-UPS (shared XP)                         SHOP (per-player currency)
 - XP comes from every kill; every player gets each kill's XP. **XP per kill scales by the run's player count** (Q-052) so every player ends around **~20 levels** at any player count. Proposal: `xpPerKill(n) = baseXP / spawnMult(n)` (spawnMult from `difficulty.md`); balance-analyst tunes the curve.
 - Levels **alternate**:
   - **Odd levels: stat pick.** Choose 1 of 3 stat boosts (e.g. "+8% attack speed", "+3 armor", "+10 max HP"), Brotato-style.
-  - **Even levels: mutation pick.** Choose 1 of 3 mutations, so **~10 mutations per run**, each a real turning point.
+  - **Even levels: mutation pick, from Ascension 1** (serums; implants from A2). Easy to Hard have no mutations: 1 of 3 **free items** instead, and one before wave 1 (Q-230, Q-231).
+    Choose 1 of 3 mutations, so **~10 mutations per run**, each a real turning point.
 - **Reroll:** each pick can be rerolled for currency, with the cost rising per reroll, so it competes with shopping. Rerolls apply to both stat and mutation picks (proposal). A shared reroll pickup gives every player one free reroll token (proposal).
 - Picks are **queued inside each player's shop panel** during the break, in level order (Q-051; `core-loop.md`). Unfinished picks carry over to the next break; nothing is auto-picked.
 

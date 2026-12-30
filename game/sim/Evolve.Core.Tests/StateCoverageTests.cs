@@ -174,6 +174,7 @@ public class StateCoverageTests
         "_slots",
         "_scaling", // RunScaling: difficulty × player count, resolved from the setup and content (and _tuning, which is hashed)
         "_baseDifficulty", // the setup's difficulty before tuning: content, never changes
+        "<HasSerums>k__BackingField", "<HasImplants>k__BackingField", "<HasFusion>k__BackingField", // what the snapshot has at all (Q-230)
         "_available", // the unlock snapshot: WorldSetup.Available as a set (M4 Issue 6)
         "<BruteForceCollisions>k__BackingField",
         "<ExplainHits>k__BackingField",

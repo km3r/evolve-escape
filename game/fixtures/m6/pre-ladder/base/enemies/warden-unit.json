@@ -1,0 +1,303 @@
+{
+  "id": "enemy/warden-unit",
+  "display": "Warden Unit",
+  "notes": "M3 Issue 13: the Biome 1 mini-boss (docs/design/content/bosses/warden-unit.md, Approved). Phases 100/65/30%; armor 6/6/2. XP and currency are placeholders until the boss clear reward is set (QA G04). Its yard arena (breakable pillars, fixed camera) comes with Issue 17. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 4500 -> 2400, armor 6/6/2 -> 5/5/0, chainLength 3 -> 2, hpByPlayers 1.7/2.3/2.9 -> 1.8/2.6/3.3. 2026-11-13 (level-boss-designer F05, warden-unit.md): phase 3 from 35% at armor 0; 1 pod solo; a wall-stopped charge Jams it (90 f, +50% damage taken). 2026-12-04: rewardByPlayers follows the co-op density retune (= N / currencyMultiplier = 1/1.4/1.75/2.1) so each player still gets about the solo boss reward.",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 60,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 30,
+  "stats": {
+    "hp": 2400,
+    "armor": 5,
+    "moveSpeed": 2.5,
+    "radius": 1.6,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "armor": 5,
+        "onEnter": [
+          {
+            "ref": "deploy"
+          }
+        ],
+        "idle": "behaviour/chase",
+        "gapFrames": 45,
+        "pick": "priority",
+        "attacks": [
+          {
+            "attack": "sweep",
+            "if": {
+              "clearShot": true,
+              "inRange": 12
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "charge",
+            "maxStreak": 2
+          }
+        ]
+      },
+      {
+        "fromHp": 0.65,
+        "armor": 5,
+        "onEnter": [
+          {
+            "ref": "deploy"
+          }
+        ],
+        "idle": "behaviour/chase",
+        "gapFrames": 45,
+        "pick": "priority",
+        "attacks": [
+          {
+            "attack": "sweep",
+            "if": {
+              "clearShot": true,
+              "inRange": 12
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "charge",
+            "maxStreak": 2
+          }
+        ]
+      },
+      {
+        "fromHp": 0.35,
+        "armor": 0,
+        "idle": "behaviour/chase",
+        "gapFrames": 30,
+        "pick": "priority",
+        "attacks": [
+          {
+            "attack": "sweep",
+            "if": {
+              "clearShot": true,
+              "inRange": 12
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "charge",
+            "maxStreak": 2
+          }
+        ]
+      }
+    ],
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1.0,
+      1.8,
+      2.6,
+      3.3
+    ],
+    "channels": [
+      "channel/vuln",
+      "channel/jammed"
+    ],
+    "attacks": {
+      "sweep": {
+        "notes": "Migrated from behaviour/warden-unit (content format 2): sweep and twin sweep, then Overheat (vuln + the jammed lean, as coded).",
+        "steps": [
+          {
+            "use": "piece/sweep-beam",
+            "params": {
+              "aim": "target",
+              "windupFrames": 40,
+              "radius": 12,
+              "width": 0.6,
+              "damage": 18,
+              "halfDegrees": {
+                "byPhase": [
+                  90,
+                  135,
+                  90
+                ]
+              },
+              "frames": {
+                "byPhase": [
+                  72,
+                  90,
+                  90
+                ]
+              },
+              "beams": {
+                "byPhase": [
+                  1,
+                  1,
+                  2
+                ]
+              }
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/vuln",
+                "value": 0.25,
+                "frames": 60
+              },
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 60
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 60,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "charge": {
+        "notes": "Migrated from behaviour/warden-unit: ram charge (a chain from chainFromPhase); the last link's outcome picks the recovery; a shock ring from ringFromPhase.",
+        "steps": [
+          {
+            "use": "piece/ram-charge",
+            "params": {
+              "target": "target/not-last",
+              "chainTarget": "target/spread",
+              "windupFrames": 45,
+              "chainWindupFrames": 30,
+              "links": {
+                "byPhase": [
+                  1,
+                  1,
+                  2
+                ]
+              },
+              "speed": 16,
+              "width": 2.4,
+              "maxLength": 26,
+              "damage": 28,
+              "breaksCover": true,
+              "probeOffset": 0.6,
+              "probeRadius": 0.7,
+              "wallTolerance": 0.1
+            },
+            "on": {
+              "wall": [
+                {
+                  "do": [
+                    {
+                      "verb": "verb/set-channel",
+                      "channel": "channel/vuln",
+                      "value": 0.5,
+                      "frames": 90
+                    },
+                    {
+                      "verb": "verb/set-channel",
+                      "channel": "channel/jammed",
+                      "value": 1,
+                      "frames": 90
+                    }
+                  ]
+                },
+                {
+                  "ref": "shock-ring"
+                },
+                {
+                  "wait": {
+                    "frames": 90,
+                    "move": "hold"
+                  }
+                }
+              ],
+              "cover": [
+                {
+                  "ref": "shock-ring"
+                },
+                {
+                  "wait": {
+                    "frames": 40,
+                    "move": "hold"
+                  }
+                }
+              ],
+              "none": [
+                {
+                  "ref": "shock-ring"
+                },
+                {
+                  "wait": {
+                    "frames": 30,
+                    "move": "hold"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fragments": {
+      "shock-ring": {
+        "if": {
+          "phaseAtLeast": 1
+        },
+        "telegraph": {
+          "shape": "circle",
+          "aim": "self",
+          "length": 10,
+          "windupFrames": 36,
+          "async": true,
+          "strike": {
+            "mode": "ring",
+            "start": 1.5,
+            "speed": 9,
+            "max": 10,
+            "band": 1,
+            "damage": 16
+          }
+        }
+      },
+      "deploy": [
+        {
+          "do": [
+            {
+              "verb": "verb/spawn-enemy",
+              "enemy": "enemy/sentry",
+              "count": {
+                "byUp": [
+                  1,
+                  2,
+                  3,
+                  3
+                ]
+              },
+              "at": "free-point",
+              "minPlayerDistance": 4,
+              "markerFrames": 45
+            }
+          ]
+        },
+        {
+          "wait": {
+            "frames": 45,
+            "move": "hold"
+          }
+        }
+      ]
+    }
+  },
+  "epithet": "riot-control mech"
+}

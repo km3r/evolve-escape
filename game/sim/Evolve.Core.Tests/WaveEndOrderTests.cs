@@ -33,8 +33,8 @@ public class WaveEndOrderTests
         Assert.Empty(w.Pickups.ToArray());                                    // step 2: pulled in
         Assert.Equal(money + floor, w.Currency(0) + w.Currency(1));           //   and credited, out players included
         Assert.False(w.IsOut(0));                                             // step 3: back
-        Assert.Equal(w.MaxHp(0) * (0.5f + 0.25f), w.Hp(0), 1);                //   at 50%, then step 4's +25%
-        Assert.Equal(MathF.Min(max1, hp1 + max1 * 0.25f), w.Hp(1), 1);         // step 4
+        Assert.Equal(w.MaxHp(0) * (0.5f + 0.35f), w.Hp(0), 1);                //   at 50%, then step 4's +35% (Q-232)
+        Assert.Equal(MathF.Min(max1, hp1 + max1 * 0.35f), w.Hp(1), 1);         // step 4
         Assert.Empty(w.Zones.ToArray());                                      // every zone despawns
         Assert.Equal(0f, w.MechanicView(0)!.Value.Gauge, 3);                  // heat 0
         Assert.Equal(0, w.DashCooldown(0));

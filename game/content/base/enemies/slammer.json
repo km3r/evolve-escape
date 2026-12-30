@@ -43,5 +43,6 @@
       },
       "tokenGroup": "pin"
     }
-  ]
+  ],
+  "resist": {"steadyUnder": 1.1}
 }

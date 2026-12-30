@@ -108,7 +108,7 @@ public sealed partial class ResultsScreen
         {
             _research = value;
             string[] unlocked = value == null ? [] : [.. value.Applied.NewUnlocks];
-            _cardOpen = unlocked.Length > 0;
+            _cardOpen = unlocked.Length > 0 || value?.Applied.OpenedStep != null;
             if (_w != null && unlocked.Any(_w.Content.HasCharacter)) _focus = 1;
         }
     }
@@ -119,15 +119,17 @@ public sealed partial class ResultsScreen
             ? Evolve.Core.Profile.ChallengeRules.Highlights(r.Applied.Challenges, n == 1 ? 2 : 1)
             : [];
 
-    /// <summary>"Cold Storage · Best: Cryo 2/2 ✔ COMPLETE · by P3" (never "failed").</summary>
+    /// <summary>"Steady Hand ✔ COMPLETE · by P3" (never "failed").</summary>
     private static string ChallengeLine(Evolve.Core.Profile.ChallengeOutcome o, int n) =>
         o.Completed ? $"{o.Display} ✓ COMPLETE" + (o.Slot >= 0 && n > 1 ? $" · by {Shapes[o.Slot]} P{o.Slot + 1}" : "")
         : $"{o.Display} · {o.Text}" + (o.After != o.Before ? " (this run)" : "");
 
     private static readonly string[] Shapes = ["●", "▲", "■", "◆"];
 
+    private static string StepLine(DifficultyDef d) => d.NewHere.Length > 0 ? $"{d.Display} is open: {d.NewHere}" : $"{d.Display} is open";
+
     private string NewUnlockLine() =>
-        _research is ResearchView r && r.Applied.Challenges.SelectMany(c => c.Lines).ToArray() is { Length: > 0 } lines
+        _research is ResearchView r && (r.Applied.OpenedStep is DifficultyDef step ? new[] { StepLine(step) } : []).Concat(r.Applied.Challenges.SelectMany(c => c.Lines)).ToArray() is { Length: > 0 } lines
             ? "★ NEW UNLOCK: " + string.Join(" · ", lines)
             : "";
 
@@ -214,6 +216,8 @@ public sealed partial class ResultsScreen
     {
         var list = new List<(string, string, string, string)>();
         if (_research is not ResearchView r) return list;
+        if (r.Applied.OpenedStep is DifficultyDef step) // the ladder first (Q-230)
+            list.Add((step.Id, $"{step.Display} is open", step.NewHere.Length > 0 ? $"New there: {step.NewHere}" : "The next step", "Pick it in run setup, in character select"));
         foreach (Evolve.Core.Profile.ChallengeOutcome o in r.Applied.Challenges.Where(o => o.Unlocked.Length > 0))
         {
             string by = (o.Slot >= 0 ? $"completed by {Shapes[o.Slot]} P{o.Slot + 1}" : "completed") + $" · {o.Display}";

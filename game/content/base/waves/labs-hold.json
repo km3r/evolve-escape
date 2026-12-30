@@ -52,14 +52,14 @@
     },
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 12.99,
+      "rate": 7.92,
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [
-        1.0,
-        1.4,
+        0.55,
+        1.2,
         1.75,
-        2.1
+        2.2
       ],
       "maxAlive": [
         100,

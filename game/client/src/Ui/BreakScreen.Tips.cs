@@ -91,7 +91,7 @@ public sealed partial class BreakScreen
         string[] body = s.Section switch
         {
             0 when l.Small => ["One pick per level. The box says what the one you're on does", "The box explains what you're on"],
-            0 => ["Cards: one pick per level. Stat picks and mutations take turns", "Cards: one pick per level"],
+            0 => [$"Cards: one pick per level. Stat picks and {(w.HasMutations ? "mutations" : "free items")} take turns", "Cards: one pick per level"],
             1 when l.Small => ["What's for sale. The box says what the one you're on does", "The box explains what you're on"],
             1 => ["Cards: buy with your coins. The line under them says what changes", "Cards: buy with your coins"],
             2 => ["Your body and weapons. The box says what the one you're on does", "The box explains what you're on"],
@@ -104,7 +104,7 @@ public sealed partial class BreakScreen
         if (l.Small && s.Section == 1) rows.Add((ShopPageFor(l).Foot.Position, ["New offers, and your own weapons: outlined when an offer goes into one", "New offers, and your own weapons"]));
         if (l.Small && s.Section == 0 && w.CurrentOffer(p) is PickOffer o && CanReroll(w, o))
             rows.Add((PickPageFor(w, l, o).Foot.Position, o.Kind == PickKind.Mutation ? ["New cards, your body slots, and your strains: the bars count toward a set bonus", "New cards, body slots, strains"] : ["New cards"]));
-        if (l.Kind == StripKind.Weapons) rows.Add((l.Strip.Position, ["Your weapons. Hex = element, striped = a mutation gave it", "Your weapons. Hex = element"]));
+        if (l.Kind == StripKind.Weapons) rows.Add((l.Strip.Position, w.HasSerums ? ["Your weapons. Hex = element, striped = a mutation gave it", "Your weapons. Hex = element"] : ["Your weapons. Hex = element"]));
         if (l.Kind == StripKind.Body) rows.Add((l.Strip.Position, ["Your body slots, then your strains: the bars count toward a set bonus", "Body slots, then strains"]));
         if (!l.Small) rows.Add((l.Hints.Position, ["Buttons for what you're on", "Buttons"]));
         rows.Add((new Vector2(l.Ready.Position.X - IconMin - 2, l.Ready.Position.Y), w.IsPrepBreak ? ["READY when you're done: ↑ from the top row"] : ["Coins, and READY: RB past the last tab, or ↑ from the top row", "Coins and READY"]));

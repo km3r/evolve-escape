@@ -166,7 +166,7 @@ public sealed class BuildSheet
             ContentSet content = w.Content;
             List<string> mutations = [.. w.Mutations(p)], items = [.. w.Items(p)];
             string KeyOf(string id) => content.HasMutation(id) ? content.Mutation(id) is { Kind: MutationKind.Implant, Slot: { } s } ? "slot:" + s : "chip:" + id : "";
-            foreach (string slot in Ui.BodySlots)
+            foreach (string slot in w.HasImplants ? Ui.BodySlots : []) // a step without implants has no slots to show (Q-230)
             {
                 MutationDef? m = w.ImplantIn(p, slot) is string id ? content.Mutation(id) : null;
                 Slots.Add(new("slot:" + slot, Ui.SlotWord(slot), m?.Display ?? "", m != null ? ShortName(m.Display) : "", m?.Strain ?? "", m?.Description ?? ""));

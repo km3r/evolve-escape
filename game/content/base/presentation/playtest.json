@@ -27,7 +27,7 @@
           {
             "icon": "triangle",
             "heading": "4. Runs 2–3: Easy, then Hard",
-            "text": "Pick the difficulty in select's run setup. Once, try Cold Storage: 2+ Cryo mutations and kill the Warden (unlocks Hypothermic Serum)."
+            "text": "Pick the difficulty in select's run setup. Once, try Steady Hand: kill the Warden holding only aimed weapons (unlocks Sightline)."
           },
           {
             "icon": "chain",
@@ -1431,7 +1431,7 @@
         "Spend the +150 currency and 2 level picks (P1 only), then ready",
         "Walk the ram charge sideways, dash through the shock ring",
         "Relaunch on Easy, then on Hard (boss HP ×0.8 / ×1.5)",
-        "Bring Cryo mutations to feel Cold Storage (it only counts in PLAY)"
+        "Bring only aimed weapons to feel Steady Hand (it only counts in PLAY)"
       ],
       "watch": [
         "Normal: did you win? How much HP left? Fight length?",

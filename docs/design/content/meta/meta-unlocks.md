@@ -1,8 +1,10 @@
 # Mechanic: Meta progression and unlocks (research data, locked content, challenges)
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-14
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-30
 
 Source: M4 Issue 1 (`docs/plan/issues/m4-meta-difficulty.md`), PRD stories 32–36. Built by Issues 3, 5, 6, 7, 8; tuned by Issue 10. User decisions (2026-11-14): **Q-114** all 4 current characters start; two new characters (Triage, Sightline) are the character unlocks. **Q-115** lock only Auto-Shotgun for now; what gets locked is decided on design grounds (§2.1), not recipe reachability. Assumes Q-107 **(a)** (built that way).
+
+> **Changed 2026-12-30 (Q-230):** serums and implants open with their step of the ladder, so none are bought or won any more: the 8 trade-off serums lost their locks and Cold Storage is gone. Steady Hand and Outbreak now ask for a weapon (`challenge/boss-kill-with-weapons`: aimed, Toxic), because strains don't exist on Easy to Hard. The profile keeps the beaten steps (`stepsBeaten`). Tables below are from before.
 
 ## Problem it solves
 Without it, runs leave nothing behind (pillar 5: "losing feels like *again!*" needs a reason). It gives goals between runs while keeping the hard rule from `characters.md`: **no permanent power. Unlocks add options, never strength.**

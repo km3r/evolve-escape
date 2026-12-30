@@ -66,7 +66,7 @@ Voting (proposal): vote cards sit in each player's break panel, so voting happen
 2. **Pull-in:** uncollected currency on the floor is pulled in and **split evenly among all players still in** (out players included; "continue without" players excluded, *Proposed 2026-11-17, M5 Issue 1*).
 2b. **Wave payouts** (only if the wave succeeded): first the **time bonus** for a fast clear (Q-099; `interactions.md` §11.9), then the **branch reward**: Extra money and Extra XP credited, the Bonus item pick marked, Special shop / Exchange set for this break (`content/branch-rewards.md` §1.3). A failed wave skips 2b and costs nothing else (Q-092: "Only survival is needed to move on, but reward based on success of wave type"); **the Exchange still opens** (Q-093).
 3. **Out players return at 50% HP.**
-4. **Partial heal:** everyone heals 25% of max HP (proposal; clamped).
+4. **Partial heal:** everyone heals 35% of max HP (Q-232; clamped).
 5. `trigger:on-wave-end` effects resolve (all players).
 6. **Level-ups** earned this wave are queued in each player's panel, in level order (stat, mutation, stat …), then a Bonus item pick if earned.
 7. The break opens.
@@ -118,7 +118,7 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 - **XP:** every player gets each kill's XP, nothing to pick up. **XP and currency per kill scale by the run's player count** (Q-052), so each player still reaches ~20 levels and per-player income stays flat. Proposal: XP per kill ÷ spawnMult(n); currency per kill × n ÷ spawnMult(n) (spawnMult from `difficulty.md`).
 - **Currency drops as pickups**, per player (whoever touches it). Pickup range only pulls toward the nearest player (`coop.md`).
 - **Shared team pickups:** heals for everyone nearby (rare: ≈ 1.2% per kill, 20% per elite, max 2–4 per wave by player count; full rules `coop.md` "Heal pickups", Q-108); rerolls (each player gets a free reroll token, proposal). Revive charges are never dropped.
-- Level-ups alternate stat pick / mutation pick (`progression.md`).
+- Level-ups alternate stat pick / mutation pick (`progression.md`); on Easy to Hard a free item instead of the mutation (Q-231).
 
 ## Player count (Q-053)
 - **Locked at run start.** No mid-run join or leave.
@@ -130,7 +130,7 @@ Then step 2 (pull-in). Rule for future effects: an effect that should pay out at
 ## Healing (decided: all four sources)
 1. **Stats:** HP regen and lifesteal.
 2. **Heal pickups:** rare drops, more from elites; shared by everyone up near the pickup; chance and amount are stats (`stat/heal-drop-chance`, `stat/heal-pickup-power`) for later items and picks (Q-108; `coop.md`).
-3. **Partial heal between waves:** 25% of max HP (proposal), step 4 of the wave-end order.
+3. **Partial heal between waves:** 35% of max HP (Q-232), step 4 of the wave-end order.
 4. **Support builds** heal teammates (`coop.md`).
 
 ## Going down and reviving (decided)

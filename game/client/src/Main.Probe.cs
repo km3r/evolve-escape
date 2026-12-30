@@ -212,7 +212,7 @@ public partial class Main
                 int kk = k;
                 yield return new Shot($"select {n}P state {k}", () =>
                 {
-                    sel = new Ui.SelectScreen(this, content, new SlotRouter(), new ProfileData { ResearchData = 30 }) { Runs = Ui.UiHost.Runs.All };
+                    sel = new Ui.SelectScreen(this, content, new SlotRouter(), new ProfileData { ResearchData = 30 }, content.Difficulties.Take(3).Select(d => d.Id).ToArray());
                     for (int i = 0; i < count; i++) sel.Join(DeviceId.Pad(90 + i));
                     for (int i = 0; i < kk; i++) sel.State.Move(count - 1, +1);
                     if (kk % 2 == 0) sel.Script(0, "Start RB right");
@@ -447,9 +447,9 @@ public partial class Main
             var res = new Ui.ResultsScreen(this) { StatsOf = counted.LivePlayer };
             res.Open(s.World);
             ApplyResult applied = ProfileRules.Apply(new ProfileData(), s.BuildRunResult() with { Tainted = false }, "2026-11-14", content);
-            var done = new ChallengeOutcome("challenge/cold-storage", "Cold Storage", true, n - 1, ["mutation/hypothermic-serum"],
-                [UnlockRules.UnlockLine(content, "mutation/hypothermic-serum")], new(1, 2), new(2, 2), "Best: Cryo 2/2");
-            res.Research = new Ui.ResearchView(applied with { Challenges = [done] }, 64, 64 + applied.Research, true, false, LabRules.Next(content, applied.Profile));
+            var done = new ChallengeOutcome("challenge/steady-hand", "Steady Hand", true, n - 1, ["character/sightline"],
+                [UnlockRules.UnlockLine(content, "character/sightline")], new(1, 2), new(2, 2), "2/2");
+            res.Research = new Ui.ResearchView(applied with { Challenges = [done], OpenedStep = content.Difficulties[^1] }, 64, 64 + applied.Research, true, false, LabRules.Next(content, applied.Profile));
             yield return new Shot($"results {n}P card", () => res.ProbeState(card: true, research: false, details: false));
             yield return new Shot($"results {n}P", () => res.ProbeState(card: false, research: false, details: false));
             yield return new Shot($"results {n}P research", () => res.ProbeState(card: false, research: true, details: false));

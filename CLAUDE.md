@@ -21,7 +21,7 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 - **Run:** ~35 min, 3 biomes × 6 waves with mixed objectives, 2 choice points per biome (vote), a mini-boss and a biome boss. Shop after every wave; trading only at the Exchange branch (taxed).
 - **Combat:** LT dash · RT focus/fire · LB interact · RB reserved; universal dash (short, with i-frames); mouse aims only while fire is held; hard camera wall at max zoom; medium enemy bullet density; 4 base weapon slots; ~30 base weapons at launch in four families; 4 elements with reactions (two on one weapon only via fusion); friendly fire off.
 - **Characters:** ~20 at launch; stat modifiers + rules, team roles; ~15+ stats; unlocks by challenges and between-runs currency; no permanent power.
-- **Difficulty:** Easy/Normal/Hard + ascension; one team difficulty. Endless mode later.
+- **Difficulty:** one ladder, Easy/Normal/Hard (1/2/3 biomes; weapons, items and stats only), then Ascension 1–5 (serums, implants, fusion, then threats); beating a step opens the next (Q-230); one team difficulty. Endless mode later.
 - **Online:** Remote Play Together at launch; code built so netcode can be added later.
 
 ---

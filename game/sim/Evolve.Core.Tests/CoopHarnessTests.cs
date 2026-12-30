@@ -18,7 +18,7 @@ public class CoopHarnessTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 1, FirstSeed = 3, Players = players, Run = "run/biome-1", Profile = BotProfile.Novice, BudgetMsPerTick = TestBudget.Ms,
+            Seeds = 1, FirstSeed = 3, Players = players, Run = "run/biome-1", Profile = BotProfile.Novice, Difficulty = "difficulty/hard", BudgetMsPerTick = TestBudget.Ms,
         });
         BotRunResult r = Assert.Single(s.Runs);
         Assert.Null(r.Error);

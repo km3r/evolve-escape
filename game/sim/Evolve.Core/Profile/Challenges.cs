@@ -43,7 +43,7 @@ public sealed record BossKillWithBuildParams
 }
 
 /// <summary>
-/// <c>challenge/boss-kill-with-build</c> (meta-unlocks.md §3, Steady Hand and Cold Storage): a slot whose wave is
+/// <c>challenge/boss-kill-with-build</c> (meta-unlocks.md §3): a slot whose wave is
 /// <c>boss</c> ended Cleared and, in that slot's end snapshot, any player's <c>activeSets</c> holds <c>set</c>. Any
 /// difficulty, player count and character; out players count (they hold their build). Progress is the best count of
 /// that strain held at a kill, stored as <c>{"best": n}</c>; the target is the set key's count.

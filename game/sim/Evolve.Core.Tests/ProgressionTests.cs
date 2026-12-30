@@ -110,7 +110,7 @@ public class ProgressionTests
         Assert.Equal(Rules.MaxFloorPickups, w.Pickups.Length);
         int total = 0;
         foreach (PickupState k in w.Pickups) total += k.Amount;
-        Assert.Equal((int)((Rules.MaxFloorPickups + 20) * TestContent.Base.Enemy("enemy/brute").ThreatCost * Rules.CurrencyPerThreat), total);
+        Assert.Equal((int)((Rules.MaxFloorPickups + 20) * TestContent.Base.Enemy("enemy/brute").ThreatCost * Rules.CurrencyPerThreat * Rules.CurrencyMultiplier[0]), total);
     }
 
     [Fact]

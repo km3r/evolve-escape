@@ -27,7 +27,7 @@
       ]
     ],
     "vents": [
-      4,
+      3,
       4,
       5,
       5
@@ -38,10 +38,10 @@
     "quietRadius": 4,
     "targetWord": "nests",
     "hpMultiplier": [
-      1.0,
-      1.8,
-      2.6,
-      3.4
+      1,
+      2.4,
+      3.47,
+      4.5
     ]
   },
   "spawns": {
@@ -98,10 +98,10 @@
       "rampSeconds": 15,
       "rampFrom": 0.3,
       "playerMultiplier": [
-        1.0,
-        1.4,
-        1.75,
-        2.1
+        0.6,
+        1.2,
+        1.95,
+        2.7
       ],
       "maxAlive": [
         100,

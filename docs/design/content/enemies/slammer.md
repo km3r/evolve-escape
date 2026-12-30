@@ -38,7 +38,7 @@ Attack data: `form: area`, `damageKind: hit`, `targeted: true`, `heavy: true`. T
 ## How each build answers it
 | Build | Answer |
 |---|---|
-| **Melee** | it comes to you. Step or dash out, then hit it for the 50 f it's stuck: 3 u back is 30 f of walking, or one dash. A push of 0.5 u or more **swats it out of the air** (Sledge 2.2 u, Riot Shield 1.2 u; both also work on elites) |
+| **Melee** | it comes to you. Step or dash out, then hit it for the 50 f it's stuck: 3 u back is 30 f of walking, or one dash. A push of 1.1 u or more (Q-233) **swats it out of the air** (Sledge 2.2 u, Riot Shield 1.2 u; both also work on elites) |
 | **Aimed** | you know where it will be 45 f ahead: line up the Railgun on the circle |
 | **Auto** | keep walking. The slam misses anyone who moves, and autos hit it while it's stuck |
 

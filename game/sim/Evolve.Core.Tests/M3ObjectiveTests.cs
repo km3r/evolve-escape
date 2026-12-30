@@ -57,7 +57,7 @@ public class M3ObjectiveTests
             }
         }
         Assert.True(s.World.InBreak, "the Purge wave reached its quota");
-        Assert.True(s.World.Wave!.Value.Kills >= 45);
+        Assert.True(s.World.Wave!.Value.Kills >= PurgeObjective.QuotaFor((PurgeParams)TestContent.Base.Wave("wave/cellblock-purge").ObjectiveParams, 1));
     }
 
     [Fact]

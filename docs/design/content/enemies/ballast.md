@@ -39,7 +39,7 @@ No contact damage.
 | **Auto** | it walks past you; it's the closest thing when it sits. No push needed, only time |
 
 ## Statuses and knockback
-Pushed like any normal enemy, heavy as it looks: that's the point. Slow and freeze work while it walks. Frozen while sitting, it still weighs.
+Pushed like any normal enemy, heavy as it looks: that's the point. Only a push of 1.1 u or more stops its sweep (Q-233). Slow and freeze work while it walks. Frozen while sitting, it still weighs.
 
 ## Wave role
 W4 Hold and the hard Ascend in W5. Pairs with Rail Gunners. Never with Brutes at 1P: two slow sweepers are one too many (in W4, Brute cap 1 at 1P).

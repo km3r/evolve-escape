@@ -246,13 +246,16 @@ public sealed partial class BreakScreen
     private static (int Serums, int Items) OwnedCount(World w, int p) => (w.Mutations(p).ToArray().Count(id => w.Content.Mutation(id).Kind == MutationKind.Serum), w.Items(p).Count);
 
     /// <summary>A quarter's open list: the button in focus opens its own; inside a list it stays open.</summary>
-    private static int OpenList(Panel s) => s.Focus[2].Row switch { >= BodyRow or < ButtonRow => -1, ButtonRow => Math.Clamp(s.Focus[2].Col, 0, 1), var row => ListOf(row) };
+    private static int OpenList(World w, Panel s) => s.Focus[2].Row switch { >= BodyRow or < ButtonRow => -1, ButtonRow => Math.Clamp(s.Focus[2].Col, FirstList(w), 1), var row => ListOf(row) };
+
+    /// <summary>The first list shown: serums, or items on a step of the ladder without serums (Q-230).</summary>
+    private static int FirstList(World w) => w.HasSerums ? 0 : 1;
 
     private BuildPage PageFor(World w, int p, Lay l)
     {
         Panel s = _p[p];
         Rect2 sec = l.Section;
-        var q = new BuildPage { Slots = [.. Ui.BodySlots], Unfolded = !l.Small, Text = l.Large ? TBody : TMin };
+        var q = new BuildPage { Slots = w.HasImplants ? [.. Ui.BodySlots] : [], Unfolded = !l.Small, Text = l.Large ? TBody : TMin };
         float line = Line(TMin), bodyW = MathF.Round(sec.Size.X * (l.Large ? 0.27f : l.Small ? 0.29f : 0.31f)), gap = l.Large ? S3 : S2, split = l.Large ? S5 : S3;
         // The body: as large as its column allows, a picture of a fixed shape. With height to spare, your strains go under it.
         int strains = q.Unfolded ? Math.Min(StrainRows(w, p).Count, 5) : 0;
@@ -275,12 +278,14 @@ public sealed partial class BreakScreen
             tileH += q.NameH;
         }
         q.Tiles = Cells(right, w.SlotsShown(p), tileH, l.Large ? S3 : S2);
-        q.Heads = Cells(new Rect2(right.Position.X, right.Position.Y + tileH + gap, right.Size.X, headH), 2, headH, l.Large ? S4 : S2);
-        float y = q.Heads[0].End.Y + (q.Unfolded ? 0 : gap);
+        int first = FirstList(w);
+        q.Heads = Cells(new Rect2(right.Position.X, right.Position.Y + tileH + gap, right.Size.X, headH), 2 - first, headH, l.Large ? S4 : S2);
+        if (first > 0) q.Heads = [default, q.Heads[0]]; // the items have the whole width
+        float y = q.Heads[1].End.Y + (q.Unfolded ? 0 : gap);
         if (!q.Unfolded)
         {
             q.Box = new Rect2(right.Position.X, y, right.Size.X, right.End.Y - y);
-            q.Open = OpenList(s);
+            q.Open = OpenList(w, s);
             if (q.Open < 0) return q;
             var own = new OwnList { Own = OwnedOf(w, p, q.Open) };
             q.Lists[q.Open] = own;
@@ -294,7 +299,7 @@ public sealed partial class BreakScreen
         }
         // Both lists side by side, as tall as the longer one needs; the box takes the rest and never gets too small to explain.
         float least = Line(TLabel) + 5 * Line(q.Text) + S4;
-        for (int list = 0; list < 2; list++)
+        for (int list = first; list < 2; list++)
         {
             var at = new Rect2(q.Heads[list].Position.X, y, q.Heads[list].Size.X, right.End.Y - least - gap - y);
             int focus = s.Focus[2].Row is int row and >= SerumRow0 and < BodyRow && ListOf(row) == list ? row - FirstRow(list) : 0;
@@ -310,7 +315,7 @@ public sealed partial class BreakScreen
             own.OnHeading = true;
             q.Lists[list] = own;
         }
-        y += q.Lists.Max(o => Math.Clamp(o!.Rows.Count, 1, o.PerPage)) * (line + CellPad + S1) - S1 + gap;
+        y += q.Lists.OfType<OwnList>().Max(o => Math.Clamp(o.Rows.Count, 1, o.PerPage)) * (line + CellPad + S1) - S1 + gap;
         q.Box = new Rect2(right.Position.X, y, right.Size.X, MathF.Min(right.End.Y - y, least + 3 * Line(q.Text))); // no taller than words can fill
         return q;
     }
@@ -388,7 +393,7 @@ public sealed partial class BreakScreen
     {
         BuildPage q = PageFor(w, p, l);
         for (int i = 0; i < w.WeaponCount(p); i++) items.Add(new Item(Kind.Tile, i, 0, i, q.Tiles[i]));
-        for (int i = 0; i < 2 && !q.Unfolded; i++) items.Add(new Item(Kind.OwnedButton, i, ButtonRow, i, q.Heads[i]));
+        for (int i = FirstList(w); i < 2 && !q.Unfolded; i++) items.Add(new Item(Kind.OwnedButton, i, ButtonRow, i, q.Heads[i]));
         for (int list = 0; list < 2; list++)
         {
             if (q.Lists[list] is not OwnList own) continue;
@@ -556,7 +561,7 @@ public sealed partial class BreakScreen
             bool focus = cur is { Kind: Kind.Tile } f && f.Index == i, partner = !focus && deeds.Count > 0 && deeds[0].Ready && (deeds[0].A == i || deeds[0].B == i);
             PictureTile(c, w, p, q.Tiles[i], i, focus, partner, l.Large, q.NameH);
         }
-        for (int i = 0; i < 2; i++)
+        for (int i = FirstList(w); i < 2; i++)
         {
             Rect2 r = q.Heads[i];
             string words = HeadWords(w, p, i);

@@ -28,10 +28,10 @@
       "rampSeconds": 20,
       "rampFrom": 0.4,
       "playerMultiplier": [
-        1.0,
-        1.4,
-        1.75,
-        2.1
+        0.7,
+        1.2,
+        1.95,
+        2.7
       ],
       "maxAlive": [
         25,

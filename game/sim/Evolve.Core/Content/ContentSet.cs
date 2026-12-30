@@ -344,6 +344,9 @@ public sealed class ContentSet
     /// <summary>Every difficulty (<c>registries/difficulties.json</c>, M4 Issue 4), sorted by <c>order</c>, ties by ID. Empty when no pack has one.</summary>
     public IReadOnlyList<DifficultyDef> Difficulties => _difficulties;
 
+    /// <summary>Every system a ladder step can close (<c>registries/tools.json</c>, Q-230).</summary>
+    public IReadOnlyList<ToolDef> Tools { get; internal set; } = [];
+
     /// <summary>A difficulty by ID, or null.</summary>
     public DifficultyDef? Difficulty(string id) => Array.Find(_difficulties, d => d.Id == id);
 

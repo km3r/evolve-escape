@@ -12,7 +12,7 @@ public class EnemyPacingTests
     {
         var idle = new PlayerCommand[SimConstants.MaxPlayers];
         var seen = new HashSet<string>();
-        var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 1, PlayerWeapons = ["weapon/security-smg"], Wave = wave, Seed = 3, Difficulty = difficulty });
+        var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = 4, PlayerWeapons = [.. Enumerable.Repeat("weapon/security-smg", 4)], Wave = wave, Seed = 3, Difficulty = difficulty });
         Assert.True(s.Console("god all on").Ok);
         for (int t = 0; t < 40 * SimConstants.TickRate; t++)
         {

@@ -45,5 +45,6 @@
         "cooldownTicks": 150
       }
     }
-  ]
+  ],
+  "resist": {"steadyUnder": 1.1}
 }

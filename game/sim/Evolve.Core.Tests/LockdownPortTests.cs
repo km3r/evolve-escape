@@ -49,7 +49,7 @@ public class LockdownPortTests
         Assert.Equal(seeds, want.Length);
         var o = new BotRunOptions { Seeds = seeds, Players = players, Wave = $"wave/{boss}", God = god, Jobs = seeds, BudgetMsPerTick = TestBudget.Ms,
                                     Profile = god ? BotProfile.Perfect : BotProfile.HumanNormal };
-        BotRunSummary got = BotRunner.Run(TestContent.Base, o);
+        BotRunSummary got = BotRunner.Run(TestContent.PreLadderBosses, o);
         for (int i = 0; i < seeds; i++)
         {
             Assert.Equal(want[i].GetProperty("game_s").GetDouble(), Math.Round(got.Runs[i].GameSeconds, 2));

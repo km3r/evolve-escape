@@ -20,6 +20,9 @@ public sealed record ApplyResult(ProfileData Profile, int Research, IReadOnlyLis
     /// <summary>The challenges evaluated after research (M4 Issue 8), in registry order; empty for scenario and debug runs.</summary>
     public IReadOnlyList<ChallengeOutcome> Challenges { get; init; } = [];
 
+    /// <summary>The step of the ladder this run opened (Q-230), or null.</summary>
+    public DifficultyDef? OpenedStep { get; init; }
+
     /// <summary>Everything this run unlocked (challenge completions), in the order they completed.</summary>
     public IEnumerable<string> NewUnlocks => Challenges.SelectMany(c => c.Unlocked);
 }
@@ -42,7 +45,8 @@ public static class ProfileRules
         ApplyResult applied = Apply(profile, result, date, content.Meta, DifficultyOf(result, content));
         if (result.Scenario || result.Tainted) return applied;
         (ProfileData next, IReadOnlyList<ChallengeOutcome> outcomes) = ChallengeRules.Evaluate(content, applied.Profile, result, date);
-        return applied with { Profile = next, Challenges = outcomes };
+        (next, DifficultyDef? opened) = LadderRules.Beat(content, next, result);
+        return applied with { Profile = next, Challenges = outcomes, OpenedStep = opened };
     }
 
     /// <summary>

@@ -28,7 +28,8 @@ Use these terms in every doc. If a term is missing, add it here instead of inven
 | Reaction | A combo from applying a second element (e.g. Shatter); consumes both statuses | combo |
 | Cascade | Any follow-up effect (proc, reaction, chain, on-death spread, set-bonus spread). Goes through the deferred event queue, with a depth limit and a per-tick budget (`design/interactions.md`) | chain reaction (loosely) |
 | Kill credit | The player whose hit or reaction trigger dealt the killing damage; DoT and lingering patches credit whoever applied them | last hit |
-| Ascension | A stackable difficulty level unlocked after a win | heat, danger |
+| Step, ladder | The difficulties in order, Easy to Ascension 5; beating one opens the next (Q-230) | tier, level |
+| Ascension | A step after Hard. A1 to A3 each open a way to build, A4 and A5 only add threats | heat, danger |
 | Research data | The between-runs unlock currency (name TBD) | meta currency |
 | Biome | A themed group of waves sharing arenas and an enemy roster, ending in a boss (3 per run) | world, act |
 | Mutation | A trait chosen at even level-ups that changes the character and all weapons with a matching tag; a serum or an implant (tag `mutation:`) | perk, trait |
