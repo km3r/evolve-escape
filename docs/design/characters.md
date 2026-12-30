@@ -1,6 +1,6 @@
 # Characters (test subjects)
 
-Status: Draft (direction decided 2026-11-03). **"Team roles" role registry: Proposed 2026-11-13** (debrief C3) · Owner: systems-designer · Last updated: 2026-11-14
+Status: Draft (direction decided 2026-11-03). **"Team roles" role registry: Proposed 2026-11-13** (debrief C3) · Owner: systems-designer · Last updated: 2026-12-30
 
 ## Direction (decided)
 - Characters are escaped **test subjects**. Each has:
@@ -17,6 +17,25 @@ Status: Draft (direction decided 2026-11-03). **"Team roles" role registry: Prop
 - **Restriction rule:** a character that "can't use `family:X`" can't hold **any** weapon with `family:X`, including Evolved weapons that have it as a second family (`interactions.md` §5.2).
 - A character's **element rule is a fill** and ranks first in fill order (`progression.md` §3.3).
 - Every character mechanic that spawns summons uses the shared cap of 6 per player.
+
+## Choice of start (built 2026-12-30)
+Each character can start with one of **two weapons**, Baseline with **any** weapon the profile has unlocked. Picked at character select (LB / RB), one player at a time, kept by retry and "same team again". The second weapon is another way to play the same rule, about as strong as the first. Data: `startingWeapons` (the default, and always what bots use), `startingChoices`, `startingAny`. Win rates: `docs/balance/2026-12-30-more-to-build-with.md`.
+
+| Character | Default | Or | What changes |
+|---|---|---|---|
+| Baseline | Security SMG | any | try a weapon before you build on it |
+| Breaker | Sledge | Cattle Prod | automatic, two at a time; heals by hitting |
+| Bulwark | Bone Saw | Riot Shield | pushes instead of cutting |
+| Carrier | Acid Sprayer | Needle Gun | corrodes from a distance, without aiming |
+| Cryo Failure | Security SMG | Frost Harpoon | aimed: yanks them in, chilled |
+| Medic Specimen | Security SMG | Needle Gun | weakens targets for the team |
+| Meltdown | Incinerator | Plasma Cutter | automatic, one target, very close |
+| Overclocked | Flare Pistol | Revolver | few heavy shots |
+| Sightline | Railgun | Revolver | faster, no pierce |
+| Swarm Host | Attack Drone | Leech Swarm | leeches that heal it |
+| The Gambler | Tesla Coil | Gravity Gun | aimed, from a distance |
+| Triage | Spore Pod | Flare Pistol | aimed: marks targets for the team |
+| Twin | Flare Pistol | Cryo Grenade | freezes packs for the partner |
 
 ## Stats (~15+, Brotato-like; draft list and names)
 | Group | Stat | Notes |

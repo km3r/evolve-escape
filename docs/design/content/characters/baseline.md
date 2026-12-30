@@ -1,6 +1,6 @@
 # Character: Subject 01 "Baseline"
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-30
 
 ## Pitch
 The control subject: no modifiers, no rule. Teaches the game and is the reference every other character is balanced against.
@@ -22,9 +22,10 @@ The control subject: no modifiers, no rule. Teaches the game and is the referenc
 | Stats | all base values (the stat registry defaults); Threat and Support power at base |
 | Weapon slots | 4 (base) |
 | Restrictions | none |
+| Choice of start (2026-12-30) | **any weapon the profile has unlocked** (`startingAny`; Security SMG unless changed, and always for bots). Baseline's only own thing before Ascension 1 |
 
 ## Unique rules
-None. That *is* the rule: Baseline is the zero point for every balance comparison (eDPS, TTK, win rate).
+No rule in play; the choice of start is its one extra. Baseline is the zero point for every balance comparison (eDPS, TTK, win rate).
 
 ## Growth
 - Fills, picks and recipes work exactly as written in `progression.md`; no fill sources at run start, so the first element fill a Baseline takes comes from a mutation (§3.3).

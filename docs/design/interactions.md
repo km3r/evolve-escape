@@ -51,6 +51,7 @@ Effects refer to **tags**, never to specific item names. The list below is **clo
 | | `on-hurt` | effect | When the owner takes a **non-dodged `hit`** from an enemy that deals ≥ 1 damage after §2.3 (zone ticks, hazards, i-framed and dodged hits never fire it). One firing per damage instance. New M2 (Myo 3, Reactive Plating) | |
 | | `on-freeze` | effect | When a freeze the owner **causes** starts (owner = applier of the stack that reached `freezeAt`), incl. a boss becoming Frosted (§4.4, §7.1). New M2 (Cryo-line 3) | |
 | | `on-pickup` | effect | The owner picks up currency from the floor, at the pickup; not the wave-end collection. New 2026-12-29 (Medic Specimen, Stim Drip) | |
+| | `on-heal` | effect | One of the owner's heals gives a player HP, the owner included: a `verb/heal`, or a heal pickup the owner collects (once per player healed). Not regeneration, weapon healing (lifesteal) or the heal between waves. A heal from an effect is that effect's follow-up (§3), so heals that answer heals end. New 2026-12-30 (Crash Cart) | |
 | | `on-pulse` | effect | Every half second of a running wave while the owner is up, at their position; `cooldownFrames` makes it slower. New 2026-12-25 (Frost Halo, Static Soles) | |
 | | `on-fire` | effect | When one of the owner's weapons fires a shot (a fired cycle, §5.5; not continuous cycles). New M2 (Hydra Gland; ADR-0003 example) | |
 | | `on-self-disable` | effect | When a self-disable of the owner **starts** (today: the Overclocked vent, after its warning). New M2 (Discharge Coil) | |
@@ -83,7 +84,7 @@ Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee`
 | **Count sources** (M2) | modifier/damage field `perCount: { source, amount }`; `count-source` plug-in registry: `count/strains-held`, `count/empty-weapon-slots`, `count/player-level` | Users: Adaptive Cortex, Minimalist Kit, level-scaled mutation damage (Spring Tendons, Frost Treads, Discharge Coil). Damage params also take `perStat` (Myo 3: armor) |
 | **While held** (2026-12-22) | weapon `whileHeld`: stat changes for the holder; every copy counts, gone when sold, combined or fused. Melee weapons: +2 armor and 1% lifesteal on `family:melee` | `docs/balance/2026-12-22-melee-and-items.md` |
 | **Lifesteal** (2026-12-22) | `stat/lifesteal`: weapon hits and weapon clouds heal the owner by that share of the damage that reached HP. Not status, reactions, chain hits, shields or objective targets. Fires no heal triggers | capped at `combat.json` `lifestealCap` (1.5% of max HP per second) |
-| **Combo themes** (2026-12-23) | registry `links` (`link/crit`, `link/blast`, `link/kill`, `link/dash`, `link/implant`, `link/armor`, `link/health`, `link/aim`); items name theirs in `links`, a theme names its weapon tags and mutations. Only offers and card marks read them | `shop.json` `nudge`: +80% weight per piece owned, up to 3; weapon cards 30% and mutations 50% of that |
+| **Combo themes** (2026-12-23) | registry `links` (`link/crit`, `link/blast`, `link/kill`, `link/dash`, `link/implant`, `link/armor`, `link/health`, `link/aim`, `link/tech`, `link/status`, `link/heal`); items name theirs in `links`, a theme names its weapon tags and mutations. Only offers and card marks read them | `shop.json` `nudge`: +80% weight per piece owned, up to 3; weapon cards 30% and mutations 50% of that |
 | **Blast size** (2026-12-23) | `stat/blast-size`: radius of the player's effect blasts, lob bursts, mines and clouds × (1 + it). Not sprays, beams or enemy blasts | 0 to +150% |
 | **Weapon healing limit** (2026-12-23) | `stat/lifesteal-rate`: the lifesteal limit × (1 + it). It adds no healing by itself | 0 to +300% |
 | **Weapon knockback** (2026-12-23) | delivery params: `delivery/strike` `knockback` + `knockbackEveryTicks` (away from the player), `delivery/cone` `knockback` / `fallbackKnockback` (along the aim). Same push as `verb/area-damage` | elites ×0.5; bosses and `resist.displace: immune` don't move |
@@ -98,6 +99,10 @@ Removed: `fused` (use `tier:evolved`), the duplicate `melee` (now `family:melee`
 | **Heal whoever is hurt most** (Q-236, 2026-12-30) | `verb/heal` with `mostHurt` and `radius`: one target, the largest share of max HP lost within reach, the owner included; nobody hurt = nothing. `restFrames`: whoever another player just healed this way is passed over. Cue `cue/mended` | Triage |
 | **Pointing drones** (Q-236) | character field `dronePoint` (reach, half angle): while the player aims, all their drones circle and shoot the enemy nearest the aim line; none there = they wait out along it. Weapons that place drones follow too | Swarm Host |
 | **Link break** (Q-236) | `link.breakBuff` + `breakFrames` (both players), `link.dronesAlone` (a solo run: small drones hold the link; they count in the drone cap), `link.saveAlone` (HP left after a save alone) | Twin |
+| **Hands off** (2026-12-30) | modifier `when: { handsOff: true }`: only while the player isn't aiming at all (no aim, grace or focus). Reads the player; `when: { aimed }` reads the hit | Autopilot |
+| **Heals that help** (2026-12-30) | `trigger:on-heal`; `verb/buff` `toHealed`: the boost goes to whoever was healed, not to the healer | Crash Cart |
+| **Pass on every element** (2026-12-30) | `verb/spread-status` with no `status`: each element status the target has, damage over time as strong as its strongest stack there; copies never react | Patient Zero |
+| **Choice of start** (2026-12-30) | character fields `startingChoices` (weapons to start with instead) and `startingAny` (any unlocked base weapon). Only at character select; the pick is the run's `PlayerWeapons`, so replays and retry keep it. Bots keep the default | every character; Baseline any |
 | **Revive speed** (Q-236) | `stat/revive-speed` (role `reviveSpeed`): × (1 + stat) on the channel, together with `revive.groupSpeed`; with several revivers the fastest counts | Triage |
 | **Effect cooldown** (M2) | effect field `cooldownFrames`, per owner per effect ID (per weapon where the spec says so) | Recursion/proc guard next to coefficient and depth (§3) |
 | **Offer fields** (M2) | mutation `exclusiveTo: character/<id>`; mutation `offerWeight`; item `unique`, item `rarity` (1–3; not a `tier:` tag, which is weapons only) | `economy-m2.md` §2, §6 |
@@ -1367,7 +1372,7 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 |---|---|---|---|---|
 | `item/ballistics-chip`, `item/surgical-steel` | Ballistics Chip, Surgical Steel | none; *rarity 1* | +10% family damage (Steel +1 armor) | higher-family rule |
 | `item/culture-medium` | Culture Medium | none; *rarity 1, unique, link/kill* | Each kill makes your bio weapons deal +8% damage for 6 s (up to 10 times) | 10 stacks; needs kills, so weak on bosses |
-| `item/power-cell` | Power Cell | none; *rarity 1, unique* | Tech weapons charge up: +4% damage each second of a wave, up to +80% | 40 stacks; starts from zero every wave |
+| `item/power-cell` | Power Cell | none; *rarity 1, unique, link/tech* | Tech weapons charge up: +4% damage each second of a wave, up to +80% | 40 stacks; starts from zero every wave |
 | `item/riot-vest` | Riot Vest | none; *rarity 1* | +2 armor, +8 max HP | DR clamp |
 | `item/magnet-glove` | Magnet Glove | none; *rarity 1* | +40% pickup, +3% move | nearest-player pull |
 | `item/minimalist-kit` | Minimalist Kit | none; *rarity 2, unique, perCount empty-weapon-slots* | +10% dmg per empty slot | slots − 1 |
@@ -1375,16 +1380,19 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 | `item/lockbox` | Lockbox | `effect:economy` `trigger:on-wave-end`; *rarity 2, unique* | `verb/grant-currency` 10% of wallet | max 15 per wave |
 | `item/ricochet-rounds` | Ricochet Rounds | `trigger:on-hit`; *rarity 3, unique* | `verb/spawn-projectile` bounce 40% | no self-trigger; ×0.5 |
 | `item/adrenaline-patch` | Adrenaline Patch | none; *rarity 1* | +6% attack speed. | one additive pool |
+| `item/autopilot` | Autopilot | none; *rarity 1, max 3* | Auto weapons deal +25% damage while you don't aim. | off while aiming; 3 copies; one additive pool |
 | `item/auto-loader` | Auto-Loader | none; *rarity 2* | Auto weapons attack 18% faster. Aimed weapons attack 10% slower. | one additive pool |
 | `item/black-budget` | Black Budget | none; *rarity 3* | +12% damage, +15 max HP. Each copy costs 50% more than the last. | each copy costs 50% more |
 | `item/blast-casing` | Blast Casing | none; *rarity 1, link/blast* | Explosions, sprays and other area attacks deal +70% damage. | one additive damage pool |
 | `item/blood-pump` | Blood Pump | none; *rarity 3, unique, link/armor, perCount armor* | Each armor lets your weapons heal you 2% faster (up to 40 armor). | 40 armor; needs lifesteal |
 | `item/courier-boots` | Courier Boots | none; *rarity 1, link/dash* | +8% move speed. Dash recharges 15% faster. | dash recharge caps at −75% |
+| `item/crash-cart` | Crash Cart | `trigger:on-kill` `trigger:on-heal`; *rarity 2, unique, link/kill, link/heal* | Every 10th kill heals whoever is hurt most within 8 m (you 1, a teammate 3). Anyone you heal deals +20% damage for 5 s. | one stack per player whoever heals; a heal must restore HP |
+| `item/docking-bay` | Docking Bay | none; *rarity 2, max 3, link/tech* | +1 small drone. Drones, turrets and mines deal +35% damage. | 6 drones out; 3 copies |
 | `item/cracked-ampoule` | Cracked Ampoule | none; *rarity 2* | +20% damage. -10 max HP. | max HP never drops below 1 |
 | `item/donor-bag` | Donor Bag | none; *rarity 2, unique, link/health* | Your weapons heal you for 0.25% of their damage. -6 max HP. | lifesteal caps at 1.5% of max HP per second |
-| `item/element-mixer` | Element Mixer | none; *rarity 2, unique* | +9% damage for each different element on your weapons. | the number of elements |
+| `item/element-mixer` | Element Mixer | none; *rarity 2, unique, link/status* | +9% damage for each different element on your weapons. | the number of elements |
 | `item/feedback-loop` | Feedback Loop | `trigger:on-kill`; *rarity 2, unique, link/kill* | Each kill gives +1% attack speed for 3 s (up to 20 times). | 20 stacks, 3 s |
-| `item/field-drip` | Field Drip | none; *rarity 1, unique, link/health* | +0.2 HP per second. Heal pickups heal you 25% more. | sold once |
+| `item/field-drip` | Field Drip | none; *rarity 1, unique, link/health, link/heal* | +0.2 HP per second. Heal pickups heal you 25% more. | sold once |
 | `item/firing-solution` | Firing Solution | `trigger:on-hit`; *rarity 3, unique, link/aim* | Each hand-aimed hit gives +2% attack speed for 3 s (up to 10 times). | 10 stacks, 3 s |
 | `item/hollow-needles` | Hollow Needles | none; *rarity 1, link/crit* | +80% crit damage. | crit chance caps at 100% |
 | `item/hot-mic` | Hot Mic | none; *rarity 2, unique, link/crit* | Each of your crits makes you and allies within 6 m attack 5% faster for 4 s (up to 4 times) | 4 stacks, shared by every owner's Hot Mic |
@@ -1394,6 +1402,7 @@ Specs: `docs/design/content/strains/`, `mutations/`; numbers `content/economy-m2
 | `item/nerve-stapler` | Nerve Stapler | `trigger:on-hit`; *rarity 3, unique, link/crit* | Each crit gives +4% crit chance for 4 s (up to 8 times). | 8 stacks, 4 s |
 | `item/overflow-valve` | Overflow Valve | none; *rarity 2, unique, link/health* | +45% damage while above 90% HP. | off below 90% HP |
 | `item/pain-loop` | Pain Loop | `trigger:on-hurt`; *rarity 2, unique, link/armor* | Each hit you take gives +12% damage for 5 s (up to 4 times). | 4 stacks, 5 s |
+| `item/patient-zero` | Patient Zero | `trigger:on-kill`; *rarity 3, unique, link/kill, link/status* | Enemies you kill pass their burn, chill, jolt and corrode at full stacks to the 5 nearest within 5 m. | copies never react; 5 enemies a kill |
 | `item/panic-button` | Panic Button | `trigger:on-hurt`; *rarity 1, unique, link/blast* | When you're hit, blast nearby enemies away (once per 5 s). | once per 5 s |
 | `item/phase-lining` | Phase Lining | `trigger:on-dash`; *rarity 2, unique, link/dash* | After a dash, take 35% less damage for 2.5 s. | total damage reduction caps at 65% |
 | `item/quick-release-heels` | Quick-Release Heels | `trigger:on-kill`; *rarity 1, unique, link/dash, link/kill* | Each kill makes your dash recharge 4% faster for 5 s (up to 10 times). | 10 stacks; dash recharge caps at −75% |
