@@ -184,7 +184,7 @@ public class PyroToxinTests
     [Fact]
     public void Antivenom_Sac_counts_corroded_enemies_near_you_live()
     {
-        World w = Solo("mutation/antivenom-sac");
+        World w = Solo("mutation/antivenom-sac", "weapon/bone-saw"); // too short to reach the vines: mines would react with the corrode
         StatDef dr = C.Stats.Get("stat/damage-reduction");
         int[] near = [.. Enumerable.Range(0, 3).Select(i => w.SpawnEnemy("enemy/snare-vine", 3f + i, 0f, -1, 500f))];
         int far = w.SpawnEnemy("enemy/snare-vine", 11f, 0f, -1, 500f);

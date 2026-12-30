@@ -8,10 +8,12 @@
     "maxPerSecond": 25
   },
   "biomes": [
-    "biome/overgrown-labs"
+    "biome/overgrown-labs",
+    "biome/long-lift"
   ],
   "requiresMovement": true,
   "excludeEnemies": [
+    "enemy/cutter",
     "enemy/crawler",
     "enemy/hive-node",
     "enemy/stalker",

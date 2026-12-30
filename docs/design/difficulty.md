@@ -3,6 +3,7 @@
 Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; structure decided 2026-11-03; other numbers are proposals) · Owner: difficulty-designer · Last updated: 2026-11-20
 
 ## Structure (decided)
+> **Superseded in part by Q-230 (user, 2026-12-29):** one ladder, Easy to Ascension 5; each step opens the next and has its own length and tools. New numbers and threats: `docs/reviews/2026-12-29-balance-review/difficulty.md` (Proposed, not built). The bullets below on open modes and ascension, and the A1–A10 draft, are out of date.
 - **Easy / Normal / Hard**, available from the start.
 - **Ascension levels** unlock after a win (proposal: after the first Normal win). Each one stacks one named twist on top of the base mode. The first profile to unlock an ascension level unlocks it for the whole group (owner call).
 - **One difficulty for the whole team** (Q-036). No per-player difficulty and no per-player assists that change difficulty. **Input settings** (aim-assist strength, remapping, hold/toggle, deadzones) are per player; **visual settings** (shake, flashes, colorblind mode, text size) are global, because everyone shares one screen (Q-043).

@@ -23,10 +23,16 @@
       ]
     ],
     "vents": [
-      3,
+      2,
       3,
       4,
       4
+    ],
+    "hpMultiplier": [
+      1,
+      2.4,
+      3.15,
+      3.9
     ],
     "ventHp": 260,
     "ventEnemy": "enemy/vent",

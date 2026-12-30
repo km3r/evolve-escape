@@ -13,7 +13,7 @@
   "stats": {
     "damage": 2.7,
     "attacksPerSecond": 10,
-    "range": 3.8,
+    "range": 5,
     "procCoefficient": 0.09
   },
   "delivery": {

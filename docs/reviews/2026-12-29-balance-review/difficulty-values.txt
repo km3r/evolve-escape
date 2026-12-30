@@ -1,0 +1,143 @@
+waves/bay-survive.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/brood.json | params.link.pauseScale.byUp | [1.0, 1.0, 1.0, 0.9] -> [1.4, 1.2, 1, 0.9]
+waves/brood.json | spawns.budget.rate | 11 -> 8.03
+waves/brood.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.4, 1.2, 1.95, 2.7]
+waves/cellblock-escape.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/cellblock-hold.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/cellblock-hunt-hard.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/cellblock-hunt.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/cellblock-lockdown.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/cellblock-purge.json | params.quota | [48, 67, 84, 101] -> [34, 67, 84, 101]
+waves/cellblock-purge.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/cellblock-survive-c1.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/cellblock-survive.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/checkpoint-hold.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.55, 1.2, 1.95, 2.7]
+waves/checkpoint-lockdown-hardened.json | params.vents | [4, 4, 5, 5] -> [3, 4, 5, 5]
+waves/checkpoint-lockdown-hardened.json | spawns.pool | ["enemy/crawler", "enemy/lunger", "enemy/guard", "enemy/bloater", "enemy/brute", "enemy/shield-projector", "enemy/sentry", "enemy/sniper-drone", "enemy/stalker", "enemy/spitter", "enemy/slammer"] -> ["enemy/crawler", "enemy/lunger", "enemy/guard", "enemy/bloater", "enemy/shield-projector", "enemy/sentry", "enemy/stalker", "enemy/spitter", "enemy/slammer"]
+waves/checkpoint-lockdown-hardened.json | spawns.poolWeights | [6, 3, 3, 2, 1, 1, 1, 1, 4, 2, 1] -> [6, 3, 3, 2, 1, 1, 4, 2, 1]
+waves/checkpoint-lockdown-hardened.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.5, 1.2, 1.95, 2.7]
+waves/checkpoint-lockdown-hardened.json | params.hpMultiplier | null -> [1, 2.13, 2.8, 3.47]
+waves/checkpoint-lockdown.json | params.vents | [3, 3, 4, 4] -> [2, 3, 4, 4]
+waves/checkpoint-lockdown.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.6, 1.2, 1.95, 2.7]
+waves/checkpoint-lockdown.json | params.hpMultiplier | null -> [1, 2.4, 3.15, 3.9]
+waves/dock-hunt.json | spawns.budget.rate | 18 -> 41.94
+waves/dock-hunt.json | spawns.budget.playerMultiplier | [1, 1.6, 2.1, 2.6] -> [0.7, 1.6, 2.5, 3.2]
+waves/dock-purge.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/foreman.json | spawns.budget.rate | 8 -> 10.4
+waves/foreman.json | spawns.budget.playerMultiplier | [1, 1.5, 2, 2.5] -> [0.7, 1.5, 2, 2.5]
+waves/freight-escape.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.55, 1.2, 1.95, 2.7]
+waves/labs-escape.json | spawns.budget.rate | 20.45 -> 22.5
+waves/labs-escape.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.6, 1.2, 1.95, 2.7]
+waves/labs-hold.json | spawns.budget.rate | 12.99 -> 7.92
+waves/labs-hold.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.55, 1.2, 1.75, 2.2]
+waves/labs-hunt-hard.json | spawns.budget.rate | 13.0 -> 14.3
+waves/labs-hunt-hard.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/labs-hunt.json | spawns.budget.rate | 9.36 -> 10.3
+waves/labs-hunt.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/labs-nest-hard.json | params.vents | [4, 4, 5, 5] -> [3, 4, 5, 5]
+waves/labs-nest-hard.json | params.hpMultiplier | [1.0, 1.8, 2.6, 3.4] -> [1, 2.4, 3.47, 4.5]
+waves/labs-nest-hard.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.6, 1.2, 1.95, 2.7]
+waves/labs-nest.json | params.vents | [3, 3, 4, 4] -> [2, 3, 4, 4]
+waves/labs-nest.json | spawns.budget.rate | 14.36 -> 12.21
+waves/labs-nest.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.6, 1.2, 1.95, 2.7]
+waves/labs-nest.json | params.hpMultiplier | null -> [1, 2.4, 3.15, 3.9]
+waves/labs-purge.json | params.quota | [96, 134, 168, 202] -> [67, 134, 168, 202]
+waves/labs-purge.json | spawns.budget.rate | 13.3 -> 16.62
+waves/labs-purge.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/labs-survive-c1.json | spawns.budget.threat | 525.0 -> 320.25
+waves/labs-survive-c1.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/labs-survive.json | spawns.budget.threat | 252.0 -> 277.2
+waves/labs-survive.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/lift-ascend-c1.json | spawns.budget.rate | 12 -> 25.33
+waves/lift-ascend-c1.json | spawns.budget.playerMultiplier | [1.0, 1.6, 2.3, 3.0] -> [0.7, 1.6, 2.4, 3.4]
+waves/lift-ascend-hard.json | spawns.budget.rate | 15 -> 31.67
+waves/lift-ascend-hard.json | spawns.budget.playerMultiplier | [1.0, 1.6, 2.3, 3.0] -> [0.7, 1.6, 2.4, 3.4]
+waves/lift-ascend.json | spawns.budget.rate | 10 -> 22.57
+waves/lift-ascend.json | spawns.budget.playerMultiplier | [1.0, 1.7, 2.5, 3.3] -> [0.7, 1.2, 2.0, 3.0]
+waves/lift-clamps.json | spawns.budget.rate | 12 -> 29.7
+waves/lift-clamps.json | spawns.budget.playerMultiplier | [1, 1.7, 2.4, 3.1] -> [0.7, 1.7, 2.4, 3.1]
+waves/lift-escape.json | spawns.budget.rate | 22 -> 43.25
+waves/lift-escape.json | spawns.budget.playerMultiplier | [1, 1.6, 2.1, 2.8] -> [0.7, 1.6, 2.3, 3.2]
+waves/lift-hold.json | spawns.budget.rate | 10 -> 23.3
+waves/lift-hold.json | spawns.budget.playerMultiplier | [1, 2.0, 3.4, 4.6] -> [0.7, 1.8, 3.2, 4.8]
+waves/lift-hunt.json | spawns.budget.rate | 12 -> 27.96
+waves/lift-hunt.json | spawns.budget.playerMultiplier | [1, 1.7, 2.3, 2.8] -> [0.7, 1.7, 2.5, 3.2]
+waves/lift-purge.json | params.quota | [300, 480, 600, 720] -> [210, 480, 600, 720]
+waves/lift-purge.json | spawns.budget.rate | 17 -> 39.61
+waves/lift-purge.json | spawns.budget.playerMultiplier | [1, 1.8, 2.35, 2.9] -> [0.7, 1.8, 2.6, 3.6]
+waves/lockdown-ai.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.5, 1.2, 1.95, 2.7]
+waves/retriever.json | spawns.budget.rate | 3 -> 4.5
+waves/retriever.json | spawns.budget.playerMultiplier | [1, 1.5, 2, 2.5] -> [0.7, 1.5, 2, 2.5]
+waves/specimen-zero.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/top-survive.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/tunnel-escape.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+waves/warden-unit.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.5, 1.2, 1.95, 2.7]
+waves/worn-hold.json | spawns.budget.playerMultiplier | [1.0, 1.4, 1.75, 2.1] -> [0.7, 1.2, 1.95, 2.7]
+enemies/brood-claw.json | stats.hp | 5800 -> 4400
+enemies/brood-claw.json | stats.contactDamage | 8 -> 5
+enemies/brood-claw.json | boss.hpByPlayers | [1.0, 1.3, 1.6, 1.9] -> [1, 1.5, 2.2, 3.1]
+enemies/brood-claw.json | boss.attacks.rake.steps[0].telegraph.strike.damage | 18 -> 12
+enemies/brood-claw.json | boss.attacks.charge.steps[0].params.damage | 30 -> 20
+enemies/brood-claw.json | boss.attacks.charge-twice.steps[0].params.damage | 30 -> 20
+enemies/brood-maw.json | stats.hp | 5400 -> 4100
+enemies/brood-maw.json | stats.contactDamage | 8 -> 5
+enemies/brood-maw.json | boss.hpByPlayers | [1.0, 1.3, 1.6, 1.9] -> [1, 1.5, 2.2, 3.1]
+enemies/brood-maw.json | boss.attacks.spit-fan.steps[0].params.damage | 11 -> 7
+enemies/brood-maw.json | boss.attacks.acid-lob.steps[0].params.damage | 14 -> 9
+enemies/brood-maw.json | boss.attacks.acid-lob.steps[0].params.poolDamage | 4 -> 3
+enemies/brood-maw.json | boss.attacks.beam.steps[0].params.damage | 20 -> 13
+enemies/foreman.json | stats.contactDamage | 8 -> 10
+enemies/foreman.json | boss.attacks.swing.steps[0].telegraph.strike.damage | 18 -> 23
+enemies/foreman.json | boss.attacks.scrap.steps[0].params.damage | 14 -> 18
+enemies/foreman.json | boss.attacks.charge.steps[0].params.damage | 28 -> 36
+enemies/foreman.json | boss.fragments.sit[0].params.damage | 24 -> 31
+enemies/foreman.json | boss.fragments.sit[0].on.timeout[0].telegraph.strike.damage | 18 -> 23
+enemies/lockdown-core.json | stats.hp | 4500 -> 3500
+enemies/lockdown-core.json | boss.hpByPlayers | [1.0, 1.8, 2.6, 3.3] -> [1, 2.0, 3.6, 5.6]
+enemies/lockdown-core.json | boss.attacks.purge.steps[0].telegraph.strike.damage | 25 -> 18
+enemies/lockdown-core.json | boss.attacks.deploy.steps[0].do[0].impact.damage | 10 -> 7
+enemies/lockdown-core.json | boss.attacks.live-floor.steps[0].params.damagePerTick | 7 -> 5
+enemies/lockdown-core.json | boss.attacks.sweep-laser.steps[0].params.damage | 18 -> 13
+enemies/lockdown-core.json | boss.director[0].params.pushDamage | 8 -> 6
+enemies/retriever-claw.json | stats.contactDamage | 8 -> 12
+enemies/retriever-claw.json | boss.attacks.swap.steps[0].params.damage | 15 -> 22
+enemies/retriever-claw.json | boss.attacks.slam.steps[0].telegraph.strike.damage | 28 -> 42
+enemies/retriever-claw.json | boss.attacks.scrape.steps[0].telegraph.strike.damage | 18 -> 27
+enemies/retriever-head.json | stats.contactDamage | 8 -> 12
+enemies/retriever-head.json | boss.attacks.rise.steps[0].params.damage | 15 -> 22
+enemies/retriever-head.json | boss.attacks.lamp.steps[0].params.damage | 20 -> 30
+enemies/retriever-head.json | boss.attacks.rivets.steps[0].params.damage | 12 -> 18
+enemies/specimen-zero.json | stats.hp | 30000 -> 22000
+enemies/specimen-zero.json | stats.contactDamage | 10 -> 6
+enemies/specimen-zero.json | boss.phases[0].gapFrames | 30 -> 48
+enemies/specimen-zero.json | boss.phases[1].gapFrames | 24 -> 42
+enemies/specimen-zero.json | boss.phases[2].gapFrames | 18 -> 36
+enemies/specimen-zero.json | boss.hpByPlayers | [1.0, 1.6, 2.3, 3.0] -> [1, 1.75, 3.0, 4.7]
+enemies/specimen-zero.json | boss.attacks.swipe.steps[0].telegraph.strike.damage | 18 -> 12
+enemies/specimen-zero.json | boss.attacks.stomp.steps[0].telegraph.strike.damage | 24 -> 16
+enemies/specimen-zero.json | boss.attacks.stomp.steps[1].telegraph.strike.damage | 24 -> 16
+enemies/specimen-zero.json | boss.attacks.acid-bands.steps[0].params.damagePerTick | 5 -> 3
+enemies/specimen-zero.json | boss.attacks.lob-rain.steps[0].params.damage | 18 -> 12
+enemies/specimen-zero.json | boss.attacks.lob-rain.steps[0].params.poolDamage | 4 -> 3
+enemies/specimen-zero.json | boss.attacks.spore-burst.steps[0].params.damage | 10 -> 6
+enemies/specimen-zero.json | boss.attacks.drool-beam.steps[0].params.damage | 22 -> 14
+enemies/specimen-zero.json | boss.fragments.spit[0].params.damage | 10 -> 6
+enemies/warden-unit.json | stats.hp | 2400 -> 2200
+enemies/warden-unit.json | stats.contactDamage | 8 -> 6
+enemies/warden-unit.json | boss.hpByPlayers | [1.0, 1.8, 2.6, 3.3] -> [1, 1.9, 3.1, 4.6]
+enemies/warden-unit.json | boss.attacks.sweep.steps[0].params.damage | 18 -> 14
+enemies/warden-unit.json | boss.attacks.charge.steps[0].params.damage | 28 -> 21
+enemies/warden-unit.json | boss.fragments.shock-ring.telegraph.strike.damage | 16 -> 12
+features/acid-pool.json | hurts.enemyMultiplier | null -> 3
+features/spore-vent.json | hurts.enemyMultiplier | null -> 3
+registries/combat.json | reviveCharges | [1, 2, 3, 4] -> [2, 2, 3, 4]
+registries/combat.json | secondWind.hpFraction | 0.5 -> 0.75
+registries/difficulties.json | difficulties[0].budgetMultiplier | 0.7 -> 0.92
+registries/difficulties.json | difficulties[0].enemyDamageMultiplier | 0.85 -> 1.0
+registries/difficulties.json | difficulties[0].bossHpMultiplier | 0.8 -> 1.0
+registries/difficulties.json | difficulties[0].objectiveHpMultiplier | 0.8 -> 0.9
+registries/difficulties.json | difficulties[0].xpPerKillMultiplier | 1.43 -> 1.09
+registries/difficulties.json | difficulties[0].currencyPerKillMultiplier | 1.43 -> 1.09
+registries/progression.json | xpMultiplier | [1.0, 0.72, 0.58, 0.47] -> [1.4, 0.83, 0.51, 0.37]
+registries/progression.json | currencyMultiplier | [1.0, 1.43, 1.72, 1.91] -> [1.4, 1.67, 1.54, 1.48]
+runs/three-biomes.json | waveEndHealFraction | null -> 0.35

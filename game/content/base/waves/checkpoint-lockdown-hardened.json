@@ -8,10 +8,16 @@
       "layout": "vents"
     },
     "vents": [
-      4,
+      3,
       4,
       5,
       5
+    ],
+    "hpMultiplier": [
+      1,
+      2.13,
+      2.8,
+      3.47
     ],
     "ventHp": 450,
     "ventEnemy": "enemy/vent",
@@ -97,6 +103,10 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/sniper-drone": "difficulty/hard",
+      "enemy/brute": "difficulty/hard"
     }
   },
   "arena": "arena/checkpoint",

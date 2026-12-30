@@ -4,9 +4,9 @@
   "unlock": { "type": "research", "cost": 30 },
   "tags": ["mode:auto", "family:firearm", "delivery:projectile", "tier:1"],
   "stats": {
-    "damage": 11,
+    "damage": 13,
     "attacksPerSecond": 1.4,
-    "range": 6,
+    "range": 7.5,
     "projectileSpeed": 18,
     "procCoefficient": 1.0
   },

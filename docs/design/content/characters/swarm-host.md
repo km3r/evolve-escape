@@ -15,16 +15,16 @@ It does not aim; it points, and they go.
 | Unlock condition | research 120 |
 
 ## Starting kit
-Attack Drone. No other changes. Numbers: `game/content/base/characters/swarm-host.json`.
+Attack Drone and 2 small drones. Numbers: `game/content/base/characters/swarm-host.json`.
 
 ## Unique rules
-1. **Hatches a small drone every 2 levels (max 6).** They never leave, and they grow with your level.
+1. **Starts with 2 small drones and hatches one every 2 levels (max 6, at level 8).** They never leave, and they grow with your level.
 2. **Can't use firearms.** The shop never offers them, and hybrids with a firearm part are refused.
 
 The Attack Drone counts toward the 6.
 
 ## Growth
-Weak for the first waves, strong once level 6 or so is reached. Exclusive implant: **Carapace Nest** (Torso).
+Two drones from the start (2026-12-29: alone it lost 13% of its runs in wave 2), all six at level 8. Exclusive implant: **Carapace Nest** (Torso).
 
 ## Co-op role
 | Players | Notes |
@@ -42,6 +42,6 @@ Hunched under a lump of five round honey-ochre cells, dark brown suit, big black
 Hive 3 with a Shock or Cryo weapon and six drones. Limits: cap 6, proc coefficient 0.25.
 
 ## Open / TBD
-- TBD (user): are the first two waves too weak?
+- Answered by the 2026-12-29 balance review: yes, so it starts with 2 drones.
 
 ## Review notes

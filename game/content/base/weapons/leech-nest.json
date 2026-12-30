@@ -13,7 +13,7 @@
   ],
   "inShop": false,
   "stats": {
-    "damage": 6.5,
+    "damage": 9,
     "attacksPerSecond": 1.8,
     "range": 8,
     "procCoefficient": 0.4

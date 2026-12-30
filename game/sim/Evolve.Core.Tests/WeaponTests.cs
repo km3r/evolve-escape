@@ -106,10 +106,16 @@ public class WeaponTests
     public void SporePod_LeavesFriendlyClouds_ThatCorrode_ThreePerCopy()
     {
         World w = Make("weapon/spore-pod", Dummy(5f, 0f), Dummy(5f, 3f), Dummy(5f, -3f), Dummy(3f, 4f));
-        Run(w, 8 * SimConstants.TickRate);
+        int corrode = w.Content.StatusIndex("status/corrode");
+        bool corroded = false;
+        for (int s = 0; s < 8; s++) // looked at every second: the nearest dummy dies before the end
+        {
+            Run(w, SimConstants.TickRate);
+            corroded |= w.Enemies.ToArray().Any(e => e.StatusStacks(corrode) > 0);
+        }
         Assert.InRange(w.Zones.Length, 1, 3);
         Assert.All(w.Zones.ToArray(), z => Assert.False(z.Hostile));
-        Assert.Contains(w.Enemies.ToArray(), e => e.StatusStacks(w.Content.StatusIndex("status/corrode")) > 0);
+        Assert.True(corroded);
         Assert.Equal(100f, w.Hp(0)); // clouds never touch players (god mode is on, so check the sim had no player zone ticks)
     }
 

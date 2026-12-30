@@ -10,7 +10,7 @@ A field-medicine trial subject whose skin vents a regenerative mist: weaker alon
 |---|---|
 | Archetype | `role/support` (the roster's first support; fills the empty role) |
 | Playstyle push | auto-focused; positioning near allies is the skill |
-| Tags favored | `family:bio` (starter), `effect:support`; offers lean ×2 to `strain:myo` (proposal; moves to `strain:cardio` once that strain has content) |
+| Tags favored | `family:bio` (starter), `effect:support`; offers lean ×2 to `strain:cardio` (moved from Myo on 2026-12-29, now that Cardio has content) |
 | Difficulty to play | easy |
 | Unlock condition | **research 80** (70–120), `meta-unlocks.md` §2 (Q-114) |
 | Mechanic plug-in | none. The aura reuses the mutation `aura` block (Taunt Gland) as a **new character field `aura`**, same shape and same aura tick, plus a new aura param *selfScaleShare* (tech-architect: small loader + tick change, no new plug-in) |

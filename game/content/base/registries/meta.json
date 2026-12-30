@@ -24,7 +24,6 @@
       "floor": "Minimum for a lost run",
       "none.scenario": "Scenario run · no research data",
       "none.tainted": "Debug run · no research data",
-      "none.noFights": "No fight finished · no research data",
       "none.noFights": "No fight finished · no research data"
     }
   },

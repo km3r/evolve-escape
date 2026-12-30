@@ -229,7 +229,7 @@ public class HiveCardioTests
         w.GiveMutation(0, "mutation/brood-serum");
         Steps(w, 3);
         int n = w.DroneCount(0);
-        Assert.Equal(3, n); // Hive 2, Hive 3 and Brood Serum; Swarm Host is still level 0
+        Assert.Equal(5, n); // Swarm Host starts with 2, then Hive 2, Hive 3 and Brood Serum
         Assert.Equal(0.03f * n, Stat(w, "stat/attack-speed"), 3);
         Assert.Equal(0.04f * n, Stat(w, "stat/damage-reduction"), 3);
     }
@@ -248,12 +248,12 @@ public class HiveCardioTests
     [Theory]
     [InlineData(1)]
     [InlineData(4)]
-    public void Swarm_Host_hatches_a_drone_every_2_levels_and_refuses_firearms(int players)
+    public void Swarm_Host_starts_with_2_drones_hatches_one_every_2_levels_and_refuses_firearms(int players)
     {
         World w = Solo(character: "character/swarm-host", players: players);
         Assert.NotNull(w.PreviewWeapon(0, "weapon/security-smg", 1).CannotHold);
         Assert.Null(w.PreviewWeapon(0, "weapon/tesla-coil", 1).CannotHold);
-        foreach ((int level, int want) in new[] { (1, 0), (2, 1), (5, 2), (12, 6), (16, 6) })
+        foreach ((int level, int want) in new[] { (1, 2), (2, 3), (5, 4), (8, 6), (16, 6) })
         {
             while (w.Level(0) < level) w.GiveXp(0, 50f);
             Steps(w, 3);
