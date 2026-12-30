@@ -267,7 +267,7 @@ Feedback language (element looks and sounds, own-hit vs ally-hit cues) is shared
 | Topic | Rule |
 |---|---|
 | **Out** | 0 HP = out (Q-011). Spectates (Q-017). Their summons and auras stop. Their DoTs and lingering patches keep ticking and keep crediting them |
-| **Friendly fire** | Off. Ascension 7 turns it on (Q-042); the damage share is set in `difficulty.md` |
+| **Friendly fire** | Off, on every step of the ladder (Q-240) |
 | **Enemy targeting** | Each enemy re-picks its target every 60 frames, and right away when its target goes out. Score = distance ÷ Threat, plus a crowding penalty so enemies spread across players. **Threat affects melee and shooters alike** (`enemies.md`). Out players are never targets. Reviving doesn't draw extra aggro |
 | **Kill credit** (cross-cutting rule, systems owns) | The player whose hit **or reaction trigger** dealt the killing damage. DoT and lingering patches credit the player who applied them, even if that player is out. Summons credit their owner. XP goes to everyone anyway; credit matters for `trigger:on-kill` |
 

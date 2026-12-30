@@ -26,6 +26,8 @@ public sealed record BossStageDef
     /// <summary>Parts of which only one is in at a time, for <see cref="TurnSeconds"/> each.</summary>
     public int[] Turns { get; init; } = [];
     public Adaptive TurnSeconds { get; init; } = 12f;
+    /// <summary>They only take turns before this step of the ladder; from it on all of them are in.</summary>
+    public string? TurnsBefore { get; init; }
     /// <summary>Everything leaves and nothing happens for this long before the stage starts (not before the first).</summary>
     public int BreatherFrames { get; init; } = 120;
     /// <summary>Pauses × this while only one part is left in.</summary>

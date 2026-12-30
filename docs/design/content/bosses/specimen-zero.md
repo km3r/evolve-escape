@@ -112,6 +112,11 @@ Phase 2 alone in the greybox: Swipe, Stomp and Lob rain with the flood. Solo mel
 ## Needs registration
 Acid flood, sinking islands, Hive Nodes as boss adds.
 
+## On the ladder (Q-239, built 2026-12-30)
+- Every step: **Shows its move first:** health waits at a phase's end until its main move (the stomp, then the spore burst) has been played once; the move comes at once then, at most 8 s. Acid bands open the fight about 1.5 s in.
+- **From Hard, aftershock:** a second, weaker stomp ring 40 f after the first. Stand close once the foot has landed, or leave 10 u.
+- **From Ascension 3, undertow:** from phase 2 it dives every 18 s (90 f gone) and comes up in the middle of the island nearest a player (75 f, 4 u), never the same player twice in a row. Winded for 60 f after.
+
 ## Review notes
 - 2026-12-23, build (n3-specimen). Departures, for the owner to accept or change:
   - HP 30000 with ×1 / 1.6 / 2.3 / 3.0 per player count (spec 9000 with ×1 / 1.8 / 2.6 / 3.3): bots that get through W1–W5 arrive with ~580 DPS solo, ~1300 at 4P.

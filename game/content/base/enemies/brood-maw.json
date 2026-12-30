@@ -3,7 +3,7 @@
   "display": "Maw",
   "epithet": "the half that spits",
   "openingWord": "WINDED",
-  "notes": "Biome 2 mini-boss, one half (docs/design/content/bosses/brood.md). Keeps 6-10 u away at 2 u/s (moveSpeed 3 x speedScale), spits, lobs and, from 55%, sweeps a beam; it stands still for 40-90 f after each, which is melee's opening.",
+  "notes": "Biome 2 mini-boss, one half (docs/design/content/bosses/brood.md). Keeps 6-10 u away at 2 u/s (moveSpeed 3 x speedScale), spits, lobs and, from 55%, sweeps a beam; it stands still for 40-90 f after each, which is melee's opening. Q-239: it takes Claw's charge when Claw dies first, from Ascension 3 on.",
   "tags": [
     "enemy:boss"
   ],
@@ -49,8 +49,18 @@
             "attack": "acid-lob",
             "weight": 2,
             "maxStreak": 1
+          },
+          {
+            "attack": "charge",
+            "weight": 4,
+            "if": {
+              "alone": true,
+              "fromDifficulty": "difficulty/a3"
+            },
+            "maxStreak": 1
           }
-        ]
+        ],
+        "showFirst": "spit-fan"
       },
       {
         "fromHp": 0.55,
@@ -83,6 +93,15 @@
             "attack": "acid-lob",
             "weight": 2,
             "maxStreak": 1
+          },
+          {
+            "attack": "charge",
+            "weight": 4,
+            "if": {
+              "alone": true,
+              "fromDifficulty": "difficulty/a3"
+            },
+            "maxStreak": 1
           }
         ]
       }
@@ -95,6 +114,7 @@
       3.1
     ],
     "channels": [
+      "channel/vuln",
       "channel/jammed"
     ],
     "attacks": {
@@ -182,7 +202,74 @@
             }
           }
         ]
+      },
+      "charge": {
+        "big": true,
+        "steps": [
+          {
+            "use": "piece/ram-charge",
+            "params": {
+              "target": "target/not-last",
+              "chainTarget": "target/spread",
+              "windupFrames": 45,
+              "chainWindupFrames": 30,
+              "links": 1,
+              "speed": 16,
+              "width": 2.2,
+              "maxLength": 44,
+              "damage": 20,
+              "breaksCover": true
+            },
+            "on": {
+              "wall": [
+                {
+                  "ref": "stuck"
+                }
+              ],
+              "cover": [
+                {
+                  "ref": "stuck"
+                }
+              ],
+              "none": [
+                {
+                  "wait": {
+                    "frames": 45,
+                    "move": "hold"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "notes": "Claw's move, once Claw is dead (Ascension 3)."
       }
+    },
+    "fragments": {
+      "stuck": [
+        {
+          "do": [
+            {
+              "verb": "verb/set-channel",
+              "channel": "channel/vuln",
+              "value": 0.25,
+              "frames": 90
+            },
+            {
+              "verb": "verb/set-channel",
+              "channel": "channel/jammed",
+              "value": 1,
+              "frames": 90
+            }
+          ]
+        },
+        {
+          "wait": {
+            "frames": 90,
+            "move": "hold"
+          }
+        }
+      ]
     }
   }
 }

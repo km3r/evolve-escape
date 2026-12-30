@@ -173,6 +173,8 @@ public sealed record BurstFireParams
     public required float Damage { get; init; }
     public required DamageKind Kind { get; init; }
     public float AimLine { get; init; } = 2f;
+    /// <summary>Aims at where the target will be if it keeps walking, when the first round gets there.</summary>
+    public bool Lead { get; init; }
     public int RecoveryTicks { get; init; } = 20;
     public int CooldownTicks { get; init; } = 150;
 }
@@ -205,6 +207,13 @@ public sealed class BurstFireBehaviour : EnemyBehaviour<BurstFireParams>
                     return;
                 }
                 if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || !ctx.ClearShot(px, py) || !ctx.CanStartAttack) return;
+                if (p.Lead)
+                {
+                    ctx.TargetVelocity(out float vx, out float vy);
+                    (px, py) = Aim.Ahead(ctx.X, ctx.Y, px, py, vx, vy, p.BulletSpeed, p.WindupTicks * SimConstants.TickSeconds);
+                    float ax = px - ctx.X, ay = py - ctx.Y;
+                    d = SimMath.Sqrt(ax * ax + ay * ay);
+                }
                 s.DirX = (px - ctx.X) / MathF.Max(d, 1e-4f);
                 s.DirY = (py - ctx.Y) / MathF.Max(d, 1e-4f);
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.AimLine, 0.25f, p.WindupTicks);

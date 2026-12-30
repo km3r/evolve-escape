@@ -1,0 +1,57 @@
+{
+  "id": "enemy/mortar-sentry",
+  "display": "Mortar Sentry",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). Planted. Lobs a 2 u circle up to 16 u away and cannot hit inside 5 u: walk in and kill it.",
+  "variant": {
+    "of": "enemy/snare-vine",
+    "share": {
+      "difficulty/a4": 0.35
+    },
+    "biomes": [
+      "biome/overgrown-labs"
+    ]
+  },
+  "tags": [],
+  "threatCost": 5,
+  "stats": {
+    "hp": 90,
+    "armor": 3,
+    "moveSpeed": 0,
+    "radius": 0.6,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    1,
+    2,
+    2,
+    3
+  ],
+  "resist": {
+    "displace": "immune"
+  },
+  "floorSpawn": {
+    "fromPlayers": 8,
+    "fromOwnKind": 4,
+    "fromHazards": 2,
+    "fromObjectives": 5
+  },
+  "behaviours": [
+    {
+      "use": "behaviour/lob-pool",
+      "tokensPerTarget": 1,
+      "params": {
+        "triggerRange": 16,
+        "minRange": 5,
+        "windupTicks": 30,
+        "flightTicks": 60,
+        "radius": 2,
+        "damage": 16,
+        "kind": "hit",
+        "poolTicks": 0,
+        "poolDamage": 0,
+        "recoveryTicks": 30,
+        "cooldownTicks": 150
+      }
+    }
+  ]
+}

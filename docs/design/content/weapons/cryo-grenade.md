@@ -69,7 +69,6 @@ eDPS (balance): 0.86× single, ≈ 2.2× vs 2.5 enemies aimed; fallback 0.39× s
 - **Kill credit:** the burst's owner. A grenade in flight when its owner goes out still lands and credits them.
 - **Out:** no new throws. Grenades already in flight resolve.
 - **Camera:** at the hard wall a grenade can land off screen (projectiles aren't wall-bound). Fallback picks on-screen targets only. The KBM cursor is clamped to the screen.
-- **Friendly fire (Ascension 7 only):** the burst hits allies inside *r* (assumption: damage share only, no chill on players).
 
 ## Feel
 - No hit-stop (area hit; hit-stop is kept for heavy single aimed hits and reactions). Shake 0.05 trauma per burst. Recoil 0.05 u.

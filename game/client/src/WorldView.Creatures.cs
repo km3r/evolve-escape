@@ -60,6 +60,8 @@ public sealed partial class WorldView
         public float Gait, Stride;          // stepping limbs: 0-1 how much it steps, ground covered per cycle (u)
         public Foot[] Feet = [];            // per limb: where its foot stands
         public float ActiveAt, Span = 1f;   // when it struck; how long its wind-up lasts (s)
+        /// <summary>When a chained attack took over from the last strike, and when that strike hit.</summary>
+        public float LetGoAt = -10f, LastActiveAt = -10f;
         public bool Struck;
         public Vector2 Lean, LeanVel;
         public float Flinch;
@@ -140,6 +142,7 @@ public sealed partial class WorldView
             AddCreatureAccents(c, entry);
         }
         else AddAccents(root, entry);
+        c.Meshes.AddRange(AddParts(root, c.Skel, entry));
         return c;
 
         static int Depth(Skeleton3D s, int b) { int d = 0; while ((b = s.GetBoneParent(b)) >= 0) d++; return d; }
@@ -544,7 +547,11 @@ public sealed partial class WorldView
             var a = list[^1];
             showing = true;
             if (a.Active && !(st.Showing && st.Active)) (st.ActiveAt, st.Struck) = (st.Time, true);
-            else if (!a.Active) (st.Struck, st.Span) = (false, a.Span);
+            else if (!a.Active)
+            {
+                if (st.Struck && st.Time - st.ActiveAt < 2f) (st.LetGoAt, st.LastActiveAt) = (st.Time, st.ActiveAt); // straight into the next one
+                (st.Struck, st.Span) = (false, a.Span);
+            }
             st.Shape = (int)a.Shape; st.Width = a.Width; st.T = a.T; st.Active = a.Active;
             float dl = MathF.Sqrt(a.DirX * a.DirX + a.DirY * a.DirY);
             if (dl > 1e-4f) { st.DirX = a.DirX / dl; st.DirZ = -a.DirY / dl; }
@@ -556,6 +563,7 @@ public sealed partial class WorldView
         float fx = st.Fx, fz = st.Fz;
         bool turn = false;
         if (showing && st.Shape != (int)TelegraphShape.Circle && def.FaceAttack) { fx = st.DirX; fz = st.DirZ; turn = true; }
+        else if (e.ShieldX != 0f || e.ShieldY != 0f) { fx = e.ShieldX; fz = -e.ShieldY; turn = true; } // the shield is where the sim has it
         else if (e.Hooked) { fx = e.HookX - e.X; fz = -(e.HookY - e.Y); turn = true; } // it pulls on its cable
         else if (def.Face == "target" && e.Target >= 0 && e.Target < SimConstants.MaxPlayers)
         {
@@ -570,7 +578,7 @@ public sealed partial class WorldView
             float cur = MathF.Atan2(st.Fx, st.Fz), tgt = MathF.Atan2(fx, fz);
             float d = Mathf.Wrap(tgt - cur, -MathF.PI, MathF.PI);
             float rate = showing && st.Active ? def.Turn * 2f : def.Turn;
-            cur += d * Math.Min(1f, rate * dt);
+            cur += Math.Clamp(d, -2f, 2f) * Math.Min(1f, rate * dt); // turning right round (a second rush) starts no faster than 2 rad off
             st.Fx = MathF.Sin(cur); st.Fz = MathF.Cos(cur);
         }
         // Aim bone (a turret): yaw from the body's facing toward the attack, or its target.
@@ -624,27 +632,10 @@ public sealed partial class WorldView
             if (st.Width < tr.MinWidth || st.Width > tr.MaxWidth) continue;
             float at = st.Struck ? st.Time - st.ActiveAt : (st.T - 1f) * st.Span;
             float fade = st.Struck || st.Showing ? 1f : 1f - since / 0.15f; // interrupted: let go
-            List<CreaturePose> k = tr.Keys;
-            if (fade <= 0f || at <= k[0].At || at >= k[^1].At) continue;
-            int i = 0;
-            while (at >= k[i + 1].At) i++;
-            // A cubic through the keys (Catmull-Rom, uneven times), written as a weight per pose.
-            float h = k[i + 1].At - k[i].At, u = (at - k[i].At) / h, u2 = u * u, u3 = u2 * u;
-            float a0 = 2f * u3 - 3f * u2 + 1f, a1 = 1f - a0, before = 0f, after = 0f;
-            if (i > 0)
-            {
-                before = (u3 - 2f * u2 + u) * h / (k[i + 1].At - k[i - 1].At);
-                a1 += before;
-            }
-            if (i + 2 < k.Count)
-            {
-                after = (u3 - u2) * h / (k[i + 2].At - k[i].At);
-                a0 -= after;
-            }
-            yield return (k[i], a0 * fade);
-            yield return (k[i + 1], a1 * fade);
-            if (before != 0f) yield return (k[i - 1], -before * fade);
-            if (after != 0f) yield return (k[i + 2], after * fade);
+            float into = st.Struck ? 1f : Mathf.SmoothStep(0f, 1f, Math.Clamp((st.Time - st.LetGoAt) / ChainBlend, 0f, 1f));
+            foreach (var part in TrackPoses(tr.Keys, at, fade * into)) yield return part;
+            // A chained attack winds up while the last strike is still landing: that one fades out under it.
+            if (into < 1f) foreach (var part in TrackPoses(tr.Keys, st.Time - st.LastActiveAt, fade * (1f - into))) yield return part;
         }
         foreach (CreaturePose p in def.Poses)
         {
@@ -664,6 +655,34 @@ public sealed partial class WorldView
             }
             if (wgt > 0f) yield return (p, wgt);
         }
+    }
+
+    /// <summary>Seconds a strike takes to fade into the wind-up of an attack chained onto it.</summary>
+    private const float ChainBlend = 0.2f;
+
+    /// <summary>One attack track at a time on its clock (0 = the strike), as a weight per pose.</summary>
+    private static IEnumerable<(CreaturePose Pose, float Weight)> TrackPoses(List<CreaturePose> k, float at, float fade)
+    {
+        if (fade <= 0f || at <= k[0].At || at >= k[^1].At) yield break;
+        int i = 0;
+        while (at >= k[i + 1].At) i++;
+        // A cubic through the keys (Catmull-Rom, uneven times), written as a weight per pose.
+        float h = k[i + 1].At - k[i].At, u = (at - k[i].At) / h, u2 = u * u, u3 = u2 * u;
+        float a0 = 2f * u3 - 3f * u2 + 1f, a1 = 1f - a0, before = 0f, after = 0f;
+        if (i > 0)
+        {
+            before = (u3 - 2f * u2 + u) * h / (k[i + 1].At - k[i - 1].At);
+            a1 += before;
+        }
+        if (i + 2 < k.Count)
+        {
+            after = (u3 - u2) * h / (k[i + 2].At - k[i].At);
+            a0 -= after;
+        }
+        yield return (k[i], a0 * fade);
+        yield return (k[i + 1], a1 * fade);
+        if (before != 0f) yield return (k[i - 1], -before * fade);
+        if (after != 0f) yield return (k[i + 2], after * fade);
     }
 
     /// <summary>Forgets every enemy's motion: a new world on the same view reuses their ids.</summary>

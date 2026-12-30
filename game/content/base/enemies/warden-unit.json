@@ -1,7 +1,7 @@
 {
   "id": "enemy/warden-unit",
   "display": "Warden Unit",
-  "notes": "M3 Issue 13: the Biome 1 mini-boss (docs/design/content/bosses/warden-unit.md, Approved). Phases 100/65/30%; armor 6/6/2. XP and currency are placeholders until the boss clear reward is set (QA G04). Its yard arena (breakable pillars, fixed camera) comes with Issue 17. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 4500 -> 2400, armor 6/6/2 -> 5/5/0, chainLength 3 -> 2, hpByPlayers 1.7/2.3/2.9 -> 1.8/2.6/3.3. 2026-11-13 (level-boss-designer F05, warden-unit.md): phase 3 from 35% at armor 0; 1 pod solo; a wall-stopped charge Jams it (90 f, +50% damage taken). 2026-12-04: rewardByPlayers follows the co-op density retune (= N / currencyMultiplier = 1/1.4/1.75/2.1) so each player still gets about the solo boss reward.",
+  "notes": "M3 Issue 13: the Biome 1 mini-boss (docs/design/content/bosses/warden-unit.md, Approved). Phases 100/65/30%; armor 6/6/2. XP and currency are placeholders until the boss clear reward is set (QA G04). Its yard arena (breakable pillars, fixed camera) comes with Issue 17. 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 4500 -> 2400, armor 6/6/2 -> 5/5/0, chainLength 3 -> 2, hpByPlayers 1.7/2.3/2.9 -> 1.8/2.6/3.3. 2026-11-13 (level-boss-designer F05, warden-unit.md): phase 3 from 35% at armor 0; 1 pod solo; a wall-stopped charge Jams it (90 f, +50% damage taken). 2026-12-04: rewardByPlayers follows the co-op density retune (= N / currencyMultiplier = 1/1.4/1.75/2.1) so each player still gets about the solo boss reward. Q-239: chains of 2 and 3 charges from Normal on; the live fence from Ascension 2 on.",
   "tags": [
     "enemy:boss"
   ],
@@ -48,7 +48,8 @@
             "attack": "charge",
             "maxStreak": 2
           }
-        ]
+        ],
+        "showFirst": "charge"
       },
       {
         "fromHp": 0.65,
@@ -74,7 +75,8 @@
             "attack": "charge",
             "maxStreak": 2
           }
-        ]
+        ],
+        "showFirst": "charge"
       },
       {
         "fromHp": 0.35,
@@ -183,7 +185,16 @@
                   1,
                   1,
                   2
-                ]
+                ],
+                "from": {
+                  "difficulty/normal": {
+                    "byPhase": [
+                      1,
+                      2,
+                      3
+                    ]
+                  }
+                }
               },
               "speed": 16,
               "width": 2.4,
@@ -297,7 +308,23 @@
           }
         }
       ]
-    }
+    },
+    "director": [
+      {
+        "use": "piece/phase-features",
+        "fromDifficulty": "difficulty/a2",
+        "notes": "Live fence (Q-239): from phase 2 the outer 2.5 u of the yard is electric; 31 x 19 u stays safe. Marked for the whole breather.",
+        "params": {
+          "phase": 1,
+          "feature": "feature/live-fence",
+          "areas": {
+            "layout": "fence"
+          },
+          "warnFrames": 120,
+          "damagePerTick": 5
+        }
+      }
+    ]
   },
   "epithet": "riot-control mech"
 }

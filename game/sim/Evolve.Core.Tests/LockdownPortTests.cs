@@ -17,7 +17,7 @@ public class LockdownPortTests
     {
         ContentSet c = TestContent.Base;
         CompiledPattern p = c.EnemyPattern(c.EnemyIndex("enemy/lockdown-core"))!;
-        Assert.Equal(["deploy", "live-floor", "purge", "sweep-laser"], p.AttackNames);
+        Assert.Equal(["deploy", "diagonal", "live-floor", "purge", "sweep-laser"], p.AttackNames);
         Assert.Equal(4, p.Phases.Length);
         Assert.Equal(["piece/feature-deck", "piece/revive-path-doors", "piece/terminal-sync", "piece/occupied-sector-spawns"], p.Director.Select(d => d.Piece.Id));
         Assert.Equal(0, p.InterruptGapFrames);

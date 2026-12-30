@@ -57,6 +57,9 @@ internal sealed class PatternState
     public int OwedGap;
     /// <summary>Damage it shrugged off at the end of a fight's stage (<see cref="IPatternContext.Hurt"/>).</summary>
     public float Shrugged;
+    /// <summary>The phase's main move (<c>showFirst</c>) has been played; it is owed (HP waits at the threshold); frames it has waited.</summary>
+    public bool Shown, MustShow;
+    public int ShowWait;
 
     public bool InFlight => Attack >= 0 || OnEnter;
 
@@ -115,6 +118,7 @@ internal sealed class PatternState
         StateHash.Mix(ref h, DamageTakenFrames);
         if (OwedGap != 0) StateHash.Mix(ref h, OwedGap); // linked fights only
         if (Shrugged != 0f) StateHash.Mix(ref h, Shrugged);
+        if (Shown || MustShow) StateHash.Mix(ref h, (Shown ? 1 : 0) + (MustShow ? 2 : 0) + ShowWait * 4);
         Director?.MixInto(ref h);
     }
 }
@@ -167,13 +171,13 @@ internal static class PatternRunner
             Continue(p, s, ctx, ph);
             return;
         }
-        if (s.Gap > 0)
+        if (s.Gap > 0 && !s.MustShow)
         {
             s.Gap--;
             Idle(ph, ctx);
             return;
         }
-        int pick = Pick(p, s, ctx, ph, phase);
+        int pick = s.MustShow && ph.ShowFirst >= 0 && ctx.TargetPlayer(out _, out _, out _) ? ph.ShowFirst : Pick(p, s, ctx, ph, phase);
         if (pick < 0)
         {
             Idle(ph, ctx);
@@ -285,6 +289,8 @@ internal static class PatternRunner
         if (d.PhaseAtLeast is int pa && phase < pa) return false;
         if (d.PlayersUpAtLeast is int up && ctx.PlayersUp < up) return false;
         if (d.PlayersUpAtMost is int most && ctx.PlayersUp > most) return false;
+        if (d.FromDifficulty is string from && !ctx.StepReached(from)) return false;
+        if (d.BeforeDifficulty is string before && ctx.StepReached(before)) return false;
         if (d.Leashed is bool leashed && ctx.SomeoneLeashed != leashed) return false;
         if (d.Alone is bool alone && ctx.AloneInFight != alone) return false;
         if (c.Pending >= 0 && (s.Pending & (1 << c.Pending)) == 0) return false;
@@ -467,6 +473,7 @@ internal static class PatternRunner
         int? gap = s.Entry >= 0 && s.Entry < ph.Attacks.Length ? ph.Attacks[s.Entry].GapFrames : null;
         if (s.Entry >= 0 && s.Entry < ph.Attacks.Length && ph.Attacks[s.Entry] is { Clock: >= 0, ResetAtEnd: true } e) s.Clocks[e.Clock] = 0;
         s.Gap = gap ?? ph.GapFrames;
+        if (ph.ShowFirst >= 0 && s.Attack == ph.Attacks[ph.ShowFirst].Attack) (s.Shown, s.MustShow) = (true, false);
         float scale = ctx.PauseScale;
         if (scale != 1f) s.Gap = (int)MathF.Round(s.Gap * scale);
         s.Gap = Math.Max(s.Gap, s.OwedGap);

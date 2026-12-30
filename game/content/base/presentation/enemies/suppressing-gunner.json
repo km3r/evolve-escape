@@ -1,0 +1,26 @@
+{
+  "id": "enemy/suppressing-gunner",
+  "like": "enemy/rail-gunner",
+  "parts": [
+    {
+      "shape": "tube",
+      "at": [
+        0.45,
+        0.55,
+        0
+      ],
+      "size": [
+        0.7,
+        0.34,
+        0.7
+      ],
+      "turn": [
+        0,
+        0,
+        90
+      ],
+      "color": "#3b424d"
+    }
+  ],
+  "notes": "A drum magazine on its side. Parts on the base model (Q-239); not reviewed by the user yet."
+}

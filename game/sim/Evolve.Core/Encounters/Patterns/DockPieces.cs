@@ -25,7 +25,10 @@ public sealed record DockParams
     /// <summary>After this many sits in a row nobody broke, <see cref="EasedShare"/> of that damage is enough.</summary>
     public int EaseAfter { get; init; } = 2;
     public float EasedShare { get; init; } = 0.5f;
-    /// <summary>A channel that remembers the sits nobody broke.</summary>
+    /// <summary>Each sit broken in a row makes the next need this much more, up to <see cref="HardenCap"/> times; a sit nobody breaks ends the row.</summary>
+    public float Harden { get; init; }
+    public float HardenCap { get; init; } = 1.75f;
+    /// <summary>A channel that remembers the sits nobody broke (below 0: the sits broken in a row).</summary>
     public string? Memory { get; init; }
     /// <summary>Channels it shows while it sits: how far along it is, and how close to falling off (both 0-1).</summary>
     public string? TimeChannel { get; init; }
@@ -56,6 +59,7 @@ public sealed class DockPiece : PatternPiece<DockParams>
         foreach (float f in p.SitFrames.All) if (f < 1f) v.Error("sitFrames", "must be >= 1");
         foreach (float k in p.KnockShare.All) if (k is not (> 0f and <= 1f)) v.Error("knockShare", "must be above 0, at most 1");
         if (p.EasedShare is not (> 0f and <= 1f)) v.Error("easedShare", "must be above 0, at most 1");
+        if (p.Harden < 0f || p.HardenCap < 1f) v.Error("harden", "harden must be >= 0, hardenCap >= 1");
         if (p.WalkFrames < 0) v.Error("walkFrames", "must be >= 0");
     }
 
@@ -152,7 +156,7 @@ public sealed class DockPiece : PatternPiece<DockParams>
             {
                 ctx.Hold();
                 float misses = p.Memory != null ? ctx.Channel(p.Memory) : 0f;
-                float need = ctx.MaxHp * ctx.Resolve(p.KnockShare) * (p.EaseAfter > 0 && misses >= p.EaseAfter ? p.EasedShare : 1f);
+                float need = ctx.MaxHp * ctx.Resolve(p.KnockShare) * (p.EaseAfter > 0 && misses >= p.EaseAfter ? p.EasedShare : misses < 0f ? MathF.Min(p.HardenCap, 1f - p.Harden * misses) : 1f);
                 float taken = s.F3 - ctx.Hp, total = ctx.Resolve(p.SitFrames);
                 s.Timer++;
                 // Two frames each, so they end by themselves however the sit ends.
@@ -162,7 +166,7 @@ public sealed class DockPiece : PatternPiece<DockParams>
                 if (!knocked && s.Timer < total) return PieceResult.Running;
                 if (p.TimeChannel != null) ctx.SetChannel(p.TimeChannel, 0f, 1);
                 if (p.DamageChannel != null) ctx.SetChannel(p.DamageChannel, 0f, 1);
-                if (p.Memory != null) ctx.SetChannel(p.Memory, knocked ? 0f : misses + 1f, 0);
+                if (p.Memory != null) ctx.SetChannel(p.Memory, knocked ? p.Harden > 0f ? MathF.Min(misses, 0f) - 1f : 0f : MathF.Max(misses, 0f) + 1f, 0);
                 if (knocked) ctx.PlayCue(EngineCues.KnockedOff, 0f);
                 return PieceResult.Finish(knocked ? "knocked" : "timeout");
             }

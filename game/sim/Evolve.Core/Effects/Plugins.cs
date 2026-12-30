@@ -407,6 +407,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddTarget(new Encounters.Patterns.NearestTarget());
         registry.AddTarget(new Encounters.Patterns.NotLastTarget());
         registry.AddTarget(new Encounters.Patterns.SpreadTarget());
+        registry.AddTarget(new Encounters.Patterns.LeashedTarget());
         registry.AddObjective(new SurviveObjective());
         registry.AddObjective(new PurgeObjective());
         registry.AddObjective(new HuntObjective());
@@ -445,6 +446,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.HealTetherBehaviour());
         registry.AddBehaviour(new Enemies.SplitOnDeathBehaviour());
         registry.AddBehaviour(new Enemies.SeekObjectiveBehaviour());
+        registry.AddBehaviour(new Enemies.ScreenBehaviour());
         registry.AddBehaviour(new Enemies.LiftDragBehaviour());
         registry.AddBehaviour(new Enemies.SitOnSpotBehaviour());
         registry.AddBreakAction(new Runs.ReadyAction());

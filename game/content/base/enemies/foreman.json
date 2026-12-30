@@ -3,7 +3,7 @@
   "display": "The Foreman",
   "epithet": "repair crane",
   "openingWord": "DAZED",
-  "notes": "Biome 3 mini-boss: docs/design/content/bosses/foreman.md. A repair crane that sits down on the lift's engines and winds itself up; enough damage knocks it off, dazed. Phases 100/65/30%: sit, rounds with scrap, and one engine worn as armour (no more sitting; charges that overheat it).",
+  "notes": "Biome 3 mini-boss: docs/design/content/bosses/foreman.md. A repair crane that sits down on the lift's engines and winds itself up; enough damage knocks it off, dazed. Phases 100/65/30%: sit, rounds with scrap, and one engine worn as armour (no more sitting; charges that overheat it). Q-239: phase 2 opens with a sit; each sit broken in a row makes the next 25% harder to break (cap x1.75); only a bollard overheats its charge. It comes off swinging from Ascension 1 on; the swinging load from Ascension 4 on.",
   "tags": [
     "enemy:boss"
   ],
@@ -117,6 +117,13 @@
         "pick": "weighted",
         "attacks": [
           {
+            "attack": "load",
+            "everySeconds": 10,
+            "if": {
+              "fromDifficulty": "difficulty/a4"
+            }
+          },
+          {
             "attack": "sit",
             "everySeconds": {
               "byRun": [
@@ -140,6 +147,11 @@
             "weight": 2,
             "maxStreak": 2
           }
+        ],
+        "onEnter": [
+          {
+            "ref": "sit"
+          }
         ]
       },
       {
@@ -154,6 +166,13 @@
         "gapFrames": 36,
         "pick": "weighted",
         "attacks": [
+          {
+            "attack": "load",
+            "everySeconds": 10,
+            "if": {
+              "fromDifficulty": "difficulty/a4"
+            }
+          },
           {
             "attack": "charge",
             "weight": 4,
@@ -243,7 +262,7 @@
         ]
       },
       "charge": {
-        "notes": "Wearing the engine: two charges in a row (one alone), into a wall or a bollard, then it overheats.",
+        "notes": "Wearing the engine: two charges in a row (one alone). Into a bollard it overheats and the bollard is gone; into a wall it only stops.",
         "steps": [
           {
             "use": "piece/ram-charge",
@@ -264,30 +283,87 @@
               "width": 2.4,
               "maxLength": 30,
               "damage": 36,
-              "breaksCover": false,
+              "breaksCover": true,
               "stopsAtLow": true
+            },
+            "on": {
+              "cover": [
+                {
+                  "do": [
+                    {
+                      "verb": "verb/set-channel",
+                      "channel": "channel/vuln",
+                      "value": 0.35,
+                      "frames": 120
+                    },
+                    {
+                      "verb": "verb/set-channel",
+                      "channel": "channel/jammed",
+                      "value": 1,
+                      "frames": 120
+                    }
+                  ]
+                },
+                {
+                  "wait": {
+                    "frames": 120,
+                    "move": "hold"
+                  }
+                }
+              ],
+              "wall": [
+                {
+                  "wait": {
+                    "frames": 45,
+                    "move": "hold"
+                  }
+                }
+              ],
+              "none": [
+                {
+                  "wait": {
+                    "frames": 45,
+                    "move": "hold"
+                  }
+                }
+              ]
             }
-          },
+          }
+        ]
+      },
+      "load": {
+        "notes": "Swinging load (Q-239): a girder crosses one or two strips of the bay. The strips miss the engines at every player count, and it hits the crowd hard too.",
+        "steps": [
           {
-            "do": [
-              {
-                "verb": "verb/set-channel",
-                "channel": "channel/vuln",
-                "value": 0.35,
-                "frames": 90
+            "use": "piece/sink-areas",
+            "params": {
+              "areas": {
+                "layout": "strips"
               },
-              {
-                "verb": "verb/set-channel",
-                "channel": "channel/jammed",
-                "value": 1,
-                "frames": 90
-              }
-            ]
-          },
-          {
-            "wait": {
-              "frames": 90,
-              "move": "hold"
+              "feature": "feature/girder",
+              "sets": [
+                [
+                  0
+                ],
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "warnFrames": 90,
+              "downFrames": 20,
+              "minDry": 2,
+              "occupiedWeight": 3,
+              "graceFrames": 0
             }
           }
         ]
@@ -318,10 +394,27 @@
             "easedShare": 0.5,
             "memory": "channel/sits-missed",
             "timeChannel": "channel/winding",
-            "damageChannel": "channel/shaken"
+            "damageChannel": "channel/shaken",
+            "harden": 0.25,
+            "hardenCap": 1.75
           },
           "on": {
             "knocked": [
+              {
+                "if": {
+                  "fromDifficulty": "difficulty/a1"
+                },
+                "telegraph": {
+                  "shape": "circle",
+                  "aim": "self",
+                  "length": 4.5,
+                  "windupFrames": 36,
+                  "strike": {
+                    "mode": "once",
+                    "damage": 23
+                  }
+                }
+              },
               {
                 "do": [
                   {

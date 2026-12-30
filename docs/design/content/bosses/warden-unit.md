@@ -241,6 +241,11 @@ Count: all of these are in the ADR-0004 §8 baseline (frozen 2026-12-04), which 
 - Hit-once keys are per telegraph, so twin beams are 2 telegraphs.
 - The deploy runs before the attack-token check.
 
+## On the ladder (Q-239, built 2026-12-30)
+- Every step: **Shows its move first:** health waits at a phase's end until its main move (the charge) has been played once; the move comes at once then, at most 8 s.
+- **From Normal, longer chains:** two charges in phase 2, three in phase 3 (45 f, then 30 f each). Walk the first lanes, keep the dash for the last.
+- **From Ascension 2, the live fence:** from phase 2 the outer 2.5 u of the yard is electric (120 f warning, all of it in the breather). 31 × 19 u stays safe. It hurts players only.
+
 ## Review notes
 
 ### 2026-12-04 level-boss-designer: Pattern form terms now follow ADR-0004 §8 (QA G01); rename only, no behaviour, number or decision changes; Spec vs code says the port keeps the quirks (Q-176 (b))

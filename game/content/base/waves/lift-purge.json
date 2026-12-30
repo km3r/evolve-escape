@@ -1,7 +1,7 @@
 {
   "id": "wave/lift-purge",
   "display": "Purge: Loading Dock",
-  "notes": "docs/design/content/biomes/long-lift.md, W2: no engine, a rest from guarding. The crane's load crosses the dock every 14 s; the north side is open. Shares are % of threat ÷ threatCost.",
+  "notes": "docs/design/content/biomes/long-lift.md, W2: no engine, a rest from guarding. The crane's load crosses the dock every 14 s; the north side is open. Shares are % of threat ÷ threatCost. Q-239: Guards come back from Hard on.",
   "type": "wave-type/purge",
   "params": {
     "quota": [
@@ -19,7 +19,8 @@
       "enemy/stalker",
       "enemy/slammer",
       "enemy/boarder",
-      "enemy/rail-gunner"
+      "enemy/rail-gunner",
+      "enemy/guard"
     ],
     "poolWeights": [
       15.0,
@@ -27,7 +28,8 @@
       10.0,
       2.5,
       6.67,
-      3.75
+      3.75,
+      5
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
@@ -72,6 +74,9 @@
         18,
         22
       ]
+    },
+    "fromDifficulty": {
+      "enemy/guard": "difficulty/hard"
     }
   },
   "targetSeconds": 50,

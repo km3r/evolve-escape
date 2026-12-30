@@ -130,7 +130,7 @@ public class ForemanTests
         f.DamageWhileSitting = 0.001f;
         Assert.True(f.Until(() => f.Off == 1, 60 * 5));
         Assert.InRange((hp - f.Boss.Hp) / f.Bar.MaxHp, 0.03f, 0.045f);
-        Assert.Equal(0, f.Channel("channel/sits-missed"));
+        Assert.Equal(-1, f.Channel("channel/sits-missed")); // below 0: sits broken in a row (Q-239)
     }
 
     [Theory]
@@ -144,20 +144,38 @@ public class ForemanTests
         Assert.True(f.Until(() => f.Engines.Count == engines - 1, 200));
         ObjectiveArea gone = before.Single(a => !f.Engines.Contains(a));
         Assert.False(f.W.Arena.Blocked((gone.MinX + gone.MaxX) / 2f, (gone.MinY + gone.MaxY) / 2f, 0.3f), "its place is floor again");
-        int sat = f.Sat, charges = 0, open = 0;
-        bool was = false;
+        int sat = f.Sat, charges = 0;
         for (int t = 0; t < 60 * 40; t++)
         {
             f.Step();
             if (f.W.BossBar == null) break;
             Assert.False(f.W.Arena.Blocked(f.Boss.X, f.Boss.Y, 1f), $"in a wall or an engine at ({f.Boss.X}, {f.Boss.Y})");
-            bool now = f.Bar.Vulnerable;
-            if (now && !was) open++;
-            was = now;
             if (f.W.Telegraphs.ToArray().Any(x => x.EnemyId == f.Bar.EnemyId && x.Shape == TelegraphShape.Line && x.Width > 2f)) charges++;
         }
         Assert.Equal(sat, f.Sat);
-        Assert.True(charges > 0 && open > 0, "it charges and overheats");
+        Assert.True(charges > 0);
+    }
+
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public void Its_charge_overheats_it_only_when_it_rams_a_bollard_and_that_one_is_gone(bool behindBollard)
+    {
+        var f = new Fight(1);
+        f.ToPhase(2);
+        (float x, float y) = (6f, -7f); // a bollard
+        bool open = false, broke = false;
+        for (int t = 0; t < 60 * 40 && !open; t++)
+        {
+            bool line = f.W.Telegraphs.ToArray().Any(v => v.EnemyId == f.Bar.EnemyId && v.Shape == TelegraphShape.Line);
+            float dx = x - f.Boss.X, dy = y - f.Boss.Y, d = MathF.Sqrt(dx * dx + dy * dy);
+            if (!line && behindBollard) f.W.SetPlayerPosition(0, x + dx / d * 2.4f, y + dy / d * 2.4f);
+            else if (!line) f.W.SetPlayerPosition(0, 0f, f.Boss.Y > 0f ? -10f : 10f); // nothing but floor and wall on the way
+            f.Step();
+            if (f.W.BossBar == null) break;
+            open |= f.Bar.Vulnerable;
+            broke |= !f.W.Arena.Blocked(x, y, 0.1f);
+        }
+        Assert.Equal((behindBollard, behindBollard), (open, broke));
     }
 
     [Fact]

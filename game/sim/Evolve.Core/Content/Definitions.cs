@@ -160,6 +160,8 @@ public sealed record EnemyDef
     public int[] MaxAlive { get; init; } = [];
     /// <summary>It grows out of the open floor instead of coming in at the wave's spawn points (static plants).</summary>
     public FloorSpawnDef? FloorSpawn { get; init; }
+    /// <summary>A shield it holds toward its target: shots that don't pierce do little against it from that side.</summary>
+    public EnemyShieldDef? Shield { get; init; }
     /// <summary>Resist flags (interactions.md §5.8) beyond the elite/boss defaults.</summary>
     public EnemyResistDef Resist { get; init; } = new();
     /// <summary>
@@ -171,8 +173,34 @@ public sealed record EnemyDef
     public bool CountsForQuota { get; init; } = true;
     /// <summary>A boss (M3 Issue 13): phases by HP share, a breather between them, HP by player count.</summary>
     public BossDef? Boss { get; init; }
+    /// <summary>It comes in another enemy's place on some steps of the ladder; no wave lists it.</summary>
+    public EnemyVariantDef? Variant { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>
+/// An enemy that takes another's place (Q-239): when a wave buys <see cref="Of"/>, this comes instead with the share of the highest
+/// step reached. It counts against the other's caps and attack tokens, and may have a cap of its own (<c>maxAlive</c>).
+/// </summary>
+public sealed record EnemyVariantDef
+{
+    public required string Of { get; init; }
+    /// <summary>Step (<c>difficulty/…</c>) → share of the spawns, 0 to 1, from that step until the next one listed.</summary>
+    public required Dictionary<string, float> Share { get; init; }
+    /// <summary>Only in these biomes. Empty = everywhere the other one comes.</summary>
+    public string[] Biomes { get; init; } = [];
+}
+
+/// <summary>
+/// A shield held in front (Riot Guard). It takes <see cref="Block"/> of a projectile's damage when it flies in within
+/// <see cref="HalfAngleDegrees"/> of where the shield faces. Piercing shots, beams, blasts, melee and floors go past it, and
+/// a stunned or frozen one covers nothing.
+/// </summary>
+public sealed record EnemyShieldDef
+{
+    public float HalfAngleDegrees { get; init; } = 55f;
+    public float Block { get; init; } = 0.85f;
 }
 
 /// <summary>Where a <see cref="EnemyDef.FloorSpawn"/> enemy may grow.</summary>
@@ -244,6 +272,11 @@ public sealed record BossPhaseDef
     /// <summary>A pick also waits for the shared attack gate (on screen + a free token). Default true.</summary>
     public bool UsesAttackToken { get; init; } = true;
     public PatternAttackEntryDef[]? Attacks { get; init; }
+    /// <summary>
+    /// One of <see cref="Attacks"/>: the phase's lesson. HP waits at the next threshold until it has been played once, and it
+    /// comes at once then, so a strong team still meets it. Not for the last phase or a staged fight.
+    /// </summary>
+    public string? ShowFirst { get; init; }
 }
 
 /// <summary>One attack a phase may pick (ADR-0004 §2 phase <c>attacks</c>).</summary>
@@ -279,6 +312,10 @@ public sealed record PatternConditionDef
     public bool? Alone { get; init; }
     /// <summary>A latched runner event, e.g. <c>channel-closed:channel/shell</c>; consumed when the attack starts.</summary>
     public string? Pending { get; init; }
+    /// <summary>Only from this step of the ladder on (a <c>difficulty/…</c> ID): what a boss learns.</summary>
+    public string? FromDifficulty { get; init; }
+    /// <summary>Only before that step: what the learned move replaces. Runs without a difficulty count as before.</summary>
+    public string? BeforeDifficulty { get; init; }
 }
 
 /// <summary>One boss channel (<c>registries/channels.json</c>, ADR-0004 §4).</summary>
@@ -720,7 +757,8 @@ public sealed record CharacterMechanicDef
 
 /// <summary>
 /// An elite trait (<c>elite-traits/</c>, elite-*.md): what an elite of any archetype gains on top of the elite base
-/// package (combat rules: HP, size, the elite tag). One trait per elite; spawns roll them on the EliteTraits stream.
+/// package (combat rules: HP, size, the elite tag). One trait per elite, or a pair of them on steps whose <c>eliteTraits</c> is 2
+/// (<see cref="Parts"/>); spawns roll them on the EliteTraits stream.
 /// </summary>
 public sealed record EliteTraitDef
 {
@@ -740,12 +778,26 @@ public sealed record EliteTraitDef
     public EliteRegenDef? Regen { get; init; }
     /// <summary>Only rolls in waves of these biomes. Empty = everywhere.</summary>
     public string[] Biomes { get; init; } = [];
+    /// <summary>Enemies near it walk faster.</summary>
+    public EliteRallyDef? Rally { get; init; }
+    /// <summary>Only from this step of the ladder on.</summary>
+    public string? FromDifficulty { get; init; }
+    /// <summary>The two traits a pair is made of (built at load, never in data); empty for a trait of its own.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string[] Parts { get; init; } = [];
     /// <summary>True = never on static enemies (move speed 0).</summary>
     public bool RequiresMovement { get; init; }
     /// <summary>Overlay color for the client (hex).</summary>
     public string Color { get; init; } = "#ffffff";
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>Everyone within <see cref="Radius"/> of the elite (not itself) walks this much faster, up to the speed cap.</summary>
+public sealed record EliteRallyDef
+{
+    public float Radius { get; init; } = 5f;
+    public float SpeedBonus { get; init; } = 0.25f;
 }
 
 /// <summary>Healing after <see cref="DelayTicks"/> without damage: a share of max HP a second, capped.</summary>
@@ -1312,6 +1364,8 @@ public sealed record DifficultyDef
     public float CurrencyPerKillMultiplier { get; init; } = 1f;
     /// <summary>Research data × (meta spec, M4 Issue 5). May be 0 (a practice mode).</summary>
     public float ResearchMultiplier { get; init; } = 1f;
+    /// <summary>Traits on each elite: 1, or 2 (a pair).</summary>
+    public int EliteTraits { get; init; } = 1;
     /// <summary>The run this step of the ladder plays (Q-230); null = whatever the client or runner picks.</summary>
     public string? Run { get; init; }
     /// <summary>Systems that don't exist on this step (<c>registries/tools.json</c> IDs; Q-230). They are left out of the run's

@@ -18,6 +18,10 @@ public sealed record GroundRingDef
 public sealed record PresentationEntry
 {
     public required string Id { get; init; }
+    /// <summary>Looks like this entry (an enemy that takes another's place): everything of it but <see cref="Parts"/> and notes.</summary>
+    public string? Like { get; init; }
+    /// <summary>Things built onto the model: what tells a variant from the enemy whose place it takes.</summary>
+    public ModelPartDef[]? Parts { get; init; }
     /// <summary>A model under the client (<c>res://art/…</c>: a .glb scene or a mesh resource).</summary>
     public string? Model { get; init; }
     /// <summary>Uniform scale applied to the model.</summary>
@@ -165,6 +169,24 @@ public sealed record PresentationEntry
     public WeaponLookDef? Look { get; init; }
     /// <summary>Named shot shapes a weapon look picks by key (<c>presentation/vfx/shot-shapes.json</c>).</summary>
     public Dictionary<string, ShotShapeDef>? Shapes { get; init; }
+}
+
+/// <summary>A plain part on a model, in the model's own frame and units (+X its left, +Y up, +Z forward); it rides the nearest bone.</summary>
+public sealed record ModelPartDef
+{
+    /// <summary><c>box</c>, <c>cone</c>, <c>tube</c> or <c>ball</c>; or a <see cref="Model"/>.</summary>
+    public string Shape { get; init; } = "box";
+    public string? Model { get; init; }
+    public float[] At { get; init; } = [0f, 0f, 0f];
+    /// <summary>Width, height, depth; for a model its scale in each.</summary>
+    public float[] Size { get; init; } = [0.1f, 0.1f, 0.1f];
+    /// <summary>Degrees about X, Y, Z (a cone or tube points up).</summary>
+    public float[] Turn { get; init; } = [0f, 0f, 0f];
+    public string Color { get; init; } = "#7d8794";
+    /// <summary>Unlit: a lamp, an eye.</summary>
+    public bool Glow { get; init; }
+    /// <summary>The bone it rides, when the nearest is the wrong one.</summary>
+    public string? Bone { get; init; }
 }
 
 /// <summary>

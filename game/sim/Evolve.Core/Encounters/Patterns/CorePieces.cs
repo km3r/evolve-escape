@@ -8,7 +8,7 @@ namespace Evolve.Core.Encounters.Patterns;
 
 public sealed record SweepBeamParams
 {
-    /// <summary><c>target</c> (the enemy's current target) or <c>facing</c>.</summary>
+    /// <summary><c>target</c> (the enemy's current target), <c>facing</c>, or a <c>target/…</c> selector.</summary>
     public string Aim { get; init; } = "target";
     public Adaptive WindupFrames { get; init; } = 40f;
     public float Radius { get; init; } = 12f;
@@ -45,7 +45,7 @@ public sealed class SweepBeamPiece : PatternPiece<SweepBeamParams>, IPatternPiec
 
     protected override void Validate(SweepBeamParams p, ParamValidation v)
     {
-        if (p.Aim is not ("target" or "facing")) v.Error("aim", "target | facing");
+        if (p.Aim is not ("target" or "facing") && !p.Aim.StartsWith("target/", StringComparison.Ordinal)) v.Error("aim", "target | facing | target/…");
         if (!(p.Radius > 0f) || !(p.Width > 0f)) v.Error("radius", "radius and width must be > 0");
         if (p.Damage < 0f) v.Error("damage", "must be >= 0");
         foreach (float b in p.Beams.All) if (b is < 1 or > MaxBeams || b != MathF.Floor(b)) v.Error("beams", $"whole numbers 1-{MaxBeams}");
@@ -60,7 +60,7 @@ public sealed class SweepBeamPiece : PatternPiece<SweepBeamParams>, IPatternPiec
     {
         float aim = 0f;
         if (p.Aim == "facing") { (float fx, float fy) = ctx.Facing; aim = SimMath.Atan2(fy, fx); }
-        else if (ctx.TargetPlayer(out float px, out float py, out float d)) aim = d > 1e-4f ? SimMath.Atan2(py - ctx.Y, px - ctx.X) : 0f;
+        else if (p.Aim == "target" ? ctx.TargetPlayer(out float px, out float py, out float d) : ctx.PickTarget(p.Aim, newChain: true, out px, out py, out d, out _)) aim = d > 1e-4f ? SimMath.Atan2(py - ctx.Y, px - ctx.X) : 0f;
         int beams = (int)ctx.Resolve(p.Beams);
         int windup = (int)ctx.Resolve(p.WindupFrames);
         bool many = beams >= 2;

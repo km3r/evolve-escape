@@ -79,6 +79,8 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-236 | New abilities for Bulwark, Swarm Host, Triage and Twin? (`docs/reviews/2026-12-29-balance-review/README.md`) | **(a)** all four, total strength kept level | 2026-12-29 |
 | Q-237 | Breaker weaker, Cryo Failure and Overclocked stronger? (`docs/reviews/2026-12-29-balance-review/README.md`) | **(a)** yes, checked on the ladder steps first | 2026-12-29 |
 | Q-238 | Blast Casing limit? (`docs/reviews/2026-12-29-balance-review/README.md`) | User: "three": **at most 3 per player** | 2026-12-29 |
+| Q-239 | Where do the new boss moves, enemies and rules go on the ladder? (`docs/design/difficulty.md` "What each step adds") | User: "new mechanics don't have to go into hard specifically, distribute things from medium to a5 to create a balanced and logical build up": **two to four new things a step from Normal to Ascension 5**; a boss learns something only after its plain version was met on an easier step | 2026-12-30 |
+| Q-240 | Friendly fire on the top step? | User: **no friendly fire**, on any step. Replaces Q-042 and Q-062 | 2026-12-30 |
 | Q-230 | How do difficulty, ascension and the unlock of serums, implants and fusion fit together? (`docs/reviews/2026-12-29-balance-review/brief.md`) | User 2026-12-29: **one ladder of eight steps**. Only Easy is open at first; beating a step opens the next. **Easy** 1 biome, **Normal** 2, **Hard** 3, all with weapons, items and stat picks only. **Ascension 1** adds serums, **2** implants, **3** fusion ("Yes, keep them locked"); **4 and 5** add only threats and rules. Tools work only on their step and above. Win rates about the same for 1–4 players; Normal about 1 in 3 for average groups; Easy may be easier. A setting, off by default, opens every step. Replaces "Easy / Normal / Hard available from the start" and the A1–A10 draft in `docs/design/difficulty.md` | 2026-12-29 |
 | Q-192 | May an enemy hold a player back? (`docs/design/content/enemies/snare-vine.md`) | User 2026-12-23 ("Can refine the enemies later but otherwise yes"): **(a)** yes, as a leash: 3 u, 90 f, and a dash always breaks it. Never a root | 2026-12-23 |
 | Q-197 | Should BUILD differ by player count? | User 2026-12-26 ("now the two UI feel very different. Let's bring them back closer while still having it adapt to number of players"): **one BUILD and one top bar for 1–4 players** (body, weapon pictures, serums and items in boxes, one box that explains). A quarter folds the lists behind two buttons; 1–2P keep them open, with the strains under the body | 2026-12-26 |
@@ -140,7 +142,7 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-039 | Dash feel | Short dodge with brief invulnerability (~3 units, ~8 frames, ~1.5 s cooldown to start; tune in prototype). *Tuned: 4 u over 8 frames (M1 playtest C2, user-approved 2026-11-05).* | 2026-11-03 |
 | Q-040 | Elements | **4 elements**: Thermal, Cryo, Shock, Toxic. One element per weapon, except Evolved weapons whose recipe keeps both parents' elements | 2026-11-03 |
 | Q-041 | Story | Light: intro text, character bios, environmental storytelling, boss intros; no cutscenes | 2026-11-03 |
-| Q-042 | Friendly fire | Off; one ascension level turns it on | 2026-11-03 |
+| Q-042 | Friendly fire | ~~Off; one ascension level turns it on~~ Off everywhere (Q-240) | 2026-11-03 |
 | Q-043 | Per-player settings | Mixed: input settings (aim assist, remapping, hold/toggle, deadzones) per player; visual settings (shake, flashes, colorblind, text size) global | 2026-11-03 |
 | Q-044 | Trading | Only at the **Exchange** branch (a normal shop plus trading); every trade is taxed (gift cut, weapon-pass fee) | 2026-11-03 |
 | Q-045 | Bridge synergies | A few rare mutations (aimed ↔ auto); not a core reward | 2026-11-03 |
@@ -160,7 +162,7 @@ Smaller numbers (tax rates, channel times, dash distances, prices) are not user 
 | Q-059 | Shared-camera limits | **Hard wall at max zoom-out**: nobody leaves the frame; arenas and objectives fit it; team-splitting wave types (Lockdown AI rooms, Escape sealing) get redesigned to fit one frame | 2026-11-03 |
 | Q-060 | Mechanics vs. alive players | Mechanic requirements adapt to players still up (min(required, players up)); HP and spawns keep the run's player count | 2026-11-03 |
 | Q-061 | 4-player revive pool | **4** (pool is now 1 / 2 / 3 / 4) | 2026-11-03 |
-| Q-062 | Friendly fire placement | Top ascension level (A10: 25% damage, capped per hit) | 2026-11-03 |
+| Q-062 | Friendly fire placement | ~~Top ascension level~~ Nowhere (Q-240) | 2026-11-03 |
 | Q-063 | Wave hard limit | The wave ends as failed (no wave rewards); the run continues | 2026-11-03 |
 | Q-064 | A player leaves for good | "Continue without Pn": their character stays out for the rest of the run; scaling keeps the run count; wallet frozen | 2026-11-03 |
 | Q-065 | Revive-charge buy when someone is short | Split by who can pay: a short player pays what they can, the others cover the rest | 2026-11-03 |

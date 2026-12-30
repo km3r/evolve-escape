@@ -11,6 +11,8 @@ public sealed record WithdrawParams
 {
     /// <summary>Where it can come back (inline or a layout).</summary>
     public PointsRef Spots { get; init; } = PointsRef.Empty;
+    /// <summary>Or areas: it comes up in the middle of the one nearest a player (<c>target/not-last</c>), wherever it left.</summary>
+    public AreasRef Areas { get; init; } = new() { Inline = [] };
     /// <summary>Only spots this close to the one it left (0 = any): a claw stays on its own side.</summary>
     public float Reach { get; init; }
     /// <summary>Out of the fight for at least this long; longer while the fight keeps it out (<c>link.stages</c>).</summary>
@@ -35,7 +37,7 @@ public sealed class WithdrawPiece : PatternPiece<WithdrawParams>
 
     protected override void Validate(WithdrawParams p, ParamValidation v)
     {
-        if (p.Spots.IsEmpty) v.Error("spots", "needs at least one spot");
+        if (p.Spots.IsEmpty && p.Areas is { Layout: null, Inline: null or { Length: 0 } }) v.Error("spots", "needs at least one spot or area");
         if (p.GoneFrames < 0) v.Error("goneFrames", "must be >= 0");
         if (!(p.Radius > 0f) || p.Damage < 0f || p.Reach < 0f) v.Error("radius", "radius must be > 0; damage and reach >= 0");
     }
@@ -54,7 +56,7 @@ public sealed class WithdrawPiece : PatternPiece<WithdrawParams>
         if (s.Stage == Gone)
         {
             if (--s.Timer > 0 || ctx.SittingOut) return PieceResult.Running;
-            (s.F0, s.F1) = Spot(p, ctx);
+            (s.F0, s.F1) = p.Spots.IsEmpty ? Under(p, ctx) : Spot(p, ctx);
             ctx.Place(s.F0, s.F1);
             s.Tel0 = ctx.BeginTelegraph(TelegraphShape.Circle, 1f, 0f, p.Radius, 0f, (int)ctx.Resolve(p.WindupFrames));
             s.Stage = Warn;
@@ -65,6 +67,19 @@ public sealed class WithdrawPiece : PatternPiece<WithdrawParams>
         ctx.EndTelegraph(s.Tel0);
         ctx.SetUnderground(false);
         return PieceResult.Finish("done");
+    }
+
+    private static (float X, float Y) Under(WithdrawParams p, IPatternContext ctx)
+    {
+        if (!ctx.PickTarget("target/not-last", newChain: true, out float x, out float y, out _, out _)) return (ctx.X, ctx.Y);
+        float best = float.MaxValue;
+        (float, float) at = (ctx.X, ctx.Y);
+        foreach (float[] r in p.Areas.Resolve(ctx.Layouts))
+        {
+            float d = Patterns.Areas.Distance(Patterns.Areas.Of(r), x, y);
+            if (d < best) (best, at) = (d, ((r[0] + r[2]) / 2f, (r[1] + r[3]) / 2f));
+        }
+        return at;
     }
 
     private static (float X, float Y) Spot(WithdrawParams p, IPatternContext ctx)

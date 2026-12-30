@@ -106,6 +106,11 @@ Both bodies with only Charge, Rake and Spit fan in warden-yard, and the window p
 ## Needs registration
 Linked bosses, the kill window, Enraged.
 
+## On the ladder (Q-239, built 2026-12-30)
+- Every step: **Shows its move first:** health waits at a phase's end until its main move (Claw's charge, Maw's fan) has been played once; the move comes at once then, at most 8 s.
+- **From Hard, eggs hatch:** a charge into an egg frees 3 / 4 / 5 / 6 Hatchlings (45 f markers). Lead Claw into walls instead.
+- **From Ascension 3, the last one takes the other's move:** if Claw dies first, Maw charges; if Maw dies first, Claw spits. So the order you kill them in matters.
+
 ## Review notes
 - 2026-12-23, build (n3-brood). Departures, for the owner to accept or change:
   - **HP 5,800 + 5,400** (spec 2,200 + 1,900), × 1 / 1.3 / 1.6 / 1.9 by players (spec 1 / 1.8 / 2.6 / 3.3): boss HP over the median fight comes to about 250 damage/s for a skilled solo bot and 510 for four normal ones (the spec assumed 70). Median fight: 45 s solo, 44 s at 2P, 54 s at 3P, 42 s at 4P, against 25 s (solo) and 36 s (4P) for the Warden, and 70–90 s in the spec.

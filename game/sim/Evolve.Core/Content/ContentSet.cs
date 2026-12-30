@@ -116,11 +116,55 @@ public sealed class ContentSet
 
     internal void SetEliteTraits(EliteTraitDef[] traits)
     {
-        EliteTraits = traits;
+        // Pairs (steps with eliteTraits 2) are traits too, so everything that asks an elite for its trait keeps asking for one.
+        var pairs = new List<EliteTraitDef>();
+        for (int a = 0; a < traits.Length; a++)
+            for (int b = a + 1; b < traits.Length; b++)
+                if (traits[a].Biomes.Length == 0 || traits[b].Biomes.Length == 0 || traits[a].Biomes.Intersect(traits[b].Biomes).Any()) // never both in one biome: no pair
+                    pairs.Add(Pair(traits[a], traits[b]));
+        EliteTraits = [.. traits, .. pairs];
         _allIds.UnionWith(traits.Select(t => t.Id));
     }
 
-    /// <summary>Every elite trait, sorted by ID (spawns roll from these).</summary>
+    private static EliteTraitDef Pair(EliteTraitDef a, EliteTraitDef b) => a with
+    {
+        Id = $"{a.Id}+{b.Id[(b.Id.IndexOf('/') + 1)..]}",
+        Display = $"{a.Display}, {b.Display}",
+        Description = $"{a.Description} {b.Description}",
+        Armor = a.Armor + b.Armor,
+        ArmorCap = Math.Max(a.ArmorCap, b.ArmorCap),
+        MoveSpeedBonus = a.MoveSpeedBonus + b.MoveSpeedBonus,
+        DeathBurst = a.DeathBurst ?? b.DeathBurst,
+        Regen = a.Regen ?? b.Regen,
+        Rally = a.Rally ?? b.Rally,
+        ExcludeEnemies = [.. a.ExcludeEnemies.Union(b.ExcludeEnemies)],
+        Biomes = a.Biomes.Length == 0 ? b.Biomes : b.Biomes.Length == 0 ? a.Biomes : [.. a.Biomes.Intersect(b.Biomes)],
+        RequiresMovement = a.RequiresMovement || b.RequiresMovement,
+        Parts = [a.Id, b.Id],
+    };
+
+    private int[][] _variantsOf = [];
+    private int[] _baseOf = [];
+
+    /// <summary>The enemies that can take this one's place (<see cref="EnemyVariantDef"/>), in ID order.</summary>
+    public int[] VariantsOf(int enemy)
+    {
+        if (_variantsOf.Length == 0)
+        {
+            _baseOf = [.. EnemyList.Select((e, i) => e.Variant is { } v && _enemyIndex.TryGetValue(v.Of, out int b) ? b : i)];
+            _variantsOf = [.. EnemyList.Select((_, i) => Enumerable.Range(0, EnemyList.Count).Where(k => k != i && _baseOf[k] == i).ToArray())];
+        }
+        return _variantsOf[enemy];
+    }
+
+    /// <summary>The enemy whose place this one takes, or itself. They share caps, attack tokens, and looks and sounds where the variant has none of its own.</summary>
+    public int BaseOf(int enemy)
+    {
+        VariantsOf(enemy);
+        return _baseOf[enemy];
+    }
+
+    /// <summary>Every elite trait, sorted by ID, then every pair of two (<see cref="EliteTraitDef.Parts"/>).</summary>
     public IReadOnlyList<EliteTraitDef> EliteTraits { get; private set; } = [];
 
     /// <summary>Position of a trait in <see cref="EliteTraits"/>, or -1.</summary>

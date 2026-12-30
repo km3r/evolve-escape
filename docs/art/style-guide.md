@@ -109,7 +109,6 @@ Friend and foe are told apart by **edge and shape first**, hue second, so it sti
 | In grayscale | a bright line with a dark rim | a soft gray smudge |
 
 - The rule follows **who gets hurt**, not who made it. Arena floods, gas-tank blasts, laser grids and live floors are hostile. Spitter pools are hostile. Player acid, spores, Frostbite patches and heal zones are friendly.
-- **Friendly fire ascension (Q-042):** friendly areas that can hurt allies add a thin **hard** edge in the owner color, never hostile red.
 - Mid-fight arena changers (floods, live floors) sit at ground level, so telegraphs always draw above them.
 
 ## 5. Color system

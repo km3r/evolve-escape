@@ -1,0 +1,56 @@
+{
+  "id": "enemy/twin-spitter",
+  "display": "Twin Spitter",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). Lobs twice, 30 f apart, each at where you are then; only the second leaves a pool.",
+  "variant": {
+    "of": "enemy/spitter",
+    "share": {
+      "difficulty/a1": 0.5,
+      "difficulty/a3": 0.75
+    }
+  },
+  "tags": [],
+  "threatCost": 3,
+  "stats": {
+    "hp": 36,
+    "moveSpeed": 2.6,
+    "radius": 0.5,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/keep-range",
+      "params": {
+        "min": 7,
+        "max": 10,
+        "speedScale": 0.7
+      }
+    },
+    {
+      "use": "behaviour/lob-pool",
+      "tokensPerTarget": 1,
+      "params": {
+        "triggerRange": 11,
+        "minRange": 3,
+        "windupTicks": 30,
+        "flightTicks": 40,
+        "radius": 1.5,
+        "damage": 8,
+        "kind": "hit",
+        "poolRadius": 1.5,
+        "poolTicks": 240,
+        "poolDamage": 4,
+        "recoveryTicks": 20,
+        "cooldownTicks": 210,
+        "lobs": 2,
+        "lobGapTicks": 30
+      }
+    }
+  ]
+}

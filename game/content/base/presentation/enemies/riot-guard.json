@@ -1,0 +1,26 @@
+{
+  "id": "enemy/riot-guard",
+  "like": "enemy/guard",
+  "parts": [
+    {
+      "model": "res://art/weapons/wpn_riot-shield.glb",
+      "at": [
+        0,
+        0.02,
+        0.42
+      ],
+      "size": [
+        1.5,
+        2.2,
+        1.5
+      ],
+      "turn": [
+        0,
+        90,
+        0
+      ],
+      "bone": "body"
+    }
+  ],
+  "notes": "The Guard behind our own Riot Shield, held toward whoever it covers the others from. Parts on the base model (Q-239); not reviewed by the user yet."
+}

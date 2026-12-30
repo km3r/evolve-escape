@@ -68,6 +68,7 @@ public sealed partial class World
         float threshold = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
         if (e.Hp > threshold) return false;
         e.Hp = threshold; // overflow is lost
+        if (OwesItsMove(ref e)) return true;
         e.BossPhase++;
         e.BreatherTicks = b.BreatherTicks;
         InterruptBehaviours(ref e);
@@ -84,6 +85,22 @@ public sealed partial class World
         return true;
     }
 
+    /// <summary>The longest HP waits at a threshold for the phase's main move (nobody to aim it at, say).</summary>
+    private const int ShowWaitMax = 480;
+
+    /// <summary>The phase hasn't shown its main move yet (<see cref="BossPhaseDef.ShowFirst"/>): the threshold holds and the move is next.</summary>
+    private bool OwesItsMove(ref EnemyState e)
+    {
+        if (e.Pattern is not { } s) return false;
+        if (_content.EnemyPattern(e.Def)!.Phases[e.BossPhase].ShowFirst >= 0 && !s.Shown && s.ShowWait < ShowWaitMax)
+        {
+            s.MustShow = true;
+            return true;
+        }
+        (s.Shown, s.MustShow, s.ShowWait) = (false, false, 0); // the next phase has its own
+        return false;
+    }
+
     /// <summary>Per tick: thresholds crossed by damage, breathers and damage windows running down.</summary>
     private void TickBosses()
     {
@@ -95,6 +112,7 @@ public sealed partial class World
             if (!IsBoss(_content.EnemyList[e.Def])) continue;
             if (e.Pattern is { DamageTakenFrames: > 0 } ps && --ps.DamageTakenFrames == 0) ps.DamageTaken = 0f; // the damage-taken window runs down
             if (e.Pattern != null) TickChannels(ref e); // pattern channels run down like the damage window (breathers too)
+            if (e.Pattern is { MustShow: true } owing) owing.ShowWait++;
             if (e.BreatherTicks > 0)
             {
                 e.BreatherTicks--;
@@ -104,13 +122,15 @@ public sealed partial class World
         }
     }
 
-    /// <summary>Tests: damage an enemy the way a hit would (HP down, then the kill path, where a boss clamps).</summary>
-    internal void DamageEnemyForTest(int enemyId, float amount)
+    /// <summary>Tests: damage an enemy the way a hit would (HP down, then the kill path, where a boss clamps). A boss counts as having
+    /// shown its phase's main move, unless <paramref name="mayOwe"/>.</summary>
+    internal void DamageEnemyForTest(int enemyId, float amount, bool mayOwe = false)
     {
         if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
         if (e.Dead) return;
         if (Immune(e)) return; // shielded, or out of reach
+        if (!mayOwe && e.Pattern != null) e.Pattern.Shown = true;
         e.Hp -= amount;
         if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
     }
@@ -137,6 +157,7 @@ public sealed partial class World
             while (e.BossPhase < phase)
             {
                 e.BreatherTicks = 0;
+                if (e.Pattern != null) e.Pattern.Shown = true; // a debug jump doesn't wait for the main move
                 e.Hp = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
                 BossHoldsThreshold(ref e);
             }

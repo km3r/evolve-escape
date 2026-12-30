@@ -56,7 +56,7 @@
           "alonePauseScale": 0.8
         },
         {
-          "notes": "Hook: the head down to 50%, one claw at a time.",
+          "notes": "Hook: the head down to 50%, one claw at a time; from Ascension 4 on both stay in (Q-239).",
           "needs": [
             2
           ],
@@ -72,11 +72,13 @@
               8
             ]
           },
-          "breatherFrames": 120
+          "breatherFrames": 120,
+          "turnsBefore": "difficulty/a4"
         },
         {
           "notes": "Daylight: all three, until all are broken.",
-          "breatherFrames": 180
+          "breatherFrames": 180,
+          "alonePauseScale": 0.7
         }
       ]
     }
@@ -100,7 +102,7 @@
     },
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 4.5,
+      "rate": 6,
       "rampSeconds": 20,
       "rampFrom": 0.3,
       "playerMultiplier": [

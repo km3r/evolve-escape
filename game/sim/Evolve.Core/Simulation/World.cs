@@ -16,6 +16,8 @@ public struct EnemyState
     /// <summary>Index into <see cref="ContentSet.EnemyList"/>.</summary>
     public int Def;
     public float X, Y, PrevX, PrevY, Hp;
+    /// <summary>Where its shield faces (0, 0 = it has none, or hasn't raised it yet).</summary>
+    public float ShieldX, ShieldY;
     /// <summary>Ticks since the last hit (hit flash).</summary>
     public int SinceHit;
     /// <summary>Ticks until its contact damage can hit again.</summary>
@@ -937,9 +939,19 @@ public sealed partial class World
         EnemyDef def = _content.Enemy(enemyId);
         var allowed = new List<int>();
         for (int i = 0; i < _content.EliteTraits.Count; i++)
-            if (TraitAllowed(_content.EliteTraits[i], def) && TraitInBiome(_content.EliteTraits[i])) allowed.Add(i);
+            if (OnThisStep(_content.EliteTraits[i]) && TraitAllowed(_content.EliteTraits[i], def) && TraitInBiome(_content.EliteTraits[i])) allowed.Add(i);
         if (allowed.Count == 0) return null;
         return _content.EliteTraits[allowed[Rng.System(RngSystem.EliteTraits).NextInt(allowed.Count)]].Id;
+    }
+
+    /// <summary>Single traits or pairs, by the step's <c>eliteTraits</c>; a trait (or both of a pair) may only come from a step on.</summary>
+    private bool OnThisStep(EliteTraitDef t)
+    {
+        if (t.Parts.Length == 0) return _scaling.Difficulty.EliteTraits < 2 && (t.FromDifficulty == null || StepReached(t.FromDifficulty));
+        if (_scaling.Difficulty.EliteTraits < 2) return false;
+        foreach (string part in t.Parts)
+            if (_content.EliteTraits[_content.EliteTraitIndex(part)].FromDifficulty is string from && !StepReached(from)) return false;
+        return true;
     }
 
     /// <summary>A trait with <c>biomes</c> only rolls in waves of those biomes.</summary>
@@ -947,7 +959,7 @@ public sealed partial class World
         t.Biomes.Length == 0 || (_waveIndex >= 0 && _waveIndex < _slots.Count && _slots[_waveIndex].BiomeId is string b && Array.IndexOf(t.Biomes, b) >= 0);
 
     private static bool TraitAllowed(EliteTraitDef t, EnemyDef e) =>
-        Array.IndexOf(t.ExcludeEnemies, e.Id) < 0 && !(t.RequiresMovement && e.Stats.MoveSpeed <= 0f);
+        Array.IndexOf(t.ExcludeEnemies, e.Id) < 0 && (e.Variant == null || Array.IndexOf(t.ExcludeEnemies, e.Variant.Of) < 0) && !(t.RequiresMovement && e.Stats.MoveSpeed <= 0f);
 
     /// <summary>An enemy's body radius: the archetype's, × the elite scale for elites.</summary>
     internal float EnemyRadius(in EnemyState e) =>
@@ -1909,6 +1921,7 @@ public sealed partial class World
         if (Tick % FlowRebuildTicks == 0) _flow.Build(targets[..targetCount]);
         if (targetCount == 0) return;
         BuildGuardFlow();
+        FindRallies();
 
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         _grid.Build(enemies);
@@ -1949,6 +1962,7 @@ public sealed partial class World
             if (e.Elite >= 0 && !_enemyRunner.ClaimDash && _content.EliteTraits[e.Elite].MoveSpeedBonus != 0f)
                 speed = MathF.Min(MathF.Max(speed * (1f + _content.EliteTraits[e.Elite].MoveSpeedBonus), speed * _content.Combat.EnemySpeedFloor),
                                   MathF.Max(speed, _content.Combat.EnemySpeedCap));
+            if (!_enemyRunner.ClaimDash && RalliedBy(e) is float rally and > 0f) speed = MathF.Min(speed * (1f + rally), MathF.Max(speed, _content.Combat.EnemySpeedCap));
             // Difficulty: elites walk faster (eliteSpeedMultiplier), clamped at the speed cap; dashes keep their own speed (G07).
             if (e.Elite >= 0 && !_enemyRunner.ClaimDash) speed = _scaling.EliteSpeed(speed, _content.Combat.EnemySpeedCap);
 
@@ -2303,7 +2317,7 @@ public sealed partial class World
             int j = BruteForceCollisions ? FirstHitBruteForce(enemies, pr.X, pr.Y) : FirstHit(enemies, pr.X, pr.Y);
             if (j >= 0 && enemies[j].Id != pr.LastHit)
             {
-                HitEnemyAt(j, pr.Owner, pr.Weapon, pr.Aimed, TierDamage(pr.Owner, pr.Slot) * (pr.Extra ? pr.Scale : 1f), 0, pr.X, pr.Y, pr.Extra);
+                HitEnemyAt(j, pr.Owner, pr.Weapon, pr.Aimed, TierDamage(pr.Owner, pr.Slot) * (pr.Extra ? pr.Scale : 1f) * PastShield(enemies[j], pr), 0, pr.X, pr.Y, pr.Extra);
                 pr.LastHit = enemies[j].Id;
                 if (pr.Pierce-- <= 0) pr.Dead = true;
             }
@@ -3028,6 +3042,7 @@ public sealed partial class World
             if (e.Hooked) { StateHash.Mix(ref h, e.HookX); StateHash.Mix(ref h, e.HookY); StateHash.Mix(ref h, e.Drag); }
             if (e.HasSpot) { StateHash.Mix(ref h, e.SpotX); StateHash.Mix(ref h, e.SpotY); StateHash.Mix(ref h, e.Weight); StateHash.Mix(ref h, e.Sits ? 1 : 0); }
             if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
+            if (e.ShieldX != 0f || e.ShieldY != 0f) { StateHash.Mix(ref h, e.ShieldX); StateHash.Mix(ref h, e.ShieldY); }
             e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
             if (e.Behaviour != null)
                 foreach (Enemies.BehaviourState b in e.Behaviour)
@@ -3250,7 +3265,7 @@ public sealed partial class World
 
         /// <summary>Token key of the running behaviour: enemy type and slot, + 1 (0 = holds no token).</summary>
         private int TokenKey => _slot < 0 ? 0
-            : world._content.EnemyBehaviours(Me.Def)[_slot].TokenGroup is string group ? GroupKey(group) : Me.Def * 64 + _slot + 1;
+            : world._content.EnemyBehaviours(Me.Def)[_slot].TokenGroup is string group ? GroupKey(group) : world._content.BaseOf(Me.Def) * 64 + _slot + 1;
 
         /// <summary>A token group's key: below 0, the same for every enemy type in it.</summary>
         private static int GroupKey(string group)
@@ -3287,6 +3302,35 @@ public sealed partial class World
         public float Radius => world.EnemyRadius(Me);
         public ref Pcg32 Random => ref world.Rng.System(RngSystem.EnemyAi);
         public (float HalfWidth, float HalfDepth) ArenaHalfSize => (world._arena.HalfWidth, world._arena.HalfDepth);
+
+        public int LeashedPlayer(out float x, out float y)
+        {
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (world._leash[p] != null && world._active[p] && !world._out[p]) { (x, y) = (world._x[p], world._y[p]); return p; }
+            (x, y) = (0f, 0f);
+            return -1;
+        }
+
+        public void TargetVelocity(out float vx, out float vy) => (vx, vy) = Me.Target < 0 ? (0f, 0f) : world.WalkVelocity(Me.Target);
+        public float WalkSpeed => world._content.EnemyList[Me.Def].Stats.MoveSpeed;
+        public void FaceShield(float dirX, float dirY) => (Me.ShieldX, Me.ShieldY) = (dirX, dirY);
+
+        public bool TargetPair(float range, out float x, out float y)
+        {
+            (x, y) = (0f, 0f);
+            int t = Me.Target, other = -1;
+            if (t < 0) return false;
+            float best = range * range;
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            {
+                if (p == t || !world._active[p] || world._out[p]) continue;
+                float dx = world._x[p] - world._x[t], dy = world._y[p] - world._y[t], d2 = dx * dx + dy * dy;
+                if (d2 <= best) (best, other) = (d2, p);
+            }
+            if (other < 0) return false;
+            (x, y) = ((world._x[t] + world._x[other]) / 2f, (world._y[t] + world._y[other]) / 2f);
+            return true;
+        }
 
         public bool TargetPlayer(out float x, out float y, out float distance)
         {

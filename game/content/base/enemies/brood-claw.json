@@ -3,7 +3,7 @@
   "display": "Claw",
   "epithet": "the half that hunts",
   "openingWord": "STUCK",
-  "notes": "Biome 2 mini-boss, one half (docs/design/content/bosses/brood.md). Charges and rakes; a charge always ends in a wall or an egg and leaves it stuck. The other half is enemy/brood-maw; the link between them is the wave's (params.link).",
+  "notes": "Biome 2 mini-boss, one half (docs/design/content/bosses/brood.md). Charges and rakes; a charge always ends in a wall or an egg and leaves it stuck. The other half is enemy/brood-maw; the link between them is the wave's (params.link). Q-239: eggs it rams open hatch from Hard on; it takes Maw's spit when Maw dies first, from Ascension 3 on.",
   "tags": [
     "enemy:boss"
   ],
@@ -45,8 +45,19 @@
             "attack": "charge",
             "weight": 2,
             "maxStreak": 2
+          },
+          {
+            "attack": "spit-fan",
+            "weight": 3,
+            "if": {
+              "alone": true,
+              "outOfRange": 3.6,
+              "fromDifficulty": "difficulty/a3"
+            },
+            "maxStreak": 1
           }
-        ]
+        ],
+        "showFirst": "charge"
       },
       {
         "fromHp": 0.55,
@@ -67,6 +78,16 @@
             "attack": "charge-twice",
             "weight": 2,
             "maxStreak": 2
+          },
+          {
+            "attack": "spit-fan",
+            "weight": 3,
+            "if": {
+              "alone": true,
+              "outOfRange": 3.6,
+              "fromDifficulty": "difficulty/a3"
+            },
+            "maxStreak": 1
           }
         ]
       }
@@ -130,6 +151,9 @@
               ],
               "cover": [
                 {
+                  "ref": "hatch"
+                },
+                {
                   "ref": "stuck"
                 }
               ],
@@ -177,6 +201,9 @@
               ],
               "cover": [
                 {
+                  "ref": "hatch"
+                },
+                {
                   "ref": "stuck"
                 }
               ],
@@ -191,6 +218,28 @@
             }
           }
         ]
+      },
+      "spit-fan": {
+        "steps": [
+          {
+            "use": "piece/bullet-volley",
+            "params": {
+              "windupFrames": 36,
+              "bullets": 7,
+              "spreadDegrees": 70,
+              "speed": 7,
+              "range": 16,
+              "damage": 7
+            }
+          },
+          {
+            "wait": {
+              "frames": 60,
+              "move": "hold"
+            }
+          }
+        ],
+        "notes": "Maw's move, once Maw is dead (Ascension 3)."
       }
     },
     "fragments": {
@@ -217,7 +266,28 @@
             "move": "hold"
           }
         }
-      ]
+      ],
+      "hatch": {
+        "if": {
+          "fromDifficulty": "difficulty/hard"
+        },
+        "do": [
+          {
+            "verb": "verb/spawn-enemy",
+            "enemy": "enemy/hatchling",
+            "count": {
+              "byUp": [
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            "at": "self",
+            "markerFrames": 45
+          }
+        ]
+      }
     }
   }
 }

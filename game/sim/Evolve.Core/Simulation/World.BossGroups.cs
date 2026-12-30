@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Evolve.Core.Content;
 using Evolve.Core.Encounters;
@@ -71,7 +72,8 @@ public sealed partial class World
     /// <summary>The wave's marked bosses fight as one group from here on.</summary>
     private void LinkBosses(BossLinkParams link)
     {
-        _bossGroup = new BossGroup(link);
+        // A stage whose turns end at a step of the ladder has none from there on: both are in at once.
+        _bossGroup = new BossGroup(link with { Stages = [.. link.Stages.Select(s => s.TurnsBefore is string step && StepReached(step) ? s with { Turns = [] } : s)] });
         _bossGroupNames.Clear();
         foreach (int id in _marked)
         {
@@ -122,7 +124,7 @@ public sealed partial class World
         return new BossLinkState(alive, g.WindowLeft, g.Enraged);
     }
 
-    private float ForPlayers(Encounters.Patterns.Adaptive a) => a.Resolve(_objWorld.PlayersUp, Setup.PlayerCount, 0);
+    private float ForPlayers(Encounters.Patterns.Adaptive a) => a.On(StepReached).Resolve(_objWorld.PlayersUp, Setup.PlayerCount, 0);
 
     private void OwePause(int id, int frames)
     {

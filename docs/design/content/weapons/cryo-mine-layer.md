@@ -60,7 +60,6 @@ A coolant-mine dispenser that seeds the path of incoming enemies, so the pack th
 - **Owner out (§5.6):** placed mines stay armed, keep working and keep crediting until their lifetime or wave end; no new mines.
 - **Wave end:** mines despawn with no burst.
 - **Camera:** mines that leave the frame (closer zoom, team moves) **stay armed and work**; at max zoom the whole arena is in frame anyway (level rule). No edge indicator.
-- **Friendly fire (Ascension 7):** TBD whether mines join FF (`difficulty.md`).
 
 ## Feel
 - No hit-stop. Burst: trauma **0.05** per burst (well inside the 0.3 player cap), a sharp icy crack, a 2-frame flash on hit enemies.

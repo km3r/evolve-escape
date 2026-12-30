@@ -56,7 +56,6 @@ A bio launcher that lobs pods into the nearest crowd. Each pod bursts into a slo
 - **Credit:** a cloud kill credits the cloud's owner (§5.7), also while the owner is out.
 - **Owner out:** no new pods; existing clouds tick to the end and keep crediting the owner.
 - **Camera:** clouds that leave the frame keep ticking. They are never targets, so no edge indicator.
-- **Friendly fire (Ascension 7):** TBD whether friendly zones join FF (`difficulty.md`). Default: never hurts players.
 
 ## Feel
 - No hit-stop, no shake (trauma 0). Launch: soft "thup", 0.03-unit visual kick on the orbiting pod.

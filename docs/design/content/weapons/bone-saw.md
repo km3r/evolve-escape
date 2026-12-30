@@ -62,7 +62,6 @@ Surgical blades whirl around you. Walk into the crowd and let them do the work.
 - **Shared stacks:** filled statuses go into the enemy's shared slot with a per-stack owner.
 - **Out:** the saws vanish with the player (it's a weapon, not a summon). They come back on revive, already spinning.
 - **Camera:** none (the ring moves with the player). Enemies don't avoid the ring (assumption).
-- **Friendly fire (Ascension 7 only):** saws hit allies in the band at the `difficulty.md` share (assumption).
 
 ## Feel
 - No hit-stop. Shake 0. Hit flash obeys the 1-per-enemy-per-6-f cap (a saw hit every 30 f is well inside it).

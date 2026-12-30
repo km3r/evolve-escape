@@ -1,0 +1,50 @@
+{
+  "id": "enemy/double-lunger",
+  "display": "Double Lunger",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). Rushes, crouches again (30 f) and rushes a second line, then rests 60 f.",
+  "variant": {
+    "of": "enemy/lunger",
+    "share": {
+      "difficulty/normal": 0.35,
+      "difficulty/hard": 0.5,
+      "difficulty/a2": 0.75
+    }
+  },
+  "tags": [],
+  "threatCost": 2,
+  "stats": {
+    "hp": 36,
+    "moveSpeed": 3.5,
+    "radius": 0.45,
+    "contactDamage": 5
+  },
+  "maxAlive": [
+    8,
+    12,
+    16,
+    20
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/chase"
+    },
+    {
+      "use": "behaviour/lunge",
+      "heavy": true,
+      "tokensPerTarget": 2,
+      "params": {
+        "triggerRange": 6,
+        "windupTicks": 36,
+        "length": 5,
+        "width": 0.9,
+        "dashSpeed": 25,
+        "damage": 12,
+        "kind": "hit",
+        "recoveryTicks": 60,
+        "cooldownTicks": 150,
+        "repeats": 1,
+        "repeatWindupTicks": 30
+      }
+    }
+  ]
+}

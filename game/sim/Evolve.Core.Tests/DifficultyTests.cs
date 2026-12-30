@@ -26,7 +26,7 @@ public class DifficultyTests
     [Fact]
     public void Registry_SortsByOrder_WithNormalAsTheDefault()
     {
-        Assert.Equal(["Easy", "Normal", "Hard", "Ascension 1", "Ascension 2", "Ascension 3"], C.Difficulties.Select(d => d.Display));
+        Assert.Equal(["Easy", "Normal", "Hard", "Ascension 1", "Ascension 2", "Ascension 3", "Ascension 4", "Ascension 5"], C.Difficulties.Select(d => d.Display));
         Assert.Equal("Normal", C.DefaultDifficulty!.Display);
         Assert.Same(C.DefaultDifficulty, C.Difficulty(C.DefaultDifficulty.Id));
         Assert.Null(C.Difficulty("difficulty/missing"));
@@ -345,7 +345,7 @@ public class DifficultyTests
     [Fact]
     public void AnAddonDifficulty_LoadsAndIsPickable_WithNoCodeChanges()
     {
-        using var temp = WithAddon(Difficulty("difficulty/nightmare", "Nightmare", 70, "\"budgetMultiplier\": 1.6, \"enemyDamageMultiplier\": 1.5"));
+        using var temp = WithAddon(Difficulty("difficulty/nightmare", "Nightmare", 90, "\"budgetMultiplier\": 1.6, \"enemyDamageMultiplier\": 1.5"));
         LoadResult r = temp.Load();
         Assert.True(r.Ok, r.Report.ToString());
         ContentSet c = r.Content!;

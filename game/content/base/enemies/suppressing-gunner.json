@@ -1,0 +1,55 @@
+{
+  "id": "enemy/suppressing-gunner",
+  "display": "Suppressing Gunner",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). Seven bullets of 5 down one lane that shows full length first: a line you do not cross for a second.",
+  "variant": {
+    "of": "enemy/rail-gunner",
+    "share": {
+      "difficulty/a2": 0.5
+    }
+  },
+  "tags": [],
+  "threatCost": 4,
+  "stats": {
+    "hp": 45,
+    "moveSpeed": 3.5,
+    "radius": 0.55,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    2,
+    3,
+    4,
+    4
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/hover-edge",
+      "params": {
+        "inset": 1.2,
+        "speed": 3.5,
+        "stay": true,
+        "stayAlong": 0.65,
+        "slideTicks": 300
+      }
+    },
+    {
+      "use": "behaviour/burst-fire",
+      "tokensPerTarget": 1,
+      "params": {
+        "triggerRange": 22,
+        "windupTicks": 36,
+        "rounds": 7,
+        "roundIntervalTicks": 8,
+        "spreadDegrees": 0,
+        "bulletSpeed": 8,
+        "range": 26,
+        "damage": 5,
+        "kind": "hit",
+        "aimLine": 22,
+        "recoveryTicks": 70,
+        "cooldownTicks": 110
+      }
+    }
+  ]
+}

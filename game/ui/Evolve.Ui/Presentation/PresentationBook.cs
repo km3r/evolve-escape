@@ -58,6 +58,14 @@ public sealed class PresentationBook
                     book.Add(e, rel);
                 }
         }
+        // Looks borrowed from another entry, once every pack is in (so a pack that restyles the Guard restyles its variant).
+        foreach (PresentationEntry e in book.Entries.Where(e => e.Like != null).ToArray())
+            if (book.Entry(e.Like!) is not { Like: null } of) book.Issues.Add(new(Severity.Error, book.FileOf(e.Id)!, "like", $"'{e.Like}' has no look of its own to borrow"));
+            else book._entries[e.Id] = of with { Id = e.Id, Like = e.Like, Parts = e.Parts, Notes = e.Notes };
+        foreach (PresentationEntry e in book.Entries)
+            foreach (ModelPartDef p in e.Parts ?? [])
+                if (p.At.Length != 3 || p.Size.Length != 3 || p.Turn.Length != 3 || p.Model == null && p.Shape is not ("box" or "cone" or "tube" or "ball"))
+                    book.Issues.Add(new(Severity.Error, book.FileOf(e.Id)!, "parts", "shape box, cone, tube or ball (or a model); at, size and turn are [x, y, z]"));
         return book;
     }
 

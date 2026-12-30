@@ -1,0 +1,10 @@
+{
+  "id": "feature/live-fence",
+  "display": "Live fence",
+  "notes": "Q-239, docs/design/content/bosses/warden-unit.md: the electric edge of the yard. Hurts players only: the crowd has to come in over it.",
+  "hurts": {
+    "damagePerTick": 5
+  },
+  "warningFrames": 120,
+  "warningTelegraph": true
+}

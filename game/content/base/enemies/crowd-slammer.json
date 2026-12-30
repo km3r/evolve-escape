@@ -1,0 +1,58 @@
+{
+  "id": "enemy/crowd-slammer",
+  "display": "Crowd Slammer",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). Lands between two players within 4 u of each other; on one alone it lands half a second ahead of them.",
+  "variant": {
+    "of": "enemy/slammer",
+    "share": {
+      "difficulty/a5": 1
+    }
+  },
+  "tags": [],
+  "threatCost": 6,
+  "stats": {
+    "hp": 130,
+    "armor": 2,
+    "moveSpeed": 2.6,
+    "radius": 0.7,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/keep-range",
+      "params": {
+        "min": 5,
+        "max": 8,
+        "speedScale": 0.8
+      }
+    },
+    {
+      "use": "behaviour/leap-slam",
+      "heavy": true,
+      "tokensPerTarget": 1,
+      "params": {
+        "triggerRange": 8,
+        "windupTicks": 45,
+        "airTicks": 30,
+        "radius": 3,
+        "damage": 20,
+        "kind": "hit",
+        "knockback": 1.5,
+        "recoveryTicks": 50,
+        "cooldownTicks": 180,
+        "pairRange": 4,
+        "leadSeconds": 0.5
+      },
+      "tokenGroup": "pin"
+    }
+  ],
+  "resist": {
+    "steadyUnder": 1.1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "elite-trait/rallying",
+  "display": "Rallying",
+  "description": "Enemies within 5 u of it walk 25% faster. Kill it first, or lead the others away.",
+  "rally": {
+    "radius": 5,
+    "speedBonus": 0.25
+  },
+  "fromDifficulty": "difficulty/a1",
+  "color": "#ff8a3d",
+  "notes": "docs/design/content/mechanics/elite-rallying.md (Q-239): capped at enemySpeedCap, never itself, several never add up."
+}

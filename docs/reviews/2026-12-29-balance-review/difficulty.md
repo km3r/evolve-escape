@@ -71,9 +71,9 @@ At most three new things a step, matched to the tool it opens. Items marked ★ 
 | **A2** | implants | 1. Double Lunger ★. 2. Cut-off Stalkers ★ | "Attacks come in twos, and Stalkers cut you off." | implants that dash, jump and protect |
 | **A3** | fusion | 1. Riot Guard ★. 2. Braced Brute ★. 3. Mortar Sentry ★ | "Shields, armor and mortars. Small guns won't do." | fused weapons that pierce, lob or hit hard |
 | **A4** | - | 1. One big change per boss ★ (live fence, both hands …). 2. Sapper ★. 3. Elites carry two traits | "Bosses change the room. Elites carry two traits." | the whole build |
-| **A5** | - | 1. Warnings 15% shorter, never under 24 frames. 2. Slammers pick pairs ★. 3. Friendly fire at 25% | "Everything is faster, and your shots hurt your friends." | the team |
+| **A5** | - | 1. Warnings 15% shorter, never under 24 frames. 2. Slammers pick pairs ★. | "Everything is faster, and Slammers aim between you." | the team |
 
-- **Friendly fire** stays on the top level (Q-062), which is now A5.
+- **As built (Q-239, Q-240):** the threats start on Normal and are spread differently from this table; no friendly fire on any step. See `docs/design/difficulty.md`.
 - **Old enemies come back** (Guards in Biome 3, Bloaters in Biomes 2 and 3) is data only and can fill Hard until Tracker Guard exists.
 - **Measured for later:** A3 with 15% shorter warnings cost good bots 6 points alone and 15 with four, so they are a real step; healing 25% instead of 35% between waves changed nothing (54 / 57%); one shop card fewer changed nothing (56 / 54%). Neither is worth a step.
 - **Left for A6 and up:** Leaking Bloater, a branch vote with extra trouble, less healing, fewer shop cards.

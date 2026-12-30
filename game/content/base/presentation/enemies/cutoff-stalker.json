@@ -1,0 +1,64 @@
+{
+  "id": "enemy/cutoff-stalker",
+  "like": "enemy/stalker",
+  "parts": [
+    {
+      "shape": "cone",
+      "at": [
+        0.2,
+        0.55,
+        -0.2
+      ],
+      "size": [
+        0.09,
+        0.42,
+        0.2
+      ],
+      "turn": [
+        -60,
+        0,
+        -20
+      ],
+      "color": "#FF2D55"
+    },
+    {
+      "shape": "cone",
+      "at": [
+        -0.2,
+        0.55,
+        -0.2
+      ],
+      "size": [
+        0.09,
+        0.42,
+        0.2
+      ],
+      "turn": [
+        -60,
+        0,
+        20
+      ],
+      "color": "#FF2D55"
+    },
+    {
+      "shape": "cone",
+      "at": [
+        0,
+        0.6,
+        -0.2
+      ],
+      "size": [
+        0.08,
+        0.5,
+        0.2
+      ],
+      "turn": [
+        -55,
+        0,
+        0
+      ],
+      "color": "#FF2D55"
+    }
+  ],
+  "notes": "Three fins swept back: built to run ahead. Parts on the base model (Q-239); not reviewed by the user yet."
+}

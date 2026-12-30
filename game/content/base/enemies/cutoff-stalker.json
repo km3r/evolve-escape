@@ -1,0 +1,54 @@
+{
+  "id": "enemy/cutoff-stalker",
+  "display": "Cut-off Stalker",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). Runs for the spot 1.5 s ahead of you and rushes from there, with the usual 30 f line. Stand still and it circles.",
+  "variant": {
+    "of": "enemy/stalker",
+    "share": {
+      "difficulty/a2": 0.5
+    }
+  },
+  "tags": [],
+  "threatCost": 2,
+  "stats": {
+    "hp": 20,
+    "moveSpeed": 4,
+    "radius": 0.4,
+    "contactDamage": 4
+  },
+  "maxAlive": [
+    5,
+    8,
+    11,
+    14
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/flank",
+      "params": {
+        "engageRange": 6,
+        "ringRadius": 4.5,
+        "speed": 4,
+        "minFacingAngleDegrees": 100,
+        "aheadSeconds": 1.5
+      }
+    },
+    {
+      "use": "behaviour/lunge",
+      "tokensPerTarget": 2,
+      "params": {
+        "triggerRange": 5.5,
+        "windupTicks": 30,
+        "length": 5,
+        "width": 0.8,
+        "dashSpeed": 18,
+        "damage": 7,
+        "kind": "hit",
+        "recoveryTicks": 30,
+        "cooldownTicks": 150,
+        "minFacingAngleDegrees": 0,
+        "patienceTicks": 240
+      }
+    }
+  ]
+}

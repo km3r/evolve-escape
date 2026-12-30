@@ -137,6 +137,11 @@ Shared boss phases, hidden boss parts, hook (a leash that damage can break), one
 - **Time runs out:** (a) "survived, not escaped", no item, less research, as today (recommended); (b) a loss; (c) no limit.
 - **Tone and text** of the ending.
 
+## On the ladder (Q-239, built 2026-12-30)
+- Every step: it was the easiest boss to survive although it is the last one, so all its hits are about 20% harder and adds come at 6 threat/s (was 4.5). In phase 2 the claw also scrapes and slams between hooks; alone, the last part attacks faster (pauses × 0.7).
+- **From Ascension 1, drag:** the arm comes down beside you and drags 50° across (45 f, area shown), then lies still like after a slam. Dash through it, or go behind where it starts.
+- **From Ascension 4, both hands:** both claws stay in for phase 2, and with two or more players up the Lamp turns to whoever is hooked (60 f). Alone: one hook, never a Lamp while hooked.
+
 ## Review notes
 - **2026-12-29, build step 6: the fight and the ending are in the game** (last slot of the biome; PLAYTEST, "Biome 3: the Retriever" and "The whole run: three biomes"). Three phases, both claws, the head, the hook, one bar, daylight in the last phase, both ending screens. The models are stand-ins made from primitives, not reviewed. **The two prototype questions above were skipped**: the user asked for the boss, so it was built whole. They still need a person: do you walk to the claw after a slam, and does the free player help without being told? For the owner to accept or change:
   - **HP: claws 16,500, head 42,000, × 1 / 3.1 / 4.6 / 7.0** (spec 14,000 and 32,000, × 1 / 1.6 / 2.3 / 3.0): with the spec's team numbers it lasted about 55 s.

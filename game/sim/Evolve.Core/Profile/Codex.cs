@@ -100,19 +100,19 @@ public sealed class Codex
     {
         if (_foesIn.TryGetValue(biome, out List<string>? had)) return had;
         var found = new List<string>();
-        foreach (string wave in Content.Biome(biome).Slots.SelectMany(WavesOf)) AddWave(wave, found);
+        foreach (string wave in Content.Biome(biome).Slots.SelectMany(WavesOf)) AddWave(wave, found, biome);
         return _foesIn[biome] = found;
     }
 
-    private void AddWave(string wave, List<string> found)
+    private void AddWave(string wave, List<string> found, string? biome)
     {
         if (!Content.HasWave(wave)) return;
         WaveDef def = Content.Wave(wave).Def;
-        foreach (string id in def.Spawns.Pool) AddFoe(id, found);
-        foreach (string id in EnemiesNamed([def.Params])) AddFoe(id, found);
+        foreach (string id in def.Spawns.Pool) AddFoe(id, found, biome);
+        foreach (string id in EnemiesNamed([def.Params])) AddFoe(id, found, biome);
     }
 
-    private void AddFoe(string id, List<string> found)
+    private void AddFoe(string id, List<string> found, string? biome)
     {
         if (found.Contains(id) || !Content.HasEnemy(id) || !Counts(Content.Enemy(id))) return;
         found.Add(id);
@@ -121,7 +121,10 @@ public sealed class Codex
         if (e.Boss is BossDef boss)
             data = data.Append(boss.Director).Concat(boss.Phases.SelectMany(p => p.OnEnter ?? []))
                 .Concat(boss.Attacks?.Values.SelectMany(a => a.Steps) ?? []).Concat(boss.Fragments?.Values ?? Enumerable.Empty<JsonElement>());
-        foreach (string child in EnemiesNamed(data)) AddFoe(child, found);
+        foreach (string child in EnemiesNamed(data)) AddFoe(child, found, biome);
+        if (biome == null) return;
+        foreach (int v in Content.VariantsOf(Content.EnemyIndex(id))) // the ones that take its place on later steps
+            if (Content.EnemyList[v].Variant!.Biomes is { Length: 0 } || Content.EnemyList[v].Variant!.Biomes.Contains(biome)) AddFoe(Content.EnemyList[v].Id, found, biome);
     }
 
     /// <summary>Every enemy ID written anywhere in plug-in data: a wave's boss, a splitter's children, a boss's deployed turrets.</summary>
@@ -169,7 +172,7 @@ public sealed class Codex
         if (profile.RunsEnded <= 0 || !Content.HasRun(Content.Defaults.Run) || Content.Run(Content.Defaults.Run).Biomes is not [string first, ..]) return met;
         met.Add(first);
         var fought = new List<string>();
-        foreach (string wave in Content.Biome(first).Slots.Select(s => s.Wave).OfType<string>().Take(profile.RunsCleared > 0 ? int.MaxValue : 1)) AddWave(wave, fought);
+        foreach (string wave in Content.Biome(first).Slots.Select(s => s.Wave).OfType<string>().Take(profile.RunsCleared > 0 ? int.MaxValue : 1)) AddWave(wave, fought, null); // never the ones a later step brings
         met.UnionWith(fought);
         return met;
     }

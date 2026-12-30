@@ -607,6 +607,12 @@ public static partial class ContentLoader
             if (i.NeedsTool != null && !tools.Exists(x => x.Id == i.NeedsTool)) report.Error(itemFiles[i.Id], "needsTool", $"unknown tool '{i.NeedsTool}'");
             if (i.MaxHeld < 0) report.Error(itemFiles[i.Id], "maxHeld", "must be >= 0 (0 = no limit)");
         }
+        ValidateVariants(enemies, enemyFiles, difficultyDefs, biomes, compiledWaves, waveFiles, report);
+        foreach (EliteTraitDef t in traits.Values)
+        {
+            if (t.FromDifficulty != null && !difficultyDefs.ContainsKey(t.FromDifficulty)) report.Error(traitFiles[t.Id], "fromDifficulty", $"unknown difficulty '{t.FromDifficulty}'");
+            if (t.Rally is { } rally && (!(rally.Radius > 0f) || rally.SpeedBonus is <= 0f or > 1f)) report.Error(traitFiles[t.Id], "rally", "radius > 0, speedBonus in (0, 1]");
+        }
         foreach (CompiledWave cw in compiledWaves)
             foreach (string least in cw.Def.Spawns.FromDifficulty.Values)
                 if (!difficultyDefs.ContainsKey(least)) report.Error(waveFiles[cw.Def.Id], "spawns.fromDifficulty", $"unknown difficulty '{least}'");
@@ -1256,6 +1262,29 @@ public static partial class ContentLoader
 
     private static readonly System.Text.RegularExpressions.Regex DifficultyIdPattern = new("^difficulty/[a-z0-9]+(-[a-z0-9]+)*$");
 
+    /// <summary>Variants (Q-239): a real enemy to stand in for, that no variant stands in for itself, on known steps and never in a pool.</summary>
+    private static void ValidateVariants(SortedDictionary<string, EnemyDef> enemies, Dictionary<string, string> files,
+                                         SortedDictionary<string, (DifficultyDef Def, string File)> steps, SortedDictionary<string, BiomeDef> biomes,
+                                         List<CompiledWave> waves, Dictionary<string, string> waveFiles, ValidationReport report)
+    {
+        foreach (EnemyDef e in enemies.Values)
+        {
+            if (e.Shield is { } s && (s.HalfAngleDegrees is <= 0f or > 180f || s.Block is <= 0f or > 1f)) report.Error(files[e.Id], "shield", "halfAngleDegrees in (0, 180], block in (0, 1]");
+            if (e.Variant is not { } v) continue;
+            string file = files[e.Id];
+            if (!enemies.TryGetValue(v.Of, out EnemyDef? of) || of.Variant != null || v.Of == e.Id) report.Error(file, "variant.of", $"'{v.Of}' isn't an enemy a variant can stand in for");
+            if (v.Share.Count == 0) report.Error(file, "variant.share", "needs at least one step");
+            foreach ((string step, float share) in v.Share)
+                if (!steps.ContainsKey(step)) report.Error(file, "variant.share", $"unknown difficulty '{step}'");
+                else if (!(share >= 0f && share <= 1f)) report.Error(file, "variant.share", "shares are 0 to 1");
+            foreach (string b in v.Biomes)
+                if (!biomes.ContainsKey(b)) report.Error(file, "variant.biomes", $"unknown biome '{b}'");
+        }
+        foreach (CompiledWave w in waves)
+            foreach (string id in w.Def.Spawns.Pool)
+                if (enemies.TryGetValue(id, out EnemyDef? e) && e.Variant != null) report.Error(waveFiles[w.Def.Id], "spawns.pool", $"'{id}' is a variant: list '{e.Variant.Of}', the ladder brings it");
+    }
+
     /// <summary>
     /// The difficulties registry lint (difficulty.md "Loader validation"): rules 1–4 and 6, plus a warning-only telegraph
     /// pass (rule 5). Unknown fields are already errors (rule 7).
@@ -1288,6 +1317,7 @@ public static partial class ContentLoader
             foreach ((string name, float[] v) in new[] { ("budgetByPlayers", d.BudgetByPlayers), ("enemyDamageByPlayers", d.EnemyDamageByPlayers) })
                 if (v.Length != SimConstants.MaxPlayers || Array.Exists(v, x => !float.IsFinite(x) || x <= 0f))
                     report.Error(file, $"{f}.{name}", "needs 4 values > 0 (1-4 players)");
+            if (d.EliteTraits is < 1 or > 2) report.Error(file, $"{f}.eliteTraits", "1 or 2");
             foreach ((string biome, float v) in d.BudgetByBiome)
                 if (!float.IsFinite(v) || v <= 0f) report.Error(file, $"{f}.budgetByBiome", $"{biome} must be > 0");
             // Research is fixed-point (‰, QA G02): more than 3 decimals would be rounded.

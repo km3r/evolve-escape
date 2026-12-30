@@ -104,6 +104,7 @@ public sealed partial class World
                     int pick = PickFromPool(wave, ref rng);
                     if (TypeCapped(wave, pick)) pick = PickFromPool(wave, ref rng, float.MaxValue);
                     if (pick < 0) break; // every type is at its cap: wait
+                    pick = Vary(pick, ref rng);
                     _spawnCredit -= 1f;
                     (float x, float y) = w.WaveSpawnPoints.Length > 0 ? DataSpawnPoint(ref rng, spawns) : EdgeSpawnPoint(ref rng, spawns.MinPlayerDistance);
                     Queue(pick, -1, x, y, w._scaling.EnemyHp(1f), w._scaling.SpawnMarker(spawns.SpawnMarkerTicks));
@@ -147,7 +148,7 @@ public sealed partial class World
             {
                 if (_pendingPurchase == null)
                 {
-                    int enemy = PickFromPool(wave, ref rng);
+                    int enemy = Vary(PickFromPool(wave, ref rng), ref rng);
                     int elite = -1;
                     float cost = w._content.EnemyList[enemy].ThreatCost;
                     if (rng.NextFloat() < sc.EliteChance(b.EliteChance, b.EliteChanceMultiplier) && w.RollEliteTrait(w._content.EnemyList[enemy].Id) is string trait)
@@ -174,6 +175,7 @@ public sealed partial class World
                 {
                     int other = PickFromPool(wave, ref rng, target - _threatSpent);
                     if (other < 0) break; // nothing affordable under its cap: wait with the purchase held
+                    other = Vary(other, ref rng);
                     _pendingPurchase = (other, -1, w._content.EnemyList[other].ThreatCost);
                     continue;
                 }
@@ -195,20 +197,20 @@ public sealed partial class World
             if (capped) _cappedTicks++;
         }
 
-        /// <summary>Alive enemies of a type, spawn markers included (they're about to act).</summary>
+        /// <summary>Alive enemies of a type and its variants, spawn markers included (they're about to act).</summary>
         public int AliveOfType(int def)
         {
             int count = 0;
             foreach (EnemyState e in w._enemies)
-                if (e.Def == def && !e.Dead) count++;
+                if (!e.Dead && (e.Def == def || w._content.BaseOf(e.Def) == def)) count++;
             foreach (SpawnMarker m in _spawnMarkers)
-                if (m.Enemy == def) count++;
+                if (m.Enemy == def || w._content.BaseOf(m.Enemy) == def) count++;
             return count;
         }
 
         /// <summary>True if one more of this type would break its per-type cap this wave (G23).</summary>
         private bool TypeCapped(CompiledWave wave, int def) =>
-            wave.TypeCaps != null && wave.TypeCaps.TryGetValue(def, out int[]? caps) && AliveOfType(def) >= w._scaling.ByPlayers(caps);
+            wave.TypeCaps != null && wave.TypeCaps.TryGetValue(w._content.BaseOf(def), out int[]? caps) && AliveOfType(w._content.BaseOf(def)) >= w._scaling.ByPlayers(caps);
 
         /// <summary>
         /// Re-pick (Spawns stream) among pool types under their cap that cost at most <paramref name="maxCost"/>, by pool
@@ -259,8 +261,7 @@ public sealed partial class World
         {
             Dictionary<string, string> from = wave.Def.Spawns.FromDifficulty;
             if (from.Count == 0 || !from.TryGetValue(w._content.EnemyList[wave.Pool[i]].Id, out string? least)) return true;
-            DifficultyDef? now = w._scaling.DifficultyId is string id ? w._content.Difficulty(id) : w._content.DefaultDifficulty;
-            return now != null && w._content.Difficulty(least) is { } need && now.Order >= need.Order;
+            return w.StepReached(least);
         }
 
         public void Queue(int enemy, int elite, float x, float y, float hpScale, int markerTicks)

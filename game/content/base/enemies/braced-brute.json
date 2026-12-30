@@ -1,0 +1,51 @@
+{
+  "id": "enemy/braced-brute",
+  "display": "Braced Brute",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). A push under 1.5 u moves it but does not cancel its sweep; stun and freeze still do.",
+  "variant": {
+    "of": "enemy/brute",
+    "share": {
+      "difficulty/a3": 0.5
+    }
+  },
+  "threatCost": 8,
+  "tags": [
+    "enemy:heavy"
+  ],
+  "stats": {
+    "hp": 200,
+    "armor": 5,
+    "moveSpeed": 2.2,
+    "radius": 0.8,
+    "contactDamage": 8
+  },
+  "maxAlive": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/chase"
+    },
+    {
+      "use": "behaviour/sweep",
+      "heavy": true,
+      "params": {
+        "triggerRange": 3.2,
+        "windupTicks": 42,
+        "radius": 3,
+        "halfAngleDegrees": 60,
+        "damage": 25,
+        "kind": "hit",
+        "knockback": 1,
+        "recoveryTicks": 40,
+        "cooldownTicks": 180
+      }
+    }
+  ],
+  "resist": {
+    "steadyUnder": 1.5
+  }
+}

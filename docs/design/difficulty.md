@@ -9,17 +9,20 @@ Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; struc
 - **No permanent power between runs**, so difficulty is never padded by meta upgrades.
 - **Player count `n` is locked at run start** (Q-053). Every co-op knob below uses `n`, never the number of players still alive. An unplug pauses the game until the pad reconnects.
 
-## The ladder (Q-230; built 2026-12-30, A4 and A5 still to come)
+## The ladder (Q-230; built 2026-12-30)
 | Step | Plays | New | Target (bots) | Measured 1P / 2P / 3P / 4P |
 |---|---|---|---|---|
-| Easy | 1 biome | | beginner 2 in 3, average 9 in 10 | beginner 69 / 69 / 74 / 75% |
-| Normal | 2 biomes | Overgrown Labs | average 1 in 3 | average 35 / 34 / 37 / 32% |
-| Hard | 3 biomes | the Long Lift | good 55% | good 59 / 57 / 59 / 62% |
-| Ascension 1 | 3 biomes | serums, strain sets (Q-234) | good 50% | good 54 / 59 / 61 / 63% |
-| Ascension 2 | 3 biomes | implants | good 47% | good 55 / 65 / 59 / 57% |
-| Ascension 3 | 3 biomes | fusion | good 45% | good 59 / 57 / 60 / 63% |
+| Easy | 1 biome | | beginner 2 in 3, average 9 in 10 | beginner 59 / 70 / 81 / 75% |
+| Normal | 2 biomes | Overgrown Labs | average 1 in 3 | average 39 / 30 / 32 / 33% |
+| Hard | 3 biomes | the Long Lift | good 55% | good 52 / 54 / 56 / 50% |
+| Ascension 1 | 3 biomes | serums, strain sets (Q-234) | good 50% | good 52 / 49 / 55 / 45% |
+| Ascension 2 | 3 biomes | implants | good 47% | good 48 / 55 / 48 / 51% |
+| Ascension 3 | 3 biomes | fusion | good 45% | good 43 / 43 / 47 / 45% |
+| Ascension 4 | 3 biomes | threats only | good 35% | good 39 / 32 / 33 / 41% |
+| Ascension 5 | 3 biomes | threats only | good 25% | good 35 / 21 / 26 / 27% |
 
-150 runs a cell (A3 with 3 and 4 players: 300); expect ±8 points. A1 to A3 sit above their targets on purpose: their new enemies and moves aren't built yet and will use up the gap. "Good" bots aim perfectly.
+Measured 2026-12-30 with every threat below in, on seeds not used for tuning; 150 runs a cell (Normal and Hard: 300, half of them from tuning); expect ±8 points. What each step adds: "What each step adds to the fight". "Good" bots aim perfectly, but don't know the new moves: they don't turn from a Tracker's line or walk round a shield on purpose.
+- **Where top-step runs end (A4, A5):** teams in the first and fourth wave of Biome 2 and the first of Biome 3 (each ends 1 in 8 to 1 in 4 of the runs that get there); solo in the fourth wave of Biome 3 (1 in 5). Worth watching in a playtest.
 
 - **Data:** `registries/difficulties.json`, one row per step: `run`, `closedTools`, `newHere` and the knobs below. `registries/tools.json` says what content belongs to a tool. A closed tool's content is simply not in the run's unlock snapshot, so no rule asks which step it is.
 - **Level for 1 to 4 players:** `budgetByPlayers` (crowd size) and `enemyDamageByPlayers`. Alone, enemies hit 15% softer (5% on Hard): every attack is meant for you. Smaller crowds or weaker bosses alone changed almost nothing for solo players.
@@ -325,10 +328,22 @@ Every mode: no slot with more than 2× the average share of run deaths (spike ch
 ## Telegraphs
 Normal ≈ **30 frames** (60 fps) for the fastest attacks. Multipliers stack, the result rounds up, then clamps to an **absolute floor of 24 frames** that no mode, ascension or modifier can break. Example: Easy 36 · Normal 30 · Ascension 2 → 26. Objective and arena warnings follow the same multipliers with their own 60-frame floor (Base modes, telegraph rule). `qa-lead`: lint every attack's final telegraph ≥ 24 frames at every difficulty.
 
-## Ascension 4 and 5, and later twists
-A4 (big boss changes, Sapper, two-trait elites) and A5 (friendly fire) are planned in `docs/reviews/2026-12-29-balance-review/difficulty.md`. Kept for A6 and up: shorter warnings (never below 24 frames), one shop card fewer, dearer revives, 2 branches with one always trouble, a modifier on every wave, less healing between waves.
+## What each step adds to the fight (Q-239)
+Spread from Normal to Ascension 5 so every step has something new to learn, matched to the tool it opens. A boss only learns something after its plain version was met on an easier step. Everything stays on later steps.
 
-**Friendly fire (Q-042) comes last on purpose**: it hurts the weaker player's teammates most. Rules (proposal): ally damage = 25% of normal, capped at 10% of the target's max HP per hit; no crits, statuses, reactions or procs on allies; kill credit unchanged. Solo: your own blasts and patches hurt you at 25%. Check: allies cause ≤ 15% of team damage taken.
+| Step | Bosses | Enemies and rules |
+|---|---|---|
+| Normal | Warden: longer charge chains · Lockdown AI: twin laser | Double Lunger |
+| Hard | The Brood: eggs hatch · Specimen Zero: second stomp ring | Tracker Guard · Guards and Bloaters come back in later biomes |
+| A1 | The Foreman comes off swinging · The Retriever drags | Rallying elites · Twin Spitter |
+| A2 | Warden: live fence · Lockdown AI: diagonal purge | Cut-off Stalker · Suppressing Gunner |
+| A3 | The Brood takes the other's move · Specimen Zero: undertow | Riot Guard · Braced Brute |
+| A4 | The Foreman's swinging load · The Retriever uses both hands | elites with two traits · Mortar Sentry · Sapper |
+| A5 | - | every warning 15% shorter, never under 24 f · Crowd Slammer |
+
+Specs: `content/enemies/ladder-variants.md`, `content/mechanics/elite-rallying.md`, "On the ladder" in each boss spec. Data: `fromDifficulty` / `beforeDifficulty` on a boss's pattern conditions and director entries, `from` on its numbers, `variant` on an enemy, `eliteTraits` on a step.
+
+**No friendly fire on any step** (user, Q-240). Kept for A6 and up: Leaking Bloater, one shop card fewer, dearer revives, 2 branches with one always trouble, a modifier on every wave, less healing between waves.
 
 ## Medium bullet density + universal dash
 Enemy shots are a real dodge layer, readable and timed around the dash's cooldown. Ranged enemies must never fill the screen. At any moment a player should be able to see an escape lane.
@@ -337,7 +352,7 @@ Enemy shots are a real dodge layer, readable and timed around the dash's cooldow
 Run-ending spikes · late-run snowballing · death spirals · one player carrying, or one becoming irrelevant · branch rewards that are always or never picked (Extra XP and Special shop especially).
 
 ## Open / TBD
-- *Decided:* 4P revive pool is 4 (Q-061); friendly fire is the top ascension level (Q-062); a wave at its hard limit fails and the run continues (Q-063), costing only the branch reward (Q-092); rewards never shrink past the soft limit (Q-091); mechanics adapt to players still up while numbers use the run count (Q-060).
+- *Decided:* 4P revive pool is 4 (Q-061); no friendly fire on any step (Q-240); a wave at its hard limit fails and the run continues (Q-063), costing only the branch reward (Q-092); rewards never shrink past the soft limit (Q-091); mechanics adapt to players still up while numbers use the run count (Q-060).
 - Dash numbers (tune in prototype) · revive channel time and base charge price · target TTK per enemy archetype · `g`, `S`, `B0` (balance sim).
 
 ## Review notes

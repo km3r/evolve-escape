@@ -1,7 +1,7 @@
 {
   "id": "wave/labs-purge",
   "display": "Purge: Culture Floor",
-  "notes": "docs/design/content/biomes/overgrown-labs.md wave table (shares of threat). Straight walkers 40%. Budget x3.8 of the same Biome 1 slot (Q-191: at 1.5 bots lost 5-7 times less HP per wave here than in Biome 1, docs/balance/2026-12-23-overgrown-labs.md), enemy HP x2.0.",
+  "notes": "docs/design/content/biomes/overgrown-labs.md wave table (shares of threat). Straight walkers 40%. Budget x3.8 of the same Biome 1 slot (Q-191: at 1.5 bots lost 5-7 times less HP per wave here than in Biome 1, docs/balance/2026-12-23-overgrown-labs.md), enemy HP x2.0. Q-239: Bloaters come back from Hard on.",
   "type": "wave-type/purge",
   "params": {
     "quota": [
@@ -18,7 +18,8 @@
       "enemy/splitter",
       "enemy/spitter",
       "enemy/burrower",
-      "enemy/snare-vine"
+      "enemy/snare-vine",
+      "enemy/bloater"
     ],
     "poolWeights": [
       15.0,
@@ -26,7 +27,8 @@
       5.0,
       6.67,
       3.33,
-      5.0
+      5.0,
+      5
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
@@ -94,6 +96,9 @@
         18,
         22
       ]
+    },
+    "fromDifficulty": {
+      "enemy/bloater": "difficulty/hard"
     }
   },
   "targetSeconds": 50,

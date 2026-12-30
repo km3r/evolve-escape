@@ -18,17 +18,20 @@ public class CoopHarnessTests
     {
         BotRunSummary s = BotRunner.Run(TestContent.Base, new BotRunOptions
         {
-            Seeds = 1, FirstSeed = 3, Players = players, Run = "run/biome-1", Profile = BotProfile.Novice, Difficulty = "difficulty/hard", BudgetMsPerTick = TestBudget.Ms,
+            Seeds = 3, FirstSeed = 3, Players = players, Run = "run/biome-1", Profile = BotProfile.Novice, Difficulty = "difficulty/hard", BudgetMsPerTick = TestBudget.Ms,
         });
-        BotRunResult r = Assert.Single(s.Runs);
-        Assert.Null(r.Error);
-        Assert.Contains(r.Outcome, new[] { "success", "failed" }); // the run reached its end, never the safety stop
-        Assert.True(r.Deaths > 0, "novice bots go down at least once");
-        Assert.Equal(r.Deaths, r.DownsBySlot.Split('/').Sum(int.Parse));
-        Assert.Equal(players, r.DownsBySlot.Split('/').Length);
-        Assert.True(r.Revives <= r.Deaths);
-        Assert.Equal(r.Revives, r.ChargesSpent); // every mid-wave return spends one team charge
-        Assert.True(!r.Wiped || r.Outcome == "failed");
+        Assert.Equal(3, s.Runs.Count);
+        Assert.True(s.Runs.Sum(r => r.Deaths) > 0, "novice bots go down at least once"); // over three seeds: one run may be lucky
+        Assert.All(s.Runs, r =>
+        {
+            Assert.Null(r.Error);
+            Assert.Contains(r.Outcome, new[] { "success", "failed" }); // the run reached its end, never the safety stop
+            Assert.Equal(r.Deaths, r.DownsBySlot.Split('/').Sum(int.Parse));
+            Assert.Equal(players, r.DownsBySlot.Split('/').Length);
+            Assert.True(r.Revives <= r.Deaths);
+            Assert.Equal(r.Revives, r.ChargesSpent); // every mid-wave return spends one team charge
+            Assert.True(!r.Wiped || r.Outcome == "failed");
+        });
         string md = s.ToMarkdown();
         Assert.Contains("| Revives |", md);
         Assert.Contains("wipes", md);

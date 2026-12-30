@@ -1,7 +1,7 @@
 {
   "id": "enemy/lockdown-core",
   "display": "Lockdown AI",
-  "notes": "M3 Issues 14-15: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%; attacks: sweep laser, turret deploy, live floor and purge ring (phase 3). XP/currency placeholders until the boss clear reward (QA G04). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 5800 -> 2400, hpByPlayers -> 1.8/2.6/3.3. 2026-11-13: Meltdown phase at 10% (no deploys or live floor, a purge ring every 5 s; the core stays open). 2026-11-16 boss pass (M4 playtest F2 'too easy', docs/reviews/2026-11-16-lockdown-ai-pass.md): hp 2400 -> 4500 (spec range floor; skilled bot god-mode kill 60 -> ~95 s solo Normal, every phase now 2+ windows); deployEvery 20/20/25 -> 16/16/20; liveFloorEvery 12 -> 10; pods now drop an impact ring (podRadius 1.2, podDamage 8). 2026-11-20 (playtest 2026-11-17 G2 'a little too easy now'): a small step through threat, not HP (more HP pushes slow teams into the time limit): sweepDamage 16 -> 18, purgeDamage 22 -> 25, liveFloorDamage 6 -> 7, podDamage 8 -> 10, sweepEvery 6/6/8/6 -> 5.5/5.5/7/5.5. All inside the spec's damage tiers. 2026-12-04: rewardByPlayers follows the co-op density retune (= N / currencyMultiplier = 1/1.4/1.75/2.1) so each player still gets about the solo boss reward.",
+  "notes": "M3 Issues 14-15: the Biome 1 boss's core (docs/design/content/bosses/lockdown-ai.md, Approved). Shelled except in its windows; phases 100/70/35%; attacks: sweep laser, turret deploy, live floor and purge ring (phase 3). XP/currency placeholders until the boss clear reward (QA G04). 2026-11-13 human-strength retune (difficulty.md C1, playtest 2026-11-13): hp 5800 -> 2400, hpByPlayers -> 1.8/2.6/3.3. 2026-11-13: Meltdown phase at 10% (no deploys or live floor, a purge ring every 5 s; the core stays open). 2026-11-16 boss pass (M4 playtest F2 'too easy', docs/reviews/2026-11-16-lockdown-ai-pass.md): hp 2400 -> 4500 (spec range floor; skilled bot god-mode kill 60 -> ~95 s solo Normal, every phase now 2+ windows); deployEvery 20/20/25 -> 16/16/20; liveFloorEvery 12 -> 10; pods now drop an impact ring (podRadius 1.2, podDamage 8). 2026-11-20 (playtest 2026-11-17 G2 'a little too easy now'): a small step through threat, not HP (more HP pushes slow teams into the time limit): sweepDamage 16 -> 18, purgeDamage 22 -> 25, liveFloorDamage 6 -> 7, podDamage 8 -> 10, sweepEvery 6/6/8/6 -> 5.5/5.5/7/5.5. All inside the spec's damage tiers. 2026-12-04: rewardByPlayers follows the co-op density retune (= N / currencyMultiplier = 1/1.4/1.75/2.1) so each player still gets about the solo boss reward. Q-239: twin laser in phases 2-3 from Normal on; diagonal purge in phase 2 and Meltdown from Ascension 2 on.",
   "tags": [
     "enemy:boss"
   ],
@@ -52,6 +52,20 @@
               ]
             },
             "clock": "c"
+          },
+          {
+            "attack": "diagonal",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                15,
+                0,
+                12
+              ]
+            },
+            "if": {
+              "fromDifficulty": "difficulty/a2"
+            }
           },
           {
             "attack": "deploy",
@@ -118,6 +132,20 @@
             "clock": "c"
           },
           {
+            "attack": "diagonal",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                15,
+                0,
+                12
+              ]
+            },
+            "if": {
+              "fromDifficulty": "difficulty/a2"
+            }
+          },
+          {
             "attack": "deploy",
             "everySeconds": {
               "byPhase": [
@@ -182,6 +210,20 @@
             "clock": "c"
           },
           {
+            "attack": "diagonal",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                15,
+                0,
+                12
+              ]
+            },
+            "if": {
+              "fromDifficulty": "difficulty/a2"
+            }
+          },
+          {
             "attack": "deploy",
             "everySeconds": {
               "byPhase": [
@@ -244,6 +286,20 @@
               ]
             },
             "clock": "c"
+          },
+          {
+            "attack": "diagonal",
+            "everySeconds": {
+              "byPhase": [
+                0,
+                15,
+                0,
+                12
+              ]
+            },
+            "if": {
+              "fromDifficulty": "difficulty/a2"
+            }
           },
           {
             "attack": "deploy",
@@ -378,10 +434,76 @@
               "radius": 24,
               "width": 0.6,
               "damage": 13,
-              "halfDegrees": 60,
-              "frames": 60,
-              "beams": 1,
+              "halfDegrees": {
+                "value": 60,
+                "from": {
+                  "difficulty/normal": {
+                    "byPhase": [
+                      60,
+                      90,
+                      90,
+                      60
+                    ]
+                  }
+                }
+              },
+              "frames": {
+                "value": 60,
+                "from": {
+                  "difficulty/normal": {
+                    "byPhase": [
+                      60,
+                      90,
+                      90,
+                      60
+                    ]
+                  }
+                }
+              },
+              "beams": {
+                "value": 1,
+                "from": {
+                  "difficulty/normal": {
+                    "byPhase": [
+                      1,
+                      2,
+                      2,
+                      1
+                    ]
+                  }
+                }
+              },
               "interruptGap": "elapsed"
+            }
+          }
+        ]
+      },
+      "diagonal": {
+        "notes": "Diagonal purge (Q-239): two opposite quarters go live. Each side of the doors keeps a dry one with its terminal. Never in phase 3, whose closed doors would trap people.",
+        "steps": [
+          {
+            "use": "piece/sink-areas",
+            "params": {
+              "areas": {
+                "layout": "quarters"
+              },
+              "feature": "feature/live-floor",
+              "sets": [
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  3
+                ]
+              ],
+              "warnFrames": 90,
+              "downFrames": 300,
+              "damagePerTick": 5,
+              "minDry": 2,
+              "occupiedWeight": 1,
+              "graceFrames": 30
             }
           }
         ]

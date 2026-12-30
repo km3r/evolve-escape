@@ -24,7 +24,7 @@ Six reviews, merged: [characters](characters.md) · [builds](builds.md) · [diff
 | A2 | 3 | implants | Lungers that strike twice ★ · Stalkers that cut you off ★ |
 | A3 | 3 | fusion | Riot Guard ★ · Brutes that shrug off small pushes ★ · Mortar Sentry ★ |
 | A4 | 3 | - | one big change per boss ★ · Sapper ★ · elites with two traits |
-| A5 | 3 | - | warnings 15% shorter · Slammers that pick pairs ★ · friendly fire |
+| A5 | 3 | - | warnings 15% shorter · Slammers that pick pairs ★ |
 
 Fusion takes a typical group 13 to 14 runs, about 5¼ hours (estimate).
 
@@ -47,6 +47,8 @@ Whole-run win rates on today's Normal didn't move beyond the error (average 0 �
 
 The values for piece 1 are saved here: [difficulty-values.txt](difficulty-values.txt) (every wave and boss value, old and new) and [difficulty-steps.json](difficulty-steps.json) (the step rows, Easy to A4; proposed, not loaded by the game).
 
+**Pieces 2, 3 and 6 are built together (2026-12-30).** The user asked for the new moves and enemies to be spread from Normal to Ascension 5, not saved for Hard (Q-239), and ruled out friendly fire (Q-240). What each step got, and the win rates: `docs/design/difficulty.md`. Left from them: bots that know the new moves; a look at the new enemies' signs by the user. Next: pieces 4 and 5.
+
 | # | Piece | Contains | Size |
 |---|---|---|---|
 | 1 | **Ladder core** | step rows with run length, tools and per-player values; the shared wave and boss values of `difficulty.md` 5; free items in place of mutation picks; "beat a step, open the next"; the setting that opens all; the step screen; three challenges that need serums | L |
@@ -54,7 +56,7 @@ The values for piece 1 are saved here: [difficulty-values.txt](difficulty-values
 | 3 | **A1 to A3 threats** | six enemy behaviours and variants, then each step measured again | L |
 | 4 | **Characters** | the four passive ones, and the numbers of Breaker, Cryo Failure and Overclocked, measured on the ladder's steps | M |
 | 5 | **More to build with** | items for drones, automatic guns, elements and healing others; two starting weapons to choose from; a real answer for tech | M |
-| 6 | **A4 and A5** | big boss changes, Sapper, two-trait elites, friendly fire | L |
+| 6 | **A4 and A5** | big boss changes, Sapper, two-trait elites | L |
 | - | Alongside | bots that shop properly (the fusion-seeking bot sells its fusions) and bots that know the new moves | M |
 
 ## Choices for the user

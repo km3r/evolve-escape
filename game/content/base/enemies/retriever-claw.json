@@ -3,7 +3,7 @@
   "display": "Claw",
   "epithet": "it brings subjects back",
   "openingWord": "DOWN",
-  "notes": "Biome 3 boss, one of two claws (docs/design/content/bosses/retriever.md). It grips the lift's side, slams a lane and lies still; hooks a player; goes over the side for another grip. The fight's stages (wave/retriever params.link) say when it is in.",
+  "notes": "Biome 3 boss, one of two claws (docs/design/content/bosses/retriever.md). It grips the lift's side, slams a lane and lies still; hooks a player; goes over the side for another grip. The fight's stages (wave/retriever params.link) say when it is in. Q-239: between hooks it scrapes and slams too; it drags from Ascension 1 on.",
   "tags": [
     "enemy:boss"
   ],
@@ -21,7 +21,7 @@
     "armor": 4,
     "moveSpeed": 0,
     "radius": 1.7,
-    "contactDamage": 12,
+    "contactDamage": 14,
     "solid": true
   },
   "boss": {
@@ -61,6 +61,14 @@
           {
             "attack": "slam",
             "weight": 3
+          },
+          {
+            "attack": "drag",
+            "weight": 2,
+            "if": {
+              "fromDifficulty": "difficulty/a1"
+            },
+            "maxStreak": 1
           }
         ],
         "onEnter": [
@@ -89,6 +97,24 @@
                 8
               ]
             }
+          },
+          {
+            "attack": "scrape",
+            "if": {
+              "inRange": 5.5
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "drag",
+            "if": {
+              "fromDifficulty": "difficulty/a1"
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "slam",
+            "maxStreak": 2
           }
         ]
       },
@@ -125,6 +151,14 @@
           {
             "attack": "slam",
             "weight": 3
+          },
+          {
+            "attack": "drag",
+            "weight": 2,
+            "if": {
+              "fromDifficulty": "difficulty/a1"
+            },
+            "maxStreak": 1
           }
         ]
       }
@@ -143,7 +177,7 @@
               "goneFrames": 60,
               "windupFrames": 60,
               "radius": 2,
-              "damage": 22
+              "damage": 26
             }
           }
         ]
@@ -161,7 +195,7 @@
               "windupFrames": 45,
               "strike": {
                 "mode": "once",
-                "damage": 42
+                "damage": 50
               }
             }
           },
@@ -199,7 +233,7 @@
               "windupFrames": 40,
               "strike": {
                 "mode": "once",
-                "damage": 27
+                "damage": 32
               }
             }
           },
@@ -276,6 +310,47 @@
                   }
                 }
               ]
+            }
+          }
+        ]
+      },
+      "drag": {
+        "big": true,
+        "notes": "Drag (Q-239): the arm comes down beside you and drags 50 degrees across, then lies still like a slam.",
+        "steps": [
+          {
+            "use": "piece/sweep-beam",
+            "params": {
+              "aim": "target",
+              "windupFrames": 45,
+              "radius": 18,
+              "width": 1.6,
+              "damage": 41,
+              "halfDegrees": 25,
+              "frames": 50,
+              "beams": 1
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/vuln",
+                "value": 0.25,
+                "frames": 90
+              },
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 90
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 90,
+              "move": "hold"
             }
           }
         ]

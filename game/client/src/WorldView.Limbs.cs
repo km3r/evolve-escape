@@ -54,6 +54,7 @@ public sealed partial class WorldView
         Vector3 outward = OutOver(cx, cy);
         float edge = MathF.Max(0.5f, (outward.X != 0f ? _arenaW : _arenaD) / 2f - MathF.Abs(outward.X != 0f ? cx : cy)); // how far it reaches in
         bool open = Channel(e, d.From) > 0f;
+        bool drags = false;
         float aimX = -outward.X, aimY = outward.Z, lift = 0f, down = open ? 1f : 0f; // sim axes: y up = world -z
         if (_enemyAttack.TryGetValue(e.Id, out var attacks))
             foreach (var a in attacks)
@@ -65,6 +66,12 @@ public sealed partial class WorldView
                     lift = a.Active ? 0f : d.P("lift", 2f) * a.T * a.T * (3f - 2f * a.T);
                     (s.BlowX, s.BlowY) = (a.DirX, a.DirY);
                     if (a.T >= 0.97f || a.Active) s.BlowAt = _time;
+                }
+                else if (a.Shape == TelegraphShape.Line && a.Width >= d.P("dragWidth", 1.3f)) // the arm lies out and turns (the drag)
+                {
+                    lift = a.Active ? 0f : 0.6f * a.T;
+                    drags = a.Active;
+                    if (a.Active) (s.BlowX, s.BlowY, s.BlowAt) = (a.DirX, a.DirY, _time - SlamBack); // it lies that way after
                 }
                 break;
             }
@@ -103,9 +110,9 @@ public sealed partial class WorldView
 
         // The blow: the arm shoots out along the lane and back.
         float since = (float)(_time - s.BlowAt);
-        if (since < SlamBack && !e.Under)
+        if ((drags || since < SlamBack) && !e.Under)
         {
-            float k = since < SlamOut ? since / SlamOut : 1f - (since - SlamOut) / (SlamBack - SlamOut);
+            float k = drags ? 1f : since < SlamOut ? since / SlamOut : 1f - (since - SlamOut) / (SlamBack - SlamOut);
             var dir = new Vector3(s.BlowX, 0f, -s.BlowY);
             Vector3 hand = at with { Y = 0.6f } + dir * d.P("reach", 18f) * k;
             LimbBar(at with { Y = 1.1f }, hand, thick * 0.7f, LimbSteel);

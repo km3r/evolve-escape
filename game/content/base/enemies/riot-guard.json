@@ -1,0 +1,61 @@
+{
+  "id": "enemy/riot-guard",
+  "display": "Riot Guard",
+  "notes": "Spec: docs/design/content/enemies/ladder-variants.md (Q-239). Stands between you and the others behind a shield that stops 85% of shots from the front. Turns 90 degrees a second: run round it, pierce, lob, or shove it.",
+  "variant": {
+    "of": "enemy/brute",
+    "share": {
+      "difficulty/a3": 0.35
+    },
+    "biomes": [
+      "biome/containment",
+      "biome/long-lift"
+    ]
+  },
+  "threatCost": 6,
+  "tags": [],
+  "stats": {
+    "hp": 110,
+    "armor": 2,
+    "moveSpeed": 2.6,
+    "radius": 0.6,
+    "contactDamage": 3
+  },
+  "maxAlive": [
+    2,
+    3,
+    3,
+    4
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/screen",
+      "params": {
+        "standOff": 3,
+        "coverFrom": 4,
+        "turnDegreesPerSecond": 90
+      }
+    },
+    {
+      "use": "behaviour/sweep",
+      "heavy": true,
+      "tokensPerTarget": 1,
+      "params": {
+        "triggerRange": 1.9,
+        "windupTicks": 36,
+        "radius": 2.2,
+        "halfAngleDegrees": 45,
+        "damage": 14,
+        "kind": "hit",
+        "knockback": 1.5,
+        "recoveryTicks": 45,
+        "cooldownTicks": 120
+      }
+    }
+  ],
+  "resist": {},
+  "shield": {
+    "halfAngleDegrees": 55,
+    "block": 0.85
+  }
+}

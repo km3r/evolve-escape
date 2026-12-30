@@ -60,6 +60,7 @@ public class ContractTests
         ["behaviour/brood"] = "{\"enemyId\":\"enemy/crawler\"}",
         ["behaviour/heal-tether"] = "{\"sharePerSecond\":0.06}",
         ["behaviour/flank"] = "{\"ringRadius\":4.5}",
+        ["behaviour/screen"] = """{ "standOff": 3 }""",
         ["behaviour/seek-objective"] = """{ "damage": 2 }""",
         ["behaviour/lift-drag"] = """{ "share": 0.15 }""",
         ["behaviour/rail"] = """{ "from": [-12, 11], "to": [12, 11] }""",

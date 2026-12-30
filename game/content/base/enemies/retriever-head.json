@@ -21,7 +21,7 @@
     "armor": 2,
     "moveSpeed": 0,
     "radius": 1.8,
-    "contactDamage": 12,
+    "contactDamage": 14,
     "solid": true
   },
   "boss": {
@@ -69,6 +69,16 @@
         "pick": "weighted",
         "attacks": [
           {
+            "attack": "lamp-held",
+            "weight": 9,
+            "maxStreak": 1,
+            "if": {
+              "playersUpAtLeast": 2,
+              "leashed": true,
+              "fromDifficulty": "difficulty/a4"
+            }
+          },
+          {
             "attack": "lamp",
             "weight": 3,
             "maxStreak": 1,
@@ -112,6 +122,16 @@
         "pick": "weighted",
         "attacks": [
           {
+            "attack": "lamp-held",
+            "weight": 9,
+            "maxStreak": 1,
+            "if": {
+              "playersUpAtLeast": 2,
+              "leashed": true,
+              "fromDifficulty": "difficulty/a4"
+            }
+          },
+          {
             "attack": "lamp",
             "weight": 3,
             "maxStreak": 1,
@@ -148,7 +168,7 @@
               "goneFrames": 60,
               "windupFrames": 60,
               "radius": 2.2,
-              "damage": 22
+              "damage": 26
             }
           }
         ]
@@ -164,7 +184,7 @@
               "windupFrames": 60,
               "radius": 14,
               "width": 0.7,
-              "damage": 30,
+              "damage": 36,
               "halfDegrees": 50,
               "frames": 90
             }
@@ -204,12 +224,52 @@
               "spreadDegrees": 70,
               "speed": 7,
               "range": 24,
-              "damage": 18
+              "damage": 22
             }
           },
           {
             "wait": {
               "frames": 60,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "lamp-held": {
+        "big": true,
+        "notes": "From Ascension 4 on, with two or more up: it turns to whoever a claw holds. A dash or friends get them out in the 60 f.",
+        "steps": [
+          {
+            "use": "piece/sweep-beam",
+            "params": {
+              "aim": "target/leashed",
+              "windupFrames": 60,
+              "radius": 14,
+              "width": 0.7,
+              "damage": 36,
+              "halfDegrees": 50,
+              "frames": 90
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/vuln",
+                "value": 0.25,
+                "frames": 90
+              },
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 90
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 90,
               "move": "hold"
             }
           }

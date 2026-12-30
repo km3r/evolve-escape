@@ -93,6 +93,8 @@ public sealed record PatternPhase
     public bool Weighted { get; init; }
     public bool UsesAttackToken { get; init; } = true;
     public PatternEntry[] Attacks { get; init; } = [];
+    /// <summary>The entry of the move the phase can't end without having played; -1 = none.</summary>
+    public int ShowFirst { get; init; } = -1;
 }
 
 /// <summary>

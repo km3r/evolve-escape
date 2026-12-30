@@ -79,6 +79,9 @@ public interface IPatternContext : IEnemyContext
     /// <summary>Set one of the boss's channels for <paramref name="frames"/> (0 = until changed).</summary>
     void SetChannel(string id, float value, int frames);
 
+    /// <summary>The run plays this step of the ladder or a later one.</summary>
+    bool StepReached(string difficulty) => false;
+
     /// <summary>The telegraph still exists (not ended, not cleared by an interrupt).</summary>
     bool TelegraphAlive(int telegraph);
 
@@ -245,6 +248,20 @@ public sealed class NotLastTarget : ITargetSelector
         m.Last = slot + 1;
         m.Chain = slot >= 0 ? 1 << slot : 0;
         return found;
+    }
+}
+
+/// <summary><c>target/leashed</c>: a player who is on a leash now; with none, as <c>target/nearest</c>.</summary>
+public sealed class LeashedTarget : ITargetSelector
+{
+    public string Id => "target/leashed";
+
+    public bool Pick(ref TargetMemory m, bool newChain, IEnemyContext ctx, out float x, out float y, out float d, out int slot)
+    {
+        slot = ctx.LeashedPlayer(out x, out y);
+        if (slot < 0) return ctx.TargetPlayer(out x, out y, out d);
+        d = SimMath.Sqrt((x - ctx.X) * (x - ctx.X) + (y - ctx.Y) * (y - ctx.Y));
+        return true;
     }
 }
 

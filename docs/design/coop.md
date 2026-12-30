@@ -257,7 +257,7 @@ A sim command **`leave(player)`**, logged and replayed. Offered from the disconn
 - Tax rate, pass fee, charge price and revive numbers: proposals above; balance-analyst confirms in M5 Issue 9.
 - *Decided 2026-11-17 (user):* Q-150 (a) revive charges are sold at Special shop breaks only; Q-151 (c) each landed hit on a reviver pauses the channel 0.5 s, an empty ring holds progress 1 s, then resets.
 - TBD (combat-designer): `combat-and-controls.md` "Revive" lists a 2.5 u push-out on revive and second wind; M5 ships none (matches the built second wind and difficulty's check). Please align or object.
-- Friendly fire: off; an ascension level turns it on (Q-042, decided).
+- Friendly fire: off on every step (Q-240, decided).
 - *Decided (Q-064):* a player who must leave for good → **"continue without Pn"** (rules above).
 
 ## Review notes

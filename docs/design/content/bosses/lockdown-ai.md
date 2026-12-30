@@ -359,6 +359,10 @@ Clocks count every tick, through other attacks. Resets: the sweep clock when the
 
 **Parity checklist (Issue 9):** the same RNG streams and draw order (objective stream: line order, pattern, set, interval; enemy-AI stream: pod points); wind-ups and stripe warnings scale through the difficulty path; the tick order above. Issue 9 updates the boss goldens once, on purpose; the bar is the spike bar (clear rate, kill time ±5%, screenshots), not hash parity.
 
+## On the ladder (Q-239, built 2026-12-30)
+- **From Normal, twin laser** in phases 2 and 3: two opposite beams, half a turn each in 90 f. Dash across the one that reaches you.
+- **From Ascension 2, diagonal purge** in phase 2 (every 15 s) and Meltdown (12 s): two opposite quarters go live for 5 s after 90 f of warning. Each side of the doors keeps a dry quarter with its terminal. Never in phase 3, whose closed doors would trap people.
+
 ## Review notes
 
 ### 2026-12-04 level-boss-designer: Pattern form terms now follow ADR-0004 §8 (QA G01); rename only, no behaviour, number or decision changes; Spec vs code says the port keeps the quirks (Q-176 (b))

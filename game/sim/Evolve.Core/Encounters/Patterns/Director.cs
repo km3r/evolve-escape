@@ -130,6 +130,8 @@ public interface IDirectorContext
     int PlayerCount { get; }
     int PlayersUp { get; }
     float Resolve(Adaptive value);
+    /// <summary>The run plays this step of the ladder or a later one.</summary>
+    bool StepReached(string difficulty) => false;
     ref Pcg32 Random { get; }
     (float HalfWidth, float HalfDepth) ArenaHalf { get; }
     IReadOnlyDictionary<string, ArenaLayoutDef>? Layouts { get; }
@@ -207,7 +209,11 @@ public abstract class DirectorPiece<TParams> : IDirectorPiece where TParams : cl
 }
 
 /// <summary>One compiled director entry: its piece, params and <c>on</c> branches (step list IDs in the pattern's table).</summary>
-public sealed record DirectorEntry(IDirectorPiece Piece, object Params, IReadOnlyDictionary<string, int> On);
+public sealed record DirectorEntry(IDirectorPiece Piece, object Params, IReadOnlyDictionary<string, int> On, string? FromDifficulty = null)
+{
+    /// <summary>It runs on this step of the ladder.</summary>
+    public bool Runs(IDirectorContext ctx) => FromDifficulty == null || ctx.StepReached(FromDifficulty);
+}
 
 /// <summary>A boss's director runtime (hashed with its pattern state).</summary>
 public sealed class DirectorState
@@ -253,7 +259,7 @@ internal static class DirectorRunner
         {
             s.Started = true;
             s.PhaseSeen = ctx.Phase;
-            for (int i = 0; i < p.Director.Length; i++) { ctx.Entry = i; p.Director[i].Piece.Start(p.Director[i].Params, s.Pieces[i], ctx); }
+            for (int i = 0; i < p.Director.Length; i++) if (p.Director[i].Runs(ctx)) { ctx.Entry = i; p.Director[i].Piece.Start(p.Director[i].Params, s.Pieces[i], ctx); }
         }
         int phase = ctx.Phase;
         bool changed = phase != s.PhaseSeen;
@@ -261,10 +267,10 @@ internal static class DirectorRunner
         {
             int previous = s.PhaseSeen;
             s.PhaseSeen = phase;
-            for (int i = 0; i < p.Director.Length; i++) { ctx.Entry = i; p.Director[i].Piece.OnPhase(p.Director[i].Params, s.Pieces[i], ctx, phase, previous); }
+            for (int i = 0; i < p.Director.Length; i++) if (p.Director[i].Runs(ctx)) { ctx.Entry = i; p.Director[i].Piece.OnPhase(p.Director[i].Params, s.Pieces[i], ctx, phase, previous); }
         }
-        for (int i = 0; i < p.Director.Length; i++) { ctx.Entry = i; p.Director[i].Piece.Update(p.Director[i].Params, s.Pieces[i], ctx, changed); }
-        for (int i = 0; i < p.Director.Length; i++) { ctx.Entry = i; p.Director[i].Piece.Apply(p.Director[i].Params, s.Pieces[i], ctx, changed); }
+        for (int i = 0; i < p.Director.Length; i++) if (p.Director[i].Runs(ctx)) { ctx.Entry = i; p.Director[i].Piece.Update(p.Director[i].Params, s.Pieces[i], ctx, changed); }
+        for (int i = 0; i < p.Director.Length; i++) if (p.Director[i].Runs(ctx)) { ctx.Entry = i; p.Director[i].Piece.Apply(p.Director[i].Params, s.Pieces[i], ctx, changed); }
     }
 
     /// <summary>The first piece's HUD status, or null.</summary>

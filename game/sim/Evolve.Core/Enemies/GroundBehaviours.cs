@@ -20,7 +20,11 @@ public sealed record LobPoolParams
     public required float Damage { get; init; }
     public required DamageKind Kind { get; init; }
     public float PoolRadius { get; init; } = 1.5f;
+    /// <summary>How long the pool stays; 0 = none.</summary>
     public int PoolTicks { get; init; } = 300;
+    /// <summary>Lobs one after another, each at where the target is then; only the last leaves a pool.</summary>
+    public int Lobs { get; init; } = 1;
+    public int LobGapTicks { get; init; } = 30;
     /// <summary>Damage per zone tick; overlapping pools never add up.</summary>
     public required float PoolDamage { get; init; }
     public int RecoveryTicks { get; init; } = 20;
@@ -29,7 +33,7 @@ public sealed record LobPoolParams
 
 /// <summary>
 /// <c>behaviour/lob-pool</c> (Spitter): a short wind-up on itself, then a lob at the spot the target stood on, over
-/// cover; the landing circle shows for the whole flight, and it leaves a hostile pool. Phases: 0 idle, 1 wind-up, 2 recovery.
+/// cover; the landing circle shows for the whole flight, and it leaves a hostile pool. Phases: 0 idle, 1 wind-up, 3 lobbing, 2 recovery.
 /// </summary>
 public sealed class LobPoolBehaviour : EnemyBehaviour<LobPoolParams>
 {
@@ -40,7 +44,8 @@ public sealed class LobPoolBehaviour : EnemyBehaviour<LobPoolParams>
         if (!(p.Radius > 0f) || !(p.PoolRadius > 0f)) v.Error("radius", "radius and poolRadius must be > 0");
         if (p.Damage < 0f || p.PoolDamage < 0f) v.Error("damage", "must be >= 0");
         if (!(p.MinRange >= 0f) || !(p.TriggerRange > p.MinRange)) v.Error("triggerRange", "needs 0 <= minRange < triggerRange");
-        if (p.PoolTicks < 1) v.Error("poolTicks", "must be >= 1");
+        if (p.PoolTicks < 0) v.Error("poolTicks", "must be >= 0");
+        if (p.Lobs < 1 || p.LobGapTicks < 1) v.Error("lobs", "at least 1 lob, at least 1 tick apart");
     }
 
     // The landing circle is a telegraph of its own, so both have to hold the floor.
@@ -69,11 +74,23 @@ public sealed class LobPoolBehaviour : EnemyBehaviour<LobPoolParams>
                 if (!ctx.TelegraphReady(s.Telegraph)) return;
                 ctx.EndTelegraph(s.Telegraph);
                 s.Telegraph = -1;
+                if (p.Lobs > 1) s.A = 0f; // lobs thrown
+                s.Phase = 3;
+                goto case 3;
+            case 3:
+                ctx.Hold();
+                if (p.Lobs > 1 && s.A > 0f && --s.Timer > 0) return;
+                if (p.Lobs > 1) s.A += 1f;
                 // Aims when it lets go, at where the target is now: keep moving and it lands behind you.
                 if (ctx.TargetPlayer(out px, out py, out d) && ctx.OnScreen)
                 {
                     float reach = MathF.Min(1f, p.TriggerRange * 1.2f / MathF.Max(d, 1e-4f));
-                    ctx.LobAt(ctx.X + (px - ctx.X) * reach, ctx.Y + (py - ctx.Y) * reach, p.Radius, p.FlightTicks, p.Damage, p.Kind, p.PoolRadius, p.PoolTicks, p.PoolDamage);
+                    ctx.LobAt(ctx.X + (px - ctx.X) * reach, ctx.Y + (py - ctx.Y) * reach, p.Radius, p.FlightTicks, p.Damage, p.Kind, p.PoolRadius, p.Lobs > 1 && s.A < p.Lobs ? 0 : p.PoolTicks, p.PoolDamage);
+                }
+                if (p.Lobs > 1 && s.A < p.Lobs)
+                {
+                    s.Timer = p.LobGapTicks;
+                    return;
                 }
                 s.Phase = 2;
                 s.Timer = p.RecoveryTicks;
@@ -106,6 +123,10 @@ public sealed record LeapSlamParams
     public int CooldownTicks { get; init; } = 180;
     /// <summary>In the air it clears whatever stops feet but not shots (low walls, engines, gaps). It always lands where a player stood.</summary>
     public bool OverLow { get; init; }
+    /// <summary>With another player this close to the target it lands between the two (0 = never)…</summary>
+    public float PairRange { get; init; }
+    /// <summary>…and with nobody there, where the target will be this many seconds on if it keeps walking.</summary>
+    public float LeadSeconds { get; init; }
 }
 
 /// <summary>
@@ -138,6 +159,14 @@ public sealed class LeapSlamBehaviour : EnemyBehaviour<LeapSlamParams>
                     return;
                 }
                 if (!ctx.TargetPlayer(out float px, out float py, out float d) || d > p.TriggerRange || d < p.MinRange || !ctx.ClearShot(px, py) || !ctx.CanStartAttack) return;
+                if (p.PairRange > 0f && ctx.TargetPair(p.PairRange, out float bx, out float by) && ctx.ClearShot(bx, by)) (px, py) = (bx, by);
+                else if (p.LeadSeconds > 0f)
+                {
+                    ctx.TargetVelocity(out float vx, out float vy);
+                    float lx = px + vx * p.LeadSeconds, ly = py + vy * p.LeadSeconds;
+                    if (ctx.ClearShot(lx, ly)) (px, py) = (lx, ly);
+                }
+                d = SimMath.Sqrt((px - ctx.X) * (px - ctx.X) + (py - ctx.Y) * (py - ctx.Y));
                 s.DirX = d > 1e-4f ? (px - ctx.X) / d : 1f;
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 0f;
                 (s.A, s.B) = (px, py);
@@ -189,6 +218,8 @@ public sealed record FlankParams
     public int FacingReadTicks { get; init; } = 10;
     /// <summary>Blocked by a wall it goes round the other way, at most this often.</summary>
     public int SwapTicks { get; init; } = 60;
+    /// <summary>Above 0 it heads for where the target will be this many seconds on, and only circles one that stands still.</summary>
+    public float AheadSeconds { get; init; }
 }
 
 /// <summary>
@@ -212,6 +243,18 @@ public sealed class FlankBehaviour : EnemyBehaviour<FlankParams>
     {
         if (!ctx.TargetPlayer(out float px, out float py, out float d)) return;
         bool clear = ctx.ClearShot(px, py);
+        if (p.AheadSeconds > 0f && clear)
+        {
+            ctx.TargetVelocity(out float vx, out float vy);
+            float ax = px + vx * p.AheadSeconds - ctx.X, ay = py + vy * p.AheadSeconds - ctx.Y;
+            if (vx * vx + vy * vy > 4f && ctx.ClearShot(px + vx * p.AheadSeconds, py + vy * p.AheadSeconds))
+            {
+                s.Phase = 0;
+                if (ax * ax + ay * ay > 0.5f) ctx.MoveDirection(ax, ay, p.Speed);
+                else ctx.Hold(); // there first: it waits for you
+                return;
+            }
+        }
         if (d > p.EngageRange + (s.Phase == 1 ? 2f : 0f) || !clear)
         {
             s.Phase = 0;

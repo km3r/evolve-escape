@@ -1,7 +1,7 @@
 {
   "id": "wave/lift-escape",
   "display": "Escape: Service Tunnel",
-  "notes": "docs/design/content/biomes/long-lift.md, W5 A: smoke comes from the west; break the panels, reach the lift. The middle lane never falls.",
+  "notes": "docs/design/content/biomes/long-lift.md, W5 A: smoke comes from the west; break the panels, reach the lift. The middle lane never falls. Q-239: Guards come back from Hard on.",
   "type": "wave-type/escape",
   "params": {
     "pad": {
@@ -86,7 +86,8 @@
       "enemy/brute",
       "enemy/stalker",
       "enemy/boarder",
-      "enemy/rail-gunner"
+      "enemy/rail-gunner",
+      "enemy/guard"
     ],
     "poolWeights": [
       15.0,
@@ -94,7 +95,8 @@
       1.25,
       12.5,
       8.33,
-      3.75
+      3.75,
+      5
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 8,
@@ -133,6 +135,9 @@
         1.45
       ],
       "eliteThreatMultiplier": 3
+    },
+    "fromDifficulty": {
+      "enemy/guard": "difficulty/hard"
     }
   },
   "targetSeconds": 32,

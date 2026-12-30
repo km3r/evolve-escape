@@ -1,0 +1,9 @@
+{
+  "id": "feature/live-fence",
+  "renderer": "renderer/stripes",
+  "feature": {
+    "endFrames": 30,
+    "powerDownFrames": 12
+  },
+  "notes": "The Warden yard's electric edge (Q-239): the Lockdown floor's stripes and arcs. Not reviewed by the user yet."
+}

@@ -142,7 +142,9 @@ public static partial class ContentLoader
                     continue;
                 }
                 foreach (JsonProperty prop in el.EnumerateObject())
-                    if (prop.Name is not ("use" or "params" or "on" or "notes")) Report.Error(file, $"{field}.{prop.Name}", "unknown field (use, params, on, notes)");
+                    if (prop.Name is not ("use" or "params" or "on" or "notes" or "fromDifficulty")) Report.Error(file, $"{field}.{prop.Name}", "unknown field (use, params, on, fromDifficulty, notes)");
+                string? from = el.TryGetProperty("fromDifficulty", out JsonElement fd) ? fd.GetString() : null;
+                CheckStep(from, $"{field}.fromDifficulty");
                 string id = useEl.GetString() ?? "";
                 if (!ctx.Plugins.TryGetDirectorPiece(id, out IDirectorPiece piece))
                 {
@@ -173,9 +175,14 @@ public static partial class ContentLoader
                             on[o.Name] = list;
                         }
                 }
-                entries.Add(new DirectorEntry(piece, p, on));
+                entries.Add(new DirectorEntry(piece, p, on, from));
             }
             return [.. entries];
+        }
+
+        private void CheckStep(string? difficulty, string field)
+        {
+            if (difficulty != null && !DifficultyIdPattern.IsMatch(difficulty)) Report.Error(file, field, $"'{difficulty}' isn't a difficulty/… ID");
         }
 
         /// <summary>A director piece's channel params (<c>…Channel</c>) must be one of the boss's channels.</summary>
@@ -227,6 +234,8 @@ public static partial class ContentLoader
             foreach (JsonProperty prop in el.EnumerateObject())
             {
                 AdaptiveKind? kind = prop.Name switch { "byUp" => AdaptiveKind.ByUp, "byRun" => AdaptiveKind.ByRun, "byPhase" => AdaptiveKind.ByPhase, _ => null };
+                if (prop.Name == "from" && prop.Value.ValueKind == JsonValueKind.Object && !el.TryGetProperty("to", out _))
+                    foreach (JsonProperty step in prop.Value.EnumerateObject()) CheckStep(step.Name, $"{path}.from.{step.Name}");
                 if (kind is AdaptiveKind k && prop.Value.ValueKind == JsonValueKind.Array) CheckLength(k, prop.Value.GetArrayLength(), $"{path}.{prop.Name}");
                 else Walk(prop.Value, $"{path}.{prop.Name}");
             }
@@ -265,11 +274,13 @@ public static partial class ContentLoader
                 }
                 entries.Add(new PatternEntry(attack, d.Weight, CompileCondition(d.If, $"{ef}.if"), d.MaxStreak, d.EverySeconds, clock, d.ResetAt == "end", d.GapFrames));
             }
+            int first = ph.ShowFirst == null ? -1 : entries.FindIndex(e => attackNames[e.Attack] == ph.ShowFirst);
+            if (ph.ShowFirst != null && (first < 0 || index == boss.Phases.Length - 1)) Report.Error(file, $"{field}.showFirst", "one of this phase's attacks; not in the last phase");
             int onEnter = ph.OnEnter is JsonElement[] on ? CompileList(on, $"{field}.onEnter") : -1;
             return new PatternPhase
             {
                 OnEnter = onEnter, Idle = CompileIdle(ph.Idle, $"{field}.idle"), GapFrames = ph.GapFrames ?? 0, Weighted = ph.Pick == "weighted",
-                UsesAttackToken = ph.UsesAttackToken, Attacks = [.. entries],
+                UsesAttackToken = ph.UsesAttackToken, Attacks = [.. entries], ShowFirst = first,
             };
         }
 
@@ -316,6 +327,8 @@ public static partial class ContentLoader
                 if (pending < 0) { pending = _pending.Count; _pending.Add(ev); }
             }
             if (c.PhaseAtLeast is int ph && (ph < 0 || ph >= boss.Phases.Length)) Report.Error(file, $"{field}.phaseAtLeast", $"0-{boss.Phases.Length - 1}");
+            CheckStep(c.FromDifficulty, $"{field}.fromDifficulty");
+            CheckStep(c.BeforeDifficulty, $"{field}.beforeDifficulty");
             if (c.PlayersUpAtLeast is < 1 or > SimConstants.MaxPlayers) Report.Error(file, $"{field}.playersUpAtLeast", "1-4");
             if (c.PlayersUpAtMost is < 1 or > SimConstants.MaxPlayers) Report.Error(file, $"{field}.playersUpAtMost", "1-4");
             if (c.InRange is < 0f || c.OutOfRange is < 0f) Report.Error(file, field, "ranges must be >= 0");

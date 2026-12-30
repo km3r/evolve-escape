@@ -1461,6 +1461,18 @@ Q-114 (M4, Proposed 2026-11-14): two unlockable characters, specs `content/chara
 | `elite-trait/armored` | Elite: armored | `enemy:elite` + *`elite-trait/armored`* | shred pool; shield after armor | vs a no-shred Cryo team | armor cap 15–20; freeze still interrupts |
 | `elite-trait/hasted` | Elite: hasted | `enemy:elite` + *`elite-trait/hasted`* | speed pool; chill counters it | hasted Lungers, Asc 1, 4P | 5.4 u/s, token |
 | `elite-trait/explosive` | Elite: explosive | `enemy:elite` + *`elite-trait/explosive`* | husk, committed fuse; not on Bloaters | mass-death rings | grace, merged outline |
+| `enemy/double-lunger` | Double Lunger | none; *two rushes, each as the Lunger's* | takes a Lunger's place (`variant`); one token for both rushes; an interrupt ends the whole chain | Hasted pair elite | shares the Lunger's cap and tokens |
+| `enemy/tracker-guard` | Tracker Guard | none; *burst as the Guard's* | reads the target's walking speed (a dash counts as a walk, so move-speed stats lead it further) | with plain Guards: still and straight both hit | 3 tokens shared with Guards; full-length line 30 f |
+| `enemy/twin-spitter` | Twin Spitter | none; *lobs `form:area`; pool as the Spitter's* | an interrupt before the second lob cancels it | 6 at 4P | one pool each; pools never add up |
+| `enemy/cutoff-stalker` | Cut-off Stalker | none; *rush as the Stalker's* | reads the target's walking speed, not its facing | ahead + plain Stalkers behind | 2 tokens shared |
+| `enemy/suppressing-gunner` | Suppressing Gunner | none; *7 rounds, one lane* | as the Rail Gunner; pushed over the rail the same | two lanes crossing at 4P | 1 token; cap 2 / 3 / 4 / 4 |
+| `enemy/riot-guard` | Riot Guard | none; *bash `form:area`, heavy* | **shield** (`EnemyShieldDef`): takes 85% off a non-piercing projectile from within 55° of its facing, before armor. Piercing shots, beams, melee, blasts, floors, statuses ignore it; so does everything while it is stunned or frozen | in front of a Mender | cap 2 / 3 / 3 / 4; turns 90° a second |
+| `enemy/braced-brute` | Braced Brute | `enemy:heavy`; *arc as the Brute's* | `resist.steadyUnder` 1.5: smaller pushes move it and cancel nothing; stun and freeze do | close-up push builds | shares the Brute's cap |
+| `enemy/mortar-sentry` | Mortar Sentry | none; *lob `form:area`, no pool; `resist.displace: immune`* | grows from the floor like the Snare Vine it replaces; a shell in the air always lands | 3 at 4P with vines | 1 token; never inside 5 u |
+| `enemy/sapper` | Sapper | none; *bites guarded objects* | hits never turn it (`angerTicks` 0); pushes, pulls and falls work | 5 on one engine | cap 2 / 3 / 4 / 5 beside Cutters |
+| `enemy/crowd-slammer` | Crowd Slammer | none; *slam as the Slammer's* | aims between two players within 4 u, else 0.5 s ahead of one | teams on a revive marker | shares the Slammer's tokens and cap |
+| `elite-trait/rallying` | Elite: rallying | `enemy:elite` + *`elite-trait/rallying`* | +25% walking speed to others within 5 u, in the one enemy move-speed pool; several never add up; chill counters it | hasted pair + Crawler mass | 5.4 u/s cap |
+| elite pairs | Two traits (A4+) | `enemy:elite` | both traits in full: armor under its cap, speed bonuses in the one pool, one death burst | armored + regenerating on a Brute | caps of each trait |
 
 **Bosses in stages** (`link.stages`; The Retriever): parts of one fight share their phases and one HP bar. Each part's HP stops at its own next phase until all the parts that phase needs are there; damage past that is lost for HP but still counts against a hook. A part that is done, sits a phase out or waits its turn is **away**: nothing can target, hit or touch it. No kill window and no rage: any order wins.
 

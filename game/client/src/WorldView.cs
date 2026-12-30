@@ -852,6 +852,7 @@ public sealed partial class WorldView
             _root.AddChild(node);
             pool.Add(node);
             AddAccents(node, Presentation.Entry(_content.EnemyList[e.Def].Id)!);
+            AddParts(node, null, Presentation.Entry(_content.EnemyList[e.Def].Id)!);
         }
         MeshInstance3D m = pool[used];
         _modelUsed[pool] = used + 1;
@@ -883,15 +884,15 @@ public sealed partial class WorldView
     {
         if (_eliteOverlays.TryGetValue(trait, out ShaderMaterial? cached)) return cached;
         ShaderMaterial? mat = null;
-        if (trait < _content.EliteTraits.Count && Presentation.Entry(_content.EliteTraits[trait].Id)?.Overlay is string style)
+        if (trait < _content.EliteTraits.Count && Presentation.Entry(FirstTrait(trait).Id)?.Overlay is string style)
         {
             int code = style switch { "plates" => 1, "streaks" => 2, "pulse" => 3, _ => 0 };
-            if (code == 0) Presentation.Warnings.Add($"{_content.EliteTraits[trait].Id}: unknown elite overlay '{style}'; using the plain rim");
+            if (code == 0) Presentation.Warnings.Add($"{FirstTrait(trait).Id}: unknown elite overlay '{style}'; using the plain rim");
             else
             {
                 mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/elite_overlay.gdshader") };
                 mat.SetShaderParameter("style", code);
-                mat.SetShaderParameter("trait_color", new Color(_content.EliteTraits[trait].Color));
+                mat.SetShaderParameter("trait_color", new Color(FirstTrait(trait).Color));
                 mat.SetShaderParameter("accent_color", HostileColor);
             }
         }
@@ -1050,7 +1051,6 @@ public sealed partial class WorldView
     }
 
     private readonly List<MeshInstance3D> _eliteRings = [];
-    private StandardMaterial3D? _eliteRingMat;
 
     private ArrayMesh? _notchedRing;
 
@@ -1084,7 +1084,6 @@ public sealed partial class WorldView
         ReadOnlySpan<EnemyState> enemies = w.Enemies;
         int n = 0;
         foreach (EnemyState e in enemies) if (e.Elite >= 0) n++;
-        _eliteRingMat ??= new StandardMaterial3D { AlbedoColor = HostileColor, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         _notchedRing ??= NotchedRing(0.8f, 1f, 6, 0.18f);
         Pool(_eliteRings, n, () => _notchedRing);
         int i = 0;
@@ -1094,7 +1093,7 @@ public sealed partial class WorldView
             float r = _enemyScale[e.Def] * 0.4f * _content.Combat.EliteScale * 1.35f;
             MeshInstance3D ring = _eliteRings[i++];
             ring.Visible = true;
-            ring.MaterialOverride = _eliteRingMat;
+            ring.MaterialOverride = EliteRingMaterial(e.Elite);
             ring.Position = new Vector3(Lerp(e.PrevX, e.X, a), 0.04f, -Lerp(e.PrevY, e.Y, a));
             ring.Scale = new Vector3(r, 0.3f, r);
         }
@@ -2147,7 +2146,7 @@ public sealed partial class WorldView
             b[o + 12] = mix.R; b[o + 13] = mix.G; b[o + 14] = mix.B; b[o + 15] = mix.A;
             float phase = e.Id * 0.618034f + e.AnimTicks * (1.6f / SimConstants.TickRate); // CPU-driven: freeze stops it
             b[o + 16] = stopPhase >= 0f ? stopPhase : phase - MathF.Floor(phase);
-            b[o + 17] = e.Elite >= 0 ? Math.Min(7, e.Elite + 1) : 0; // bitfield bits 0-2: elite trait + 1 (style guide §15)
+            b[o + 17] = e.Elite >= 0 ? Math.Min(7, _content.EliteTraitIndex(FirstTrait(e.Elite).Id) + 1) : 0; // bitfield bits 0-2: elite trait + 1 (style guide §15)
             b[o + 18] = HitFlash(e.Id, e.SinceHit);                // hit flash, ~2 frames (35%, at most 3 a second with flash reduction)
             b[o + 19] = 0f;
         }
@@ -2163,6 +2162,7 @@ public sealed partial class WorldView
         EndVentFrame();
         RenderProps(w);
         RenderEliteRings(w, a);
+        RenderRallies(w, a);
         RenderSpawnMarkers(w);
         _enemyMM.VisibleInstanceCount = n;
     }

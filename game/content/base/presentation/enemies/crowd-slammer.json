@@ -1,0 +1,83 @@
+{
+  "id": "enemy/crowd-slammer",
+  "like": "enemy/slammer",
+  "parts": [
+    {
+      "shape": "cone",
+      "at": [
+        0.55,
+        0.85,
+        0
+      ],
+      "size": [
+        0.18,
+        0.4,
+        0.18
+      ],
+      "turn": [
+        0,
+        0,
+        -20
+      ],
+      "color": "#FF2D55"
+    },
+    {
+      "shape": "cone",
+      "at": [
+        -0.55,
+        0.85,
+        0
+      ],
+      "size": [
+        0.18,
+        0.4,
+        0.18
+      ],
+      "turn": [
+        0,
+        0,
+        20
+      ],
+      "color": "#FF2D55"
+    },
+    {
+      "shape": "cone",
+      "at": [
+        0.8,
+        0.7,
+        0
+      ],
+      "size": [
+        0.15,
+        0.32,
+        0.15
+      ],
+      "turn": [
+        0,
+        0,
+        -40
+      ],
+      "color": "#FF2D55"
+    },
+    {
+      "shape": "cone",
+      "at": [
+        -0.8,
+        0.7,
+        0
+      ],
+      "size": [
+        0.15,
+        0.32,
+        0.15
+      ],
+      "turn": [
+        0,
+        0,
+        40
+      ],
+      "color": "#FF2D55"
+    }
+  ],
+  "notes": "Horns on both shoulders. Parts on the base model (Q-239); not reviewed by the user yet."
+}

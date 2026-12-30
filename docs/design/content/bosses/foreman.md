@@ -102,6 +102,11 @@ Dock (sit, knock-off by damage), engines as boss places.
 ## Open / TBD
 - TBD: does dazing it with Stun or Freeze count as a knock-off? Bosses resist both today, so no for now.
 
+## On the ladder (Q-239, built 2026-12-30)
+- Every step: phase 2 opens with a sit. Each sit broken in a row makes the next need 25% more damage (up to ×1.75); a sit nobody breaks resets it. In phase 3 only a **bollard** overheats its charge (120 f, and the bollard is gone); a wall just stops it for 45 f.
+- **From Ascension 1 it comes off swinging:** knocked off, it swings once (36 f, 4.5 u), then is dazed. Hit, step back, return.
+- **From Ascension 4, swinging load:** from phase 2 a girder crosses one or two strips of the bay about every 10 s, between sits (90 f stripes). The strips miss the engines at every player count, and it hits the crowd hard.
+
 ## Review notes
 - **2026-12-29, build step 5: the fight is in the game** (slot 4 of the biome, after choice 1; PLAYTEST, "Biome 3: the Foreman"). Built as specified: three phases, sit and knock-off, overload ring, swing, scrap, double charge, an engine worn in the last phase, engines by player count. The model is a stand-in made from primitives, not reviewed. **Its question, "do players run towards it when it sits down?", needs a person.** For the owner to accept or change:
   - **HP 26,000 × 1 / 2.5 / 3.8 / 5.4** (spec 20,000 × 1 / 1.3 / 1.6 / 1.9): with the spec's team numbers four players killed it in about 30 s.

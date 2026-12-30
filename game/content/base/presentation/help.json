@@ -98,6 +98,7 @@
                 { "icon": "star", "heading": "Steps", "text": "Easy, Normal, Hard, then the ascensions. Beat a step's last boss and the next one opens. Pick yours in Run setup, on character select." },
                 { "icon": "item", "heading": "Easy to Hard", "text": "One, two, then three biomes. You build with weapons, items and stats; between stat picks, levels give a free item." },
                 { "icon": "serum", "heading": "Ascension 1 to 3", "text": "Each brings a new way to build: serums, then implants, then weapon fusion. A step keeps everything the one before it had." },
+                { "icon": "bolt", "heading": "Threats", "text": "From Normal on, each step also brings new enemies or boss moves. Ascension 4 and 5 bring only threats, no new tools." },
                 { "icon": "check", "heading": "Know the game?", "text": "Settings has a switch that opens every step at once." }
               ]
             }

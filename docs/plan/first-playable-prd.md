@@ -209,7 +209,7 @@ Interface stability: **Content schemas** and the **Effects verb library** will c
 ## Out of Scope
 - Biomes 2 and 3, their enemies and bosses, the final boss, the Director.
 - Characters beyond the 4 starters; weapons beyond 12; strains beyond 4.
-- Ascension levels (including friendly fire) and Endless mode.
+- Ascension levels and Endless mode.
 - Online play, Steam integration and achievements; console ports; localization.
 - Music and an audio mix beyond placeholder sounds for key events.
 - A full controller-remapping UI (see Open Questions for the accessibility subset).

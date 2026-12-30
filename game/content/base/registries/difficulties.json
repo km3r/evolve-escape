@@ -1,5 +1,5 @@
 {
-  "notes": "The ladder (Q-230, user 2026-12-29): each row is a step; beating one opens the next. run: what it plays. closedTools: systems it does not have (registries/tools.json). newHere: what it brings. budgetByPlayers and enemyDamageByPlayers level team sizes (alone, every attack is meant for you), budgetByBiome makes the step climb; XP and currency per kill divide by both, and are 1 / budgetMultiplier here (Q-113), so income holds; Easy to Hard pay 10% less (Q-235). Numbers: docs/reviews/2026-12-29-balance-review/difficulty.md. Ascension 4 and 5 come with their new threats.",
+  "notes": "The ladder (Q-230, user 2026-12-29): each row is a step; beating one opens the next. run: what it plays. closedTools: systems it does not have (registries/tools.json). newHere: what it brings. budgetByPlayers and enemyDamageByPlayers level team sizes (alone, every attack is meant for you), budgetByBiome makes the step climb; XP and currency per kill divide by both, and are 1 / budgetMultiplier here (Q-113), so income holds; Easy to Hard pay 10% less (Q-235). Numbers: docs/reviews/2026-12-29-balance-review/difficulty.md. Ascension 4 and 5 add no tools: two-trait elites, big boss changes, then shorter warnings (Q-239).",
   "difficulties": [
     {
       "id": "difficulty/easy",
@@ -54,10 +54,10 @@
       "newHere": "the Overgrown Labs",
       "budgetMultiplier": 0.9,
       "budgetByPlayers": [
-        0.72,
-        0.87,
-        0.86,
-        0.77
+        0.735,
+        0.85,
+        0.84,
+        0.747
       ],
       "budgetByBiome": {
         "biome/overgrown-labs": 1.05
@@ -90,10 +90,10 @@
       "newHere": "the Long Lift",
       "budgetMultiplier": 1.0,
       "budgetByPlayers": [
-        0.85,
-        0.97,
-        0.97,
-        0.87
+        0.816,
+        0.931,
+        0.931,
+        0.827
       ],
       "budgetByBiome": {
         "biome/overgrown-labs": 1.15,
@@ -128,12 +128,13 @@
       "newHere": "serums",
       "budgetMultiplier": 1.15,
       "budgetByPlayers": [
-        0.88,
-        0.88,
-        0.9,
-        0.87
+        0.87,
+        0.85,
+        0.875,
+        0.86
       ],
       "budgetByBiome": {
+        "biome/containment": 1.08,
         "biome/overgrown-labs": 1.05,
         "biome/long-lift": 1.15
       },
@@ -166,13 +167,14 @@
       "budgetMultiplier": 1.4,
       "budgetByPlayers": [
         0.92,
-        0.95,
-        0.92,
-        0.88
+        0.955,
+        0.945,
+        0.94
       ],
       "budgetByBiome": {
-        "biome/overgrown-labs": 1.25,
-        "biome/long-lift": 1.35
+        "biome/overgrown-labs": 1.18,
+        "biome/long-lift": 1.35,
+        "biome/containment": 1.1
       },
       "enemyDamageMultiplier": 1.1,
       "enemyDamageByPlayers": [
@@ -202,12 +204,13 @@
       "budgetByPlayers": [
         0.86,
         0.95,
-        0.93,
-        0.88
+        0.977,
+        0.924
       ],
       "budgetByBiome": {
-        "biome/overgrown-labs": 1.35,
-        "biome/long-lift": 1.6
+        "biome/overgrown-labs": 1.22,
+        "biome/long-lift": 1.65,
+        "biome/containment": 1.08
       },
       "enemyDamageMultiplier": 1.1,
       "enemyDamageByPlayers": [
@@ -224,6 +227,81 @@
       "currencyPerKillMultiplier": 0.69,
       "researchMultiplier": 2,
       "anchorBotProfile": "skilled"
+    },
+    {
+      "id": "difficulty/a4",
+      "display": "Ascension 4",
+      "description": "Elites with two traits, and bosses that use the whole room.",
+      "order": 70,
+      "run": "run/three-biomes",
+      "closedTools": [],
+      "newHere": "harder threats",
+      "budgetMultiplier": 1.45,
+      "budgetByPlayers": [
+        0.89,
+        0.95,
+        0.95,
+        0.91
+      ],
+      "budgetByBiome": {
+        "biome/overgrown-labs": 1.2,
+        "biome/long-lift": 1.75,
+        "biome/containment": 1.08
+      },
+      "enemyDamageMultiplier": 1.1,
+      "enemyDamageByPlayers": [
+        0.85,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 1,
+      "objectiveHpMultiplier": 1,
+      "eliteChanceMultiplier": 1.5,
+      "eliteSpeedMultiplier": 1.15,
+      "xpPerKillMultiplier": 0.69,
+      "currencyPerKillMultiplier": 0.69,
+      "researchMultiplier": 2.2,
+      "anchorBotProfile": "skilled",
+      "eliteTraits": 2
+    },
+    {
+      "id": "difficulty/a5",
+      "display": "Ascension 5",
+      "description": "Shorter warnings, and Slammers that aim between you.",
+      "order": 80,
+      "run": "run/three-biomes",
+      "closedTools": [],
+      "newHere": "shorter warnings",
+      "budgetMultiplier": 1.45,
+      "budgetByPlayers": [
+        0.91,
+        0.965,
+        0.915,
+        0.89
+      ],
+      "budgetByBiome": {
+        "biome/overgrown-labs": 1.18,
+        "biome/long-lift": 1.75,
+        "biome/containment": 1.02
+      },
+      "enemyDamageMultiplier": 1.1,
+      "enemyDamageByPlayers": [
+        0.85,
+        1,
+        1,
+        1
+      ],
+      "bossHpMultiplier": 1,
+      "objectiveHpMultiplier": 1,
+      "eliteChanceMultiplier": 1.5,
+      "eliteSpeedMultiplier": 1.15,
+      "xpPerKillMultiplier": 0.69,
+      "currencyPerKillMultiplier": 0.69,
+      "researchMultiplier": 2.4,
+      "anchorBotProfile": "skilled",
+      "eliteTraits": 2,
+      "telegraphMultiplier": 0.85
     }
   ]
 }

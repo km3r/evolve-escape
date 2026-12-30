@@ -66,7 +66,6 @@ Charge happens on its own while aiming: no button, no release. Each aimed cycle 
 - **Shared stacks:** filled statuses go into each enemy's shared slot, with a per-stack owner.
 - **Out:** the charge is cancelled and the weapon stops. On revive it starts a fresh cycle.
 - **Camera:** the beam isn't stopped by the hard wall, but fallback targets only on-screen enemies.
-- **Friendly fire (Ascension 7 only):** the beam pierces through allies and damages them at the `difficulty.md` share (assumption).
 
 ## Feel
 - Charged fire: 3 f hit-stop on each hit entity (cap: 1 per entity per 20 f, 8 entities at once). Shake 0.08–0.10 trauma (tune) under the 0.3 player cap. Recoil 0.1 u (the budget max).

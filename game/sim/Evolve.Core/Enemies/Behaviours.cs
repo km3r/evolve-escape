@@ -49,6 +49,17 @@ public interface IEnemyContext
         return TargetPlayer(out x, out y, out distance);
     }
 
+    /// <summary>A player on a leash now (the lowest slot), or -1.</summary>
+    int LeashedPlayer(out float x, out float y) { (x, y) = (0f, 0f); return -1; }
+    /// <summary>How fast the target walks now, units per second. A dash counts as walking that way, so it never throws an aim ahead.</summary>
+    void TargetVelocity(out float vx, out float vy) => (vx, vy) = (0f, 0f);
+    /// <summary>The spot between the target and the player nearest to it, when that one is within <paramref name="range"/>.</summary>
+    bool TargetPair(float range, out float x, out float y) { (x, y) = (0f, 0f); return false; }
+    /// <summary>Its walking speed, for a <see cref="MoveDirection"/> of its own.</summary>
+    float WalkSpeed => 3f;
+    /// <summary>Which way its shield faces (<see cref="EnemyDef.Shield"/>): a unit vector.</summary>
+    void FaceShield(float dirX, float dirY) { }
+
     /// <summary>True if a shot from the enemy to (x, y) crosses no wall that stops shots.</summary>
     bool ClearShot(float x, float y);
 
@@ -312,6 +323,9 @@ public sealed record LungeParams
     public float MinFacingAngleDegrees { get; init; }
     /// <summary>After this long in range it goes anyway, so staring one down buys time but never stalls a wave.</summary>
     public int PatienceTicks { get; init; } = 240;
+    /// <summary>Rushes again this many times, each on a new line at where the target is then, before it recovers.</summary>
+    public int Repeats { get; init; }
+    public int RepeatWindupTicks { get; init; } = 30;
 }
 
 /// <summary>
@@ -330,9 +344,10 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
         if (p.Damage < 0f) v.Error("damage", "must be >= 0");
         if (p.RecoveryTicks < 0 || p.CooldownTicks < 0) v.Error("cooldownTicks", "timers must be >= 0");
         if (p.MinFacingAngleDegrees is < 0f or >= 180f) v.Error("minFacingAngleDegrees", "must be 0 to 180");
+        if (p.Repeats < 0) v.Error("repeats", "must be >= 0");
     }
 
-    protected override IEnumerable<int> WindupTicks(LungeParams p) => [p.WindupTicks];
+    protected override IEnumerable<int> WindupTicks(LungeParams p) => p.Repeats > 0 ? [p.WindupTicks, p.RepeatWindupTicks] : [p.WindupTicks];
     protected override IEnumerable<int> RecoveryTicks(LungeParams p) => [p.RecoveryTicks];
 
     protected override void Tick(LungeParams p, ref BehaviourState s, IEnemyContext ctx)
@@ -357,6 +372,7 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
                 s.DirY = d > 1e-4f ? (py - ctx.Y) / d : 0f;
                 s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.Length, p.Width, p.WindupTicks);
                 s.Phase = 1;
+                s.C = 0f; // rushes made again
                 ctx.Hold();
                 return;
             case 1:
@@ -373,6 +389,15 @@ public sealed class LungeBehaviour : EnemyBehaviour<LungeParams>
                 if (s.A + step <= p.Length) return;
                 ctx.EndTelegraph(s.Telegraph);
                 s.Telegraph = -1;
+                if (s.C < p.Repeats && ctx.TargetPlayer(out px, out py, out d) && d > 1e-4f && ctx.ClearShot(px, py))
+                {
+                    s.C += 1f;
+                    s.DirX = (px - ctx.X) / d;
+                    s.DirY = (py - ctx.Y) / d;
+                    s.Telegraph = ctx.BeginTelegraph(TelegraphShape.Line, s.DirX, s.DirY, p.Length, p.Width, p.RepeatWindupTicks);
+                    s.Phase = 1;
+                    return;
+                }
                 s.Phase = 3;
                 s.Timer = p.RecoveryTicks;
                 return;

@@ -185,15 +185,17 @@ public sealed class SoundWatch
         _aimed = [.. content.WeaponList.Select(w => Array.IndexOf(w.Tags, EngineTags.ModeAimed) >= 0)];
         // N1 Issue 23: an aimed weapon's fallback shot is its own key, trimming to the generic thin shot/fallback.
         _shotFallback = [.. content.WeaponList.Select(w => R(SoundKeys.FallbackShot(w.Id)))];
-        _kill = [.. content.EnemyList.Select(e => R("kill/" + e.Id))];
+        // A variant (Q-239) sounds like the enemy whose place it takes, unless it has a cue of its own.
+        string Voice(string kind, int e) => map.Exact($"{kind}/{content.EnemyList[e].Id}") >= 0 ? content.EnemyList[e].Id : content.EnemyList[content.BaseOf(e)].Id;
+        _kill = [.. content.EnemyList.Select((_, e) => R("kill/" + Voice("kill", e)))];
         _tele = new int[content.EnemyList.Count * Shapes];
         _impact = new int[content.EnemyList.Count * Shapes];
         for (int e = 0; e < content.EnemyList.Count; e++)
             for (int s = 0; s < Shapes; s++)
             {
                 string shape = SoundKeys.Shape((TelegraphShape)s);
-                _tele[e * Shapes + s] = R($"telegraph/{content.EnemyList[e].Id}/{shape}");
-                _impact[e * Shapes + s] = R($"impact/{content.EnemyList[e].Id}/{shape}");
+                _tele[e * Shapes + s] = R($"telegraph/{Voice("telegraph", e)}/{shape}");
+                _impact[e * Shapes + s] = R($"impact/{Voice("impact", e)}/{shape}");
             }
         _bossSpawn = [.. content.EnemyList.Select(e => R("bossSpawn/" + e.Id))];
         // N1 Issue 5: cues by ID, and by ID + subject enemy type (cue × enemy; both lists are small).
