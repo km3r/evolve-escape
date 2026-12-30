@@ -187,6 +187,9 @@ public interface IEffectContext
     /// <summary>Heal teammates who are up within <paramref name="radius"/> of a player, or only the nearest hurt one (<c>verb/heal</c>). Returns the HP gained.</summary>
     float HealAllies(int slot, float amount, float radius, bool nearestOnly) => 0f;
 
+    /// <summary>One heal for whoever is up within <paramref name="radius"/> and has lost the largest share of their HP: <paramref name="self"/> for the player, <paramref name="ally"/> for a teammate.</summary>
+    float HealMostHurt(int slot, float self, float ally, float radius, int rest) => 0f;
+
     /// <summary>Small drones or a turret for the event's player, for a while (<c>verb/spawn-drone</c>). Returns how many.</summary>
     int SpawnDrone(string kind, int count, int frames) => 0;
 

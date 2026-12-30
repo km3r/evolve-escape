@@ -2,23 +2,24 @@
   "id": "character/triage",
   "display": "Triage",
   "role": "role/support",
-  "rule": "Mending mist: allies within 6 m regenerate HP (more with Support power); you regenerate too. Less damage.",
+  "rule": "Every 4 s, heals whoever is hurt most near you. Revives twice as fast.",
   "description": "A field-medicine trial whose skin vents a regenerative mist: weaker alone, but whoever stands near Triage keeps fighting.",
   "startingWeapons": ["weapon/spore-pod"],
   "modifiers": [
     { "stat": "stat/damage", "op": "increased", "value": -0.09 },
-    { "stat": "stat/support-power", "op": "flat", "value": 0.3 }
+    { "stat": "stat/support-power", "op": "flat", "value": 0.3 },
+    { "stat": "stat/revive-speed", "op": "flat", "value": 1 }
   ],
-  "aura": {
-    "stat": "stat/hp-regen",
-    "radius": 6,
-    "ally": 0.35,
-    "self": 0.35,
-    "max": 0.9,
-    "scaleStat": "stat/support-power",
-    "selfScaleShare": 0.5
-  },
+  "effects": [
+    {
+      "on": "trigger:on-pulse",
+      "if": { "everyNth": 8 },
+      "do": [
+        { "verb": "verb/heal", "mostHurt": true, "amount": 1.5, "ally": 5, "radius": 6, "restFrames": 230, "scaleStat": "stat/support-power" }
+      ]
+    }
+  ],
   "strainLean": ["strain:cardio"],
   "unlock": { "type": "research", "cost": 80 },
-  "notes": "docs/design/content/characters/triage.md (Approved 2026-11-14): damage -9% (-8..-10%), Support power +30% (+25..+35%); Mending mist ally 0.35 HP/s x (1 + SP) capped 0.9, self 0.35 x (1 + SP x 0.5) (G15 largest candidate per stat, G19 live wave ticks). Starts: ally 0.455, self 0.4025 HP/s. Research 80 (meta-unlocks.md §2, Q-114)."
+  "notes": "docs/design/content/characters/triage.md: damage -9% (-8..-10%), Support power +30% (+25..+35%); the mist is one heal every 4 s for the most hurt (Q-236), about what the old regeneration aura gave in total. Research 80 (meta-unlocks.md §2, Q-114)."
 }

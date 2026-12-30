@@ -582,7 +582,12 @@ public static partial class ContentLoader
             ValidateCountModifiers(c.CountModifiers, characterFiles[c.Id], stats, report);
             if (c.PriceSwing is < 0f or > 0.9f) report.Error(characterFiles[c.Id], "priceSwing", "must be 0-0.9");
             ValidateModifiers(c.WaveRolls, "waveRolls", characterFiles[c.Id], tags, stats, report);
+            if (c.DronePoint is { } point && (!(point.Reach > 0f) || point.HalfAngleDegrees is <= 0f or > 90f)) report.Error(characterFiles[c.Id], "dronePoint", "needs reach > 0 and halfAngleDegrees in (0, 90]");
             if (c.Link is not PlayerLinkDef link) continue;
+            if (link.BreakBuff != null) ValidateModifiers([link.BreakBuff], "link.breakBuff", characterFiles[c.Id], tags, stats, report);
+            if (link.BreakBuff != null != link.BreakFrames > 0) report.Error(characterFiles[c.Id], "link.breakFrames", "breakBuff and breakFrames go together");
+            if (!(link.SaveAlone >= 0f && link.SaveAlone <= 1f)) report.Error(characterFiles[c.Id], "link.saveAlone", "must be 0..1");
+            if (link.DronesAlone < 0 || link.DronesAlone > 0 && stats.ByRole(StatRole.Drones) == null) report.Error(characterFiles[c.Id], "link.dronesAlone", "must be >= 0, and needs a drones stat");
             if (!(link.Radius > 0f) || link.Share is < 0f or > 1f || link.Self is < 0f or > 1f || link.Save is < 0f or > 1f) report.Error(characterFiles[c.Id], "link", "needs radius > 0, share, self and save 0-1");
             foreach (LinkStatDef s in link.Stats)
                 if (!stats.Contains(s.Stat)) report.Error(characterFiles[c.Id], "link.stats", $"unknown stat '{s.Stat}'");

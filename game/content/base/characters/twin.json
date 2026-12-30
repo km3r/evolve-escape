@@ -2,15 +2,15 @@
   "id": "character/twin",
   "display": "Twin",
   "role": "role/support",
-  "rule": "You and your nearest ally share 10% of your base stats. Once a wave, if one of you would go out, the link breaks instead.",
-  "description": "Half of an experiment. The other half is whoever stands next to it. Alone, it only gets 5% of its own stats.",
+  "rule": "Shares 8% of base stats with the nearest ally. Once a wave the link breaks to save one of you: both hit 30% harder.",
+  "description": "Half of an experiment. The other half is whoever stands next to it. Alone, a small drone has to do.",
   "startingWeapons": [
-    "weapon/security-smg"
+    "weapon/flare-pistol"
   ],
   "link": {
     "radius": 8,
-    "share": 0.1,
-    "self": 0.05,
+    "share": 0.08,
+    "self": 0,
     "stats": [
       {
         "stat": "stat/max-hp"
@@ -26,7 +26,15 @@
         "stat": "stat/move-speed"
       }
     ],
-    "save": 0.3
+    "save": 0.3,
+    "saveAlone": 0.1,
+    "breakBuff": {
+      "stat": "stat/damage",
+      "op": "increased",
+      "value": 0.3
+    },
+    "breakFrames": 360,
+    "dronesAlone": 1
   },
   "strainLean": [
     "strain:neural"

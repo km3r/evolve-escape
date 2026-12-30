@@ -1,6 +1,6 @@
 # Character: Breaker
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-30
 
 ## Pitch
 It has never needed a trigger.
@@ -15,11 +15,11 @@ It has never needed a trigger.
 | Unlock condition | challenge **Bare Hands**: beat the Warden Unit while a player holds only melee weapons |
 
 ## Starting kit
-Sledge. +40% melee damage, a little armor. Numbers: `game/content/base/characters/breaker.json`.
+Sledge. +25% melee damage (+40% until 2026-12-30), a little armor. Numbers: `game/content/base/characters/breaker.json`.
 
 ## Unique rules
 1. **Only melee weapons.** Weapons that are melee and something else are fine.
-2. **Each kill makes you 4% faster and gives 1 armor for 4 s, up to 6 times.** A new kill restarts the 4 s.
+2. **Each kill makes you 4% faster and gives 0.5 armor for 4 s, up to 6 times.** A new kill restarts the 4 s.
 
 ## Growth
 Four melee weapons to choose from, one fusion inside melee (Siege Ram). Exclusive implant: **Wrecking Knuckles** (Arms).
@@ -48,3 +48,6 @@ Wrecking Knuckles, Piston Grips and Volatile Samples on fast melee. Hunted: see 
 
 ### 2026-12-29 ability review (user: "some forced builds is okay, just should be meaningful and balanced")
 - Armor on kills added: the only character locked to one weapon family won less often than Baseline. Numbers: `docs/balance/2026-12-29-character-feel.md`.
+
+### 2026-12-30 ladder check (Q-237)
+- It won 74% alone on Ascension 3 (Baseline 43%) but only 55% on Hard, so the cut aims at what grows late: melee damage +40 → +25%, armor per kill 1 → 0.5.

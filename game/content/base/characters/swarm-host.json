@@ -2,7 +2,7 @@
   "id": "character/swarm-host",
   "display": "Swarm Host",
   "role": "role/control",
-  "rule": "Starts with 2 small drones, hatches 1 more every 2 levels (max 6). Can't use firearms.",
+  "rule": "Your drones attack what you aim at. Starts with 1, hatches 1 more every 2 levels (max 6). No firearms.",
   "description": "The drones nest under its skin. It does not aim; it points, and they go.",
   "startingWeapons": [
     "weapon/attack-drone"
@@ -10,11 +10,15 @@
   "cannotUse": [
     "family:firearm"
   ],
+  "dronePoint": {
+    "reach": 8,
+    "halfAngleDegrees": 25
+  },
   "modifiers": [
     {
       "stat": "stat/drones",
       "op": "flat",
-      "value": 2
+      "value": 1
     }
   ],
   "countModifiers": [
@@ -23,7 +27,7 @@
       "op": "flat",
       "valuePer": 0.5,
       "count": "count/level",
-      "max": 8
+      "max": 10
     }
   ],
   "strainLean": [

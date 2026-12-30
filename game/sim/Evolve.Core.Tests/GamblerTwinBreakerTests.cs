@@ -27,6 +27,8 @@ public class GamblerTwinBreakerTests
         return w;
     }
 
+    private static PlayerLinkDef Link => C.Character(Twin).Link!;
+
     private static void Steps(World w, int n) { for (int t = 0; t < n; t++) w.Step(Idle); }
     private static float Stat(World w, string id, int p = 0) => w.PlayerStat(p, C.Stats.Get(id)).Value;
 
@@ -166,25 +168,25 @@ public class GamblerTwinBreakerTests
 
 
     [Fact]
-    public void Alone_a_twin_gets_5_percent_of_its_own_base()
+    public void Alone_a_twin_gets_a_little_of_its_own_base()
     {
         World w = Room(Twin);
         Steps(w, 5);
         Assert.Equal(-1, w.LinkedTo(0));
-        Assert.Equal(105f, w.MaxHp(0), 2);
-        Assert.Equal(0.05f, w.DamageModifiers(0).Increased, 3);
+        Assert.Equal(100f * (1f + Link.Self), w.MaxHp(0), 2);
+        Assert.Equal(Link.Self, w.DamageModifiers(0).Increased, 3);
     }
 
     [Fact]
-    public void Linked_each_gets_10_percent_of_the_others_base()
+    public void Linked_each_gets_a_share_of_the_others_base()
     {
         World w = Room(Twin, "character/meltdown"); // 125 base HP
         Steps(w, 5);
         Assert.Equal(1, w.LinkedTo(0));
-        Assert.Equal(112.5f, w.MaxHp(0), 1);
-        Assert.Equal(137.5f, w.MaxHp(1), 1); // (100 + 10) × its own +25%
-        Assert.Equal(0.10f, Stat(w, "stat/attack-speed"), 3);
-        Assert.Equal(0.10f, Stat(w, "stat/attack-speed", 1), 3);
+        Assert.Equal(100f + 125f * Link.Share, w.MaxHp(0), 1);
+        Assert.Equal((100f + 100f * Link.Share) * 1.25f, w.MaxHp(1), 1); // its own +25% counts on top
+        Assert.Equal(Link.Share, Stat(w, "stat/attack-speed"), 3);
+        Assert.Equal(Link.Share, Stat(w, "stat/attack-speed", 1), 3);
     }
 
     [Fact]
@@ -208,8 +210,8 @@ public class GamblerTwinBreakerTests
         Steps(w, 120);
         for (int p = 0; p < players; p++)
         {
-            Assert.Equal(110f, w.MaxHp(p), 2);
-            Assert.Equal(0.10f, w.DamageModifiers(p).Increased, 3);
+            Assert.Equal(100f * (1f + Link.Share), w.MaxHp(p), 2);
+            Assert.Equal(Link.Share, w.DamageModifiers(p).Increased, 3);
         }
     }
 
@@ -228,7 +230,7 @@ public class GamblerTwinBreakerTests
         w.SetPlayerOut(1, true);
         Steps(w, 2);
         Assert.Equal(-1, w.LinkedTo(0));
-        Assert.Equal(105f, w.MaxHp(0), 2);
+        Assert.Equal(100f * (1f + Link.Self), w.MaxHp(0), 2);
     }
 
     [Fact]
@@ -236,8 +238,10 @@ public class GamblerTwinBreakerTests
     {
         World w = Room(Twin, Baseline);
         Steps(w, 5);
-        Assert.Equal((110f, 110f), (w.Hp(0), w.Hp(1)));
-        w.SetHpForTest(1, 55f);
+        float full = 100f * (1f + Link.Share);
+        Assert.Equal(full, w.Hp(0), 3);
+        Assert.Equal(full, w.Hp(1), 3);
+        w.SetHpForTest(1, full / 2f);
         for (int i = 0; i < 20; i++)
         {
             w.SetPlayerPosition(1, 0f, -9f);
@@ -245,7 +249,7 @@ public class GamblerTwinBreakerTests
             Assert.Equal(50f, w.Hp(1), 1);
             w.SetPlayerPosition(1, 0f, -2f);
             Steps(w, 2);
-            Assert.Equal(55f, w.Hp(1), 1);
+            Assert.Equal(full / 2f, w.Hp(1), 1);
         }
     }
 
@@ -257,9 +261,9 @@ public class GamblerTwinBreakerTests
         pair.GiveMutation(0, "mutation/synced-cortex");
         Steps(solo, 5);
         Steps(pair, 5);
-        Assert.Equal(0.075f, Stat(solo, "stat/attack-speed"), 3);
-        Assert.Equal(0.15f, Stat(pair, "stat/attack-speed"), 3);
-        Assert.Equal(0.15f, Stat(pair, "stat/attack-speed", 1), 3);
+        Assert.Equal(Link.Self + 0.025f, Stat(solo, "stat/attack-speed"), 3);
+        Assert.Equal(Link.Share + 0.05f, Stat(pair, "stat/attack-speed"), 3);
+        Assert.Equal(Link.Share + 0.05f, Stat(pair, "stat/attack-speed", 1), 3);
     }
 
     // ---------------------------------------------------------------- Breaker

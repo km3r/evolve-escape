@@ -36,6 +36,7 @@ public static class DebugConsole
         "  revive <slot>                   bring an out player back now (full HP, no charge spent)\n" +
         "  leave <slot>                    continue without that player for the rest of the run\n" +
         "  charges <n>                     set the team's revive charges\n" +
+        "  hp <slot> <n>                   set a player's HP (1 up to their max)\n" +
         "  vote <p> <n>                    in a break: vote for branch n of the next choice point (0 clears)\n" +
         "  branch force <n>                in a break: the next choice point plays branch n\n" +
         "  boss phase <n>                  the boss drops to phase n's threshold now (1-based; breather and cue as usual)\n" +
@@ -71,6 +72,7 @@ public static class DebugConsole
             "out" => SetOut(world, t, true),
             "revive" => SetOut(world, t, false),
             "charges" => Charges(world, t),
+            "hp" => SetHp(world, t),
             "leave" => Leave(world, t),
             "boss" => BossPhase(world, t),
             "tune" => Tune(world, t),
@@ -166,6 +168,16 @@ public static class DebugConsole
         if (t.Length != 2 || !int.TryParse(t[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) || n < 0) return Fail("charges <n ≥ 0>");
         world.SetReviveCharges(n);
         return new DebugResult(true, $"revive charges: {world.ReviveCharges}");
+    }
+
+    private static DebugResult SetHp(World world, string[] t)
+    {
+        if (t.Length != 3) return Fail("hp <slot> <n >= 1>");
+        if (!TrySlot(world, t[..2], 1, out int slot, out string? error)) return Fail(error!);
+        if (!float.TryParse(t[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float hp) || !(hp >= 1f)) return Fail("hp <slot> <n >= 1>");
+        if (world.IsOut(slot)) return Fail($"P{slot + 1} is out: revive them first");
+        world.SetHpForTest(slot, MathF.Min(hp, world.MaxHp(slot)));
+        return new DebugResult(true, $"P{slot + 1} has {world.Hp(slot):0} HP");
     }
 
     private static DebugResult LevelUp(World world, string[] t)

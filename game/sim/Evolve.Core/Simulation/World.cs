@@ -818,6 +818,9 @@ public sealed partial class World
     /// <summary>A player's current HP.</summary>
     public float Hp(int slot) => _hp[slot];
 
+    /// <summary>The way a player last walked (a dash without a stick goes there).</summary>
+    public (float X, float Y) Facing(int slot) => (_faceX[slot], _faceY[slot]);
+
     /// <summary>A player's max HP (the role:MaxHp stat; 100 if no pack defines one).</summary>
     public float MaxHp(int slot)
     {
@@ -1578,6 +1581,7 @@ public sealed partial class World
         ContactDamage();
         TickZones();
         UpdateAim(commands);
+        TickDronePoints();
         RefreshLiveCounts();
         TickAuras(); // Taunt Gland: ally auras follow this tick's positions
         TickAllConditionals(); // "while aimed" / HP conditions see this tick's aim state
@@ -2522,7 +2526,7 @@ public sealed partial class World
             }
             found.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Id.CompareTo(b.Id));
             // Targeting Eye: the focus target is always one of an auto weapon's picks when it's in reach (Tesla arcs).
-            if (world.IsAutoWeapon(Weapon) && world.FocusOf(Owner) is int focus)
+            if ((world.SentAt(Owner, Weapon) ?? (world.IsAutoWeapon(Weapon) ? world.FocusOf(Owner) : null)) is int focus)
             {
                 int at = found.FindIndex(f => f.Id == focus);
                 if (at > 0) { var f = found[at]; found.RemoveAt(at); found.Insert(0, f); }
@@ -2661,7 +2665,8 @@ public sealed partial class World
         {
             int k = world.DeployKind(kind, Weapons.DroneDeployable.BehaviourId);
             float angle = (world.Tick * 0.035f) + _slot * 1.3f;
-            float tx = X + SimMath.Cos(angle) * orbitRadius, ty = Y + SimMath.Sin(angle) * orbitRadius;
+            (float cx, float cy, orbitRadius) = world.DronePost(Owner, orbitRadius); // round their owner, or round what they were sent at
+            float tx = cx + SimMath.Cos(angle) * orbitRadius, ty = cy + SimMath.Sin(angle) * orbitRadius;
             int found = world._deployables.FindCopy(k, Owner * 8 + _slot);
             (float X, float Y) at = found >= 0 ? (world._deployables.Bucket(k)[found].X, world._deployables.Bucket(k)[found].Y) : (tx, ty);
             float dx = tx - at.X, dy = ty - at.Y, d = SimMath.Sqrt(dx * dx + dy * dy), step = 9f * SimConstants.TickSeconds;
@@ -3911,6 +3916,8 @@ public sealed partial class World
         public int SpawnDrone(string kind, int count, int frames) => _world.SpawnDrone(_current, kind, count, frames);
 
         public float HealAllies(int slot, float amount, float radius, bool nearestOnly) => _world.HealAllies(slot, amount, radius, nearestOnly);
+
+        public float HealMostHurt(int slot, float self, float ally, float radius, int rest) => _world.HealMostHurt(slot, self, ally, radius, rest);
 
         public void PlayCue(string cueId, float value) =>
             _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);

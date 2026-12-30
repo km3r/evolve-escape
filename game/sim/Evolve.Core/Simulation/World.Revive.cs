@@ -154,10 +154,12 @@ public sealed partial class World
         {
             if (!_active[m] || !_out[m] || _left[m]) continue;
             int n = 0;
+            float hands = 0f; // the fastest reviver's bonus (Triage)
             for (int r = 0; r < SimConstants.MaxPlayers; r++)
             {
                 if (_reviverOf[r] != m) continue;
                 n++;
+                hands = MathF.Max(hands, RoleStat(r, StatRole.ReviveSpeed));
                 if (_hurtSinceRevive[r]) _revivePauseUntil[m] = Tick + Ticks(rv.HitPauseSeconds);
             }
             if (charges <= 0) // locked: nobody can use it until wave end
@@ -171,7 +173,7 @@ public sealed partial class World
                 continue;
             }
             _reviveGrace[m] = Ticks(rv.LeaveGraceSeconds);
-            if (Tick >= _revivePauseUntil[m]) _reviveProgress[m] += (n >= 2 ? rv.GroupSpeed : 1f) / channelTicks;
+            if (Tick >= _revivePauseUntil[m]) _reviveProgress[m] += (n >= 2 ? rv.GroupSpeed : 1f) * (1f + hands) / channelTicks;
             if (_reviveProgress[m] >= 1f - 1e-5f)
             {
                 done |= 1 << m;

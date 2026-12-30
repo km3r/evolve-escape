@@ -44,6 +44,7 @@
     { "id": "stat/fusion-fee", "display": "Fusion fee", "format": "percent", "default": 0, "min": -0.75, "max": 2, "group": "utility", "order": 34, "role": "fusionFee" },
 
     { "id": "stat/damage-reduction", "display": "Damage reduction", "format": "percent", "default": 0, "min": 0, "max": 0.5, "group": "team", "order": 39, "role": "damageReduction" },
+    { "id": "stat/revive-speed", "display": "Revive speed", "format": "percent", "default": 0, "min": 0, "max": 3, "group": "team", "order": 41, "role": "reviveSpeed" },
     { "id": "stat/support-power", "display": "Support power", "format": "percent", "default": 0, "min": 0, "max": 10, "group": "team", "order": 40 },
     { "id": "stat/threat", "display": "Threat", "format": "flat", "default": 0, "min": 0, "max": 1000, "group": "team", "order": 41, "role": "threat" }
   ]

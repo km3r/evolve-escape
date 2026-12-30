@@ -185,6 +185,7 @@ public sealed partial class WorldView
         _waveRollCue = content.CueIndex(EngineCues.WaveRoll);
         _linkSavedCue = content.CueIndex(EngineCues.LinkSaved);
         _healPulseCue = content.CueIndex(EngineCues.HealPulse);
+        _mendedCue = content.CueIndex(EngineCues.Mended);
         Presentation = presentation ?? Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic); // the launch hands over one whose models are ready
         Feedback.Numbers = !cinematic;
         _enemyModel = new Mesh?[content.EnemyList.Count];
@@ -385,6 +386,7 @@ public sealed partial class WorldView
         if (!Cinematic) RenderPickups(world, alpha);
         RenderHealPickups(world);
         GroundRings(world);
+        RenderAbilities(world); // WorldView.Abilities.cs
         RenderShields(world, alpha);
         UpdateFlashes();
         UpdateFx();
@@ -724,7 +726,7 @@ public sealed partial class WorldView
     }
 
     /// <summary>A soft wave that runs out to its true radius at ground level and breaks up as it fades (style guide §9).</summary>
-    private readonly int _pulseCue, _jackpotCue, _waveRollCue, _linkSavedCue, _healPulseCue;
+    private readonly int _pulseCue, _jackpotCue, _waveRollCue, _linkSavedCue, _healPulseCue, _mendedCue;
     private PlaneMesh? _flashRing;
 
     private void AddFlash(float x, float y, float radius, Color color, double seconds, int sides = 0, double delay = 0)
@@ -1577,6 +1579,7 @@ public sealed partial class WorldView
         // No list, no lambda: this runs every frame per player (a closure per enemy allocated ~100 KiB a frame with 240 enemies).
         Span<(float X, float Y, float R)> targets = stackalloc (float, float, float)[2];
         int found = 0;
+        if (w.DronesSentTo(p) is { Enemy: >= 0 } sent && w.FindEnemy(sent.Enemy) is EnemyState pointed) targets[found++] = (pointed.X, pointed.Y, _content.EnemyList[pointed.Def].Stats.Radius);
         if (on)
             for (int i = 0; i < w.WeaponCount(p) && found < 2; i++)
             {
@@ -1894,6 +1897,7 @@ public sealed partial class WorldView
             bool hasAimed = false;
             if (!Cinematic && w.IsActive(p) && !w.IsOut(p))
                 for (int i = 0; i < w.WeaponCount(p); i++) hasAimed |= _weaponAimed[w.WeaponAt(p, i).Weapon];
+            hasAimed |= !Cinematic && w.IsActive(p) && !w.IsOut(p) && w.Character(p)?.DronePoint != null; // Swarm Host aims its drones
             MeshInstance3D arrow = _aimArrows[p];
             arrow.Visible = hasAimed;
             if (!hasAimed)

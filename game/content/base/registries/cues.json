@@ -34,6 +34,10 @@
       "description": "A heal that reached everyone near a player at once (Medic Specimen). No subject. Position: the pickup. Value: its radius."
     },
     {
+      "id": "cue/mended",
+      "description": "One player's healing reached whoever was hurt most (Triage). Subject: who was healed (a slot; may be the healer). Position: who was healed. Value: the HP."
+    },
+    {
       "id": "cue/engine-stopped",
       "description": "Ascend: a lift engine ran out of HP and stopped. Position: the engine. Value: its index."
     },

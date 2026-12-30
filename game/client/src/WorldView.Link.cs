@@ -21,13 +21,19 @@ public sealed partial class WorldView
         {
             int to = w.IsActive(p) ? w.LinkedTo(p) : -1;
             Vector3 a = Vector3.Zero, b = Vector3.Zero;
-            if (to >= 0)
+            if (to < 0 && w.IsActive(p) && w.LinkedToDrones(p) && SmallDrone(w, p) is (float dx, float dy)) // alone: the drone is the other half
+            {
+                to = p;
+                (float ax, float ay) = w.Position(p);
+                (a, b) = (new Vector3(ax, LinkHeight, -ay), new Vector3(dx, LinkHeight, -dy));
+            }
+            else if (to >= 0)
             {
                 (float ax, float ay) = w.Position(p);
                 (float bx, float by) = w.Position(to);
                 (a, b) = (new Vector3(ax, LinkHeight, -ay), new Vector3(bx, LinkHeight, -by));
             }
-            float len = a.DistanceTo(b) - 2 * LinkGap; // it starts outside the two bodies
+            float len = a.DistanceTo(b) - (to == p ? LinkGap : 2 * LinkGap); // it starts outside the two bodies
             Vector3 dir = len > 0.05f ? (b - a).Normalized() : Vector3.Forward, from = a + dir * LinkGap;
             for (int half = 0; half < 2; half++)
             {
@@ -53,10 +59,11 @@ public sealed partial class WorldView
     /// Twin's link snapping (a wave in each player's colour; the line itself is gone until the next wave). True if it was one.</summary>
     private bool CharacterCue(World w, in SimEvent e)
     {
-        if (e.Owner < 0 || e.Flags != _waveRollCue && e.Flags != _linkSavedCue && e.Flags != _healPulseCue) return false;
+        if (e.Owner < 0 || e.Flags != _waveRollCue && e.Flags != _linkSavedCue && e.Flags != _healPulseCue && e.Flags != _mendedCue) return false;
         (float x, float y) = w.Position(e.Owner);
         var over = new Vector3(x, 1.5f, -y);
         if (e.Flags == _healPulseCue) AddFlash(x, y, e.Amount, new Color("#BFF5E8"), 0.45);
+        else if (e.Flags == _mendedCue) MendedLook(w, e);
         else if (e.Flags == _waveRollCue)
         {
             if (w.WaveRoll(e.Owner) is ModifierDef roll) Mote(over, new Color("#FFD166"), 0f, BreakSections.Describe(w.Content, roll), 2.0);
@@ -64,7 +71,7 @@ public sealed partial class WorldView
         else
         {
             AddFlash(x, y, 2.6f, Colors.White, 0.45);
-            AddFlash(x, y, 1.7f, PlayerColors[Math.Clamp(e.EntityId, 0, SimConstants.MaxPlayers - 1)], 0.6);
+            AddFlash(x, y, 1.7f, PlayerColors[e.EntityId >= 0 ? e.EntityId : e.Owner], 0.6);
             Mote(over, Colors.White, 0f, "SAVED", 1.3);
         }
         return true;

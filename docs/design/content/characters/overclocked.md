@@ -1,6 +1,6 @@
 # Character: Overclocked
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-30
 
 ## Pitch
 A subject whose nervous system was pushed past spec: the longer you fire, the faster you fire, until your body forces a short vent.
@@ -19,7 +19,7 @@ A subject whose nervous system was pushed past spec: the longer you fire, the fa
 | Item | Value (ranges for balance-analyst) |
 |---|---|
 | Starting weapon | **Flare Pistol** (aimed, firearm, Thermal) `(proposal)`: the heat theme, and an aimed weapon shows the heat bonus most clearly |
-| Max HP | **−10% to −15%** (glass-cannon cost besides the vent) |
+| Max HP | **−6% to −10%** (−8% since 2026-12-30, Q-237; −12% before; the glass-cannon cost besides the vent) |
 | Other stats | base |
 | Weapon slots | 4 (base) |
 
@@ -86,3 +86,6 @@ A subject whose nervous system was pushed past spec: the longer you fire, the fa
 - Tools: `heat`, `vent`.
 
 **Revision 2026-11-04:** dash shed 10–20% → **5–8%** confirmed in the body with the ≥ 85% heat metric and the hover math; drones keep building heat (balance agrees). Vent ≤ 45 f and 300 f lockout unchanged. G05, G06, G07 left open for the m1-qa-gaps session as TBD lines. Incinerator cone fix is combat-designer's. Then applied QA gap decisions G05–G07 / DR clamp: vent latch (rule 4), continuous cycles heat only on a hit (rule 1), full dash distance in a vent (rule 4); TBD lines removed.
+
+### 2026-12-30 ladder check (Q-237)
+- The old review found it last in a team. On the ladder it was already in the middle (56% alone and 52% in a team on Hard, 48% on Ascension 3), so it got a third of the planned boost.

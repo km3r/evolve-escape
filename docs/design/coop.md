@@ -52,6 +52,7 @@ Builds on `combat-and-controls.md` "Revive" (combat owns feel) and `core-loop.md
 |---|---|---|
 | Revive radius (body centre inside) | **1.5 u** (1.2–2.0) | `combat.json` `revive.radius` (new) |
 | Channel time, 1 reviver | **2.0 s** = 120 ticks (1.5–3.0) | `revive.channelSeconds` (new) |
+| One player's own revive speed (Q-236, 2026-12-30) | × (1 + `stat/revive-speed`), the fastest reviver in the ring; Triage +100% | `registries/stats.json` |
 | Speed with 2+ revivers (no further gain) | **×1.5** → 80 ticks (1.0–1.5) | `revive.groupSpeed` (new) |
 | Pause per damage taken by a reviver (Q-151) | **0.5 s** (0–0.5) | `revive.hitPauseSeconds` (new) |
 | Grace with nobody in the ring before progress resets (Q-151) | **1.0 s** (0–1.5) | `revive.leaveGraceSeconds` (new) |

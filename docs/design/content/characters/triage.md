@@ -1,6 +1,6 @@
 # Character: Triage
 
-Status: Approved (user, 2026-11-14) · Owner: systems-designer · Last updated: 2026-11-14
+Status: Proposed (rule 1 is new since the approval of 2026-11-14; direction approved, Q-236) · Owner: systems-designer · Last updated: 2026-12-30
 
 ## Pitch
 A field-medicine trial subject whose skin vents a regenerative mist: weaker alone, but whoever stands near Triage keeps fighting.
@@ -13,7 +13,7 @@ A field-medicine trial subject whose skin vents a regenerative mist: weaker alon
 | Tags favored | `family:bio` (starter), `effect:support`; offers lean ×2 to `strain:cardio` (moved from Myo on 2026-12-29, now that Cardio has content) |
 | Difficulty to play | easy |
 | Unlock condition | **research 80** (70–120), `meta-unlocks.md` §2 (Q-114) |
-| Mechanic plug-in | none. The aura reuses the mutation `aura` block (Taunt Gland) as a **new character field `aura`**, same shape and same aura tick, plus a new aura param *selfScaleShare* (tech-architect: small loader + tick change, no new plug-in) |
+| Mechanic plug-in | none: `trigger:on-pulse` with `verb/heal` (`mostHurt`), and the `stat/revive-speed` stat. *Until 2026-12-30:* the aura reused the mutation `aura` block (Taunt Gland) as a **new character field `aura`**, same shape and same aura tick, plus a new aura param *selfScaleShare* (tech-architect: small loader + tick change, no new plug-in) |
 
 ## Starting kit
 | Item | Value (ranges for balance-analyst) |
@@ -24,7 +24,12 @@ A field-medicine trial subject whose skin vents a regenerative mist: weaker alon
 | Other stats | base · 4 weapon slots · no restrictions |
 
 ## Unique rules
-1. **Mending mist** (aura, `effect:support` `effect:proximity`): allies within **6 u** (5–7) get **+0.35 HP/s** (0.3–0.4) `stat/hp-regen` × (1 + Triage's Support power), capped at **0.9 HP/s** (0.8–1.0, `max`). Triage gets **0.35 HP/s** (0.35–0.4) × (1 + Support power ÷ 2) (*selfScaleShare* 0.5: `characters.md` "self-heals at half rate", so Support power is never dead solo).
+1. **Mending mist (since 2026-12-30, Q-236):** every **4 s** one heal for whoever has lost the largest share of their HP within **6 u**, you included: a teammate **5 HP** (4-6), you **1.5 HP** (1-2), × (1 + Support power). Nobody hurt = nothing. Shown as a strand of mist and the number. About the total the old aura gave, but it lands where it is needed.
+   - Several Triages: nobody is healed by two mists in the same 4 s (`restFrames`), so the second one tends the next most hurt player. They never add up on one person, like the old aura. Same limits as the old aura: live waves only, nobody who is out, never past max HP, no trigger.
+2. **Steady hands:** you revive **twice as fast** (`stat/revive-speed`; with several revivers the fastest counts).
+
+*Old rule, replaced (kept for the numbers and QA answers):*
+- **Mending mist** (aura, `effect:support` `effect:proximity`): allies within **6 u** (5–7) get **+0.35 HP/s** (0.3–0.4) `stat/hp-regen` × (1 + Triage's Support power), capped at **0.9 HP/s** (0.8–1.0, `max`). Triage gets **0.35 HP/s** (0.35–0.4) × (1 + Support power ÷ 2) (*selfScaleShare* 0.5: `characters.md` "self-heals at half rate", so Support power is never dead solo).
    - Start values: ally 0.46 HP/s, self 0.40 HP/s. Flat HP/s, never % of max HP.
    - **Stacking (G15, as built):** per player and per stat, the aura value is the **largest** of the candidates (their own *self* if they hold the aura, and each other holder's *ally* value in range), **never a sum**. Two Triages near each other each get max(own self, the other's ally value).
    - **When it ticks (G19):** on every live wave tick, for players who are up (incl. exited Escape players and boss breathers), before the objective check; never in the prep break, breaks, or after the wave's end tick (pull-in, results). HP is a float; the bar floors, so 0.46 HP/s shows as whole points.
@@ -94,3 +99,6 @@ Interpretations (no spec text changed):
 - "Stops at once": when a holder of a **character** aura goes out, auras are re-evaluated on that tick (allies lose regen and Stim the same tick). Mutation-only holders (Taunt Gland) keep the old next-tick refresh, so existing hashes don't move.
 - G19 needed no new code: regen already runs only in live wave steps (before the objective check); breaks, the prep break and results don't step the arena. HP stays float.
 - Stat-pick leans: Max HP and HP regen cards lean ×2 to Triage (Support power not weighted, T2). Greybox model (no presentation file yet).
+
+### 2026-12-30 redesign (Q-236, approved by the user)
+- Why: 0.4 HP a second could not be seen, and it overlapped with Medic Specimen (heals from pickups, everyone at once). Now Medic feeds the group and Triage picks up the one who is about to fall.

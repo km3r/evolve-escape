@@ -47,7 +47,9 @@ Whole-run win rates on today's Normal didn't move beyond the error (average 0 â†
 
 The values for piece 1 are saved here: [difficulty-values.txt](difficulty-values.txt) (every wave and boss value, old and new) and [difficulty-steps.json](difficulty-steps.json) (the step rows, Easy to A4; proposed, not loaded by the game).
 
-**Pieces 2, 3 and 6 are built together (2026-12-30).** The user asked for the new moves and enemies to be spread from Normal to Ascension 5, not saved for Hard (Q-239), and ruled out friendly fire (Q-240). What each step got, and the win rates: `docs/design/difficulty.md`. Left from them: bots that know the new moves; a look at the new enemies' signs by the user. Next: pieces 4 and 5.
+**Pieces 2, 3 and 6 are built together (2026-12-30).** The user asked for the new moves and enemies to be spread from Normal to Ascension 5, not saved for Hard (Q-239), and ruled out friendly fire (Q-240). What each step got, and the win rates: `docs/design/difficulty.md`. Left from them: bots that know the new moves; a look at the new enemies' signs by the user.
+
+**Piece 4 is built (2026-12-30).** Before and after per character: `docs/balance/2026-12-30-character-abilities.md`. Next: piece 5.
 
 | # | Piece | Contains | Size |
 |---|---|---|---|

@@ -6,7 +6,7 @@
   "description": "A nervous system pushed past spec: the longer you fire, the faster you fire, until you vent.",
   "startingWeapons": ["weapon/flare-pistol"],
   "modifiers": [
-    { "stat": "stat/max-hp", "op": "increased", "value": -0.12 }
+    { "stat": "stat/max-hp", "op": "increased", "value": -0.08 }
   ],
   "mechanic": {
     "use": "mechanic/heat-gauge",

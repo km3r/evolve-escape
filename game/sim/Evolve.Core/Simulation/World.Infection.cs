@@ -123,6 +123,29 @@ public sealed partial class World
         return nearest >= 0 ? HealPlayer(nearest, amount) : total;
     }
 
+    /// <summary>Who last healed a player as the most hurt, and until when others pass them over.</summary>
+    private readonly int[] _mendRestUntil = new int[SimConstants.MaxPlayers], _mendedBy = new int[SimConstants.MaxPlayers];
+
+    /// <summary>verb/heal with <c>mostHurt</c>: one heal for the player up within the radius who has lost the largest share of their HP (ties: the lowest slot).
+    /// Whoever somebody else healed this way within the last <paramref name="rest"/> ticks is passed over. Nobody hurt = nothing.</summary>
+    internal float HealMostHurt(int slot, float self, float ally, float radius, int rest)
+    {
+        int worst = -1;
+        float least = 1f - 1e-4f;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p] || Tick < _mendRestUntil[p] && _mendedBy[p] != slot) continue;
+            float dx = _x[p] - _x[slot], dy = _y[p] - _y[slot], share = _hp[p] / MaxHp(p);
+            if (p != slot && (ally <= 0f || dx * dx + dy * dy > radius * radius) || share >= least) continue;
+            (worst, least) = (p, share);
+        }
+        if (worst < 0) return 0f;
+        (_mendRestUntil[worst], _mendedBy[worst]) = (Tick + rest, slot);
+        float healed = HealPlayer(worst, worst == slot ? self : ally);
+        RaiseCue(_content.CueIndex(EngineCues.Mended), slot, worst, _x[worst], _y[worst], healed);
+        return healed;
+    }
+
     /// <summary><c>trigger:on-pickup</c>: only for players with something that listens, so nobody else's run changes.</summary>
     private void RaisePickup(int slot, float x, float y, int amount)
     {
@@ -137,6 +160,8 @@ public sealed partial class World
     /// <summary>Only for players with one of these effects, so nothing else's hash moves.</summary>
     private void MixInfectionHash(ref ulong h)
     {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+            if (Tick < _mendRestUntil[p]) { StateHash.Mix(ref h, _mendRestUntil[p]); StateHash.Mix(ref h, _mendedBy[p]); }
         foreach (SortedSet<long> seen in _fxOnce)
             foreach (long key in seen) { StateHash.Mix(ref h, (int)(key >> 32)); StateHash.Mix(ref h, (int)key); }
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -144,6 +169,7 @@ public sealed partial class World
             foreach ((int key, int n) in _fxCount[p]) { StateHash.Mix(ref h, key); StateHash.Mix(ref h, n); }
             if (_itemEffects[p].Exists(fx => fx.UnhurtTicks > 0)) StateHash.Mix(ref h, _hurtAt[p]);
             if (_out[p] && DroneCount(p) > 0) StateHash.Mix(ref h, _dronesAwakeUntil[p]);
+            if (_dronesSent[p]) { StateHash.Mix(ref h, _dronePostX[p]); StateHash.Mix(ref h, _dronePostY[p]); StateHash.Mix(ref h, _dronePostWide[p]); }
             if (_droneMark[p] >= 0) { StateHash.Mix(ref h, _droneMark[p]); StateHash.Mix(ref h, _droneMarkUntil[p]); }
         }
     }

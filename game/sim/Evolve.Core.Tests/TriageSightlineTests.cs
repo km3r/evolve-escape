@@ -23,6 +23,9 @@ public class TriageSightlineTests
     private static World Team(params string[] characters) =>
         new(C, new WorldSetup { PlayerCount = characters.Length, PlayerCharacters = characters });
 
+    private static World Mist(params string[] characters) =>
+        new(TestContent.CharacterAura, new WorldSetup { PlayerCount = characters.Length, PlayerCharacters = characters });
+
     private static float Regen(World w, int p) => w.PlayerStat(p, Stat("stat/hp-regen")).Value;
     private static float Rate(World w, int p) => w.PlayerStat(p, Stat("stat/attack-speed")).Value;
 
@@ -37,8 +40,6 @@ public class TriageSightlineTests
         CharacterDef t = C.Character(Triage), s = C.Character(Sightline);
         Assert.Equal(("role/support", "weapon/spore-pod"), (t.Role, t.StartingWeapons.Single()));
         Assert.Equal(("role/damage", "weapon/railgun"), (s.Role, s.StartingWeapons.Single()));
-        PlayerAuraDef a = t.Aura!;
-        Assert.Equal(("stat/hp-regen", 6f, 0.35f, 0.35f, 0.9f, 0.5f), (a.Stat, a.Radius, a.Ally, a.Self, a.Max, a.SelfScaleShare));
         Assert.Equal(("research", 80), (t.Unlock!.Type, t.Unlock.Cost!.Value));
         Assert.Equal(("challenge", "challenge/steady-hand"), (s.Unlock!.Type, s.Unlock.Challenge));
         Assert.Equal(Triage, C.Mutation("mutation/stim-injectors").Exclusive);
@@ -60,12 +61,12 @@ public class TriageSightlineTests
         Assert.Equal("Sightline unlocked + Spotter Lens", UnlockRules.UnlockLine(C, Sightline));
     }
 
-    // ---------------------------------------------------------------- Triage: Mending mist (G15, G19)
+    // ---------------------------------------------------------------- character auras (G15, G19), on the mist Triage had until Q-236
 
     [Fact]
     public void Solo_SelfRegen_IsSelfTimesHalfSupportPower_AndStopsAtMaxHp() // TP-m4-55
     {
-        World w = Team(Triage);
+        World w = Mist(Triage);
         w.Step(Idle);
         Assert.Equal(0.35f * (1f + 0.3f * 0.5f), Regen(w, 0), 4); // 0.4025 HP/s
         float max = w.Hp(0);
@@ -83,7 +84,7 @@ public class TriageSightlineTests
     [InlineData(6.1f, false)]
     public void Ally_InRangeAt6_GetsAllyTimesSupportPower(float distance, bool inRange) // TP-m4-56
     {
-        World w = Team(Triage, Baseline);
+        World w = Mist(Triage, Baseline);
         (float x, float y) = w.Position(0);
         w.SetPlayerPosition(1, x + distance, y);
         w.Step(Idle);
@@ -93,7 +94,7 @@ public class TriageSightlineTests
     [Fact]
     public void TheAllyValue_NeverPassesTheCap() // TP-m4-57
     {
-        World w = Team(Triage, Baseline);
+        World w = Mist(Triage, Baseline);
         AddSupportPower(w, 0, 2f); // SP 2.3
         (float x, float y) = w.Position(0);
         w.SetPlayerPosition(1, x + 2f, y);
@@ -105,7 +106,7 @@ public class TriageSightlineTests
     [Fact]
     public void TwoTriages_LargestCandidate_NeverASum() // TP-m4-58, G15
     {
-        World w = Team(Triage, Triage, Baseline);
+        World w = Mist(Triage, Triage, Baseline);
         AddSupportPower(w, 1, 0.7f); // Triage B: SP 1.0
         (float x, float y) = w.Position(0);
         w.SetPlayerPosition(1, x + 4f, y);
@@ -123,7 +124,7 @@ public class TriageSightlineTests
     [InlineData(4)]
     public void NTriages_Together_EachGetsTheLargestCandidate(int n) // E32
     {
-        World w = Team([.. Enumerable.Repeat(Triage, n)]);
+        World w = Mist([.. Enumerable.Repeat(Triage, n)]);
         (float x, float y) = w.Position(0);
         for (int p = 1; p < n; p++) w.SetPlayerPosition(p, x + p, y);
         w.Step(Idle);
@@ -136,7 +137,7 @@ public class TriageSightlineTests
     [InlineData(4)]
     public void TriageOut_StopsTheAura_TheSameTick_AndItReturnsWithTheHolder(int n) // TP-m4-60
     {
-        World w = Team([Triage, .. Enumerable.Repeat(Baseline, n - 1)]);
+        World w = Mist([Triage, .. Enumerable.Repeat(Baseline, n - 1)]);
         w.GiveMutation(0, "mutation/stim-injectors");
         (float x, float y) = w.Position(0);
         for (int p = 1; p < n; p++) w.SetPlayerPosition(p, x + p, y);
@@ -157,7 +158,7 @@ public class TriageSightlineTests
     [Fact]
     public void AnOutAlly_GainsNothing() // TP-m4-61
     {
-        World w = Team(Triage, Baseline);
+        World w = Mist(Triage, Baseline);
         (float x, float y) = w.Position(0);
         w.SetPlayerPosition(1, x + 1f, y);
         w.DamagePlayer(1, 100000f);
@@ -169,7 +170,7 @@ public class TriageSightlineTests
     [Fact]
     public void Regen_TicksOnlyOnLiveWaveTicks_NotInTheBreak() // TP-m4-60, E29 (G19)
     {
-        var s = new RunSession(C, new WorldSetup { PlayerCount = 1, Run = "run/biome-1", Seed = 3, PlayerCharacters = [Triage] });
+        var s = new RunSession(TestContent.CharacterAura, new WorldSetup { PlayerCount = 1, Run = "run/biome-1", Seed = 3, PlayerCharacters = [Triage] });
         s.Act(new BreakCommand(0, "action/ready")); // leave the prep break
         TestSteps.Until(s, () => !s.World.InBreak, 600, "W1 starts");
         for (int t = 0; t < 30; t++) s.Step(Idle);
@@ -187,7 +188,7 @@ public class TriageSightlineTests
     [Fact]
     public void StimInjectors_SelfAndAlly_AndReplaceRemovesIt() // TP-m4-66, 68
     {
-        World w = Team(Triage, Baseline);
+        World w = Mist(Triage, Baseline);
         (float x, float y) = w.Position(0);
         w.SetPlayerPosition(1, x + 3f, y);
         w.GiveMutation(0, "mutation/stim-injectors");
@@ -206,7 +207,7 @@ public class TriageSightlineTests
     [Fact]
     public void Regen_FiresNoTriggers() // TP-m4-63
     {
-        World w = Team(Triage, Baseline);
+        World w = Mist(Triage, Baseline);
         w.GiveMutation(1, "mutation/reactive-plating"); // on-hurt
         (float x, float y) = w.Position(0);
         w.SetPlayerPosition(1, x + 1f, y);

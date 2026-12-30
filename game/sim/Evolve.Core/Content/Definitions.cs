@@ -426,6 +426,8 @@ public enum StatRole
     DroneElement,
     /// <summary>Added to a character link's share, half of it to the share they get alone (Twin's Synced Cortex).</summary>
     LinkShare,
+    /// <summary>How much faster the player stands a teammate up: channel speed × (1 + this) (Triage). The fastest reviver counts.</summary>
+    ReviveSpeed,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -718,6 +720,8 @@ public sealed record CharacterDef
     public PlayerAuraDef? Aura { get; init; }
     /// <summary>A link to the nearest ally that shares base stats both ways (Twin, Q-220).</summary>
     public PlayerLinkDef? Link { get; init; }
+    /// <summary>The player's drones go where they aim (Swarm Host, Q-236); null = drones only circle them.</summary>
+    public DronePointDef? DronePoint { get; init; }
     /// <summary>Shop cards cost up to this share more or less than normal, rolled per card (The Gambler, Q-220). 0 = normal prices.</summary>
     public float PriceSwing { get; init; }
     /// <summary>One of these bonuses, picked at random, holds for each wave (The Gambler, Q-220); empty = none.</summary>
@@ -739,6 +743,22 @@ public sealed record PlayerLinkDef
     /// <summary>Once a wave, when either of the two would go out, the link breaks instead and they keep this share of max HP. 0 = never.</summary>
     public float Save { get; init; }
     public required LinkStatDef[] Stats { get; init; }
+    /// <summary>When the link breaks to save one of them, both get this for <see cref="BreakFrames"/>.</summary>
+    public ModifierDef? BreakBuff { get; init; }
+    public int BreakFrames { get; init; }
+    /// <summary>In a run alone, this many small drones stand in for the ally: the link holds on to them and saves the player, and they are gone for the rest of that wave.</summary>
+    public int DronesAlone { get; init; }
+    /// <summary>Alone, the share of max HP left after a save (0 = the same as <see cref="Save"/>).</summary>
+    public float SaveAlone { get; init; }
+}
+
+/// <summary>Drones that go where their owner aims: they circle the enemy nearest the aim line and shoot it, and come back when the aim is let go.</summary>
+public sealed record DronePointDef
+{
+    /// <summary>How far from their owner they go.</summary>
+    public required float Reach { get; init; }
+    /// <summary>An enemy this far off the aim line still counts as pointed at.</summary>
+    public required float HalfAngleDegrees { get; init; }
 }
 
 public sealed record LinkStatDef

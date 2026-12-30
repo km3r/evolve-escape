@@ -22,7 +22,7 @@ public class StateCoverageTests
         "_aimIdle",
         "_aimX",
         "_aimY",
-        "_auraMods", "_linkMods", "_linkedTo", "_linkSpent", "_waveRoll",
+        "_auraMods", "_linkMods", "_linkedTo", "_linkSpent", "_mendRestUntil", "_mendedBy", "_waveRoll",
         "_breakShopRules",
         "_breakTicks",
         "_bossGroup", // MixBossGroupHash, only in a linked fight
@@ -61,7 +61,7 @@ public class StateCoverageTests
         "_focusUntil",
         "_fxReadyAt",
         "_fxOnce",
-        "_fxCount", "_hurtAt", "_droneMark", "_droneMarkUntil", "_dronesAwakeUntil", // MixInfectionHash, for players with something that reads them (Q-220)
+        "_fxCount", "_hurtAt", "_droneMark", "_droneMarkUntil", "_dronesAwakeUntil", "_dronesSent", "_dronePostX", "_dronePostY", "_dronePostWide", // MixInfectionHash, for players with something that reads them (Q-220)
         "_features", // arena features (N1 Issue 6): MixShareHurtHash / MixTimedFeatureHash, in the old lists' byte order
         "_directorShare",
         "_god",

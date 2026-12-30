@@ -92,6 +92,9 @@ public sealed partial class World
         b.Until = Tick + frames;
     }
 
+    /// <summary>How long a buff still runs (ticks; 0 = the player doesn't have it), for the client.</summary>
+    public int BuffTicksLeft(int slot, string key) => _buffs[slot].Find(x => x.Key == key) is PlayerBuff b ? Math.Max(0, b.Until - Tick) : 0;
+
     private void EndBuffs(int slot, string key)
     {
         for (int i = _buffs[slot].Count - 1; i >= 0; i--)
@@ -232,6 +235,18 @@ public sealed partial class World
         if (_fxReadyAt[owner].TryGetValue(key, out int ready) && Tick < ready) return false;
         _fxReadyAt[owner][key] = Tick + fx.CooldownFrames;
         return true;
+    }
+
+    /// <summary>
+    /// The player's character has an effect with a cooldown (Bulwark's shield charge): how long until it is ready (ticks; 0 = now),
+    /// or -1 when it has none. For the client.
+    /// </summary>
+    public int CharacterEffectReadyIn(int slot)
+    {
+        if (Character(slot) is not CharacterDef c) return -1;
+        foreach (CompiledEffect fx in _content.CharacterEffects(c.Id))
+            if (fx.CooldownFrames > 0) return _fxReadyAt[slot].TryGetValue(fx.Key << 10, out int ready) ? Math.Max(0, ready - Tick) : 0;
+        return -1;
     }
 
     /// <summary>Wave end: effect cooldowns restart, timed buffs end and the focus target clears, so a break's length never

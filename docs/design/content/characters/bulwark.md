@@ -1,6 +1,6 @@
 # Character: Bulwark
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-30
 
 ## Pitch
 A walking blast door: slow, armored, and the thing every enemy wants to hit first, so the team can work behind it.
@@ -13,19 +13,21 @@ A walking blast door: slow, armored, and the thing every enemy wants to hit firs
 | Tags favored | `delivery:strike`, `effect:aura`, `family:melee`; offers weighted toward `strain:myo` (proposal) |
 | Difficulty to play | easy |
 | Unlock condition | available at start (Q-070) |
-| Mechanic plug-in | none (stat modifiers + the Threat rule, which is a general stat rule) |
+| Mechanic plug-in | none (stat modifiers, the general Threat rule, and one dash effect) |
 
 ## Starting kit
 | Item | Value (ranges for balance-analyst) |
 |---|---|
 | Starting weapon | **Bone Saw** (auto, melee, strike, no element) `(proposal)`: orbiting saws reward standing in the crowd you pull in. Alternative: Cattle Prod (adds Shock for team combos) |
-| Armor | **+5 to +7** flat over base (was +5 to +10; at k = 15, +10 = 40%; balance batch check). Armor reduction `a/(a+15)` (`interactions.md` §5.1, §5.10; proposal). Intent: roughly 20–30% less hit damage at wave 1 (metric: W1 damage taken vs Baseline −25 ±5%) |
+| Armor | **+3 to +5** flat over base (was +5 to +7 until the shield charge, +5 to +10 before that; at k = 15, +10 = 40%; balance batch check). Armor reduction `a/(a+15)` (`interactions.md` §5.1, §5.10; proposal). Intent: roughly 20–30% less hit damage at wave 1 (metric: W1 damage taken vs Baseline −25 ±5%) |
 | Threat | **+100% to +200%** over base (targeting score = distance ÷ Threat) |
 | Move speed | **−5% to −8%** (was −8 to −15%; additive %, clamp −50%) → 5.5–5.7 u/s at base 6. Must stay above the hasted-elite cap (5.4 u/s = 0.9 × base, `interactions.md` §5.1), or hasted chasers outrun the tank. **Alternative** (balance): keep a bigger malus and lower the haste cap to 0.85 (5.1 u/s); that's the §5.1 `TBD 0.85` line, not this spec's call |
 | Weapon slots | 4 (base) |
 | Restrictions | none |
 
 ## Unique rules
+0. **Shield charge (Q-236).** Your dash is a shield charge: where it ends, enemies within **2.5 u** (2-3) are shoved **2 u** (1.5-2.5; enough to stop a Brute's swing) and take a little damage, and you and allies within **5 u** take **25% less damage for 2 s**. Ready again **3 s** after a charge; a dash before that is only a dash. The charge is data: `trigger:on-dash-end` with `cooldownFrames`. Its reduction joins the same clamp as armor and Threat (`playerDrCap`).
+   - Shows as five plates on the floor in front: dark after a charge, lit one by one, all lit = ready. Everyone covered wears a ring in Bulwark's colour.
 1. **"Enemies want you."** High Threat: enemies re-picking a target (every 60 frames) prefer Bulwark unless another player is much closer. Applies to **melee and shooters alike** (`combat-and-controls.md`, enemy targeting).
 2. **Threat damage reduction** (general Threat rule, solo value from `characters.md`): damage from a **`targeted` attack** (data field, `interactions.md` §1 and §6) by an enemy **currently targeting you** is reduced by a Threat-derived %. Range: Bulwark's start Threat gives **10–20%**; clamp **30%** (proposal; formula proposal `min(30%, 10% per +100% Threat)`, balance).
    - **`targeted` only, in every player count (G21).** In solo every enemy targets you, so every *targeted* attack is reduced, but untargeted ones never are.
@@ -77,3 +79,6 @@ Camera: Bulwark is slow, so the shared camera framing it never drags faster than
 - Tools: breakdown shows DR.
 
 **Revision 2026-11-04:** armor +5 to +10 → **+5 to +7** and move speed −8 to −15% → **−5 to −8%** confirmed in the body, with the haste-cap 0.85 alternative noted as a §5.1 call. G21: Threat DR reads `targeted` only in every player count (solo "applies to all enemy damage" removed). Threat DR formula proposal `min(30%, 10% per +100% Threat)` adopted as the TBD. Combined armor × DR clamp referenced as pending (combined DR clamp, m1-qa-gaps), not set here. Then applied QA gap decisions G05–G07 / DR clamp: rule 2 and worst combo use the §5.10 order (i-frames → dodge → armor → Threat DR → `playerDrCap` 0.65 → min 1); "pending" removed.
+
+### 2026-12-30 redesign (Q-236, approved by the user)
+- The always-on part got smaller (armor), the part you do got bigger. The dash cooldown items make you dash more often, never charge more often.

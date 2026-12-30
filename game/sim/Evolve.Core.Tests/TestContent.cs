@@ -57,6 +57,19 @@ internal static class TestContent
     public static ContentSet PreLadderBosses => PreLadderSet.Value;
     private static readonly Lazy<ContentSet> PreLadderSet = new(() => BaseWith(to => Copy(Path.Combine(GameDir, "fixtures", "m6", "pre-ladder", "base"), to)));
 
+    /// <summary>Base with a character aura on Triage in place of its heal: the regeneration mist it had until Q-236. No shipped character has an aura now; the engine still offers them.</summary>
+    public static ContentSet CharacterAura => CharacterAuraSet.Value;
+    private static readonly Lazy<ContentSet> CharacterAuraSet = new(() => BaseWith(to =>
+    {
+        string file = Path.Combine(to, "characters", "triage.json");
+        var triage = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        triage.Remove("effects");
+        triage["aura"] = System.Text.Json.Nodes.JsonNode.Parse("""
+            {"stat":"stat/hp-regen","radius":6,"ally":0.35,"self":0.35,"max":0.9,"scaleStat":"stat/support-power","selfScaleShare":0.5}
+            """);
+        File.WriteAllText(file, triage.ToJsonString());
+    }));
+
     /// <summary>A private copy of the base pack, changed by <paramref name="edit"/> (it gets the pack's folder), loaded.</summary>
     private static ContentSet BaseWith(Action<string> edit)
     {

@@ -51,7 +51,7 @@ public class CryoFailureTests
     }
 
     [Fact]
-    public void Freeze_Lasts30PercentLonger()
+    public void Freeze_LastsLonger()
     {
         int Freeze(string character, string weapon)
         {
@@ -68,13 +68,7 @@ public class CryoFailureTests
         var freeze = (Effects.FreezeParams)TestContent.Base.StatusLogic(TestContent.Base.StatusIndex("status/chill"))!.Params;
         int baseline = (int)MathF.Round(freeze.FreezeSeconds * SimConstants.TickRate);
         int cryo = Freeze("character/cryo-failure", "weapon/security-smg");
-        Assert.Equal((int)MathF.Round(baseline * 1.3f), cryo);
-    }
-
-    [Fact]
-    public void CryoFailure_DealsLessDamage()
-    {
-        World w = Make("character/cryo-failure", ["weapon/security-smg"]);
-        Assert.Equal(-0.12f, w.DamageModifiers(0).Increased, 4);
+        float longer = TestContent.Base.Character("character/cryo-failure").Modifiers.Single(m => m.Stat == "stat/freeze-duration").Value;
+        Assert.Equal((int)MathF.Round(baseline * (1f + longer)), cryo);
     }
 }

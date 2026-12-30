@@ -100,6 +100,29 @@
   },
   "scenarios": [
     {
+      "id": "playtest/new-abilities",
+      "title": "New character abilities",
+      "players": "1–4",
+      "minutes": 10,
+      "summary": "Four characters that did little on their own now have something to do. Pick one each; W1 starts after the prep break.",
+      "try": [
+        "Bulwark: dash into a pack when the five plates in front of you are lit. Allies near you get a ring: they take less damage",
+        "Swarm Host: hold the right stick at an enemy and the drones go there; let go and they guard you",
+        "Triage: watch for the strand of mist and the number every 4 seconds; revive somebody",
+        "Twin: get hit hard while linked. The link breaks, saves you, and both hit harder while the amber ring is there. Alone, the drone is the link"
+      ],
+      "watch": [
+        "Do you dash differently as Bulwark, or do you waste the shield on dodging?",
+        "Swarm Host: do you point all the time, or call the drones back too?",
+        "Does Triage feel different from Medic Specimen now?",
+        "Twin alone: did you notice when the drone was gone?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all"
+      }
+    },
+    {
       "id": "playtest/gambler-twin-breaker",
       "title": "The Gambler, Twin and Breaker",
       "players": "1–4",
@@ -130,7 +153,7 @@
       "title": "Swarm Host and Hive",
       "players": "1–4",
       "minutes": 8,
-      "summary": "Pick Swarm Host. You start with two Hive pieces: a small drone beside you, and turrets when you dash.",
+      "summary": "Pick Swarm Host. You start with two Hive pieces: another small drone beside you, and turrets when you dash.",
       "try": [
         "Level up: every 2 levels hatch another drone",
         "Take a third Hive card at the first break, then buy a weapon with an element: your drones take it",
@@ -1374,7 +1397,7 @@
       "minutes": 10,
       "summary": "Both new characters open (whatever you've unlocked), from the break after W1 with a small wallet. Play W2–W3 as each.",
       "try": [
-        "Triage: stay near a teammate (2P) and watch both HP bars climb",
+        "Triage: stay near a teammate (2P): every 4 s the one hurt most gets a heal",
         "Sightline: aim by hand with the right stick; then let it idle",
         "Sightline: take Spotter Lens if offered; crit by hand to mark",
         "+120 currency and 1 level are P1 only; relaunch for the other"
@@ -1509,7 +1532,7 @@
       "title": "Co-op: colours and auras",
       "players": "2–4",
       "minutes": 6,
-      "summary": "W1 with every character open, for 2–4 players. Checks the new player colours and Triage's aura with company.",
+      "summary": "W1 with every character open, for 2–4 players. Checks the new player colours and Triage's heal with company.",
       "try": [
         "One player picks Triage; split up, then regroup",
         "Lose track of yourself on purpose: can you find your colour?",

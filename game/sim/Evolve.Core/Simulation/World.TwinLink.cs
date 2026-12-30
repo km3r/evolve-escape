@@ -34,18 +34,31 @@ public sealed partial class World
     {
         for (int t = 0; t < SimConstants.MaxPlayers; t++)
         {
-            if (Character(t)?.Link is not { Save: > 0f } link || _linkSpent[t] || !Links(t) || _linkedTo[t] < 0 || t != slot && _linkedTo[t] != slot) continue;
-            int other = t == slot ? _linkedTo[t] : t;
+            if (Character(t)?.Link is not { Save: > 0f } link || _linkSpent[t] || !Links(t) || _linkedTo[t] < 0 && (t != slot || !LinkedToDrones(t)) || t != slot && _linkedTo[t] != slot) continue;
+            int other = t == slot ? _linkedTo[t] : t; // -1 = the drones of a Twin alone
             _linkSpent[t] = true;
             _linkedTo[t] = -1;
-            _hp[slot] = MathF.Max(1f, MaxHp(slot) * link.Save);
+            _hp[slot] = MathF.Max(1f, MaxHp(slot) * (other < 0 && link.SaveAlone > 0f ? link.SaveAlone : link.Save));
             _invulnUntil[slot] = Tick + Ticks(_content.Combat.SecondWind.InvulnSeconds);
+            if (link.BreakBuff is { } rage) // both of them, wherever they stand
+            {
+                BuffPlayer(slot, LinkBreakKey, rage, link.BreakFrames, 1);
+                if (other >= 0) BuffPlayer(other, LinkBreakKey, rage, link.BreakFrames, 1);
+            }
             RaiseCue(_content.CueIndex(EngineCues.LinkSaved), slot, other, _x[slot], _y[slot], 0f);
             if (ProcLog.Enabled) ProcLog.Add(Tick, 0, Fmt($"{PlayerName(slot)} is kept up by {PlayerName(t)}'s link"));
             return true;
         }
         return false;
     }
+
+    private const string LinkBreakKey = "link-break";
+
+    /// <summary>How long the bonus of a broken link still runs on this player (ticks; 0 = not at all), for the client.</summary>
+    public int LinkBreakTicksLeft(int slot) => BuffTicksLeft(slot, LinkBreakKey);
+
+    /// <summary>Alone in the run, the link holds on to the character's own drones instead (until it saves them).</summary>
+    public bool LinkedToDrones(int slot) => Setup.PlayerCount == 1 && Character(slot)?.Link is { DronesAlone: > 0 } && !_linkSpent[slot] && Links(slot);
 
     private void TickLinks()
     {
@@ -93,6 +106,7 @@ public sealed partial class World
             if (t != slot) continue;
             if (_linkedTo[t] >= 0) Give(_linkedTo[t], t, link.Share + more);
             else Give(t, t, link.Self + more / 2f);
+            if (LinkedToDrones(t) && _content.Stats.ByRole(StatRole.Drones) is StatDef drones) want[drones.Id] = new ModifierDef { Stat = drones.Id, Op = ModifierOp.Flat, Value = link.DronesAlone };
         }
         List<ModifierDef> held = _linkMods[slot];
         bool same = held.Count == want.Count;

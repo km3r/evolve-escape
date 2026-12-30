@@ -13,6 +13,13 @@ public sealed record GroundRingDef
     public required string Element { get; init; }
 }
 
+/// <summary>A character's charged dash (Bulwark): a shield of five plates in front that fills while it gets ready, and a ring round everyone its buff covers.</summary>
+public sealed record ChargeLookDef
+{
+    /// <summary>The key of the buff the charge gives (<c>verb/buff</c>).</summary>
+    public required string Buff { get; init; }
+}
+
 /// <summary>One <c>presentation/&lt;kind&gt;/&lt;name&gt;.json</c> file (ADR-0003 §8): a content ID's model and looks. The sim never reads it;
 /// the client draws from it and <c>evolve-runner validate</c> lints it (N1 Issue 11, <see cref="PresentationLint"/>).</summary>
 public sealed record PresentationEntry
@@ -68,6 +75,9 @@ public sealed record PresentationEntry
 
     /// <summary>Characters: a faint ring on the floor around them, how far something they do reaches (Meltdown's heat).</summary>
     public GroundRingDef? GroundRing { get; init; }
+
+    /// <summary>Characters: how a dash with a cooldown of its own shows (Bulwark's shield charge).</summary>
+    public ChargeLookDef? Charge { get; init; }
 
     public string? Notes { get; init; }
     /// <summary>

@@ -137,7 +137,8 @@ public sealed partial class World
         if (gun.Orbit > 0f)
         {
             float angle = Tick * 0.03f + d.Slot * (2f * MathF.PI / gun.Max);
-            float tx = _x[p] + SimMath.Cos(angle) * gun.Orbit, ty = _y[p] + SimMath.Sin(angle) * gun.Orbit;
+            (float cx, float cy, float orbit) = DronePost(p, gun.Orbit);
+            float tx = cx + SimMath.Cos(angle) * orbit, ty = cy + SimMath.Sin(angle) * orbit;
             float dx = tx - d.X, dy = ty - d.Y, dist = SimMath.Sqrt(dx * dx + dy * dy), step = gun.Speed * SimConstants.TickSeconds;
             (d.X, d.Y) = dist <= step ? (tx, ty) : (d.X + dx / dist * step, d.Y + dy / dist * step);
         }
@@ -164,7 +165,64 @@ public sealed partial class World
         });
     }
 
-    /// <summary>The enemy the owner last hit by hand (Hive Mind) when it's in reach and in sight, else the nearest one that is; -1 = none.</summary>
+    // ---------------------------------------------------------------- pointing (Swarm Host, Q-236)
+
+    private readonly bool[] _dronesSent = new bool[SimConstants.MaxPlayers];
+    private readonly float[] _dronePostX = new float[SimConstants.MaxPlayers], _dronePostY = new float[SimConstants.MaxPlayers], _dronePostWide = new float[SimConstants.MaxPlayers];
+
+    /// <summary>With nothing to point at, the drones wait this share of their reach out along the aim.</summary>
+    private const float PointAtNothing = 0.6f;
+
+    /// <summary>Where a player's drones have been sent, or null while they circle them. For the client.</summary>
+    public (float X, float Y, int Enemy)? DronesSentTo(int slot) => _dronesSent[slot] ? (_dronePostX[slot], _dronePostY[slot], _droneMark[slot]) : null;
+
+    /// <summary>The middle and radius of the circle a player's drones fly now.</summary>
+    private (float X, float Y, float Orbit) DronePost(int slot, float orbit) =>
+        _dronesSent[slot] ? (_dronePostX[slot], _dronePostY[slot], orbit + _dronePostWide[slot]) : (_x[slot], _y[slot], orbit);
+
+    /// <summary>The enemy a player's drone weapon was sent at (enemy ID), or null.</summary>
+    private int? SentAt(int slot, int weapon) =>
+        _dronesSent[slot] && _droneMark[slot] >= 0 && weapon >= 0 && _content.WeaponDelivery(weapon).Delivery is Weapons.SummonDelivery ? _droneMark[slot] : null;
+
+    /// <summary>
+    /// Characters whose drones go where they aim: the enemy nearest the aim line within reach, kept until another is clearly
+    /// nearer to it. Letting go of the aim calls them back.
+    /// </summary>
+    private void TickDronePoints()
+    {
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (Character(p)?.DronePoint is not { } point) continue;
+            if (!_active[p] || _out[p] || _exited[p] || _aim[p] is not (AimState.Aiming or AimState.Grace))
+            {
+                if (_dronesSent[p]) (_dronesSent[p], _droneMark[p]) = (false, -1);
+                continue;
+            }
+            float cos = SimMath.Cos(point.HalfAngleDegrees * MathF.PI / 180f), best = float.MaxValue;
+            int at = -1;
+            for (int i = 0; i < _enemies.Count; i++)
+            {
+                EnemyState e = _enemies[i];
+                if (e.Dead || e.Away || Immune(e)) continue;
+                float dx = e.X - _x[p], dy = e.Y - _y[p], d = SimMath.Sqrt(dx * dx + dy * dy), along = dx * _aimX[p] + dy * _aimY[p];
+                if (d > point.Reach + EnemyRadius(e) || along < d * cos) continue;
+                float off = MathF.Abs(dx * _aimY[p] - dy * _aimX[p]), score = off + 0.25f * d - (_dronesSent[p] && e.Id == _droneMark[p] ? 1f : 0f);
+                if (score < best) (best, at) = (score, i);
+            }
+            _dronesSent[p] = true;
+            if (at < 0)
+            {
+                _droneMark[p] = -1;
+                (_dronePostX[p], _dronePostY[p], _dronePostWide[p]) = (_x[p] + _aimX[p] * point.Reach * PointAtNothing, _y[p] + _aimY[p] * point.Reach * PointAtNothing, 0f);
+                continue;
+            }
+            EnemyState to = _enemies[at];
+            (_droneMark[p], _droneMarkUntil[p]) = (to.Id, Tick + 2); // renewed every tick they are pointed at it
+            (_dronePostX[p], _dronePostY[p], _dronePostWide[p]) = (to.X, to.Y, EnemyRadius(to) * 0.6f);
+        }
+    }
+
+    /// <summary>The enemy the owner points at or last hit by hand (Hive Mind) when it's in reach and in sight, else the nearest one that is; -1 = none.</summary>
     private int DroneTarget(int owner, float x, float y, float range)
     {
         int best = -1;
@@ -207,6 +265,6 @@ public sealed partial class World
     {
         for (int k = 0; k < _deployables.KindCount; k++)
             if (_content.DeployableKinds[k].Def.Drone != null) _deployables.Bucket(k).RemoveAll(d => d.Owner == slot && d.Life > 0);
-        _droneMark[slot] = -1;
+        (_droneMark[slot], _dronesSent[slot]) = (-1, false);
     }
 }

@@ -1,6 +1,6 @@
 # Character: Cryo Failure
 
-Status: Proposed · Owner: systems-designer · Last updated: 2026-11-04
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-30
 
 ## Pitch
 A cryo-sleep experiment that never fully thawed: everything you fire comes out freezing, at the cost of raw damage. Set up the freeze; let your team break it.
@@ -19,14 +19,14 @@ A cryo-sleep experiment that never fully thawed: everything you fire comes out f
 | Item | Value (ranges for balance-analyst) |
 |---|---|
 | Starting weapon | **Security SMG** `(proposal)`: element-less, so it shows the fill at once (Issue 20's manual check uses it) |
-| Damage % | **−10% to −15%** (was −10 to −20%; narrowed now that the re-freeze lockout exists; balance batch check) (step-3 additive pool; also lowers reactions this player triggers, since reaction damage scales from the triggering hit after step 4, §4.2/§4.9, and the burn or corrode stacks this player applies, since each stack **snapshots** the applying hit after step 4, §4.6. Chill and jolt deal no damage, so the fill itself isn't weakened) |
+| Damage % | **none since 2026-12-30** (Q-237; −12% before). *Older:* **−10% to −15%** (was −10 to −20%; narrowed now that the re-freeze lockout exists; balance batch check) (step-3 additive pool; also lowers reactions this player triggers, since reaction damage scales from the triggering hit after step 4, §4.2/§4.9, and the burn or corrode stacks this player applies, since each stack **snapshots** the applying hit after step 4, §4.6. Chill and jolt deal no damage, so the fill itself isn't weakened) |
 | Other stats | base |
 | Weapon slots | 4 (base) |
 
 ## Unique rules
 1. **Cryo fill.** Every weapon of yours **with no element** gets `element:cryo`. It's a character fill: **rank 1** in fill order (`progression.md` §3.3), so later Thermal/Toxic serums can't override it. A filled Cryo is a real element (statuses, reactions, `element:` mutations, fusion). Summons and deployables of a filled weapon carry its element.
 2. **Deep chill.** **+1 chill stack** on every Cryo application you make (filled or native), clamped to the status stack cap. Flat, added after the weapon's own stacks (`interactions.md` §4.3). At the cap a new application only refreshes the duration; chill is non-damaging, so stack owners don't change (§4.7).
-3. **Long freeze.** Freezes you cause last **+20% to +40%** longer (proposal 30%). Freeze duration is one additive pool (with Cryo strain 2's +30% later), clamped at **+100%** (`interactions.md` §4.4). "You cause" = you applied the stack that reached the freeze threshold. With Deep chill, a 1-stack weapon freezes a fresh enemy in 3 hits instead of 5.
+3. **Long freeze.** Freezes you cause last **+60% to +80%** longer (70% since 2026-12-30, Q-237; 30% before). Freeze duration is one additive pool (with Cryo strain 2's +30% later), clamped at **+100%** (`interactions.md` §4.4). "You cause" = you applied the stack that reached the freeze threshold. With Deep chill, a 1-stack weapon freezes a fresh enemy in 3 hits instead of 5.
 4. **Freeze cycle (global rules, `interactions.md` §4.4; this character changes none of them):**
    | Step | Rule |
    |---|---|
@@ -83,3 +83,6 @@ A cryo-sleep experiment that never fully thawed: everything you fire comes out f
 - Tools: `status`, inspector.
 
 **Revision 2026-11-04:** damage −10 to −20% → **−10 to −15%** confirmed in the body. Added rule 4 "Freeze cycle": freeze at 5 stacks, base 60 f (+30% ≈ 78 f), re-freeze lockout `max(90–120 f, freeze length)` incl. after Shatter, chill held at 4 during lockout, uptime ≤ 50% (`interactions.md` §4.4). The balance blocker is cleared on paper; S-2 must confirm. Then applied QA gap decisions G05–G07 / DR clamp (none touch this character); checked against §4.4/§4.6/§4.7: −damage now also noted as lowering this player's burn/corrode snapshots, while-frozen row completed, lockout hold written as `freezeAt − 1`, at-cap chill refresh, jolt chains can't Shatter. Frostbite patch corrode snapshot settled in `interactions.md` §4.6 (triggering hit); TBD removed.
+
+### 2026-12-30 ladder check (Q-237)
+- 34% alone on Ascension 3 against Baseline's 43%: the only character below it. The damage penalty is gone and freezes last 70% longer. With Cryo 2 the pool reaches its +100% clamp.

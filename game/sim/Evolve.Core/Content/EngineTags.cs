@@ -69,6 +69,8 @@ public static class EngineCues
     public const string LinkSaved = "cue/link-saved";
     /// <summary>A heal reached everyone near a player at once (Medic Specimen). Owner = the player, amount = its radius. Raised by content.</summary>
     public const string HealPulse = "cue/heal-pulse";
+    /// <summary>One player's healing reached whoever was hurt most (Triage). Owner = the healer, subject = who was healed (a slot; may be the healer), position = who was healed, amount = the HP.</summary>
+    public const string Mended = "cue/mended";
 
     /// <summary>A pulse, shockwave or zap from a player's implant, serum, set bonus or item. Position = its centre (or the enemy zapped), subject = its status index or -1, amount = its radius.</summary>
     public const string PlayerPulse = "cue/player-pulse";

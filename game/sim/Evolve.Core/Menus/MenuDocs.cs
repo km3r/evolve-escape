@@ -328,7 +328,7 @@ public sealed record PlaytestGuideDef
 public sealed record PlaytestDoc
 {
     /// <summary>The list scrolls; past this the menu stops adding rows (keep the list short enough to browse).</summary>
-    public const int MaxScenarios = 36;
+    public const int MaxScenarios = 40;
     public string? Notes { get; init; }
     public PlaytestGuideDef? Guide { get; init; }
     public PlaytestScenarioDef[] Scenarios { get; init; } = [];

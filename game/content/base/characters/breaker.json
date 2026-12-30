@@ -2,7 +2,7 @@
   "id": "character/breaker",
   "display": "Breaker",
   "role": "role/damage",
-  "rule": "Only melee weapons. Each kill makes you 4% faster and gives 1 armor for 4 s (max 6 times).",
+  "rule": "Only melee weapons. Each kill makes you 4% faster and gives 0.5 armor for 4 s (max 6 times).",
   "description": "Doors, walls, guards. It has never needed a trigger.",
   "startingWeapons": [
     "weapon/sledge"
@@ -14,7 +14,7 @@
     {
       "stat": "stat/melee-damage",
       "op": "flat",
-      "value": 0.4
+      "value": 0.25
     },
     {
       "stat": "stat/armor",
@@ -37,7 +37,7 @@
         {
           "verb": "verb/buff",
           "stat": "stat/armor",
-          "value": 1,
+          "value": 0.5,
           "frames": 240,
           "maxStacks": 6,
           "key": "character/breaker-armor"
