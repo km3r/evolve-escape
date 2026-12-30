@@ -1,5 +1,31 @@
 {
   "id": "character/carrier",
-  "greybox": true,
-  "notes": "Q-220: stand-in body until the user approves the design (then a full art round, Q-164)."
+  "model": "res://art/characters/chr_carrier.glb",
+  "scale": 2.0,
+  "implantFit": {
+    "head": {
+      "scale": 0.94,
+      "offset": [
+        0,
+        0.01,
+        0.01
+      ]
+    }
+  },
+  "yOffset": 0,
+  "gait": {
+    "stride": 0.95,
+    "duty": 0.72,
+    "lift": 0.09,
+    "bounce": 0.05,
+    "crouch": 0.05,
+    "lean": 9,
+    "accelLean": 6,
+    "stiffness": 13,
+    "damping": 0.6,
+    "sway": 3,
+    "armSwing": 22,
+    "turn": 16
+  },
+  "notes": "Q-220 (2026-12-29), in review: modelled from clean solids (art-src/character/carrier/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
 }

@@ -1,5 +1,31 @@
 {
   "id": "character/medic-specimen",
-  "greybox": true,
-  "notes": "Q-220: stand-in body until the user approves the design (then a full art round, Q-164)."
+  "model": "res://art/characters/chr_medic-specimen.glb",
+  "scale": 2.0,
+  "implantFit": {
+    "head": {
+      "scale": 1.1,
+      "offset": [
+        0,
+        0.0,
+        -0.025
+      ]
+    }
+  },
+  "yOffset": 0,
+  "gait": {
+    "stride": 0.85,
+    "duty": 0.7,
+    "lift": 0.12,
+    "bounce": 0.08,
+    "crouch": 0.03,
+    "lean": 8,
+    "accelLean": 8,
+    "stiffness": 14,
+    "damping": 0.4,
+    "sway": 5,
+    "armSwing": 30,
+    "turn": 18
+  },
+  "notes": "Q-220 (2026-12-29), in review: modelled from clean solids (art-src/character/medic-specimen/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
 }

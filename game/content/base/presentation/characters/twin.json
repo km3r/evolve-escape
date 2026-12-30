@@ -1,5 +1,21 @@
 {
   "id": "character/twin",
-  "greybox": true,
-  "notes": "Q-220: stand-in body until the user approves the design (then a full art round, Q-164)."
+  "model": "res://art/characters/chr_twin.glb",
+  "scale": 1.98,
+  "yOffset": 0,
+  "gait": {
+    "stride": 1.0,
+    "duty": 0.7,
+    "lift": 0.1,
+    "bounce": 0.06,
+    "crouch": 0.03,
+    "lean": 8,
+    "accelLean": 7,
+    "stiffness": 13,
+    "damping": 0.5,
+    "sway": 4,
+    "armSwing": 26,
+    "turn": 17
+  },
+  "notes": "Q-220 (2026-12-29), in review: modelled from clean solids (art-src/character/twin/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
 }

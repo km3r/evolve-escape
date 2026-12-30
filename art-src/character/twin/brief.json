@@ -1,12 +1,14 @@
 {
   "version": 1,
-  "recipe": "concept-2d",
+  "recipe": "character-sculpt",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Twin: an escaped test subject that is half of a pair, toy-like chunky proportions like a vinyl figure: the whole body split exactly down the middle by one straight vertical line into two colours, the left half of the head and body plain white, the right half of the head and body plain dark steel-blue, a big round smooth bald head with one black dot eye on the white half and one white dot eye on the dark half, no nose, no mouth, one oversized smooth round ball shoulder on the dark side only, thick arms, mitten gloves and big boots in the colour of their half",
   "motif": "sci-fi lab escape, mirrored experiment, white and dark steel-blue halves",
   "negative": "two heads, two people, second figure, straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
   "variants": 4,
   "seed": 7600,
-  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the line down the middle and the one ball shoulder. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18).",
-  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the line down the middle and the one ball shoulder. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18). Pick by the user (2026-12-29): 3, twin_s7602_cut.png, run 20261229-162604. Model: the generated mesh had ragged colour borders and torn hands (as on Triage), so it is modelled from clean solids after the picture (sculpt.json, recipe character-sculpt).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "source_image": "art-src/character/twin/gen/20261229-162604/final/twin_s7602_cut.png",
+  "sculpt": "art-src/character/twin/sculpt.json"
 }

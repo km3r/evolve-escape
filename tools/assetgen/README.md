@@ -103,6 +103,8 @@ A brief is `art-src/<class>/<name>/brief.json`:
 
 Clean colour borders on a character (N1 Issue 18: snapped textures stay ragged): recipe `character-3d-zones` starts from the brief's `source_mesh` (the `03_mesh.pixal3d` GLB of a `character-3d-from-image` run), drops the texture, cuts the mesh with the planes in the brief's `zones` and gives each zone one flat swatch; `zones.parts` adds clean spheres, boxes and cylinders that ride on one bone. CPU only. Format: the header of `blender/zones.py`; example: `art-src/character/triage/brief.json`.
 
+Cleanest result for a simple character (Q-220): recipe `character-sculpt` models it from smooth solids in `art-src/character/<name>/sculpt.json`, after a concept picture. Each solid has one swatch and one bone, so borders, hands and joints are exact. CPU only, a few seconds. Format: the header of `blender/sculpt.py` ("joints"); examples: the seven characters of 2026-12-29.
+
 ## Expanding it (CLAUDE.md rule 9)
 
 | Add | Where |

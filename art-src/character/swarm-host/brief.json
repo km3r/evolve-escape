@@ -1,12 +1,14 @@
 {
   "version": 1,
-  "recipe": "concept-2d",
+  "recipe": "character-sculpt",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Swarm Host: a hunched escaped test subject carrying a hive, toy-like chunky proportions like a vinyl figure: a round bald head in a pale lavender-grey skin tone pushed forward, two big round black eyes, no nose, no mouth, a dark brown one-piece jumpsuit, a huge lumpy hump on the back and shoulders made of five big smooth honey-ochre balls packed together, each ball with one round dark hole, short arms, dark charcoal mitten gloves and boots",
   "motif": "sci-fi lab escape, living nest, honey ochre and dark brown",
   "negative": "hexagon, honeycomb pattern, wings, antennae, bee stripes, yellow, straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
   "variants": 4,
   "seed": 7400,
-  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the hump of five round cells. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18).",
-  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the hump of five round cells. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18). Pick by the user (2026-12-29): 2, swarm-host_s7401_cut.png, run 20261229-162448. Model: the generated mesh had ragged colour borders and torn hands (as on Triage), so it is modelled from clean solids after the picture (sculpt.json, recipe character-sculpt).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "source_image": "art-src/character/swarm-host/gen/20261229-162448/final/swarm-host_s7401_cut.png",
+  "sculpt": "art-src/character/swarm-host/sculpt.json"
 }

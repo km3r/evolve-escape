@@ -1,5 +1,23 @@
 {
   "id": "character/breaker",
-  "greybox": true,
-  "notes": "Q-220: stand-in body until the user approves the design (then a full art round, Q-164)."
+  "model": "res://art/characters/chr_breaker.glb",
+  "scale": 2.12,
+  "yOffset": 0,
+  "gait": {
+    "stride": 1.0,
+    "duty": 0.66,
+    "lift": 0.09,
+    "bounce": 0.08,
+    "crouch": 0.08,
+    "lean": 12,
+    "accelLean": 8,
+    "stiffness": 11,
+    "damping": 0.5,
+    "sway": 8,
+    "twist": 0.6,
+    "armSwing": 10,
+    "stance": 1.15,
+    "turn": 13
+  },
+  "notes": "Q-220 (2026-12-29), in review: modelled from clean solids (art-src/character/breaker/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
 }

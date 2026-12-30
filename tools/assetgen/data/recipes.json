@@ -56,6 +56,13 @@
     ]
   },
 
+  "character-sculpt": {
+    "about": "Q-220: a player character modelled from clean solids (brief.sculpt, blender/sculpt.py), following the chosen concept picture -> shared biped rig + clip set. CPU only, no AI in the mesh.",
+    "steps": [
+      { "use": "mesh.sculpt" },
+      { "use": "mesh.rig" }
+    ]
+  },
   "character-3d-zones": {
     "about": "N1 Issue 18 (Triage: 'Still jagged'): the character chain without the generated texture. A Pixal3D mesh (brief.source_mesh, the 03_mesh.pixal3d output of a character-3d-from-image run) -> voxel rebuild and smoothing, decimate below the budget (the cuts and extra parts add about 1,600 triangles) -> flat zones cut by planes, one pal_master swatch each, plus clean primitive parts (brief.zones, blender/zones.py) -> shared biped rig + clip set. CPU only.",
     "steps": [

@@ -1,12 +1,14 @@
 {
   "version": 1,
-  "recipe": "concept-2d",
+  "recipe": "character-sculpt",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Meltdown: a very broad, heavy escaped test subject shaped like a walking furnace, toy-like chunky proportions like a vinyl figure: a small round bald head in a brown skin tone, two small black dot eyes, no nose, no mouth, a huge barrel-shaped cream-coloured padded heat suit much wider than tall, one very thick rust-brown ring collar around the shoulders like a tyre, one big round dark charcoal drum on the back, short thick arms, dark charcoal mitten gloves and big boots",
   "motif": "sci-fi lab escape, reactor worker, cream and rust-brown",
   "negative": "straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
   "variants": 4,
   "seed": 7100,
-  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the tyre collar and the drum: the widest circle on screen. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18).",
-  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the tyre collar and the drum: the widest circle on screen. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18). Pick by the user (2026-12-29): 4, meltdown_s7103_cut.png, run 20261229-160950. Model: the generated mesh had ragged colour borders and torn hands (as on Triage), so it is modelled from clean solids after the picture (sculpt.json, recipe character-sculpt).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "source_image": "art-src/character/meltdown/gen/20261229-160950/final/meltdown_s7103_cut.png",
+  "sculpt": "art-src/character/meltdown/sculpt.json"
 }

@@ -1,12 +1,14 @@
 {
   "version": 1,
-  "recipe": "concept-2d",
+  "recipe": "character-sculpt",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Medic Specimen: a friendly round escaped test subject, toy-like chunky proportions like a vinyl figure: a big round bald head in a pale skin tone, two small black dot eyes, no nose, no mouth, one big flat round pale steel-grey disc worn on the forehead like an old doctor's head mirror, a white padded lab coat that flares out into a wide bell shape down to the knees, one very thick dark wine-coloured scarf ring around the neck, short thick arms, dark charcoal mitten gloves and big boots",
   "motif": "sci-fi lab escape, old-fashioned doctor, white and muted wine",
   "negative": "stethoscope, bag, cap, teal, green, mint, straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
   "variants": 4,
   "seed": 7300,
-  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the bell-shaped coat and the disc on the forehead. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18).",
-  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the bell-shaped coat and the disc on the forehead. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18). Pick by the user (2026-12-29): 2, medic-specimen_s7301_cut.png, run 20261229-162415. Model: the generated mesh had ragged colour borders and torn hands (as on Triage), so it is modelled from clean solids after the picture (sculpt.json, recipe character-sculpt).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "source_image": "art-src/character/medic-specimen/gen/20261229-162415/final/medic-specimen_s7301_cut.png",
+  "sculpt": "art-src/character/medic-specimen/sculpt.json"
 }

@@ -1,5 +1,31 @@
 {
   "id": "character/swarm-host",
-  "greybox": true,
-  "notes": "Q-220: stand-in body until the user approves the design (then a full art round, Q-164)."
+  "model": "res://art/characters/chr_swarm-host.glb",
+  "scale": 1.97,
+  "implantFit": {
+    "head": {
+      "scale": 0.8,
+      "offset": [
+        0,
+        0.008,
+        0.035
+      ]
+    }
+  },
+  "yOffset": 0,
+  "gait": {
+    "stride": 0.9,
+    "duty": 0.7,
+    "lift": 0.09,
+    "bounce": 0.06,
+    "crouch": 0.09,
+    "lean": 13,
+    "accelLean": 6,
+    "stiffness": 10,
+    "damping": 0.4,
+    "sway": 5,
+    "armSwing": 16,
+    "turn": 13
+  },
+  "notes": "Q-220 (2026-12-29), in review: modelled from clean solids (art-src/character/swarm-host/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
 }

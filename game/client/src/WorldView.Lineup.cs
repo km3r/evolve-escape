@@ -109,7 +109,7 @@ public sealed partial class WorldView
             foreach (string strain in new[] { "none", "cryo", "myo", "neural", "volt" })
             {
                 var node = (Node3D)rig.Instantiate();
-                var pivot = new Node3D { Position = new Vector3((col - 2.5f) * 2.1f, 0f, (row - 2f) * 5.2f), RotationDegrees = new Vector3(0f, back ? 180f : 0f, 0f) };
+                var pivot = new Node3D { Position = new Vector3((col - (_content.CharacterList.Count - 1) / 2f) * 2.1f, 0f, (row - 2f) * 5.2f), RotationDegrees = new Vector3(0f, back ? 180f : 0f, 0f) };
                 root.AddChild(pivot);
                 pivot.AddChild(node);
                 PresentationEntry entry = Presentation.Entry(id)!;

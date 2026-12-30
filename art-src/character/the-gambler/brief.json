@@ -1,12 +1,14 @@
 {
   "version": 1,
-  "recipe": "concept-2d",
+  "recipe": "character-sculpt",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "The Gambler: a lanky, confident escaped test subject, toy-like chunky proportions like a vinyl figure: a round head in a tan skin tone, two small black dot eyes, no nose, no mouth, a tall hat made of three thick round discs stacked like gambling tokens, alternating teal and off-white, an oversized cream-coloured lab coat worn open like a wide triangle with a big raised collar and a plain teal inside, dark charcoal trousers, dark charcoal mitten gloves and boots",
   "motif": "sci-fi lab escape, card sharp in a stolen lab coat, cream and dull teal",
   "negative": "playing cards, dice, card suits, dollar sign, gold, coins, top hat ribbon, moustache, sunglasses, straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
   "variants": 4,
   "seed": 7500,
-  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the stack of tokens as a hat. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18).",
-  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the stack of tokens as a hat. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18). Pick by the user (2026-12-29): 1, the-gambler_s7500_cut.png, run 20261229-162531. Model: the generated mesh had ragged colour borders and torn hands (as on Triage), so it is modelled from clean solids after the picture (sculpt.json, recipe character-sculpt).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "source_image": "art-src/character/the-gambler/gen/20261229-162531/final/the-gambler_s7500_cut.png",
+  "sculpt": "art-src/character/the-gambler/sculpt.json"
 }

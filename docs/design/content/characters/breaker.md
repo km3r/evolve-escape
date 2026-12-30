@@ -34,7 +34,7 @@ Four melee weapons to choose from, one fusion inside melee (Siege Ram). Exclusiv
 Camera: none.
 
 ## Visual / audio identity
-Two gigantic pale steel forearm blocks cut from a door, small head, olive suit. Stand-in model until its art review; brief: `art-src/character/breaker/brief.json`.
+Two gigantic pale steel forearm blocks cut from a door, small head, olive suit. Model in the game, waiting for the user's art verdict; brief: `art-src/character/breaker/brief.json`.
 
 ## Worst combo
 Wrecking Knuckles, Piston Grips and Volatile Samples on fast melee. Hunted: see the report.

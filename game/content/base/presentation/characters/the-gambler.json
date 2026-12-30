@@ -1,5 +1,31 @@
 {
   "id": "character/the-gambler",
-  "greybox": true,
-  "notes": "Q-220: stand-in body until the user approves the design (then a full art round, Q-164)."
+  "model": "res://art/characters/chr_the-gambler.glb",
+  "scale": 2.08,
+  "implantFit": {
+    "head": {
+      "scale": 1.2,
+      "offset": [
+        0,
+        0.02,
+        0
+      ]
+    }
+  },
+  "yOffset": 0,
+  "gait": {
+    "stride": 1.1,
+    "duty": 0.7,
+    "lift": 0.1,
+    "bounce": 0.05,
+    "crouch": 0.02,
+    "lean": 4,
+    "accelLean": 9,
+    "stiffness": 12,
+    "damping": 0.45,
+    "sway": 6,
+    "armSwing": 26,
+    "turn": 16
+  },
+  "notes": "Q-220 (2026-12-29), in review: modelled from clean solids (art-src/character/the-gambler/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
 }

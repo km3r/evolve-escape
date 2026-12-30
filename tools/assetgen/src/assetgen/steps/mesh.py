@@ -163,6 +163,22 @@ def zones(job, s: dict, inputs: list[Path]) -> list[Path]:
     return outs
 
 
+@step("mesh.sculpt")
+def sculpt(job, s: dict, inputs: list[Path]) -> list[Path]:
+    """Blender headless: model a player character from clean solids (blender/sculpt.py; the brief's "sculpt" is its spec,
+    a path under the repo). CPU only, no AI in the mesh; the concept picture is only the design."""
+    spec = TOOL_DIR.parents[1] / job.brief["sculpt"]
+    dest = job.step_dir / f"{job.cls['prefix']}_{job.name}.glb"
+    cmd = [str(Path(job.cfg["blender"])), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
+           str(TOOL_DIR / "blender" / "sculpt.py"), "--", str(spec), str(dest)]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    if not dest.exists():
+        raise RuntimeError(f"Blender sculpt failed ({res.returncode}):\n{res.stdout[-3000:]}\n{res.stderr[-3000:]}")
+    job.record(step="mesh.sculpt", source=str(job.brief["sculpt"]), file=dest.name,
+               report=next((l for l in res.stdout.splitlines() if l.startswith("SCULPT")), ""))
+    return [dest]
+
+
 @step("mesh.rig")
 def rig(job, s: dict, inputs: list[Path]) -> list[Path]:
     """Blender headless: rig a character on the shared biped and key the shared clip set (Q-120 (b); blender/rig.py).
@@ -174,6 +190,9 @@ def rig(job, s: dict, inputs: list[Path]) -> list[Path]:
         dest = job.step_dir / src.name
         report = job.step_dir / f"{src.stem}.rig.json"
         extra = dict(job.brief.get("rig") or {})
+        known = src.with_suffix(".joints.json")  # mesh.sculpt: exact joints and weights
+        if known.exists():
+            extra = {**json.loads(known.read_text(encoding="utf-8")), **extra}
         if job.brief.get("regions"):  # per-body-part colours (blender/rig.py "region colours")
             extra["regions"] = job.brief["regions"]
             extra["palette"] = str(TOOL_DIR / "data" / "palettes" / f"{s.get('palette', 'master')}.json")

@@ -439,6 +439,83 @@
       "approvedBy": "user (review second-look-r1)",
       "date": "2026-12-21",
       "review": "second-look-r1 2026-12-21: accept"
+    },
+    {
+      "asset": "chr_meltdown",
+      "lint": "silhouette",
+      "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_carrier",
+      "lint": "silhouette",
+      "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_medic-specimen",
+      "lint": "silhouette",
+      "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_swarm-host",
+      "lint": "silhouette",
+      "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_the-gambler",
+      "lint": "silhouette",
+      "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_twin",
+      "lint": "silhouette",
+      "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_carrier",
+      "lint": "value",
+      "reason": "median L* 41 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_meltdown",
+      "lint": "value",
+      "reason": "median L* 43 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_the-gambler",
+      "lint": "value",
+      "reason": "median L* 50 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "chr_twin",
+      "lint": "value",
+      "reason": "median L* 31 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
+    },
+    {
+      "asset": "enm_brute",
+      "lint": "silhouette",
+      "reason": "IoU 0.70 vs the new Medic Specimen, at the limit; size, colour and the hostile accent separate them in play",
+      "approvedBy": "pending: user review (Q-220 characters)",
+      "date": "2026-12-29"
     }
   ]
 }

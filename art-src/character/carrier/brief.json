@@ -1,12 +1,14 @@
 {
   "version": 2,
-  "recipe": "concept-2d",
+  "recipe": "character-sculpt",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Carrier: a slim escaped test subject in a hazardous-materials suit, toy-like chunky proportions like a vinyl figure: a big smooth perfectly round ball-shaped bone-coloured helmet with one wide dark charcoal oval window at the front and two small white dot eyes in it, a plain dark teal-grey one-piece suit, two very big fat round-ended dull olive-green canisters standing upright side by side on the back, rising above the shoulders and clearly visible left and right behind the helmet, slim arms, dark charcoal mitten gloves and big boots",
   "motif": "sci-fi lab escape, hazardous materials worker, bone, dark teal-grey and dull olive",
   "negative": "hood, pointed hood, cone, pointed hat, cape, cloak, robe, skull, bright green, straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
   "variants": 4,
   "seed": 7210,
-  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the pointed hood over a round cape. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18). v2: v1's pale pointed hood with eye holes looked like a Klan hood; rejected before review. Never a pointed hood on this character. Round helmet and two upright canisters instead.",
-  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the pointed hood over a round cape. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18). v2: v1's pale pointed hood with eye holes looked like a Klan hood; rejected before review. Never a pointed hood on this character. Round helmet and two upright canisters instead. Pick by the user (2026-12-29): 2, carrier_s7211_cut.png, run 20261229-162759. Model: the generated mesh had ragged colour borders and torn hands (as on Triage), so it is modelled from clean solids after the picture (sculpt.json, recipe character-sculpt).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view",
+  "source_image": "art-src/character/carrier/gen/20261229-162759/final/carrier_s7211_cut.png",
+  "sculpt": "art-src/character/carrier/sculpt.json"
 }

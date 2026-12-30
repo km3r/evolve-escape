@@ -7,6 +7,7 @@ blender --background --factory-startup --python rig.py -- in.glb out.glb <report
   (defaults below; a brief can override them per character as "rig": {...}).
 - Weights: AI meshes are rarely watertight, so Blender's heat weighting fails on them. Heat weights are computed on a
   voxel-remeshed (watertight) proxy and transferred to the real mesh (nearest face, interpolated), then normalized.
+- A mesh from sculpt.py brings its own joints and weights ("no_fit", "depth", "weights" in rig.json): both steps above are skipped.
 - Clips (all loop at 30 fps unless noted): idle (48 f), run (20 f), dash (8 f, once), hit (8 f, once), down (20 f,
   once, ends lying down), revive (16 f, once, down -> up). Run is authored at a fixed pace; the client scales its speed.
 - Extra parts: meshes called "rigid_<bone>_<n>" (zones.py makes them) are bound whole to that bone.
@@ -41,7 +42,7 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 vs = [v.co for v in body.data.vertices]
 xmin, xmax = min(v.x for v in vs), max(v.x for v in vs)
 W, H = xmax - xmin, max(v.z for v in vs)
-cy = sum(v.y for v in vs) / len(vs)  # depth centre (Blender y; the model faces -y)
+cy = cfg.get("depth", sum(v.y for v in vs) / len(vs))  # depth centre (Blender y; the model faces -y)
 
 # --- fit the joints to the mesh (toy proportions vary a lot: Baseline v4's head is 45% of its height) ------------------
 def fit():
@@ -191,90 +192,111 @@ def make_proxy(voxel):
     return px
 
 
-proxy, skin, weighted = None, "envelope-proxy", 0
-for voxel in (f["voxel"] / 2, f["voxel"], 2 * f["voxel"]):
-    if proxy is not None:
-        bpy.data.objects.remove(proxy, do_unlink=True)
-    proxy = make_proxy(voxel)
-    rig.select_set(True)
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-    weighted = sum(1 for v in proxy.data.vertices if len(v.groups))
-    if weighted > 0.9 * len(proxy.data.vertices):
-        skin = f"heat-proxy (voxel {voxel:g} H)"
-        break
-if not skin.startswith("heat"):
-    for g in list(proxy.vertex_groups):
-        proxy.vertex_groups.remove(g)
-    bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
-
-for b in arm.bones:
-    body.vertex_groups.new(name=b.name)
-dt = body.modifiers.new("weights", "DATA_TRANSFER")
-dt.object = proxy
-dt.use_vert_data = True
-dt.data_types_verts = {"VGROUP_WEIGHTS"}
-dt.vert_mapping = "POLYINTERP_NEAREST"
-dt.layers_vgroup_select_src = "ALL"
-dt.layers_vgroup_select_dst = "NAME"
-bpy.ops.object.select_all(action="DESELECT")
-bpy.context.view_layer.objects.active = body
-body.select_set(True)
-bpy.ops.object.modifier_apply(modifier=dt.name)
-# Rigid head: toy heads sit on the shoulders, so heat weighting lets the arm bones drag the head's lower edge (M6 B0,
-# Baseline v4). Above the neck only the head bone counts, blended over +-3% of the height.
-head_vg = body.vertex_groups["head"]
-n0, n1 = (f["neck"] - 0.03) * H, (f["neck"] + 0.03) * H
-# Only the head itself: within the crown's width (measured from the top 8% of the height, +20%). A sunk head sits
-# between shoulder plates at the same height (Bulwark), and a height-only rule glued the plates to the head.
-crown = [abs(v.co.x) for v in body.data.vertices if v.co.z > 0.92 * H]
-head_hw = f.get("head_halfwidth", (max(crown) * 1.2 / W) if crown else 1.0) * W
-for v in body.data.vertices:
-    if v.co.z <= n0 or abs(v.co.x) > head_hw:
-        continue
-    t = min(1.0, (v.co.z - n0) / (n1 - n0))
-    for g in v.groups:
-        g.weight *= 1.0 - t
-    head_vg.add([v.index], t, "ADD")
-bpy.ops.object.vertex_group_normalize_all(lock_active=False)
-# Rigid parts (M6 B0 r3, user: "some of those are just glitchy"): transferred heat weights bleed between touching parts
-# (arm into torso, shoulders into head), which tears the mesh in big poses. Heat only decides which part a vertex
-# belongs to: each vertex goes fully to its strongest bone, then a short smoothing blends the joints only. Vinyl-toy
-# articulation, predictable on every character.
-if f.get("rigid", True):
-    groups = {g.index: g for g in body.vertex_groups}
-    for v in body.data.vertices:
-        if not v.groups:
-            continue
-        best = max(v.groups, key=lambda g: g.weight).group
-        for g in list(v.groups):
-            if g.group != best:
-                groups[g.group].remove([v.index])
-        groups[best].add([v.index], 1.0, "REPLACE")
-    # Joint blend: smooth every group's weights over the mesh edges (the operator's poll fails headless).
+if f.get("weights"):  # sculpt.py made this mesh and knows which bone every point belongs to: no heat, no guessing
     import numpy as np
-    nv, ng = len(body.data.vertices), len(body.vertex_groups)
-    Wt = np.zeros((nv, ng))
+    from mathutils.kdtree import KDTree
+    known = np.load(f["weights"])
+    tree = KDTree(len(known["V"]))
+    for i, p in enumerate(known["V"].tolist()):
+        tree.insert(p, i)
+    tree.balance()
+    for b in arm.bones:
+        body.vertex_groups.new(name=b.name)
     for v in body.data.vertices:
+        for name, w in zip(known["names"].tolist(), known["W"][tree.find(v.co)[1]].tolist()):
+            if w > 1e-3:
+                body.vertex_groups[name].add([v.index], w, "REPLACE")
+    skin, proxy_n, weighted, head_hw = "sculpt", 0, len(body.data.vertices), 0.0
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = body
+    body.select_set(True)
+    bpy.ops.object.vertex_group_limit_total(limit=4)
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+else:
+    proxy, skin, weighted = None, "envelope-proxy", 0
+    for voxel in (f["voxel"] / 2, f["voxel"], 2 * f["voxel"]):
+        if proxy is not None:
+            bpy.data.objects.remove(proxy, do_unlink=True)
+        proxy = make_proxy(voxel)
+        rig.select_set(True)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+        weighted = sum(1 for v in proxy.data.vertices if len(v.groups))
+        if weighted > 0.9 * len(proxy.data.vertices):
+            skin = f"heat-proxy (voxel {voxel:g} H)"
+            break
+    if not skin.startswith("heat"):
+        for g in list(proxy.vertex_groups):
+            proxy.vertex_groups.remove(g)
+        bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
+
+    for b in arm.bones:
+        body.vertex_groups.new(name=b.name)
+    dt = body.modifiers.new("weights", "DATA_TRANSFER")
+    dt.object = proxy
+    dt.use_vert_data = True
+    dt.data_types_verts = {"VGROUP_WEIGHTS"}
+    dt.vert_mapping = "POLYINTERP_NEAREST"
+    dt.layers_vgroup_select_src = "ALL"
+    dt.layers_vgroup_select_dst = "NAME"
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = body
+    body.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+    # Rigid head: toy heads sit on the shoulders, so heat weighting lets the arm bones drag the head's lower edge (M6 B0,
+    # Baseline v4). Above the neck only the head bone counts, blended over +-3% of the height.
+    head_vg = body.vertex_groups["head"]
+    n0, n1 = (f["neck"] - 0.03) * H, (f["neck"] + 0.03) * H
+    # Only the head itself: within the crown's width (measured from the top 8% of the height, +20%). A sunk head sits
+    # between shoulder plates at the same height (Bulwark), and a height-only rule glued the plates to the head.
+    crown = [abs(v.co.x) for v in body.data.vertices if v.co.z > 0.92 * H]
+    head_hw = f.get("head_halfwidth", (max(crown) * 1.2 / W) if crown else 1.0) * W
+    for v in body.data.vertices:
+        if v.co.z <= n0 or abs(v.co.x) > head_hw:
+            continue
+        t = min(1.0, (v.co.z - n0) / (n1 - n0))
         for g in v.groups:
-            Wt[v.index, g.group] = g.weight
-    ed = np.array([e.vertices[:] for e in body.data.edges])
-    deg = np.bincount(ed.ravel(), minlength=nv).astype(float)[:, None]
-    for _ in range(int(f.get("joint_smooth", 3))):
-        acc = np.zeros_like(Wt)
-        np.add.at(acc, ed[:, 0], Wt[ed[:, 1]])
-        np.add.at(acc, ed[:, 1], Wt[ed[:, 0]])
-        Wt = np.where(deg > 0, 0.5 * Wt + 0.5 * acc / np.maximum(deg, 1), Wt)
-    Wt /= np.maximum(Wt.sum(1, keepdims=True), 1e-9)
-    for gi, g in groups.items():
-        col = Wt[:, gi]
-        idx = np.nonzero(col > 1e-3)[0]
-        g.remove(list(range(nv)))
-        for i in idx:
-            g.add([int(i)], float(col[i]), "REPLACE")
-bpy.ops.object.vertex_group_limit_total(limit=4)
-proxy_n = len(proxy.data.vertices)
-bpy.data.objects.remove(proxy, do_unlink=True)
+            g.weight *= 1.0 - t
+        head_vg.add([v.index], t, "ADD")
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+    # Rigid parts (M6 B0 r3, user: "some of those are just glitchy"): transferred heat weights bleed between touching parts
+    # (arm into torso, shoulders into head), which tears the mesh in big poses. Heat only decides which part a vertex
+    # belongs to: each vertex goes fully to its strongest bone, then a short smoothing blends the joints only. Vinyl-toy
+    # articulation, predictable on every character.
+    if f.get("rigid", True):
+        groups = {g.index: g for g in body.vertex_groups}
+        for v in body.data.vertices:
+            if not v.groups:
+                continue
+            best = max(v.groups, key=lambda g: g.weight).group
+            for g in list(v.groups):
+                if g.group != best:
+                    groups[g.group].remove([v.index])
+            groups[best].add([v.index], 1.0, "REPLACE")
+        # Joint blend: smooth every group's weights over the mesh edges (the operator's poll fails headless).
+        import numpy as np
+        nv, ng = len(body.data.vertices), len(body.vertex_groups)
+        Wt = np.zeros((nv, ng))
+        for v in body.data.vertices:
+            for g in v.groups:
+                Wt[v.index, g.group] = g.weight
+        ed = np.array([e.vertices[:] for e in body.data.edges])
+        deg = np.bincount(ed.ravel(), minlength=nv).astype(float)[:, None]
+        for _ in range(int(f.get("joint_smooth", 3))):
+            acc = np.zeros_like(Wt)
+            np.add.at(acc, ed[:, 0], Wt[ed[:, 1]])
+            np.add.at(acc, ed[:, 1], Wt[ed[:, 0]])
+            Wt = np.where(deg > 0, 0.5 * Wt + 0.5 * acc / np.maximum(deg, 1), Wt)
+        Wt /= np.maximum(Wt.sum(1, keepdims=True), 1e-9)
+        for gi, g in groups.items():
+            col = Wt[:, gi]
+            idx = np.nonzero(col > 1e-3)[0]
+            g.remove(list(range(nv)))
+            for i in idx:
+                g.add([int(i)], float(col[i]), "REPLACE")
+    bpy.ops.object.vertex_group_limit_total(limit=4)
+    proxy_n = len(proxy.data.vertices)
+    bpy.data.objects.remove(proxy, do_unlink=True)
 if extras:
     bpy.ops.object.select_all(action="DESELECT")
     for o in extras:

@@ -20,6 +20,14 @@ Spec (art-src/<class>/<name>/sculpt.json), in the model's frame (x = its left, y
           rod {from, to, r, round} (flat ends) · cover {of: shell, grow, within: [parts]} (a plate that hugs a shell)
   paint:  [{color, soft, ...a shape}]: a colour inside a shape, on that shell
 
+A player character (Q-220) sets "joints" instead of "bones", "out", "hero" and "heroTris": the shared biped's joints in the
+model's frame (metres): hip, knee, ankle, chest, neck, shoulder, elbow, hand (heights) and leg_x, shoulder_x, elbow_x,
+hand_x, depth. Parts then name its bones (hips, spine, chest, head, thigh_L, shin_L, upperarm_L, forearm_L). It writes
+one static GLB in one pal_master material plus <out>.joints.npz and <out>.joints.json, from which rig.py takes the exact
+weights and joints. Use shells, not paint, for its colours: a border is then a clean edge. "split": a swatch for a
+shell's x > 0 half, cut exactly along x = 0 (Twin).
+    ... --python sculpt.py -- spec.json out.glb
+
 Bone names follow style-guide section 14 (creature). With jointed limbs the first digit is the limb and the last the
 joint: leg_L00-03 = left front thigh, shin, foot, toe; leg_L10-13 = left hind; one pair of legs is leg_L0-3.
 The game model is flat palette colours (one pal_* material per swatch, by triangle), as the lint asks. The hero model
@@ -73,6 +81,9 @@ def mirrored(items):
     return out
 
 
+J = spec.get("joints")
+if J:  # the shared biped (blender/rig.py makes the bones; here they only collect weights)
+    spec["bones"] = [{"name": n} for n in ("hips", "spine", "chest", "head")] + [{"name": n, "mirror": True} for n in ("thigh_L", "shin_L", "upperarm_L", "forearm_L")]
 BONES = mirrored(spec["bones"])
 NAMES = [b["name"] for b in BONES]
 SHELLS = {s["name"]: dict(s, parts=mirrored(s["parts"]), paint=mirrored(s.get("paint", []))) for s in spec["shells"]}
@@ -322,7 +333,83 @@ def write(path, surfaces):
     print(f"SCULPT {path.name}: {sum(len(s['F']) for s in surfaces)} tris, {len(BONES)} bones, {path.stat().st_size // 1024} KB, {np.round(lo, 3)} to {np.round(hi, 3)}")
 
 
+def halved(V, F):
+    """The mesh with an exact edge loop along x = 0, so two colours can meet in a straight line."""
+    import bmesh
+    me = bpy.data.meshes.new("h")
+    me.from_pydata(V.tolist(), [], F.tolist())
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=(0, 0, 0), plane_no=(1, 0, 0), dist=2e-3)
+    for v in bm.verts:
+        if abs(v.co.x) < 2.1e-3:
+            v.co.x = 0
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.verts.index_update()
+    return np.array([v.co[:] for v in bm.verts]), np.array([[v.index for v in f.verts] for f in bm.faces])
+
+
+def player(dest):
+    """One mesh, one pal_master material (each triangle sits in its swatch's cell), and the sidecars rig.py reads."""
+    pal = json.loads((ROOT / "tools/assetgen/data/palettes/master.json").read_text(encoding="utf-8"))
+    cols, px = pal["columns"], pal["swatch_px"]
+    rows = -(-len(IDS) // cols)
+    share = sum(s.get("share", 1) for s in SHELLS.values())
+    done = []
+    for n, sh in SHELLS.items():
+        V, F = reduced(n, *dense(n), int(spec["tris"] * sh.get("share", 1) / share))
+        if "split" in sh:
+            V, F = halved(V, F)
+        s = finish(n, V, F)
+        if "split" in sh:
+            s["K"][:] = 0
+            s["K"][s["V"][:, 0] > 1e-5, IDS.index(sh["split"])] = 1
+            s["K"][s["V"][:, 0] < -1e-5, IDS.index(sh["color"])] = 1
+        done.append(s)
+    s = join(done)
+    low = s["V"][:, 1].min()
+    s["V"][:, 1] -= low  # feet on the ground
+    pick = s["K"][s["F"]].sum(1).argmax(1)
+    image = bpy.data.images.new("pal_master", cols * px, rows * px, alpha=False)
+    grid = np.ones((rows * px, cols * px, 4), np.float32)
+    for i, name in enumerate(IDS):
+        r, c = divmod(i, cols)
+        grid[(rows - r - 1) * px:(rows - r) * px, c * px:(c + 1) * px, :3] = [int(SWATCH[name][k:k + 2], 16) / 255 for k in (1, 3, 5)]
+    image.pixels[:] = grid.ravel()
+    image.pack()
+    mat = bpy.data.materials.new("pal_master")
+    mat.use_nodes = True
+    bsdf, tex = mat.node_tree.nodes["Principled BSDF"], mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image, tex.interpolation = image, "Closest"
+    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = 1.0, 0.0
+    zup = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)
+    me = bpy.data.meshes.new("body")
+    me.from_pydata(zup(s["V"]).tolist(), [], s["F"].tolist())
+    uv = me.uv_layers.new(name="UVMap")
+    cells = np.stack([(pick % cols + 0.5) / cols, (rows - pick // cols - 0.5) / rows], 1)
+    uv.data.foreach_set("uv", np.repeat(cells, 3, 0).astype(np.float32).ravel())
+    me.materials.append(mat)
+    me.shade_smooth()
+    me.normals_split_custom_set_from_vertices(zup(s["N"]).tolist())
+    o = bpy.data.objects.new("body", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(dest), export_format="GLB", use_selection=True)
+    H, W = s["V"][:, 1].max(), np.ptp(s["V"][:, 0])
+    np.savez(dest.with_suffix(".joints.npz"), V=zup(s["V"]), W=s["W"], names=np.array([n.replace("_L", ".L").replace("_R", ".R") for n in NAMES]))
+    rig = {k: round(float(v / W if k.endswith("_x") else (v - low) / H), 5) for k, v in J.items() if k != "depth"}
+    rig.update(no_fit=True, depth=-J.get("depth", 0.0), weights=str(dest.with_suffix(".joints.npz")))
+    dest.with_suffix(".joints.json").write_text(json.dumps(rig), encoding="utf-8")
+    print(f"SCULPT {dest.name}: {len(s['F'])} tris, {H:.3f} m tall, {W:.3f} wide, {len(set(pick.tolist()))} colours")
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
+if J:
+    player(Path(argv[1]).resolve())
+    sys.exit(0)
 models = []
 total = sum(s.get("share", 1) for s in SHELLS.values())
 for key, budget in (("out", spec["tris"]), ("hero", spec["heroTris"])):
