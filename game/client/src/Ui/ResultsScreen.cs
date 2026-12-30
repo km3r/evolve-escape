@@ -36,6 +36,8 @@ public sealed partial class ResultsScreen
 
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
+    private readonly MenuMouse _mouse = new();
+    private const int AnywhereSpot = 100; // the exits are spots 0–2
     private readonly MenuEdges[] _e = [new(), new(), new(), new()];
     private World? _w;
     private double _time, _openedAt;
@@ -78,11 +80,14 @@ public sealed partial class ResultsScreen
         }
         _layer = new CanvasLayer { Layer = 5, Visible = false };
         parent.AddChild(_layer);
-        _canvas = new UiCanvas(Paint);
+        _canvas = new UiCanvas(c => _mouse.Paint(() => Paint(c)));
         _layer.AddChild(_canvas);
     }
 
     public bool Visible => _layer.Visible;
+
+    /// <summary>For the self-test (RunMouseCheck).</summary>
+    internal MenuMouse Mouse => _mouse;
 
     /// <summary>The device of each slot, for button glyphs.</summary>
     public Func<int, Evolve.Core.Input.DeviceId?> DeviceOf { get; set; } = _ => null;
@@ -233,6 +238,8 @@ public sealed partial class ResultsScreen
     {
         var all = new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000);
         c.DrawRect(all, Ui.ScrimModal);
+        _mouse.Cover();
+        _mouse.Spot(all, AnywhereSpot); // a click anywhere is OK
         Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H)); // the screen under the card is out of play (text-fit probe)
         var entries = CardEntries(w);
         CharacterDef? subject = entries.Select(e => w.Content.CharacterList.FirstOrDefault(x => x.Id == e.Id)).FirstOrDefault(x => x != null);
@@ -314,6 +321,14 @@ public sealed partial class ResultsScreen
                 _toast = $"P{p + 1}'s controller disconnected";
                 _toastUntil = _time + 2;
             }
+        _mouse.Update(_canvas, true);
+        Func<int, MenuButtons> keys = buttons;
+        buttons = p =>
+        {
+            MenuButtons held = keys(p);
+            if (DeviceOf(p) is { Kind: Evolve.Core.Input.DeviceKind.KeyboardMouse } && !held.Suppressed) _mouse.Press(ref held);
+            return held;
+        };
         if (_ending != null) { UpdateEnding(w, delta, buttons); return ResultsAction.None; }
         bool cardClosed = false;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -324,6 +339,11 @@ public sealed partial class ResultsScreen
                 e.Inject(_script[p].Dequeue().ToLowerInvariant() switch { "a" => Btn.A, "b" => Btn.B, "x" => Btn.X, "y" => Btn.Y, "lb" => Btn.LB, "rb" => Btn.RB, "up" => Btn.Up, "down" => Btn.Down, "left" => Btn.Left, "right" => Btn.Right, _ => Btn.Start });
             else if (_time - _openedAt >= Guard && _script[p].Count > 0) _script[p].Dequeue();
             e.Update(buttons(p), (float)delta);
+            if (_mouse.Active && DeviceOf(p) is { Kind: Evolve.Core.Input.DeviceKind.KeyboardMouse })
+            {
+                if (_details[p]) _sheets[p].Point(_mouse.At);
+                else if (!_cardOpen && !_researchModal[p] && _launchBy < 0 && _mouse.Over is >= 0 and < 3 and var exit) (_focus, _focusBy) = (exit, p);
+            }
             if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
             if (_cardOpen)
             {
@@ -461,6 +481,7 @@ public sealed partial class ResultsScreen
         {
             // The whole build, over everything but its own hints.
             Backdrop(c, new Vector2(Ui.W, Ui.H));
+            _mouse.Cover();
             Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H));
             _sheets[0].Draw(c, new Rect2(X0, 24, X1 - X0, 776 - HintH - S3 - 24), w, 0, SheetSize.Wide);
             HintBar(c, new Rect2(X0, 776 - HintH, X1 - X0, HintH), _sheets[0].Hints(), Ui.IsKeyboard(DeviceOf(0)));
@@ -601,6 +622,7 @@ public sealed partial class ResultsScreen
             var r = new Rect2(X0 + i * 422, ExitY, 360, bh);
             bool on = open && i == _focus, off = i == 0 && blocked;
             ListRow(c, r, ExitNames[i], focus: on, disabled: off, reason: off ? $"{Shapes[gone]} P{gone + 1} left" : "");
+            if (open) _mouse.Spot(r, i);
             int by = n == 1 ? 0 : _focusBy;
             if (on && by >= 0) Ui.Draw(c, Ui.Shape(by), r.Position - new Vector2(IconMin, IconMin) * 0.5f, IconMin, Ui.PlayerColor(by));
         }

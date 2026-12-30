@@ -382,6 +382,7 @@ public partial class Main : Node3D
         long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!PlaytestOverlayOpen) _console.Update(); // a backquote typed into a note never opens the console
         _input.KeyboardSuppressed = _console.IsOpen;
+        Ui.Ui.WatchDevices(); // which button pictures to show where no player asked
         bool ptHold = UpdatePlaytest(delta); // a note, survey or tuning panel holds the game and takes the input
         _input.KeyboardSuppressed |= PlaytestOverlayOpen || _ptKeyRelease; // and the key that closed it must be released first
         // Menu sounds (M6 SFX, docs/audio/direction.md §2.7): any open menu, from any connected device, on real time.
@@ -1224,7 +1225,7 @@ public partial class Main : Node3D
     private (string[] Recipes, string[] Seen) _profileSnapshot = ([], []);
 
     private string? ScenarioBanner => _scenario == null ? null
-        : $"PLAYTEST · {_scenario.Title}" + (_scenarioFailed != null ? $"  (setup line '{_scenarioFailed}' failed: started plainly)" : "");
+        : $"SCENARIO · {_scenario.Title}" + (_scenarioFailed != null ? $"  (setup line '{_scenarioFailed}' failed: started plainly)" : "");
 
     /// <summary>Break tips per device (build legibility round 3): on unless this device turned them off at select.</summary>
     private bool TipsOn(Evolve.Core.Input.DeviceId? d) => _settings.TipsFor(Ui.Ui.DeviceKey(d));

@@ -17,7 +17,7 @@ namespace Evolve.Client.Ui;
 /// or ↑ from the top row), cards on a d-pad grid, and detail modals instead of scrolling text (Y; View = the Breakdown).
 /// Destructive actions (replace, combine, fuse, sell) need a hold. Every number comes from a sim query; the sim decides
 /// every outcome and a rejection shows its reason. This file: state, input and actions. The frame is in
-/// BreakScreen.Frame.cs, the section bodies in .Sections.cs and .Trade.cs, the modals in .Modals.cs.
+/// BreakScreen.Frame.cs, the section bodies in .Picks, .Shop, .Build and .Trade.cs, the modals in .Modals.cs, the mouse in .Mouse.cs.
 /// </summary>
 public sealed partial class BreakScreen
 {
@@ -144,7 +144,7 @@ public sealed partial class BreakScreen
     {
         _layer = new CanvasLayer { Layer = 3, Visible = false };
         parent.AddChild(_layer);
-        _canvas = new UiCanvas(Paint);
+        _canvas = new UiCanvas(c => _mouse.Paint(() => Paint(c)));
         _layer.AddChild(_canvas);
     }
 
@@ -258,6 +258,7 @@ public sealed partial class BreakScreen
             OpenBreak(w);
             BuildModels.Warm(w);
             _openedAt = w.IsPrepBreak ? -1 : _time;
+            _mouseFrom = w.IsPrepBreak ? 0 : _time + MouseGuard;
         }
         // After a wave the panels fade in over the arena instead of popping up (playtest 2026-12-24: "wave end jarring").
         float shown = !inBreak || _openedAt < 0 ? 1f : (float)Math.Clamp((_time - _openedAt) / (A11y.ReducedMotion ? RevealSecondsReduced : FadeInSeconds), 0.0, 1.0);
@@ -265,18 +266,28 @@ public sealed partial class BreakScreen
         _wasInBreak = inBreak;
         if (!inBreak)
         {
+            _mouse.Update(_canvas, false);
             if (_layer.Visible) _canvas.QueueRedraw(); // the reveal fade
             return;
         }
         BuildModels.WarmStep();
         bool board = BoardShown(w);
         if (!board && _boardWasShown) foreach (Panel ps in _p) ps.E.Reset(); // the last call's press must not act in the panels
+        int mouse = MouseSlot(w);
+        _mouse.Update(_canvas, mouse >= 0 && _time >= _mouseFrom && !buttons(mouse).Suppressed, delta);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
             Panel s = _p[p];
             RunScript(s, delta);
-            s.E.Update(buttons(p), (float)delta);
+            MenuButtons held = buttons(p);
+            if (p == mouse && !held.Suppressed)
+            {
+                if (board) PointBoard(w, p);
+                else Point(w, p, s);
+                _mouse.Press(ref held);
+            }
+            s.E.Update(held, (float)delta);
             if (board) BoardHandle(w, p);
             else Handle(w, p, s);
         }

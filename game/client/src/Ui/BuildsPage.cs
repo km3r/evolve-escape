@@ -19,6 +19,7 @@ public sealed class BuildsPage
 {
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
+    private readonly MenuMouse _mouse = new();
     private readonly BuildSheet[] _sheets = [new(), new(), new(), new()];
     private readonly MenuEdges[] _edges = [new(), new(), new(), new()];
     private readonly Queue<Btn>[] _script = [new(), new(), new(), new()];
@@ -31,11 +32,15 @@ public sealed class BuildsPage
 
     public bool Visible => _layer.Visible;
 
+    // For the self-test (RunMouseCheck).
+    internal MenuMouse Mouse => _mouse;
+    internal int PageIndex => _sheets[0].PageIndex;
+
     public BuildsPage(Node parent, int layer = 5)
     {
         _layer = new CanvasLayer { Layer = layer, Visible = false };
         parent.AddChild(_layer);
-        _canvas = new UiCanvas(Paint);
+        _canvas = new UiCanvas(c => _mouse.Paint(() => Paint(c)));
         _layer.AddChild(_canvas);
     }
 
@@ -71,11 +76,18 @@ public sealed class BuildsPage
         _time += delta;
         _w = w;
         int result = 0;
+        _mouse.Update(_canvas, true);
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if (!w.IsActive(p)) continue;
             if (_script[p].Count > 0 && _time - _shownAt > 0.2) _edges[p].Inject(_script[p].Dequeue());
-            _edges[p].Update(buttons(p), (float)delta);
+            MenuButtons held = buttons(p);
+            if (DeviceOf(p) is { Kind: DeviceKind.KeyboardMouse })
+            {
+                _mouse.Press(ref held);
+                if (_mouse.Active) _sheets[p].Point(_mouse.At);
+            }
+            _edges[p].Update(held, (float)delta);
             if (_edges[p].Pressed(Btn.Start)) result = 2;
             else if ((_edges[p].Pressed(Btn.B) || _edges[p].Pressed(Btn.View)) && result == 0) result = 1;
             else _sheets[p].Update(_edges[p]);

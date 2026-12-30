@@ -9,7 +9,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// PLAYTEST › TUNING &amp; TOOLS (docs/tech/playtest-tools.md): start-of-run tuning knobs (tuning.json), the pulse survey
+/// SCENARIOS › TUNING &amp; TOOLS (docs/tech/playtest-tools.md): start-of-run tuning knobs (tuning.json), the pulse survey
 /// mode and where the session folders are. A on the entry edits the pane: ↑↓ row, ◀▶ change, A on "Reset" or "Open
 /// folder", B back to the list. Values are saved in the playtest prefs (never the profile) and apply from the next run.
 /// </summary>

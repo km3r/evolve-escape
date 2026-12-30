@@ -4,7 +4,7 @@
     "action/play":     { "order": 10, "label": "PLAY",     "help": "" },
     "screen/lab":      { "order": 20, "label": "LAB",      "help": "Research data to spend · ", "shownWhen": "cond/lab-host" },
     "screen/codex":    { "order": 25, "label": "CODEX",    "help": "Everything you've unlocked, discovered and met", "shownWhen": "cond/codex-host" },
-    "screen/playtest": { "order": 30, "label": "PLAYTEST", "help": "", "shownWhen": "cond/playtest-scenarios", "badge": "TEMP" },
+    "screen/playtest": { "order": 30, "label": "SCENARIOS", "help": "", "shownWhen": "cond/playtest-scenarios", "badge": "TEMP" },
     "screen/help":     { "order": 40, "label": "HELP",     "help": "" },
     "screen/settings": { "order": 50, "label": "SETTINGS", "help": "" },
     "action/quit":     { "order": 60, "label": "QUIT",     "help": "", "hold": true }

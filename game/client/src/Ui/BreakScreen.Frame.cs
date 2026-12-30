@@ -14,14 +14,11 @@ namespace Evolve.Client.Ui;
 
 /// <summary>
 /// The break frame (mockups.md "Simplify pass" S.4, Approved 2026-12-22): one frame per player from the kit, a header with
-/// shape, tabs, money and the one READY, the request / nudge banner, the strip above the hints (weapons, or body and
-/// strains, or nothing), the hint bar, and at 2P+ the shared strip. Every rectangle here is in design pixels, not panel-local.
+/// shape, tabs, money and the one READY, the request / nudge banner, the strip of your weapons above the hints (TRADE),
+/// the hint bar, and at 2P+ the shared strip. Every rectangle here is in design pixels, not panel-local.
 /// </summary>
 public sealed partial class BreakScreen
 {
-    /// <summary>What the strip above the hints shows: your weapons where they matter, body + strain rings where a mutation or craft does.</summary>
-    private enum StripKind { None, Weapons, Body }
-
     private static readonly string[] ShapeMarks = ["●", "▲", "■", "◆"]; // a player's shape inside a line of text
 
     /// <summary>One player's regions at this player count, text size and section.</summary>
@@ -30,20 +27,16 @@ public sealed partial class BreakScreen
         public int N;
         public Rect2 Frame, Ready, Tabs, Section, Strip, Hints;
         public Rect2? Banner;
-        public StripKind Kind;
+        /// <summary>Your weapons above the hints: TRADE only, the other sections show what you hold themselves.</summary>
+        public bool Weapons;
         public float Head;
         public bool Large => N == 1;
         public bool Small => N >= 3;
+        /// <summary>A half or the whole screen: PICKS and SHOP have room for pictures, more words and your weapons' names.</summary>
+        public bool Roomy => N <= 2;
         /// <summary>The top bar's text size.</summary>
         public int HeadText => Large ? TLabel : TMin;
 
-        /// <summary>1–2P's cards; a quarter has tiles of its own (ShopPage).</summary>
-        public float CardH => 300;
-        /// <summary>The button row under the cards (Reroll, the charge buy).</summary>
-        public float BtnH => MathF.Max(40, Line(TLabel) + 9);
-        public float BtnY => Section.Position.Y + CardH + S4;
-        /// <summary>The first line under the button row (1–2P).</summary>
-        public float FocusY => BtnY + BtnH + 20;
         /// <summary>A modal inside the panel: from under the header to the hints.</summary>
         public Rect2 Modal
         {
@@ -75,20 +68,11 @@ public sealed partial class BreakScreen
 
     private static Rect2 R(RectF r) => new(r.X, r.Y, r.W, r.H);
 
-    private static StripKind StripFor(World w, int p, int section) =>
-        w.IsPrepBreak ? StripKind.None : section switch
-        {
-            0 or 1 when w.Setup.PlayerCount >= 3 => StripKind.None, // a quarter's picks and shop have what you hold in their bottom row
-            0 => w.CurrentOffer(p) is { Kind: PickKind.Mutation } ? StripKind.Body : StripKind.None, // a stat pick doesn't need your build (S-d)
-            1 or TradeSection => StripKind.Weapons,
-            _ => StripKind.None, // BUILD shows the body itself
-        };
-
     private Lay LayoutFor(World w, int p)
     {
         int n = w.Setup.PlayerCount;
         bool large = n == 1;
-        var l = new Lay { N = n, Frame = large ? new Rect2(26, 14, 1228, 772) : R(Quad(n).Panels[p].Rect), Kind = StripFor(w, p, _p[p].Section) };
+        var l = new Lay { N = n, Frame = large ? new Rect2(26, 14, 1228, 772) : R(Quad(n).Panels[p].Rect), Weapons = !w.IsPrepBreak && _p[p].Section == TradeSection };
         Rect2 fr = l.Frame;
         l.Head = large ? MathF.Max(52, FrameHeader) : FrameHeader;
         float rh = MathF.Min(36, l.Head - 8), rw = large ? MathF.Max(132, Ui.Width("READY", TLabel, Ui.Bold) + IconMin + S2 * 3) : Ui.Width("READY", TMin, Ui.Bold) + IconMin + S2 * 2 + S1;
@@ -98,7 +82,7 @@ public sealed partial class BreakScreen
         l.Hints = new Rect2(x, (large ? 768 : fr.End.Y - S2) - hintH, width, hintH);
         float stripH = large ? 48 : MathF.Max(28, Line(TMin) + 6);
         l.Strip = new Rect2(x, l.Hints.Position.Y - (large ? 22 : S1) - stripH, width, stripH);
-        float end = l.Kind == StripKind.None ? l.Hints.Position.Y : l.Strip.Position.Y - (large && l.Kind == StripKind.Weapons ? Line(TMin) + 2 : 0);
+        float end = !l.Weapons ? l.Hints.Position.Y : l.Strip.Position.Y - (large ? Line(TMin) + 2 : 0);
         float bannerH = n > 1 && (NudgeFor(w, p) != null || RequestFor(w, p) != null) ? MathF.Max(32, Line(TMin) + 10) : 0;
         if (bannerH > 0) l.Banner = new Rect2(x, top - S1, width, bannerH);
         l.Tabs = HeaderTabs(w, p, l);
@@ -232,6 +216,7 @@ public sealed partial class BreakScreen
         // At the nudge's 0 the frame pulses (the kit: a static 3 px frame with reduced motion).
         PlayerFrame(c, l.Frame, p, nudge is 0f ? FrameState.Nudged : FrameState.Active, "", _time, kb, l.Head);
         Header(c, w, p, l);
+        Spot(kb, l.Ready, ReadySpot);
         if (l.Banner is Rect2 br)
         {
             if (RequestFor(w, p) is Request req) RequestBanner(c, br, p, req, s.Banner && s.Modal == Modal.None, w, kb);
@@ -240,14 +225,13 @@ public sealed partial class BreakScreen
         TabRow(c, w, p, l, s, kb);
         List<Item> items = Items(w, p, s.Section, l);
         Item? cur = items.Count > 0 && !s.Banner ? Focused(s, items) : null; // the request banner holds the focus
+        ItemSpots(kb, items); // before the section draws its keys over them
         bool dim = s.Modal != Modal.None;
-        if (l.Kind != StripKind.None) BuildStrip(c, w, p, l, cur);
+        if (l.Weapons) BuildStrip(c, w, p, l);
         switch (s.Section)
         {
-            case 0 when l.Small: DrawPickPage(c, w, p, l, items, cur, kb); break;
-            case 0: DrawPicks(c, w, p, l, items, cur, dim); break;
-            case 1 when l.Small: DrawShopPage(c, w, p, l, items, cur, kb); break;
-            case 1: DrawShop(c, w, p, l, items, cur, dim); break;
+            case 0: DrawPickPage(c, w, p, l, items, cur, kb); break;
+            case 1: DrawShopPage(c, w, p, l, items, cur, kb); break;
             case 2: DrawBuild(c, w, p, l, cur, kb); break;
             case ReadySection: DrawReady(c, w, p, l, items, cur); break;
             case TradeSection: DrawTrade(c, w, p, l, items, cur); break;
@@ -257,12 +241,17 @@ public sealed partial class BreakScreen
         }
         if (!dim && !s.Explain) TipLine(c, w, p, l, cur);
         Hints(c, w, p, l, s, cur, kb);
-        if (dim) DrawModal(c, w, p, l, s, kb);
-        else if (s.Explain) Explain(c, w, p, l, s);
+        if (dim)
+        {
+            if (kb) _mouse.Cover(new Rect2(l.Frame.Position, new Vector2(l.Frame.Size.X, l.Hints.Position.Y - l.Frame.Position.Y)));
+            DrawModal(c, w, p, l, s, kb);
+        }
+        else if (s.Explain) Explain(c, w, p, l, s, kb);
         if (_time < s.ToastUntil)
         {
             // Over the button row, never the cards (S.4); a section with no button row: along its bottom edge.
-            float y = !dim && l.Small && s.Section is 0 or 1 ? l.Section.End.Y - ToastH : !dim && s.Section is 0 or 1 ? l.BtnY + (l.BtnH - ToastH) / 2 : l.Hints.Position.Y - S1 - ToastH;
+            float y = !dim && l.Roomy && s.Section is 0 or 1 ? (s.Section == 0 && w.CurrentOffer(p) is PickOffer on ? PickPageFor(w, l, on) : ShopPageFor(w, p, l)).Foot.Position.Y
+                : !dim && l.Small && s.Section is 0 or 1 ? l.Section.End.Y - ToastH : l.Hints.Position.Y - S1 - ToastH;
             Kit.Kit.Toast(c, new Rect2(l.Section.Position.X, y, l.Section.Size.X, ToastH), s.Toast, p);
         }
     }
@@ -319,38 +308,17 @@ public sealed partial class BreakScreen
 
     // ================================================================== the strip
 
-    /// <summary>
-    /// One component at every count: your weapons on one line each (1P: a caps label above, cells aligned under the cards;
-    /// the ones the focused offer touches are outlined), or your body and strain rings with pips, no words.
-    /// </summary>
-    private void BuildStrip(CanvasItem c, World w, int p, Lay l, Item? cur)
+    /// <summary>Your weapons on one line each, at every count.</summary>
+    private static void BuildStrip(CanvasItem c, World w, int p, Lay l)
     {
         Rect2 r = l.Strip;
-        if (l.Kind == StripKind.Body)
-        {
-            float h = r.Size.Y, s = l.Large ? IconCard : IconMin, x = r.Position.X + S1;
-            x += Ui.BodySlot(c, r.Position + new Vector2(S1, 0), h, null, Occupied(w, p)) + S4;
-            foreach (StrainRow st in StrainRows(w, p))
-            {
-                int of = st.Strain.Sets.Length > 0 ? st.Strain.Sets.Max(z => z.Count) : st.Count;
-                float need = s + S1 + PipsWidth(s, of);
-                if (x + need > r.End.X) break;
-                Ui.TagMark(c, st.Strain.Tag, new Vector2(x, r.Position.Y + (h - s) / 2), s);
-                Ui.Pips(c, new Vector2(x + s + S1, r.Position.Y + (h - s) / 2), s, Math.Min(st.Count, of), of, Ui.Txt);
-                x += need + S4;
-            }
-            return;
-        }
         if (l.Large) Caps(c, new Vector2(r.Position.X, r.Position.Y - Line(TMin) - 2), "Your weapons", r.Size.X);
-        HashSet<int> touched = OutlineFor(w, p, cur);
         int slots = w.SlotsShown(p);
         Rect2[] cells = StripCells(l, slots);
         for (int i = 0; i < slots; i++)
         {
             if (i >= w.WeaponCount(p)) { Dashed(c, cells[i], Ui.LineIdle); continue; }
-            bool focus = cur is { Kind: Kind.Tile } f && f.Index == i;
-            WeaponCell(c, w, p, cells[i], i, l.Large ? TLabel : TMin, focus);
-            if (touched.Contains(i) && !focus) Ui.Frame(c, cells[i].Grow(2), Ui.Txt, FrameW, RSm + 2);
+            WeaponCell(c, w, p, cells[i], i, l.Large ? TLabel : TMin);
         }
     }
 
@@ -363,13 +331,12 @@ public sealed partial class BreakScreen
     private static string TierWord(World w, WeaponSlot ws) => $"{(IsEvolved(w, ws.Weapon) ? "E" : "T")}{ws.Tier}";
 
     /// <summary>A held weapon on one line: "Cryo GL T3" and its element (striped = a mutation gave it).</summary>
-    private void WeaponCell(CanvasItem c, World w, int p, Rect2 r, int index, int size, bool focus, bool target = false)
+    private static void WeaponCell(CanvasItem c, World w, int p, Rect2 r, int index, int size)
     {
         WeaponSlot ws = w.WeaponAt(p, index);
         WeaponDef wd = w.Content.WeaponList[ws.Weapon];
         (string? elem, bool filled) = ElementOf(w, p, ws.Weapon);
-        Ui.Box(c, r, Ui.Tile, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RSm);
-        if (target) for (int k = 0; k < 2; k++) Ui.Frame(c, r.Grow(1 + k * 3), Ui.Txt2, 1, RSm + k * 3);
+        Ui.Box(c, r, Ui.Tile, Ui.LineIdle, Hair, RSm);
         bool large = size > TMin;
         float h = r.Size.Y, pad = large ? S3 : S1 + 1, ew = elem != null ? IconMin + (large ? S2 : 2) : 0, room = r.Size.X - 2 * pad - ew;
         string tier = TierWord(w, ws), word = wd.ShortDisplay.Split(' ')[0];
@@ -377,7 +344,6 @@ public sealed partial class BreakScreen
         string shown = Ui.First(room, size, Ui.Bold, $"{wd.ShortDisplay} {tier}", $"{word} {tier}", word);
         Ui.TextMid(c, r.Position + new Vector2(pad, 0), h, shown, size, Ui.Txt, Ui.Bold, room);
         if (elem != null) Ui.Element(c, elem, new Vector2(r.End.X - pad - IconMin, r.Position.Y + (h - IconMin) / 2), IconMin, filled);
-        if (focus) SellBar(c, r, p);
     }
 
     private static (string? Tag, bool Filled) ElementOf(World w, int p, int weapon)
@@ -451,21 +417,11 @@ public sealed partial class BreakScreen
         if (cur is Item it)
             switch (it.Kind)
             {
-                case Kind.PickCard: h.Add(("A", "Pick")); h.Add(("Y", "About this")); break;
-                case Kind.PickReroll: case Kind.ShopReroll: h.Add(("A", "Reroll")); break;
-                case Kind.ShopCard:
-                    h.Add(("A", w.ShopFusePartner(p, it.Index) >= 0 ? "Preview" : "Buy"));
-                    h.Add(("X", "Lock"));
-                    h.Add(("Y", "About this"));
-                    break;
-                case Kind.Tile:
-                    if (s.Section != 2) h.Add(("hold X", $"Sell ◎{w.SellValue(p, it.Index)}")); // BUILD's box says it, and what A does
-                    h.Add(("Y", "About this"));
-                    break;
+                case Kind.PickCard: case Kind.ShopCard: case Kind.Tile: h.Add(("Y", "About this")); break; // the box says what A and X do
                 case Kind.Slot when !EmptySlot(w, p, it): case Kind.Owned: h.Add(("Y", "About this")); break;
-                case Kind.ChargeBuy: h.Add(w.PendingChargeBuy is ChargePurchase cp && cp.Initiator == p ? ("X", "Cancel") : ("A", "Buy")); break;
                 case Kind.TradeCard: h.Add(("A", "Open")); h.Add(("Y", "About this")); break;
                 case Kind.TradeOut: h.Add(("X", "Cancel")); break;
+                case Kind.TradeIn: h.Add(("A", "Yes")); h.Add(("X", "No")); break;
                 case Kind.Ready:
                     h.Add(w.IsReady(p) ? ("B", "Not ready") : ("A", "Ready"));
                     if (w.VoteSlot >= 0 && (w.Setup.PlayerCount == 1 || w.VoteOf(p) >= 0)) h.Add(("X", w.Setup.PlayerCount == 1 ? "Vote" : "Clear vote"));

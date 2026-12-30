@@ -143,7 +143,7 @@ public sealed partial class BreakScreen
         s.Pages = pages.Count;
         s.Page = Math.Clamp(s.Page, 0, s.Pages - 1);
         Rect2 box = max;
-        if (!l.Small && pages.Count == 1) box = new Rect2(max.Position, new Vector2(max.Size.X, Math.Clamp(y + chrome + hold + S2, MathF.Min(max.Size.Y, l.N == 2 ? l.BtnY + l.BtnH + S4 - max.Position.Y : 200), max.Size.Y)));
+        if (!l.Small && pages.Count == 1) box = new Rect2(max.Position, new Vector2(max.Size.X, Math.Clamp(y + chrome + hold + S2, MathF.Min(max.Size.Y, l.N == 2 ? 380 : 200), max.Size.Y)));
         Ui.Box(c, box, Ui.ModalBg with { A = 1f }, null, 0, RLg); // opaque: nothing shows through
         float dots = pages.Count > 1 ? pages.Count * 16 + S2 : 0;
         Rect2 b = Modal_(c, box, Ui.First(box.Size.X - 2 * S4 - dots, TLabel, Ui.Bold, m.Title), s.Page, s.Pages);
@@ -155,14 +155,18 @@ public sealed partial class BreakScreen
             if (first && ln.Tag != null) Ui.TagMark(c, ln.Tag, new Vector2(at.X, iy), IconMin, ln.IconColor);
             else if (first && ln.Slot != null) Ui.BodySlot(c, new Vector2(at.X, iy), IconMin, ln.Slot);
             else if (first && ln.Icon != G.None) Ui.Draw(c, ln.Icon, new Vector2(at.X, iy), IconMin, ln.IconColor ?? ln.Color);
-            Ui.Text(c, at + new Vector2(indent, 0), text, size, ln.Color, ln.Bold ? Ui.Bold : null, width - indent);
+            float used = Ui.Text(c, at + new Vector2(indent, 0), text, size, ln.Color, ln.Bold ? Ui.Bold : null, width - indent);
+            if (kb && text.StartsWith("◀▶", StringComparison.Ordinal)) MenuMouse.Painting?.Arrows(new Rect2(at, new Vector2(used, Line(size))), Ui.Width("◀", size, Ui.Bold));
         }
+        if (hold > 0) Spot(kb, new Rect2(b.Position.X, box.End.Y - S2 - HoldH, width, HoldH), HoldSpot);
         if (hold > 0)
             HoldButton(c, new Rect2(b.Position.X, box.End.Y - S2 - HoldH, width, HoldH), m.Hold, MathF.Min(1f, s.E.HeldFor(Btn.A) / MenuEdges.HoldSeconds), false, m.Irreversible, true, kb);
         else if (s.Modal == Modal.Detail && l.Large) // the neighbours, outside the box
         {
             Ui.TextMid(c, new Vector2(box.Position.X - 34, box.Position.Y), box.Size.Y, "◀", TBody, Ui.Txt2);
             Ui.TextMid(c, new Vector2(box.End.X + S3, box.Position.Y), box.Size.Y, "▶", TBody, Ui.Txt2);
+            Tap(kb, new Rect2(box.Position.X - 60, box.Position.Y, 56, box.Size.Y), "Left");
+            Tap(kb, new Rect2(box.End.X + 4, box.Position.Y, 56, box.Size.Y), "Right");
         }
     }
 

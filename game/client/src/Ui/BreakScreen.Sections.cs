@@ -11,8 +11,8 @@ using static Evolve.Client.Ui.Kit.Kit;
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// The break's section bodies (mockups.md S.4): PICKS and SHOP at 1–2P (3–4P: BreakScreen.Picks.cs and BreakScreen.Shop.cs) and the READY checklist. One question per screen and
-/// each fact once; what a card leaves out is in its Details (Y) or the Breakdown (View). BUILD is in BreakScreen.Build.cs, TRADE in BreakScreen.Trade.cs.
+/// The break's section bodies (mockups.md S.4): the focus grid, words the sections share, and the READY checklist. One question per screen and
+/// each fact once; what a card leaves out is in its Details (Y) or the Breakdown (View). BUILD is in BreakScreen.Build.cs, PICKS, SHOP and TRADE in their own files.
 /// </summary>
 public sealed partial class BreakScreen
 {
@@ -25,26 +25,9 @@ public sealed partial class BreakScreen
         switch (section)
         {
             case 0:
-                if (w.CurrentOffer(p) is not PickOffer offer) break;
-                if (l.Small) { PickPageItems(items, w, p, l, offer); break; }
-                Rect2[] picks = Cells(sec, offer.Cards.Count, l.CardH);
-                for (int i = 0; i < picks.Length; i++) items.Add(new Item(Kind.PickCard, i, 0, i, picks[i]));
-                // Before W1 there's no money, so no reroll to offer (S.4 PREP).
-                if (!w.IsPrepBreak || w.Currency(p) >= w.RerollCost(p, offer.Kind)) items.Add(new Item(Kind.PickReroll, 0, 1, 0, Button(l, sec.Position.X, RerollText(l, w.RerollCost(p, offer.Kind)))));
+                if (w.CurrentOffer(p) is PickOffer offer) PickPageItems(items, w, p, l, offer);
                 break;
-            case 1 when l.Small: ShopPageItems(items, w, p, l); break;
-            case 1:
-                ReadOnlySpan<ShopOffer?> offers = w.ShopOffers(p);
-                Rect2[] cards = ShopCells(l, offers.Length);
-                for (int i = 0; i < offers.Length; i++)
-                    if (offers[i] != null) items.Add(new Item(Kind.ShopCard, i, 0, i, cards[i]));
-                Rect2 reroll = Button(l, sec.Position.X, RerollText(l, w.ShopRerollCost(p)));
-                items.Add(new Item(Kind.ShopReroll, 0, 1, 0, reroll));
-                if (w.ChargeOfferNow.Offered) // the team revive charge, right of Reroll (M5 Issue 3)
-                    items.Add(new Item(Kind.ChargeBuy, 0, 1, 1, Button(l, reroll.End.X + S2, ChargeText(w, p).Text)));
-                if (l.N == 2) // the strip's weapons sell from here too, as before
-                    foreach (Item it in StripCells(l, w.SlotsShown(p)).Take(w.WeaponCount(p)).Select((r, i) => new Item(Kind.Tile, i, 2, i, r))) items.Add(it);
-                break;
+            case 1: ShopPageItems(items, w, p, l); break;
             case 2: BuildItems(items, w, p, l); break;
             case ReadySection:
             {
@@ -59,31 +42,12 @@ public sealed partial class BreakScreen
         return items;
     }
 
-    /// <summary>A button in the row under the cards, as wide as its words.</summary>
-    private static Rect2 Button(Lay l, float x, string label) => new(x, l.BtnY, MathF.Min(Ui.Width(label, TLabel, Ui.Bold) + 2 * S3 + 1, l.Section.End.X - x), l.BtnH);
-
     /// <summary>"↻ Reroll ◎4" (the glyph and the price at 3–4P). The next price shows after you reroll.</summary>
     private static string RerollText(Lay l, int cost) => l.Small ? $"↻ ◎{cost}" : $"↻ Reroll ◎{cost}";
-
-    private static Rect2[] ShopCells(Lay l, int offers) => Cells(l.Section, offers, l.CardH);
 
     private static bool On(Item? cur, Item it) => cur is Item f && f.Kind == it.Kind && f.Index == it.Index;
 
     // ================================================================== shared pieces
-
-    /// <summary>1–2P: the lines under the buttons, what it does (wrapped to two lines) then what changes. Returns their bottom.</summary>
-    private static float FocusLines(CanvasItem c, Lay l, float y, string does, string change)
-    {
-        Rect2 s = l.Section;
-        float end = s.End.Y;
-        if (does.Length > 0)
-        {
-            Ui.Block b = SentenceBlock(does, TBody, s.Size.X, MathF.Min(Line(TBody) * 3 + 2, end - y - (change.Length > 0 ? Line(TBody) + S1 : 0)));
-            y += Ui.Draw(c, new Vector2(s.Position.X, y), b, Ui.Txt, s.Size.X) + S1;
-        }
-        if (change.Length > 0) { Ui.Text(c, new Vector2(s.Position.X, y), change, TBody, Ui.Txt, Ui.Bold, s.Size.X); y += Line(TBody); }
-        return y;
-    }
 
     private static string[] Sentences(string s) => [.. s.Split(". ", StringSplitOptions.RemoveEmptyEntries).Select(x => x.TrimEnd('.').Trim()).Where(x => x.Length > 0)];
 
@@ -96,131 +60,7 @@ public sealed partial class BreakScreen
         return b;
     }
 
-    /// <summary>What a card does, its trade-off on its own "▼" line (the kit draws it apart): "+20% damage" / "▼ −10 max HP".</summary>
-    private static string WithTradeOff(string text)
-    {
-        string[] parts = Sentences(text);
-        bool Loss(string s) => s.StartsWith('-') || s.Contains(" deal -", StringComparison.Ordinal);
-        string[] losses = [.. parts.Where(Loss)], rest = [.. parts.Where(s => !Loss(s))];
-        if (losses.Length == 0 || rest.Length == 0) return text;
-        return string.Join(". ", rest) + (rest.Length > 1 ? "." : "") + "\n▼ " + string.Join(" · ", losses).Replace('-', '−');
-    }
-
-    /// <summary>"0 → 2 Armor", losses first, as many as fit on the line. Returns whether any changed.</summary>
-    private static bool Deltas(CanvasItem c, Rect2 r, IReadOnlyList<StatChange> changes)
-    {
-        float x = r.Position.X;
-        bool any = false;
-        foreach (StatChange ch in Ordered(changes))
-        {
-            string words = ChangeOf(ch);
-            Font? face = ch.After < ch.Before ? Ui.Bold : null;
-            float width = Ui.Width(words, TMin, face);
-            if (any && x + width > r.End.X) break;
-            Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, words, TMin, Ui.Txt, face, MathF.Max(8, r.End.X - x));
-            x += width + S5;
-            any = true;
-        }
-        return any;
-    }
-
     // ================================================================== PICKS
-
-    private void DrawPicks(CanvasItem c, World w, int p, Lay l, List<Item> items, Item? cur, bool dim)
-    {
-        if (w.CurrentOffer(p) is not PickOffer offer)
-        {
-            string next = $"next at Lv {w.Level(p) + 1}";
-            if (w.IsPrepBreak) EmptyState(c, new Rect2(l.Section.Position, new Vector2(l.Section.Size.X, l.CardH)), "Starting picks done");
-            else EmptyState(c, new Rect2(l.Section.Position, new Vector2(l.Section.Size.X, l.CardH)), $"No picks waiting · {next}", "No picks waiting");
-            return;
-        }
-        bool shown = true;
-        foreach (Item it in items)
-        {
-            if (it.Kind == Kind.PickCard)
-            {
-                bool all = PickCard(c, w, p, l, offer, it, On(cur, it), dim);
-                if (On(cur, it)) shown = all;
-                continue;
-            }
-            int cost = w.RerollCost(p, offer.Kind);
-            ListRow(c, it.Rect, RerollText(l, cost), focus: On(cur, it), disabled: w.Currency(p) < cost);
-        }
-        if (dim || cur is not { Kind: Kind.PickCard } ci) return;
-        PickCard card = offer.Cards[ci.Index];
-        var (added, removed) = w.OfferModifiers(p, ci.Index);
-        IReadOnlyList<StatChange> changes = w.PreviewStats(p, added, removed);
-        if (offer.Kind == PickKind.Stat)
-        {
-            // What the stat does, then now → after.
-            Deltas(c, new Rect2(l.Section.Position.X, FocusLines(c, l, l.FocusY, StatWords(w, card.Id), ""), l.Section.Size.X, Line(TMin)), changes);
-            return;
-        }
-        // A mutation or bonus item: only what its card had no room for, and what taking it replaces.
-        string does = offer.Kind == PickKind.Item ? w.Content.Item(card.Id).Description : w.Content.Mutation(card.Id).Description;
-        string replaces = w.ReplacedBy(p, card.Id) is string old ? $"Replaces {w.Content.Mutation(old).Display}"
-            : offer.Kind == PickKind.Mutation && w.Content.Mutation(card.Id).UpgradeOf is string mk1 ? $"Upgrades your {w.Content.Mutation(mk1).Display}" : "";
-        if (offer.Kind == PickKind.Item) FocusLines(c, l, l.FocusY, shown ? "" : does, replaces);
-        else
-        {
-            // 1–2P: the mutation in focus, under the cards: what its card had no room for, what it replaces, then its strain and sets.
-            PickInfo q = PickInfoFor(w, p, l, ci.Index, shown);
-            if (q.Rows.Count == 0) return;
-            Ui.Box(c, q.Box, Ui.Tile, null, 0, RSm);
-            foreach ((Line ln, Ui.Block b, float ry) in q.Rows)
-            {
-                float rx = q.Box.Position.X + S3, iy = ry + (Line(q.Size) - IconMin) / 2;
-                if (ln.Tag != null) Ui.TagMark(c, ln.Tag, new Vector2(rx, iy), IconMin);
-                else if (ln.Icon != G.None) Ui.Draw(c, ln.Icon, new Vector2(rx, iy), IconMin, ln.IconColor ?? ln.Color);
-                Ui.Draw(c, new Vector2(rx + Indent(ln), ry), b, ln.Color, q.Box.Size.X - 2 * S3 - Indent(ln));
-            }
-        }
-    }
-
-    private static float Indent(Line ln) => ln.Tag != null || ln.Icon != G.None ? IconMin + S2 : 0;
-
-    /// <summary>The box under the picks (1–2P): its rows and their text size.</summary>
-    private readonly record struct PickInfo(Rect2 Box, int Size, List<(Line L, Ui.Block Text, float Y)> Rows);
-
-    /// <summary>
-    /// The box for one mutation card. It leaves the help line its row while everything fits above it; short of room the text
-    /// steps down, then it takes that row too. A line that still has no room is left to "About this".
-    /// </summary>
-    private static PickInfo PickInfoFor(World w, int p, Lay l, int index, bool shown)
-    {
-        string id = w.CurrentOffer(p)!.Cards[index].Id;
-        MutationDef m = w.Content.Mutation(id);
-        var lines = new List<Line>();
-        if (!shown) lines.Add(new(m.Description, Ui.Txt));
-        if (w.ReplacedBy(p, id) is string old) lines.Add(new($"Replaces {w.Content.Mutation(old).Display}", Ui.Txt, Icon: G.Ban, Bold: true));
-        else if (m.UpgradeOf is string mk1) lines.Add(new($"Upgrades your {w.Content.Mutation(mk1).Display}", Ui.Txt, Bold: true));
-        lines.AddRange(StrainLines(w, p, m));
-        if (l.Large) // 1P has the room for the rest of "About this": your stats, and what it does with your build
-        {
-            var (added, removed) = w.OfferModifiers(p, index);
-            string stats = string.Join(" · ", Ordered(w.PreviewStats(p, added, removed)).Select(Delta)), build = AffectedWeapons(w, p, m.Modifiers, m.Fill?.Element, m.Fill?.Filter) is { Count: > 0 } touched ? WeaponsWords(touched) : string.Join(" · ", BuildWords(w, p, index).Distinct().Select(Cap));
-            if (stats.Length > 0) lines.Add(new(stats, Ui.Txt));
-            if (build.Length > 0) lines.Add(new(build, Ui.Txt));
-        }
-        float top = w.IsPrepBreak ? l.BtnY : l.FocusY - S2, end = l.Section.End.Y, tip = Line(TMin) + S2, width = l.Section.Size.X - 2 * S3; // the prep break has no button row
-        PickInfo best = default;
-        foreach ((int size, float bottom) in new[] { (TBody, end - tip), (TMin, end - tip), (TMin, end) })
-        {
-            var rows = new List<(Line, Ui.Block, float)>();
-            float y = top + S2;
-            foreach (Line ln in lines)
-            {
-                Ui.Block b = Ui.Layout(ln.Text, size, width - Indent(ln), bottom - S2 - y, ln.Bold ? Ui.Bold : null);
-                if (!b.Fits) break;
-                rows.Add((ln, b, y));
-                y += b.Height + S1;
-            }
-            best = new(new Rect2(l.Section.Position.X, top, l.Section.Size.X, y - S1 + S2 - top), size, rows);
-            if (rows.Count == lines.Count) break;
-        }
-        return best;
-    }
 
     /// <summary>What a mutation on offer does with what you hold: pairings (its strain and sets have their own lines), then the weapons it changes.</summary>
     private static IEnumerable<string> BuildWords(World w, int p, int index)
@@ -247,73 +87,7 @@ public sealed partial class BreakScreen
         return "";
     }
 
-    /// <summary>One offer card; returns whether it shows all of what it does.</summary>
-    private static bool PickCard(CanvasItem c, World w, int p, Lay l, PickOffer offer, Item it, bool focus, bool dim)
-    {
-        PickCard card = offer.Cards[it.Index];
-        Rect2 r = it.Rect;
-        CardState st = dim ? CardState.Dimmed : focus ? CardState.Focus : CardState.None;
-        if (offer.Kind == PickKind.Stat)
-        {
-            string name = w.Content.Stats.Contains(card.Id) ? w.Content.Stats.Get(card.Id).Display : card.Id;
-            return Card(c, r, CardKind.Stat, st, name, 0, value: BreakSections.Describe(w.Content, card).Split(' ')[0]);
-        }
-        if (offer.Kind == PickKind.Item)
-        {
-            ItemDef item = w.Content.Item(card.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, 0, shortName: BuildSheet.ShortName(item.Display), value: "", detail: WithTradeOff(item.Description), detailShort: item.Short, picture: Ui.PictureOf(item));
-        }
-        MutationDef m = w.Content.Mutation(card.Id);
-        bool implant = m.Kind == MutationKind.Implant;
-        string ribbon = w.PickPairings(p, it.Index).Where(x => x.Kind == PairingKind.SetBonus).Select(x => $"★ {x.Name} {x.Count}: set ON").LastOrDefault() ?? (m.UpgradeOf != null ? "▲ Upgrade" : "");
-        return Card(c, r, implant ? CardKind.Implant : CardKind.Serum, st, m.Display, 0, ribbon, value: implant ? Ui.SlotWord(m.Slot) : "", detail: WithTradeOff(m.Description), detailLines: l.Large ? 3 : 7,
-            strain: w.Content.StrainForTag(m.Strain) is StrainDef sd ? (sd.Tag, sd.Display) : null, picture: implant ? null : Ui.PictureOf(m));
-    }
-
     // ================================================================== SHOP
-
-    private void DrawShop(CanvasItem c, World w, int p, Lay l, List<Item> items, Item? cur, bool dim)
-    {
-        ReadOnlySpan<ShopOffer?> offers = w.ShopOffers(p);
-        Rect2[] cells = ShopCells(l, offers.Length);
-        bool shown = true;
-        for (int i = 0; i < offers.Length; i++)
-        {
-            if (offers[i] is not ShopOffer o)
-            {
-                Dashed(c, cells[i], Ui.LineIdle);
-                Ui.TextMid(c, cells[i].Position, cells[i].Size.Y, "SOLD", TMin, Ui.Txt2, Ui.Bold, cells[i].Size.X, HorizontalAlignment.Center);
-                continue;
-            }
-            bool focus = cur is { Kind: Kind.ShopCard } f && f.Index == i, all = ShopCard(c, w, p, l, o, i, cells[i], focus, dim);
-            if (focus) shown = all;
-        }
-        foreach (Item it in items)
-        {
-            if (it.Kind == Kind.ShopReroll) ListRow(c, it.Rect, RerollText(l, w.ShopRerollCost(p)), focus: On(cur, it), disabled: w.WhyCannotRerollShop(p) != null);
-            else if (it.Kind == Kind.ChargeBuy)
-            {
-                (string text, bool off) = ChargeText(w, p);
-                ListRow(c, it.Rect, text, focus: On(cur, it), disabled: off);
-            }
-        }
-        if (dim) return;
-        if (cur is { Kind: Kind.ShopReroll } && w.WhyCannotRerollShop(p) is string why)
-        {
-            FocusLines(c, l, l.FocusY, "", Cap(why));
-            return;
-        }
-        if (cur is not { Kind: Kind.ShopCard } ci || offers[ci.Index] is not ShopOffer fo) return;
-        if (fo.Kind == ShopOfferKind.Item)
-        {
-            ItemDef item = w.Content.Item(fo.Id);
-            IReadOnlyList<StatChange> changes = w.PreviewStats(p, item.Modifiers);
-            Deltas(c, new Rect2(l.Section.Position.X, FocusLines(c, l, l.FocusY, shown ? "" : item.Description, ""), l.Section.Size.X, Line(TMin)), changes);
-            return;
-        }
-        string[] change = WeaponChange(w, p, fo, ci.Index);
-        FocusLines(c, l, l.FocusY, WeaponWords(w, w.Content.Weapon(fo.Id)), Ui.First(l.Section.Size.X, TBody, Ui.Bold, change));
-    }
 
     /// <summary>What a weapon does; one with no text of its own: how it reaches, how it's delivered, how fast.</summary>
     private static string WeaponWords(World w, WeaponDef wd)
@@ -354,46 +128,7 @@ public sealed partial class BreakScreen
     /// <summary>Whether the offer's twin can still go up a tier.</summary>
     private static bool Combines(World w, int p, ShopOffer o, WeaponPreview pv) => pv.TwinIndex >= 0 && w.PreviewCombine(p, pv.TwinIndex) is var cp && cp.ToTier > cp.FromTier;
 
-    private bool ShopCard(CanvasItem c, World w, int p, Lay l, ShopOffer o, int index, Rect2 r, bool focus, bool dim)
-    {
-        int money = w.Currency(p);
-        CardState st = dim ? CardState.Dimmed : focus ? CardState.Focus : CardState.None;
-        if (o.Locked) st |= CardState.Locked;
-        if (o.Price > money) st |= CardState.CantAfford;
-        if (o.Kind == ShopOfferKind.Item)
-        {
-            ItemDef item = w.Content.Item(o.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, o.Price, shortName: BuildSheet.ShortName(item.Display), detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money, picture: Ui.PictureOf(item), normal: o.Normal);
-        }
-        WeaponDef wd = w.Content.Weapon(o.Id);
-        string? elem = wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
-        CardKind kind = wd.Tags.Contains(EngineTags.ModeHybrid) ? CardKind.Hybrid : wd.Tags.Contains(EngineTags.ModeAimed) ? CardKind.Aimed : CardKind.Auto;
-        return Card(c, r, kind, st, wd.Display, o.Price, ShopRibbon(w, p, o, index, r.Size.X < 240), shortName: wd.ShortDisplay, element: elem, need: o.Price - money, tier: o.Tier, normal: o.Normal);
-    }
-
-    /// <summary>
-    /// The one ribbon, in words: what stops you, or what the card completes; first match wins (S.3). A price you can't pay is
-    /// the card's own chip. FULL only when nothing you hold could take it (combine, feed or fuse).
-    /// </summary>
-    private static string ShopRibbon(World w, int p, ShopOffer o, int index, bool small)
-    {
-        WeaponPreview pv = w.PreviewWeapon(p, o.Id, o.Tier);
-        if (pv.CannotHold != null) return "can't hold it";
-        if (!w.CanPlaceWeapon(p, o.Id, o.Tier)) return small ? "FULL" : "FULL · sell one first";
-        if (Combines(w, p, o, pv)) return small ? $"→ T{o.Tier + 1}" : $"→ combines to T{o.Tier + 1}";
-        int partner = w.ShopFusePartner(p, index);
-        if (partner < 0) partner = pv.Partners.Where(x => x.OwnedIndex >= 0 && !IsEvolved(w, w.WeaponAt(p, x.OwnedIndex).Weapon)).Select(x => x.OwnedIndex).DefaultIfEmpty(-1).First();
-        if (partner >= 0) return Held("⛓ fuses with ", "⛓ ", partner);
-        if (w.FeedTargetFor(p, w.Content.WeaponIndex(o.Id)) is int fe && fe >= 0) return Held("▲ feeds ", "▲ ", fe);
-        return "";
-        string Held(string words, string mark, int i)
-        {
-            string name = w.Content.WeaponList[w.WeaponAt(p, i).Weapon].ShortDisplay;
-            return small ? mark + name.Split(' ')[0] : words + name;
-        }
-    }
-
-    /// <summary>Owned weapons a focused offer combines with, fuses with or feeds (outlined in the strip).</summary>
+    /// <summary>Owned weapons a focused offer combines with, fuses with or feeds (outlined under the shop).</summary>
     private static HashSet<int> OutlineFor(World w, int p, Item? cur)
     {
         var set = new HashSet<int>();

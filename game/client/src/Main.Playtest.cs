@@ -17,7 +17,7 @@ namespace Evolve.Client;
 /// <summary>
 /// Playtest tools in the client (docs/tech/playtest-tools.md): the session log (<see cref="PlaytestRecorder"/>), the note
 /// card (F2 / Start › NOTE), quick marks (View / F1 in a wave), the after-wave pulse and scenario questions, live stats
-/// (F4), live tuning (F6), start-of-run tuning (PLAYTEST › TUNING &amp; TOOLS and scenarios) and blind A/B variants.
+/// (F4), live tuning (F6), start-of-run tuning (SCENARIOS › TUNING &amp; TOOLS and scenarios) and blind A/B variants.
 ///   --playtest-log          record even in agents' scripted runs (screenshots, --fake-pads, --menu-keys)
 ///   --no-playtest-log       never record
 ///   --playtest-dir &lt;dir&gt;   session folders go here (default: user://playtests)
@@ -285,7 +285,7 @@ public partial class Main
         }, _consoleLines);
         if (_recorder.Telemetry == null) _ownStats = new RunTelemetry(_session.World);
         if (_recorder.Enabled && _recorder.RunIndex == 1) PtToast("Playtest log on · F2 note · View / F1 mark · F4 stats · F6 tuning", 5);
-        else if (_runPatches.Count > 0) PtToast($"Tuned run: {_runPatches.Count} change(s) (PLAYTEST › TUNING)", 4);
+        else if (_runPatches.Count > 0) PtToast($"Tuned run: {_runPatches.Count} change(s) (SCENARIOS › TUNING)", 4);
     }
 
     /// <summary>The content for the next run: the base set, or a tuned load (cached per patch list).</summary>

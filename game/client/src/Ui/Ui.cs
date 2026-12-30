@@ -394,7 +394,27 @@ public static partial class Ui
         "A" => "Enter", "B" => "Bksp", "X" => "L", "Y" => "Tab", "LB" => "Q", "RB" => "E", "View" => "C", "Start" => "Esc", _ => padKey,
     };
 
-    public static bool IsKeyboard(DeviceId? d) => d is { Kind: DeviceKind.KeyboardMouse };
+    /// <summary>Whether to show keys rather than pad buttons. No device in particular (a menu the game opened itself, a demo): whatever was used last.</summary>
+    public static bool IsKeyboard(DeviceId? d) => (d ?? LastUsed) is DeviceId known ? known.Kind == DeviceKind.KeyboardMouse : Input.GetConnectedJoypads().Count == 0;
+
+    /// <summary>The device someone pressed a button on last, or null before the first press.</summary>
+    public static DeviceId? LastUsed { get; private set; }
+
+    /// <summary>Per frame: notes which device is in use. A stick counts only when pushed (drift never switches the button pictures).</summary>
+    public static void WatchDevices()
+    {
+        foreach (int p in Input.GetConnectedJoypads())
+        {
+            bool used = MathF.Abs(Input.GetJoyAxis(p, JoyAxis.LeftX)) > 0.6f || MathF.Abs(Input.GetJoyAxis(p, JoyAxis.LeftY)) > 0.6f;
+            for (var b = JoyButton.A; b <= JoyButton.DpadRight && !used; b++) used = Input.IsJoyButtonPressed(p, b);
+            if (used) { LastUsed = DeviceId.Pad(p); return; }
+        }
+        if (Input.IsMouseButtonPressed(MouseButton.Left) || Input.IsMouseButtonPressed(MouseButton.Right) || Input.IsAnythingPressed()) LastUsed = DeviceId.KeyboardMouse;
+    }
+
+    /// <summary>Help text that names pad buttons ("Hold View", "LB and RB"), with their keys for a keyboard player.</summary>
+    public static string ForDevice(string text, bool keyboard) => !keyboard ? text
+        : System.Text.RegularExpressions.Regex.Replace(text, @"\b(LB|RB|View|Start)\b", m => KeyName(m.Value));
 
     /// <summary>
     /// A device's key for per-device settings (Tips, round 3): "kbm", or a pad's index plus its model GUID (identical
@@ -427,7 +447,7 @@ public static partial class Ui
         float x = pos.X;
         foreach ((string key, string label) in list)
         {
-            float y = pos.Y + (h - glyph) * 0.5f;
+            float y = pos.Y + (h - glyph) * 0.5f, from = x;
             if (key.StartsWith("hold ", StringComparison.Ordinal))
             {
                 x += TextMid(c, new Vector2(x, pos.Y), h, "hold", size - 4, Txt2) + 4;
@@ -435,6 +455,13 @@ public static partial class Ui
             }
             else if (key.Length > 0) x += Button(c, new Vector2(x, y), key, keyboard, glyph) + 6;
             if (label.Length > 0) x += TextMid(c, new Vector2(x, pos.Y), h, label, size, Txt2);
+            if (keyboard && MenuMouse.Painting is MenuMouse mouse)
+            {
+                var all = new Rect2(from - 4, pos.Y, x - from + 8, h);
+                if (key.Length > 0) mouse.Key(all, key);
+                else if (label.StartsWith("◀▶", StringComparison.Ordinal)) mouse.Arrows(all, 4 + Width("◀", size));
+                else if (label.StartsWith('↓')) mouse.Key(all, "Down");
+            }
             x += Paired(key, label) ? Evolve.Ui.Kit.HintBarLayout.PairGap : gap; // LB sits against RB: one pair, one label (review U17)
         }
         return x;

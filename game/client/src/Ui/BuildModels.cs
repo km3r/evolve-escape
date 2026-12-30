@@ -9,7 +9,7 @@ namespace Evolve.Client.Ui;
 
 /// <summary>
 /// The 3D pictures on the BUILD screen (Q-195): each player's own character wearing their implants, and their held
-/// weapons. Stills, not live views: a picture renders once, again only when what it shows changes, and everything is freed
+/// weapons. Stills, not live views: a picture renders once at the size it's shown, again only when that or what it shows changes, and everything is freed
 /// when the break closes. At most one body is built per frame. Presentation only.
 /// </summary>
 public static partial class BuildModels
@@ -20,11 +20,9 @@ public static partial class BuildModels
 
     private static Node? _host;
     private static WorldView? _view;
-    /// <summary>1–2P draw the pictures larger, so they render at twice the size.</summary>
-    private static int _detail = 1;
     private static ulong _builtAt = ulong.MaxValue;
     private static readonly Body?[] _bodies = new Body?[SimConstants.MaxPlayers];
-    private static readonly Dictionary<string, SubViewport?> _weapons = [];
+    private static readonly Dictionary<(string Id, bool Alone, int Height), SubViewport?> _weapons = [];
 
     /// <summary>A player's body: the picture, and where each body slot is on it (boxes in 0..1 of the picture; two for a pair apart).</summary>
     public sealed class Body
@@ -38,7 +36,12 @@ public static partial class BuildModels
         internal List<(string Slot, List<MeshInstance3D> Pieces)> Kit = [];
         internal bool Back;
         public Dictionary<string, Rect2[]> Slots { get; internal set; } = [];
-        public Texture2D Picture => Vp.GetTexture();
+        /// <summary>The picture, <paramref name="size"/> large in the design pixels of <paramref name="on"/>.</summary>
+        public Texture2D Picture(CanvasItem on, Vector2 size)
+        {
+            Portraits.FitTo(Vp, on, size);
+            return Vp.GetTexture();
+        }
     }
 
     /// <summary>Called once by Main after the world view exists.</summary>
@@ -89,14 +92,34 @@ public static partial class BuildModels
 
     /// <summary>
     /// A weapon's picture, or null (no model). <paramref name="alone"/> (the codex): it stands by itself, so the frame leaves
-    /// room for the outline, and an implant's kit piece, too small for one, goes without.
+    /// room for the outline, and an implant's kit piece, too small for one, goes without. <paramref name="height"/>: how
+    /// large it is drawn, in the design pixels of <paramref name="on"/>.
     /// </summary>
-    public static Texture2D? Weapon(string id, bool alone = false)
+    public static Texture2D? Weapon(string id, CanvasItem on, float height, bool alone = false)
     {
         if (_host == null || _view == null) return null;
-        if (!_weapons.TryGetValue(id, out SubViewport? vp)) _weapons[id] = vp = BuildWeapon(id, alone);
-        return vp?.GetTexture();
+        var key = (id, alone, (int)MathF.Round(height));
+        if (!_weapons.TryGetValue(key, out SubViewport? vp)) _weapons[key] = vp = BuildWeapon(id, alone);
+        if (vp == null) return null;
+        Portraits.FitTo(vp, on, new Vector2(height * WeaponAspect, height));
+        return vp.GetTexture();
     }
+
+    private static ulong _soonAt = ulong.MaxValue;
+
+    /// <summary>As <see cref="Weapon"/>, but one new picture a frame: a page of twenty fills in over a third of a second instead of opening with a hitch. Null: none, or not yet.</summary>
+    public static Texture2D? WeaponSoon(string id, CanvasItem on, float height)
+    {
+        if (!_weapons.ContainsKey((id, false, (int)MathF.Round(height))))
+        {
+            if (_soonAt == Engine.GetProcessFrames()) return null;
+            _soonAt = Engine.GetProcessFrames();
+        }
+        return Weapon(id, on, height);
+    }
+
+    /// <summary>Whether a weapon or kit piece has a picture.</summary>
+    public static bool HasWeapon(string id) => _host != null && _view is WorldView view && view.Presentation.MeshFor(id) != null && view.Presentation.Entry(id) != null;
 
     /// <summary>Frees every picture (the break closed).</summary>
     public static void Release()
@@ -112,13 +135,9 @@ public static partial class BuildModels
         _bodies[p] = null;
     }
 
-    private static SubViewport Studio(int width, int height, out Camera3D cam)
+    private static SubViewport Studio(out Camera3D cam)
     {
-        var vp = new SubViewport
-        {
-            Size = new Vector2I(width, height), TransparentBg = true, OwnWorld3D = true,
-            RenderTargetUpdateMode = SubViewport.UpdateMode.Once, Msaa3D = Viewport.Msaa.Msaa4X,
-        };
+        SubViewport vp = Portraits.Picture();
         _host!.AddChild(vp);
         cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, KeepAspect = Camera3D.KeepAspectEnum.Height, Near = 0.05f, Far = 60f };
         vp.AddChild(cam);
@@ -144,7 +163,7 @@ public static partial class BuildModels
     private static Body Build(WorldView view, World w, int p, string id, string key, bool back)
     {
         PresentationEntry pe = view.Presentation.Entry(id)!;
-        var b = new Body { Key = key, Back = back, Vp = Studio(320 * _detail, (int)(320 * _detail / BodyAspect), out Camera3D cam), Cam = cam, Turn = new Node3D() };
+        var b = new Body { Key = key, Back = back, Vp = Studio(out Camera3D cam), Cam = cam, Turn = new Node3D() };
         b.Vp.AddChild(b.Turn);
         var model = new Node3D { Transform = new Transform3D(pe.Fix(), new Vector3(0f, pe.YOffset, 0f)) };
         b.Turn.AddChild(model);
@@ -211,7 +230,9 @@ public static partial class BuildModels
         float height = MathF.Max(span.Y, span.X / BodyAspect) * 1.06f, width = height * BodyAspect;
         b.Cam.Size = height;
         b.Cam.Transform = new Transform3D(view, view * new Vector3(mid.X, mid.Y, 20f));
-        b.Slots = found.ToDictionary(f => f.Slot, f => f.Boxes.Select(r => new Rect2((r.Position.X - mid.X) / width + 0.5f, 0.5f - (r.End.Y - mid.Y) / height, r.Size.X / width, r.Size.Y / height)).ToArray());
+        // An empty slot's piece isn't in the picture's fit (a crown would sit over the head): its box ends at the edge.
+        var whole = new Rect2(0f, 0f, 1f, 1f);
+        b.Slots = found.ToDictionary(f => f.Slot, f => f.Boxes.Select(r => whole.Intersection(new Rect2((r.Position.X - mid.X) / width + 0.5f, 0.5f - (r.End.Y - mid.Y) / height, r.Size.X / width, r.Size.Y / height))).ToArray());
         b.Vp.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
     }
 
@@ -271,7 +292,6 @@ public static partial class BuildModels
     public static void Warm(World w)
     {
         if (_view is not WorldView view) return;
-        _detail = w.Setup.PlayerCount <= 2 ? 2 : 1;
         IEnumerable<string> kits = view.Presentation.Entries.Where(e => e.Mount != null && e.Id.StartsWith("implant/", StringComparison.Ordinal)).Select(e => e.Id);
         for (int p = 0; p < w.Setup.PlayerCount; p++)
         {
@@ -293,7 +313,7 @@ public static partial class BuildModels
     private static SubViewport? BuildWeapon(string id, bool alone)
     {
         if (_view!.Presentation.MeshFor(id) is not Mesh mesh || _view.Presentation.Entry(id) is not PresentationEntry pe) return null;
-        SubViewport vp = Studio(240 * _detail, (int)(240 * _detail / WeaponAspect), out Camera3D cam);
+        SubViewport vp = Studio(out Camera3D cam);
         // Business end to the upper right, seen a little from above: long barrels use the tile's diagonal, discs show their face.
         Basis turn = Basis.FromEuler(new Vector3(0f, Mathf.DegToRad(205f), 0f)) * pe.Fix();
         var model = new MeshInstance3D { Mesh = mesh, Transform = new Transform3D(turn, Vector3.Zero) };

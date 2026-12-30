@@ -54,3 +54,6 @@ Four Twins: each gets 8% from one other, never more. Shares read character data 
 
 ### 2026-12-30 redesign (Q-236, approved by the user)
 - Breaking it on purpose is a gamble with 30% HP left, once a wave: allowed.
+
+### 2026-12-30 colour (user: "twin is bad color, dark side blends in with surroundings")
+- The dark steel-blue half is now ochre #B08A4E, for "Visual / audio identity" above. Checked on the Containment, Labs and Warehouse floors. Awaiting the user's verdict.

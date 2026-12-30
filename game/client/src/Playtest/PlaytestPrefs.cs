@@ -7,7 +7,7 @@ using Godot;
 namespace Evolve.Client.Playtest;
 
 /// <summary>
-/// Playtest preferences (PLAYTEST › TUNING; docs/tech/playtest-tools.md), kept apart from the player's profile so test
+/// Playtest preferences (SCENARIOS › TUNING; docs/tech/playtest-tools.md), kept apart from the player's profile so test
 /// builds never write test settings into it: start-of-run knob values, when the pulse survey runs, and whose turn each
 /// blind A/B scenario is on. <c>user://playtest/prefs.json</c>.
 /// </summary>

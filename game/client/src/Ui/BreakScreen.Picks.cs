@@ -10,10 +10,9 @@ using static Evolve.Client.Ui.Kit.Kit;
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// PICKS in a quarter of the screen (3–4P), built like the shop beside it (BreakScreen.Shop.cs): each card is a tile (a
+/// PICKS, built like the shop beside it (BreakScreen.Shop.cs): each card is a tile (a
 /// stat's number, an implant's picture, a serum's or item's name), and one box says what the one you're on does and what
-/// taking it changes. Under the box: reroll, and with a mutation on offer your body slots and strains. 1–2P keep the
-/// cards in BreakScreen.Sections.cs.
+/// taking it changes. Under the box: reroll, and with a mutation on offer your body slots and strains.
 /// </summary>
 public sealed partial class BreakScreen
 {
@@ -24,19 +23,20 @@ public sealed partial class BreakScreen
     private static ShopPage PickPageFor(World w, Lay l, PickOffer offer)
     {
         Rect2 sec = l.Section;
+        if (l.Roomy) return LargePage(sec, sec.Size.Y, offer.Kind == PickKind.Mutation ? l.Large ? 7 : 9 : offer.Kind == PickKind.Stat ? 2 : 3, CanReroll(w, offer), l.Large ? TBody : TMin);
         float foot = !CanReroll(w, offer) ? 0 : MathF.Max(38, Line(TMin) + 6), room = sec.Size.Y - S2 - (foot > 0 ? foot + S2 : 0);
         // As many lines of words as leave the tiles room for a name on two lines and a mark under it.
         float least = 1.8f * Line(TMin) + IconMin + S2;
         int lines = offer.Kind == PickKind.Stat ? 1 : 3; // a stat is one line: its number gets the room
         while (lines > 1 && room - BoxH(lines) < least) lines--;
         float tile = MathF.Min(140, room - BoxH(lines));
-        return new(tile, new Rect2(sec.Position.X, sec.Position.Y + tile + S2, sec.Size.X, room - tile), new Rect2(sec.Position.X, sec.End.Y - foot, sec.Size.X, foot));
+        return new(tile, new Rect2(sec.Position.X, sec.Position.Y + tile + S2, sec.Size.X, room - tile), new Rect2(sec.Position.X, sec.End.Y - foot, sec.Size.X, foot), TMin);
     }
 
     private static void PickPageItems(List<Item> items, World w, int p, Lay l, PickOffer offer)
     {
         ShopPage q = PickPageFor(w, l, offer);
-        Rect2[] tiles = Cells(l.Section, offer.Cards.Count, q.TileH, S2);
+        Rect2[] tiles = Cells(l.Section, offer.Cards.Count, q.TileH, l.Large ? S3 : S2);
         for (int i = 0; i < tiles.Length; i++) items.Add(new Item(Kind.PickCard, i, 0, i, tiles[i]));
         if (CanReroll(w, offer)) items.Add(new Item(Kind.PickReroll, 0, 1, 0, FootButton(q, q.Foot.Position.X, RerollText(l, w.RerollCost(p, offer.Kind)))));
     }
@@ -62,13 +62,13 @@ public sealed partial class BreakScreen
                 if (offer.Kind == PickKind.Mutation) HeldStrains(c, w, p, q.Foot, it.Rect.End.X + S5);
             }
         Ui.Box(c, q.Box, Ui.Tile, null, 0, RSm);
-        if (cur is { Kind: Kind.PickReroll } r) SayBox(c, p, q.Box, "New cards", "", "", poor ? NeedMore(w, p, cost) : new(["Reroll"]), "", kb, TipKey(w, p, r));
+        if (cur is { Kind: Kind.PickReroll } r) SayBox(c, p, q, "New cards", "", "", poor ? NeedMore(w, p, cost) : new(["Reroll"]), "", kb, TipKey(w, p, r));
         else if (cur is { Kind: Kind.PickCard } on)
             switch (offer.Kind)
             {
-                case PickKind.Stat: StatPickBox(c, w, p, q.Box, offer, on, kb); break;
-                case PickKind.Item: ItemPickBox(c, w, p, q.Box, offer, on, kb); break;
-                default: MutationPickBox(c, w, p, q.Box, offer, on, kb); break;
+                case PickKind.Stat: StatPickBox(c, w, p, q, offer, on, kb); break;
+                case PickKind.Item: ItemPickBox(c, w, p, q, offer, on, kb); break;
+                default: MutationPickBox(c, w, p, q, offer, on, kb, l.Roomy); break;
             }
     }
 
@@ -102,14 +102,16 @@ public sealed partial class BreakScreen
     {
         PickCard card = offer.Cards[index];
         Ui.Box(c, r, Ui.CardItem, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RSm);
-        Rect2 b = r.GrowIndividual(-S2, -S1 - 2, -S2, -S1 - 2);
-        float line = Line(TMin);
+        bool large = r.Size.Y >= 150, wide = large && r.Size.X >= 220; // 1–2P, 1P
+        int words = wide ? TLabel : TMin;
+        float pad = wide ? S3 : S2, icon = wide ? IconCard : IconMin, line = Line(words);
+        Rect2 b = r.GrowIndividual(-pad, large ? -S2 : -S1 - 2, -pad, large ? -S2 : -S1 - 2);
         if (offer.Kind == PickKind.Stat)
         {
             string stat = w.Content.Stats.Contains(card.Id) ? w.Content.Stats.Get(card.Id).Display : card.Id, value = BreakSections.Describe(w.Content, card).Split(' ')[0];
-            Ui.Block nb = Ui.Layout(stat, TMin, b.Size.X, 2 * line, Ui.Bold, 2, lineK: 1.06f);
+            Ui.Block nb = Ui.Layout(stat, words, b.Size.X, 2 * line, Ui.Bold, 2, lineK: 1.06f);
             float top = b.Position.Y + Ui.Draw(c, b.Position, nb, Ui.Txt2, b.Size.X), left = b.End.Y - top;
-            int size = new[] { 49, TTitle, TLabel }.FirstOrDefault(s => Line(s) <= left + 2 && Ui.FitsAt(value, Ui.Scaled(s), b.Size.X, Ui.Bold), TMin);
+            int size = new[] { large ? 84 : 49, 49, TTitle, TLabel }.FirstOrDefault(s => Line(s) <= left + 2 && Ui.FitsAt(value, Ui.Scaled(s), b.Size.X, Ui.Bold), TMin);
             Ui.TextMid(c, new Vector2(b.Position.X, top), left, value, size, Ui.Txt, Ui.Bold, b.Size.X, HorizontalAlignment.Center);
             return;
         }
@@ -119,37 +121,53 @@ public sealed partial class BreakScreen
         // Bottom left its strain's mark, bottom right the tag; a swap that costs you a set is a swap even when it turns another on (the box says both).
         bool swap = m != null && w.ReplacedBy(p, m.Id) != null, set = m != null && w.PickPairings(p, index).Any(x => x.Kind == PairingKind.SetBonus) && LostSet(w, p, m) == null;
         string tag = set ? "★ SET" : m?.UpgradeOf != null ? "UPGRADE" : swap ? "SWAP" : "";
-        float tw = tag.Length > 0 ? Ui.Width(tag, TMin, Ui.Bold) + S2 : 0, th = tag.Length > 0 ? line - 2 : 0;
-        Rect2 words = b;
-        if (m?.Slot is string slot && BuildModels.Weapon(BuildModels.KitPiece(m.Strain, slot), alone: true) is Texture2D pic)
+        float tw = tag.Length > 0 ? Ui.Width(tag, TMin, Ui.Bold) + S2 : 0, th = tag.Length > 0 ? Line(TMin) - 2 : 0;
+        Rect2 text = b;
+        if (large) // 1–2P: the picture has the middle, under the name
+        {
+            float under = b.Position.Y + (Ui.FitsAt(name, Ui.Scaled(words), b.Size.X, Ui.Bold) ? line : 2 * line * 1.06f) + S1, high = b.End.Y - icon - S1 - under;
+            Vector2 mid = new(b.GetCenter().X, under + high / 2);
+            if (m?.Slot is string on && BuildModels.Weapon(BuildModels.KitPiece(m.Strain, on), c, high, alone: true) is Texture2D piece)
+            {
+                float tall = MathF.Min(high, b.Size.X / BuildModels.WeaponAspect);
+                var size = new Vector2(tall * BuildModels.WeaponAspect, tall);
+                c.DrawTextureRect(piece, new Rect2(mid - size / 2, size), false);
+            }
+            else if (item || m!.Glyph != null)
+            {
+                float side = MathF.Min(high, 96);
+                Ui.Draw(c, item ? Ui.PictureOf(w.Content.Item(card.Id)) : Ui.PictureOf(m!), mid - new Vector2(side, side) / 2, side, item ? Ui.Txt2 : Ui.StrainColor(m!.Strain));
+            }
+        }
+        else if (m?.Slot is string slot && BuildModels.KitPiece(m.Strain, slot) is var kit && BuildModels.HasWeapon(kit))
         {
             // The piece on the right, over the tag, as large as leaves every word of the name whole.
-            float need = name.Split(' ').Max(x => Ui.Width(x, TMin, Ui.Bold)) + 1, high = b.Size.Y - th, room = MathF.Min(b.Size.X * 0.42f, b.Size.X - need - S1), pw = MathF.Min(room, high * BuildModels.WeaponAspect), ph = pw / BuildModels.WeaponAspect;
-            if (pw >= 40)
+            float need = name.Split(' ').Max(x => Ui.Width(x, words, Ui.Bold)) + 1, high = b.Size.Y - th, room = MathF.Min(b.Size.X * 0.42f, b.Size.X - need - S1), pw = MathF.Min(room, high * BuildModels.WeaponAspect), ph = pw / BuildModels.WeaponAspect;
+            if (pw >= 40 && BuildModels.Weapon(kit, c, ph, alone: true) is Texture2D pic)
             {
                 c.DrawTextureRect(pic, new Rect2(b.End.X - (room + pw) / 2, b.Position.Y + (high - ph) / 2, pw, ph), false);
-                words = b with { Size = new Vector2(b.Size.X - room - S1, b.Size.Y) };
+                text = b with { Size = new Vector2(b.Size.X - room - S1, b.Size.Y) };
             }
         }
         else if (m is { Kind: MutationKind.Serum, Glyph: not null })
         {
             // A serum's pictogram in its strain's colour, where an implant shows its piece.
-            float need = name.Split(' ').Max(x => Ui.Width(x, TMin, Ui.Bold)) + 1, side = MathF.Min(MathF.Min(b.Size.Y - th, b.Size.X - need - S1), IconMin * 2.4f);
+            float need = name.Split(' ').Max(x => Ui.Width(x, words, Ui.Bold)) + 1, side = MathF.Min(MathF.Min(b.Size.Y - th, b.Size.X - need - S1), IconMin * 2.4f);
             if (side >= IconMin)
             {
                 Ui.Draw(c, Ui.PictureOf(m), new Vector2(b.End.X - side, b.Position.Y + (b.Size.Y - th - side) / 2), side, Ui.StrainColor(m.Strain));
-                words = b with { Size = new Vector2(b.Size.X - side - S1, b.Size.Y) };
+                text = b with { Size = new Vector2(b.Size.X - side - S1, b.Size.Y) };
             }
         }
         // The name: on one line, else two that end above the mark and stay left of the tag.
-        Ui.Block n = Ui.Layout(name, TMin, words.Size.X, words.Size.Y - MathF.Max(IconMin, th), Ui.Bold, 1);
-        float beside = MathF.Min(words.Size.X, b.Size.X - (tw > 0 ? tw + S1 : 0));
-        if (!n.Fits) n = Ui.Layout(name, TMin, beside, words.Size.Y - IconMin, Ui.Bold, 2, lineK: 1.06f);
-        if (!n.Fits) n = Ui.Layout(BuildSheet.ShortName(name), TMin, words.Size.X, words.Size.Y - IconMin, Ui.Bold, 2, lineK: 1.06f);
-        Ui.Draw(c, words.Position, n, Ui.Txt, words.Size.X);
-        var mark = new Vector2(b.Position.X, b.End.Y - IconMin);
-        if (m == null) Ui.Draw(c, G.Item, mark, IconMin, Ui.Txt2);
-        else Ui.TagMark(c, m.Strain, mark, IconMin);
+        Ui.Block n = Ui.Layout(name, words, text.Size.X, text.Size.Y - MathF.Max(icon, th), Ui.Bold, 1);
+        float beside = MathF.Min(text.Size.X, b.Size.X - (tw > 0 ? tw + S1 : 0));
+        if (!n.Fits) n = Ui.Layout(name, words, beside, text.Size.Y - icon, Ui.Bold, 2, lineK: 1.06f);
+        if (!n.Fits) n = Ui.Layout(BuildSheet.ShortName(name), words, text.Size.X, text.Size.Y - icon, Ui.Bold, 2, lineK: 1.06f);
+        Ui.Draw(c, text.Position, n, Ui.Txt, text.Size.X);
+        var mark = new Vector2(b.Position.X, b.End.Y - icon);
+        if (m == null) Ui.Draw(c, G.Item, mark, icon, Ui.Txt2);
+        else Ui.TagMark(c, m.Strain, mark, icon);
         if (tag.Length == 0) return;
         bool good = tag != "SWAP"; // blue adds to what you hold; a swap costs you a piece
         var tr = new Rect2(b.End.X - tw, b.End.Y - th, tw, th);
@@ -181,21 +199,21 @@ public sealed partial class BreakScreen
         return Changes(w.PreviewStats(p, added, removed));
     }
 
-    private void StatPickBox(CanvasItem c, World w, int p, Rect2 box, PickOffer offer, Item cur, bool kb)
+    private void StatPickBox(CanvasItem c, World w, int p, ShopPage box, PickOffer offer, Item cur, bool kb)
     {
         string id = offer.Cards[cur.Index].Id;
         string none = w.PickPairings(p, cur.Index).Where(x => x.Kind == PairingKind.FitsNone).Select(Ui.PairWords).FirstOrDefault() ?? "";
         SayBox(c, p, box, ChangeWords(w, p, cur.Index), "", StatWords(w, id), new(["Take"]), "", kb, TipKey(w, p, cur), [new([none.Length > 0 ? Cap(none) : ""], Ui.Txt2)]);
     }
 
-    private void ItemPickBox(CanvasItem c, World w, int p, Rect2 box, PickOffer offer, Item cur, bool kb)
+    private void ItemPickBox(CanvasItem c, World w, int p, ShopPage box, PickOffer offer, Item cur, bool kb)
     {
         ItemDef item = w.Content.Item(offer.Cards[cur.Index].Id);
         int have = w.Items(p).Count(x => x == item.Id);
         SayBox(c, p, box, item.Display, have > 0 ? $"you have {have}" : "free", OnlyStats(item) ? ChangeWords(w, p, cur.Index) : item.Description, new(["Take"]), "", kb, TipKey(w, p, cur), brief: item.Short);
     }
 
-    private void MutationPickBox(CanvasItem c, World w, int p, Rect2 box, PickOffer offer, Item cur, bool kb)
+    private void MutationPickBox(CanvasItem c, World w, int p, ShopPage box, PickOffer offer, Item cur, bool kb, bool roomy)
     {
         MutationDef m = w.Content.Mutation(offer.Cards[cur.Index].Id);
         string? old = w.ReplacedBy(p, m.Id);
@@ -214,7 +232,11 @@ public sealed partial class BreakScreen
         else if (starts != null) also.Add(new([$"★ {starts.Count}-set · {starts.Description}", on], Ui.ChainBlue, Keep: true));
         List<string> weapons = AffectedWeapons(w, p, m.Modifiers, m.Fill?.Element, m.Fill?.Filter);
         string[] build = weapons.Count > 0 ? [WeaponsWords(weapons)] : [.. BuildWords(w, p, cur.Index).Distinct().Select(Cap)];
+        if (roomy && OnlyStats(m) == false && ChangeWords(w, p, cur.Index) is { Length: > 0 } changes) also.Add(new([changes]));
         if (build.Length > 0) also.Add(new([string.Join(" · ", build), build[0]]));
+        if (roomy) // there's room for what every set of the strain gives
+            foreach (SetBonusDef set in sets.Where(x => x != starts))
+                also.Add(new([$"★ {set.Count}-set{SetState(set.Count, now, next)}: {set.Description}"], next >= set.Count ? Ui.Txt : Ui.Txt2));
         Act act = m.UpgradeOf is string mk1 ? new([$"Upgrade your {w.Content.Mutation(mk1).Display}", "Upgrade"], Blue: true)
             : gone != null ? new([$"Replace {gone.Display}", "Replace"])
             : new(m.Slot is string slot ? [$"Equip on {Ui.SlotWord(slot).ToLowerInvariant()}", "Equip"] : ["Take"]);

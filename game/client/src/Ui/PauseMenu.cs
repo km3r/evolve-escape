@@ -32,6 +32,8 @@ public sealed class PauseMenu
 
     private readonly CanvasLayer _layer;
     private readonly UiCanvas _canvas;
+    private readonly MenuMouse _mouse = new();
+    private bool _keyboardOnly; // everyone who can press something here is on the keyboard
     private readonly Dictionary<DeviceId, MenuEdges> _edges = new();
     private readonly List<string> _items = [];
     private bool _inWave;
@@ -59,6 +61,11 @@ public sealed class PauseMenu
     /// <summary>Playtest tools: show NOTE (docs/tech/playtest-tools.md). Set by Main.</summary>
     public bool NotesEnabled { get; set; }
 
+    // For the self-test (RunMouseCheck).
+    internal MenuMouse Mouse => _mouse;
+    internal string? Card => _confirm;
+    internal int RowOf(string id) => _items.IndexOf(id);
+
     /// <summary>The player who chose NOTE (their device answers the card).</summary>
     public int ActingSlot => _mover;
 
@@ -69,7 +76,7 @@ public sealed class PauseMenu
     {
         _layer = new CanvasLayer { Layer = 5, Visible = false };
         parent.AddChild(_layer);
-        _canvas = new UiCanvas(Paint);
+        _canvas = new UiCanvas(c => _mouse.Paint(() => Paint(c)));
         _layer.AddChild(_canvas);
     }
 
@@ -132,11 +139,20 @@ public sealed class PauseMenu
             if (router.DeviceInSlot(s) is DeviceId d && router.IsConnected(s)) devices.Add((d, s));
         devices.Sort((a, b) => Order(a.Device).CompareTo(Order(b.Device)));
         foreach (DeviceId gone in _edges.Keys.Where(k => !devices.Any(x => x.Device == k)).ToArray()) _edges.Remove(gone);
+        _keyboardOnly = devices.Count > 0 && devices.All(x => x.Device.Kind == DeviceKind.KeyboardMouse);
+        int keySlot = devices.Where(x => x.Device.Kind == DeviceKind.KeyboardMouse).Select(x => x.Slot).DefaultIfEmpty(-1).First();
+        _mouse.Update(_canvas, _open && _sub == null && keySlot >= 0 && !overlayUp && !keyboardSuppressed);
+        if (_mouse.Active && _mouse.Over is int spot && spot >= 0) PointAt(spot, keySlot);
         foreach ((DeviceId d, _) in devices)
         {
             if (!_edges.TryGetValue(d, out MenuEdges? e)) _edges[d] = e = new MenuEdges(); // new: primed, so a held Start waits
             if (overlayUp) e.Reset(); // nothing counts under the overlay; held buttons must be released after it
-            else e.Update(MenuButtons.Read(d, keyboardSuppressed), (float)delta);
+            else
+            {
+                MenuButtons held = MenuButtons.Read(d, keyboardSuppressed);
+                if (d.Kind == DeviceKind.KeyboardMouse) _mouse.Press(ref held);
+                e.Update(held, (float)delta);
+            }
         }
         _runLine = RunLine(world);
 
@@ -168,6 +184,22 @@ public sealed class PauseMenu
         else UpdateRoot(devices, inWave);
         Redraw();
         return Holding;
+    }
+
+    // What the mouse can point at: the rows from 0, then the confirm cards' buttons and the leave card's two arrows.
+    internal const int CancelSpot = 100, ActSpot = 101;
+    private const int PrevSpot = 102, NextSpot = 103;
+
+    /// <summary>The mouse points at a row or a card's button: the shared focus goes there.</summary>
+    private void PointAt(int spot, int slot)
+    {
+        if (_countLeft > 0) return; // only Back acts
+        (_last, _mover) = (DeviceId.KeyboardMouse, slot);
+        if (_confirm == null) { if (spot < _items.Count) _focus = spot; return; }
+        int to = spot == ActSpot ? 1 : 0;
+        if (spot is not (CancelSpot or ActSpot) || to == _cardFocus) return;
+        _cardFocus = to;
+        CancelHold();
     }
 
     private void UpdateRoot(List<(DeviceId Device, int Slot)> devices, bool inWave)
@@ -255,6 +287,7 @@ public sealed class PauseMenu
             if (start) { CloseCard(); Close(inWave); }
             else if (b) CloseCard();
             else if (dx != 0) { _cardFocus = Math.Clamp(_cardFocus + dx, 0, 1); CancelHold(); }
+            else if (a && d.Kind == DeviceKind.KeyboardMouse && _mouse.Over is PrevSpot or NextSpot) { _leaveSlot = NextLeaver(_leaveSlot, _mouse.Over == PrevSpot ? -1 : +1); CancelHold(); }
             else if (e.StepY != 0 && _confirm == CoreUi.Players) { _leaveSlot = NextLeaver(_leaveSlot, e.StepY); CancelHold(); }
             else if (_cardFocus == 0) CloseCard();
             else if (_tapAt >= 0 && _time - _tapAt >= 0.3) Confirmed(slot); // the second press (0.3–1.5 s)
@@ -432,7 +465,7 @@ public sealed class PauseMenu
         Scrim(c);
         // The wide card; at 130% it grows to y 24–776 (pause-menu §9).
         Rect2 card = Ui.TextScale > 1.2f ? new Rect2(160, 24, 960, 752) : new Rect2(160, 64, 960, 672);
-        bool kb = _last is { Kind: DeviceKind.KeyboardMouse }, byPlayer = _opener >= 0 && _reason.Length == 0;
+        bool kb = _keyboardOnly || Ui.IsKeyboard(_last), byPlayer = _opener >= 0 && _reason.Length == 0;
         Ui.Box(c, card, Ui.ModalBg, byPlayer ? Ui.PlayerColor(_opener) : Ui.Txt2, FocusW, RLg);
         Ticks(c, card);
         float x = card.Position.X + 32, y = card.Position.Y + S5, w = card.Size.X - 64, th = Line(TTitle);
@@ -468,6 +501,7 @@ public sealed class PauseMenu
             var r = new Rect2(x, ry, rowsW, rh);
             bool on = i == _focus && _confirm == null;
             ListRow(c, r, Row(_items[i]).Label, focus: on, disabled: _items[i] == CoreUi.Restart && blocked != null);
+            _mouse.Spot(r, i);
             if (_items[i] == CoreUi.Note) Chip(c, new Vector2(r.End.X - S3 - ChipWidth("TEMP"), r.Position.Y + (rh - ChipH) / 2), ChipKind.Status, "TEMP");
             if (on) MoverShape(c, r);
             ry += pitch;
@@ -476,7 +510,7 @@ public sealed class PauseMenu
 
         // Help only where nothing else says it: NOTE, a blocked RESTART (the confirm cards say the rest); and what View just changed.
         string focused = _items[_focus];
-        string help = _confirm == null && _time < _tipsNoteUntil ? _tipsNote
+        string help = _confirm == null && _time < _tipsNoteUntil ? Ui.ForDevice(_tipsNote, kb)
             : focused == CoreUi.Restart && blocked != null ? blocked + ": use ABANDON instead"
             : focused == CoreUi.Note ? Row(focused).Help : "";
         if (help.Length > 0) Ui.Text(c, new Vector2(x, helpY), help, TMin, Ui.Txt2, null, w);
@@ -572,6 +606,7 @@ public sealed class PauseMenu
     private void CardShell(UiCanvas c, string title, List<(string Text, int Size, bool Strong)> body, string act, string doing, bool kb, int who = -1)
     {
         Scrim(c);
+        _mouse.Cover();
         Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H)); // the menu under the card is out of play (text-fit probe)
         var r = Ui.TextScale > 1.2f ? new Rect2(260, 120, 760, 560) : new Rect2(320, 216, 640, 368);
         Rect2 b = Modal(c, r, title, 0, 1, true);
@@ -580,7 +615,9 @@ public sealed class PauseMenu
         if (who >= 0)
         {
             Ui.Draw(c, Ui.Shape(who), new Vector2(x, y + (Line(TBody) - IconCard) / 2), IconCard, Ui.PlayerColor(who));
-            Ui.Text(c, new Vector2(x + IconCard + S2, y), $"P{who + 1} · ↑↓ another player", TBody, Ui.Txt2, null, w - IconCard - S2);
+            float at = x + IconCard + S2, tw = Ui.Text(c, new Vector2(at, y), $"P{who + 1} · ↑↓ another player", TBody, Ui.Txt2, null, w - IconCard - S2), arrows = Ui.Width($"P{who + 1} · ", TBody), half = Ui.Width("↑↓", TBody) / 2;
+            _mouse.Spot(new Rect2(at + arrows - S1, y, half + S1, Line(TBody)), PrevSpot);
+            _mouse.Spot(new Rect2(at + arrows + half, y, tw - arrows - half, Line(TBody)), NextSpot);
             y += Line(TBody) + S2;
         }
         float hold = MathF.Max(56, HoldH), lineH = MathF.Max(32, Line(TMin) + 8), by = b.End.Y - lineH - S2 - hold;
@@ -595,6 +632,7 @@ public sealed class PauseMenu
         var cancel = new Rect2(x, by, cancelW, hold);
         var button = new Rect2(x + cancelW + S3, by, w - cancelW - S3, hold);
         ListRow(c, cancel, "CANCEL", focus: _cardFocus == 0 && !counting);
+        if (!counting) { _mouse.Spot(cancel, CancelSpot); _mouse.Spot(button, ActSpot); }
         // The hold belongs to the device that started it; one tap shows half (press twice, §18.3).
         float p = counting ? 1f : _holdBy is DeviceId h && _edges.TryGetValue(h, out MenuEdges? e) ? Math.Min(1f, e.HeldFor(Btn.A) / MenuEdges.HoldSeconds) : 0f;
         HoldButton(c, button, act, p, armed && !counting, true, _cardFocus == 1 || counting, kb);
@@ -605,6 +643,7 @@ public sealed class PauseMenu
             float tx = x;
             if (_countBy >= 0) { Ui.Draw(c, Ui.Shape(_countBy), new Vector2(tx, sy + (lineH - IconMin) / 2), IconMin, Ui.PlayerColor(_countBy)); tx += IconMin + S2; }
             Ui.TextMid(c, new Vector2(tx, sy), lineH, $"P{_countBy + 1}: {doing} in {Math.Ceiling(_countLeft):0} · {(kb ? "Bksp" : "Ⓑ")} cancels", TMin, Ui.Txt, Ui.Bold, x + w - tx);
+            if (kb) _mouse.Key(new Rect2(x, sy, w, lineH), "B");
         }
         else if (_cardFocus == 1) Ui.TextMid(c, new Vector2(x, sy), lineH, armed ? "Press it again now." : "Hold it, or press it twice.", TMin, Ui.Txt2, null, w);
         else HintBar(c, new Rect2(x, sy, w, lineH), [("◀▶", "Choose"), ("A", "Select"), ("B", "Back")], kb);

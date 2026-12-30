@@ -74,13 +74,14 @@ public sealed partial class BreakScreen
         float x = r.Position.X, by = r.Position.Y + (r.Size.Y - 26) / 2;
         if (l.Large)
         {
-            if (s.Modal == Modal.None) Ui.Button(c, new Vector2(x, by), "LB", kb);
+            if (s.Modal == Modal.None) Tap(kb, x, x + Ui.Button(c, new Vector2(x, by), "LB", kb), r.Position.Y, r.Size.Y, "LB");
             x += Ui.ButtonWidth("LB", kb, 26) + S3;
         }
         foreach (int i in ids)
         {
             var tr = new Rect2(x, r.Position.Y, Width(i), r.Size.Y);
             Color col = i == on ? Ui.Txt : SectionEnabled(w, p, i) ? Ui.Txt2 : Ui.Off;
+            if (SectionEnabled(w, p, i)) Spot(kb, tr, TabSpot + i);
             if (i == on)
             {
                 Ui.Box(c, tr, Ui.Tile, null, 0, RSm);
@@ -92,7 +93,7 @@ public sealed partial class BreakScreen
             if (Badge(i) is { Length: > 0 } b) Ui.TextMid(c, new Vector2(tx + S1, tr.Position.Y), tr.Size.Y, b, size, i == on ? Ui.Txt : Ui.ChainBlue, Ui.Bold);
             x += tr.Size.X + gap;
         }
-        if (l.Large && s.Modal == Modal.None) Ui.Button(c, new Vector2(x - gap + S3, by), "RB", kb);
+        if (l.Large && s.Modal == Modal.None) Tap(kb, x - gap + S3, x - gap + S3 + Ui.Button(c, new Vector2(x - gap + S3, by), "RB", kb), r.Position.Y, r.Size.Y, "RB");
     }
 
     // ================================================================== the shared help line
@@ -171,10 +172,12 @@ public sealed partial class BreakScreen
         {
             bool hold = k.StartsWith("hold ", StringComparison.Ordinal);
             string b = hold ? k[5..] : k;
+            float from = x;
             if (hold) x += Ui.TextMid(c, new Vector2(x, y), h, "hold", TMin, Ui.Txt2) + S1;
             if (pad) x += Ui.Button(c, new Vector2(x, y + (h - HelpGlyph) / 2), b, false, (int)HelpGlyph) + S1;
             if (key) x += Ui.Button(c, new Vector2(x, y + (h - HelpGlyph) / 2), b, true, (int)HelpGlyph) + S1;
             if (label.Length > 0) x += Ui.TextMid(c, new Vector2(x, y), h, label, TMin, Ui.Txt2) + HelpGap;
+            Tap(key, from, x - (label.Length > 0 ? HelpGap : 0), y, h, k);
         }
     }
 
@@ -538,7 +541,7 @@ public sealed partial class BreakScreen
     {
         Panel s = _p[p];
         BuildPage q = PageFor(w, p, l);
-        DrawBody(c, w, p, s, q, cur);
+        DrawBody(c, w, p, s, q, cur, kb);
         if (q.Unfolded)
         {
             float sy = q.Strains.Position.Y;
@@ -576,7 +579,7 @@ public sealed partial class BreakScreen
             Ui.Draw(c, i == 0 ? G.Serum : G.Item, new Vector2(x, r.Position.Y + (r.Size.Y - IconMin) / 2), IconMin, Ui.Txt);
             Ui.TextMid(c, new Vector2(x + IconMin + S2, r.Position.Y), r.Size.Y, words, TMin, Ui.Txt, Ui.Bold);
             if (!q.Unfolded || q.Lists[i] is not OwnList own) continue;
-            if (own.Own.Count > 0) Boxes(c, own, cur is { Kind: Kind.Owned } o && ListOf(o.Row) == i ? o.Index : -1);
+            if (own.Own.Count > 0) Boxes(c, own, cur is { Kind: Kind.Owned } o && ListOf(o.Row) == i ? o.Index : -1, i, kb);
             else Ui.Text(c, new Vector2(r.Position.X, r.End.Y), i == 0 ? "From your picks" : "From the shop", TMin, Ui.Txt2, null, r.Size.X);
         }
         Ui.Box(c, q.Box, Ui.Tile, null, 0, RSm);
@@ -591,10 +594,10 @@ public sealed partial class BreakScreen
     }
 
     /// <summary>The body in its implants. Every slot has a dim box, so you see they can be picked (user 2026-12-26): dashed where it's empty, white for the one you're on.</summary>
-    private static void DrawBody(CanvasItem c, World w, int p, Panel s, BuildPage q, Item? cur)
+    private static void DrawBody(CanvasItem c, World w, int p, Panel s, BuildPage q, Item? cur, bool kb)
     {
         BuildModels.Body? body = BuildModels.BodyOf(w, p, FromBehind(s, q.Slots));
-        if (body != null) c.DrawTextureRect(body.Picture, q.Body, false);
+        if (body != null) c.DrawTextureRect(body.Picture(c, q.Body.Size), q.Body, false);
         else Ui.BodySlot(c, q.Body.Position + new Vector2((q.Body.Size.X - Ui.BodySlotWidth(q.Body.Size.Y)) / 2, 0), q.Body.Size.Y, null, Occupied(w, p));
         for (int i = 0; i < q.Slots.Length; i++)
         {
@@ -609,6 +612,7 @@ public sealed partial class BreakScreen
             }
             foreach (Rect2 r in boxes)
             {
+                Spot(kb, r.Grow(3), SpotOf(new Item(Kind.Slot, i, BodyRow + i, 0, r)));
                 if (on) Ui.Frame(c, r.Grow(3), Ui.Focus, FocusW, RSm);
                 else Ui.Frame(c, r.Grow(3), Ui.Surface0 with { A = 0.55f }, FrameW + 2, RSm); // a dark edge under the light one: suits are white
                 if (on) continue;
@@ -645,7 +649,7 @@ public sealed partial class BreakScreen
         Rect2 whole = r;
         r = r with { Size = new Vector2(r.Size.X, r.Size.Y - nameH) }; // the rest is the picture's
         float line = Line(TMin), foot = named ? line : 0, pw = MathF.Min(r.Size.X - 6, (r.Size.Y - foot - 6) * BuildModels.WeaponAspect), ph = pw / BuildModels.WeaponAspect;
-        if (BuildModels.Weapon(wd.Id) is Texture2D pic) c.DrawTextureRect(pic, new Rect2(r.Position + (r.Size - new Vector2(pw, ph + foot)) / 2, new Vector2(pw, ph)), false);
+        if (BuildModels.Weapon(wd.Id, c, ph) is Texture2D pic) c.DrawTextureRect(pic, new Rect2(r.Position + (r.Size - new Vector2(pw, ph + foot)) / 2, new Vector2(pw, ph)), false);
         else if (nameH <= 0) Ui.TextMid(c, r.Position, r.Size.Y, Ui.First(r.Size.X - 2 * S1, TMin, Ui.Bold, wd.ShortDisplay, wd.ShortDisplay.Split(' ')[0]), TMin, Ui.Txt, Ui.Bold, r.Size.X, HorizontalAlignment.Center);
         string tier = TierWord(w, ws);
         if (named) tier = Ui.First(r.Size.X - 2 * S1 - 6 - (elem != null ? IconMin + S1 : 0), TMin, Ui.Bold, $"{wd.Display} {tier}", $"{wd.ShortDisplay} {tier}", tier);
@@ -691,6 +695,7 @@ public sealed partial class BreakScreen
             x += Ui.TextMid(c, new Vector2(x, foot), line, "hold", size, Ui.Txt2) + S1;
             x += Ui.Button(c, new Vector2(x, foot + (line - IconMin) / 2), "X", kb, (int)IconMin) + S1;
             Ui.TextMid(c, new Vector2(x, foot), line, sell, size, Ui.Txt2);
+            Tap(kb, b.End.X - (Ui.Width("hold", size) + S1 + Ui.ButtonWidth("X", kb, (int)IconMin) + S1 + Ui.Width(sell, size)), b.End.X, foot, line, "hold X");
         }
         if (q.Unfolded && foot - y >= (deeds.Count + 3) * line) // room to say what it is before what it can become
             y += Ui.Draw(c, new Vector2(b.Position.X, y), SentenceBlock(WeaponWords(w, wd), size, b.Size.X, MathF.Min(line * 3, foot - y - (deeds.Count + 1) * line) + 2), Ui.Txt, b.Size.X) + S2;
@@ -708,6 +713,7 @@ public sealed partial class BreakScreen
             }
             x += Ui.Button(c, new Vector2(x, y + (line - IconMin) / 2), "A", kb, (int)IconMin) + S2;
             Ui.Text(c, new Vector2(x, y), Ui.First(b.End.X - x, size, Ui.Bold, d.Words), size, Ui.ChainBlue, Ui.Bold, b.End.X - x);
+            Tap(kb, b.Position.X, b.End.X, y, line, "A");
             y += line;
             float left = foot - y - Math.Min(ready - 1, 1) * line; // the next way keeps its line
             if (d.Result.Length == 0 || left < line - 0.5f) continue;
@@ -810,19 +816,20 @@ public sealed partial class BreakScreen
             return;
         }
         int on = it.Kind == Kind.Owned ? it.Index : -1;
-        Boxes(c, own, on);
+        Boxes(c, own, on, q.Open, kb);
         float x = q.Box.Position.X + S2, width = q.Box.Size.X - 2 * S2;
         if (on < 0)
         {
             x += Ui.Button(c, new Vector2(x, q.EffectY + (line - IconMin) / 2), "A", kb, (int)IconMin) + S2;
             Ui.Text(c, new Vector2(x, q.EffectY), "See what each one does", TMin, Ui.Txt2);
+            Tap(kb, q.Box.Position.X + S2, q.Box.End.X - S2, q.EffectY, line, "A");
             return;
         }
         Ui.Draw(c, new Vector2(x, q.EffectY), SentenceBlock(DoesOf(w, q.Open, own.Own[on].Id), TMin, width, q.Box.End.Y - S1 - q.EffectY + 0.5f), Ui.Txt, width);
     }
 
     /// <summary>A list's boxes on the page in view, and which page that is, with an arrow each way there is more.</summary>
-    private static void Boxes(CanvasItem c, OwnList own, int on)
+    private static void Boxes(CanvasItem c, OwnList own, int on, int list, bool kb)
     {
         foreach ((int k, Rect2 r) in own.Cells)
         {
@@ -831,6 +838,9 @@ public sealed partial class BreakScreen
         }
         if (own.Pages < 2) return;
         Rect2 m = own.Pager;
+        Vector2 half = own.OnHeading ? new Vector2(m.Size.X / 2, m.Size.Y) : new Vector2(m.Size.X, m.Size.Y / 2);
+        Spot(kb, new Rect2(m.Position, half), PageSpot + list * 2);
+        Spot(kb, new Rect2(m.End - half, half), PageSpot + list * 2 + 1);
         if (!own.OnHeading || m.Size.X > 2 * PageArrow) Ui.TextMid(c, m.Position, m.Size.Y, $"{own.Page + 1}/{own.Pages}", TMin, Ui.Txt2, Ui.Bold, m.Size.X, HorizontalAlignment.Center);
         if (own.OnHeading) // on the heading's line: an arrow each side
         {

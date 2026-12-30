@@ -198,7 +198,7 @@
     "devices": [ "Steam Deck", "Xbox pad", "PS pad", "Keyboard" ],
     "toast": "Controller connected · PS pad",
     "wordmark": "EVOLVE",
-    "rows": [ "PLAY", "LAB", "PLAYTEST", "HELP", "SETTINGS", "QUIT" ],
+    "rows": [ "PLAY", "LAB", "SCENARIOS", "HELP", "SETTINGS", "QUIT" ],
     "help": "Join and pick your subjects · 1–4 players, one screen",
     "press": "Press any button",
     "sub": "1–4 players · one shared screen",

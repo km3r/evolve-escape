@@ -63,7 +63,7 @@
                 { "key": "C", "text": "Build sheet" },
                 { "key": "Esc", "text": "Run setup (select) · menu (results)" }
               ],
-              "footer": "One keyboard player at a time; everyone else on pads. The main menu also takes the mouse."
+              "footer": "One keyboard player at a time; everyone else on pads. Menus and the shop take the mouse too; right-click is Back."
             }
           ]
         }
