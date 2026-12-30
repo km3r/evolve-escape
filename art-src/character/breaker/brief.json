@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "recipe": "concept-2d",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "Breaker: a powerful escaped test subject with enormous forearms, toy-like chunky proportions like a vinyl figure: a small round bald head in a dark brown skin tone with two small white dot eyes, no nose, no mouth, bare dark brown shoulders, a plain dull rust-brown sleeveless jumpsuit, both forearms and fists replaced by two gigantic pale grey steel blocks with rounded edges, each block as big as the chest and cut from a heavy door, short thick legs, dark charcoal boots",
+  "motif": "sci-fi lab escape, wrecking arms made of door plating, rust-brown and pale steel",
+  "negative": "hammer, boxing gloves, robot, blue, straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
+  "variants": 4,
+  "seed": 7700,
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the two giant forearm blocks. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+}

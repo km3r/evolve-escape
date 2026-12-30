@@ -34,7 +34,7 @@ Four melee weapons to choose from, one fusion inside melee (Siege Ram). Exclusiv
 Camera: none.
 
 ## Visual / audio identity
-Huge forearms, wrapped in door plating. Stand-in until the design is approved (Q-164: full art round).
+Two gigantic pale steel forearm blocks cut from a door, small head, rust-brown suit. Stand-in model until its art review; brief: `art-src/character/breaker/brief.json`.
 
 ## Worst combo
 Wrecking Knuckles, Piston Grips and Volatile Samples on fast melee. Hunted: see the report.

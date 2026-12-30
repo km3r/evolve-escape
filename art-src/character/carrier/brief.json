@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "recipe": "concept-2d",
+  "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
+  "subject": "Carrier: a thin, slightly stooped escaped test subject, toy-like chunky proportions like a vinyl figure: a tall pointed cone-shaped bone-coloured hood that covers the whole head and widens into a short smooth cape over the shoulders, a plain flat dark charcoal face area inside the hood with two small white dot eyes, a dark teal-grey one-piece jumpsuit, two big round dull olive-green canisters on the back side by side, thin arms, dark charcoal mitten gloves and boots",
+  "motif": "sci-fi lab escape, quarantine, bone and dull olive",
+  "negative": "medieval robe, monk, wizard, skull, bright green, straps, belt, buckles, thin tubes, wires, zipper, buttons, badge, realistic face, nose, ears, hair, smile, teeth, weapon, text, logo, red cross, cross symbol, bright red, bright orange, neon, glowing, fire, animated film character, shading, shadows, highlights, gradients",
+  "variants": 4,
+  "seed": 7200,
+  "_history": "v1 (Q-220, 2026-12-29; user: 'Start the models'): seen from above it is the pointed hood over a round cape. Big plain shapes and no straps or tubes, because thin parts tore on Triage (N1 Issue 18).",
+  "pose": "relaxed A-pose with the arms angled down and slightly away from the body, front view"
+}

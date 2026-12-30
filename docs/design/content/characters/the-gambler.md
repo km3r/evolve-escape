@@ -36,7 +36,7 @@ Luck brings better tiers and rarer cards; cheap cards let it buy more of them. E
 Camera: none.
 
 ## Visual / audio identity
-A lab coat turned inside out, one pocket full of tokens. Stand-in until the design is approved (Q-164: full art round).
+A stolen cream lab coat worn wide open, teal inside, and a hat of three stacked tokens. Stand-in model until its art review; brief: `art-src/character/the-gambler/brief.json`.
 
 ## Worst combo
 Rerolling for −30% cards. Limits: each reroll costs more, and the average price is the normal one.

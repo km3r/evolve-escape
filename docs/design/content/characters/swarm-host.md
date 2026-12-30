@@ -36,7 +36,7 @@ Weak for the first waves, strong once level 6 or so is reached. Exclusive implan
 Camera: none.
 
 ## Visual / audio identity
-Hunched, rounded cells on the back, honey brown. No hexagons. Stand-in until the design is approved (Q-164: full art round).
+Hunched under a lump of five round honey-ochre cells, dark brown suit, big black eyes. No hexagons. Stand-in model until its art review; brief: `art-src/character/swarm-host/brief.json`.
 
 ## Worst combo
 Hive 3 with a Shock or Cryo weapon and six drones. Limits: cap 6, proc coefficient 0.25.

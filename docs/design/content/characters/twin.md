@@ -37,7 +37,7 @@ Nothing grows by itself; it makes a good teammate better. Exclusive implant: **S
 Camera: none.
 
 ## Visual / audio identity
-One half of the body mirrored in the partner's colour. Stand-in until the design is approved (Q-164: full art round).
+Split down the middle: one half white, the other dark steel-blue, with one big ball shoulder on the dark side. The link line, not the body, shows the partner's colour. Stand-in model until its art review; brief: `art-src/character/twin/brief.json`.
 
 ## Worst combo
 Four Twins: each gets 10% from one other, never more. Shares read character data only, so there is no loop.
