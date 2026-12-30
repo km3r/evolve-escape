@@ -111,7 +111,7 @@
   "steer": {
     "notes": "Q-183 (user, 2026-12-22: steer probabilities without fully stopping; weapons that don't fit should be less likely). A card's chance is multiplied by the weight of every rule that matches it; never 0. When most weapons don't fit, items take part of their place. Rules are plug-ins (OfferSteer). fuses-now (user, 2026-12-23: slightly more likely to reach fusions): the card that completes a fusion with a held tier 2+ weapon is twice as likely (docs/balance/2026-12-23-fusion-odds.md).",
     "rules": [
-      { "when": "steer/no-room", "weight": 0.25 },
+      { "when": "steer/no-room", "weight": 0.2 },
       { "when": "steer/helps-nothing", "weight": 0.4 },
       { "when": "steer/fuses-now", "weight": 2 }
     ]

@@ -188,7 +188,7 @@ public sealed record WeaponLookDef
     /// <summary>Muzzle flash: "burst" (glow), "cone" (wide spray), "ring" (a ring around the barrel), "star" (cross flare) or "none".</summary>
     public string Muzzle { get; init; } = "burst";
     public float MuzzleSize { get; init; } = 1f;
-    /// <summary>Beam, strike and arc streaks: "bar" (flat line), "beam" (hot core in a glow sheath), "bolt" (jagged arc), "burn" (a beam of fire that leaves flames along its line). Cones have their own look (<see cref="Cone"/>).</summary>
+    /// <summary>Beam, strike and arc streaks: "bar" (flat line), "beam" (hot core in a glow sheath), "bolt" (jagged arc), "burn" (a beam of fire that leaves flames along its line), "harpoon" (a spear that flies out on a chain and is reeled back). Cones have their own look (<see cref="Cone"/>).</summary>
     public string Streak { get; init; } = "bar";
     public float StreakWidth { get; init; } = 1f;
     /// <summary>

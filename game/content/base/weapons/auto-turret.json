@@ -1,0 +1,31 @@
+{
+  "id": "weapon/auto-turret",
+  "display": "Auto-Turret",
+  "short": "Turret",
+  "description": "Plants a gun that holds the spot. Walk away and it's planted again next to you.",
+  "notes": "Spec: docs/design/content/weapons/auto-turret.md (Q-210). Range counts from the turret. Half a second to set up each time.",
+  "tags": [
+    "mode:auto",
+    "family:tech",
+    "delivery:deployable",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 5.5,
+    "attacksPerSecond": 5,
+    "range": 8.5,
+    "procCoefficient": 0.5,
+    "projectileSpeed": 24
+  },
+  "delivery": {
+    "use": "delivery/turret",
+    "params": {
+      "leash": 8,
+      "setUpTicks": 30
+    }
+  },
+  "fusesWith": [
+    "weapon/tesla-coil"
+  ],
+  "price": 16
+}

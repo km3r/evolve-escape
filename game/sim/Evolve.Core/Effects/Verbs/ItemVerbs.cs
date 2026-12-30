@@ -39,6 +39,8 @@ public sealed record BounceHitParams
     public required float DamageShare { get; init; }
     /// <summary>How many times it jumps, each from the last enemy it hit to the nearest one it hasn't hit yet (Stormshot: 3). Every jump deals the same share.</summary>
     public int Jumps { get; init; } = 1;
+    /// <summary>Units every enemy it jumps to is pulled toward the first one hit (Whaler: a pack ends up in a heap). 0 = none.</summary>
+    public float Drag { get; init; }
 }
 
 /// <summary>
@@ -54,11 +56,12 @@ public sealed class BounceHitVerb : EffectVerb<BounceHitParams>
         if (!(p.Range > 0f)) v.Error("range", "must be > 0");
         if (p.DamageShare is <= 0f or > 1f) v.Error("damageShare", "must be in (0, 1]");
         if (p.Jumps is < 1 or > 6) v.Error("jumps", "must be 1-6");
+        if (p.Drag is not (>= 0f and <= 12f)) v.Error("drag", "must be 0-12");
     }
 
     protected override void Execute(BounceHitParams p, IEffectContext ctx)
     {
         if (ctx.Event.Target < 0) return;
-        ctx.BounceHit(p.Range, p.DamageShare, p.Jumps);
+        ctx.BounceHit(p.Range, p.DamageShare, p.Jumps, p.Drag);
     }
 }

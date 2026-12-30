@@ -1989,9 +1989,9 @@ public sealed record DeployableKindDef
 {
     /// <summary><c>deployable/&lt;name&gt;</c>.</summary>
     public required string Id { get; init; }
-    /// <summary>The behaviour plug-in (<c>deploy/lob</c>, <c>deploy/mine</c>, <c>deploy/drone</c>, or an add-on's).</summary>
+    /// <summary>The behaviour plug-in (<c>deploy/lob</c>, <c>deploy/mine</c>, <c>deploy/drone</c>, <c>deploy/turret</c>, or an add-on's).</summary>
     public required string Use { get; init; }
-    /// <summary>The client's renderer key (<c>lob</c>, <c>mine</c>, <c>drone</c>); an unknown key draws a plain marker.</summary>
+    /// <summary>The client's renderer key (<c>lob</c>, <c>mine</c>, <c>drone</c>, <c>turret</c>); an unknown key draws a plain marker.</summary>
     public required string Presentation { get; init; }
     /// <summary>It expires (no effect) after this long; 0 = until it lands, triggers or the wave ends.</summary>
     public float LifetimeSeconds { get; init; }

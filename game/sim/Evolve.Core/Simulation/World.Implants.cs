@@ -177,6 +177,24 @@ public sealed partial class World
         if (distance >= 0.5f) InterruptBehaviours(ref e);
     }
 
+    /// <summary>Pull an enemy up to <paramref name="distance"/> toward a point, never closer than <paramref name="stopAt"/>: a push from its far side, so the same resists and interrupts. An armed mine on the way catches it.</summary>
+    internal void PullEnemy(int index, float toX, float toY, float distance, float stopAt)
+    {
+        ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[index];
+        float dx = e.X - toX, dy = e.Y - toY, d = SimMath.Sqrt(dx * dx + dy * dy);
+        distance = MathF.Min(distance, d - stopAt);
+        for (int k = 0; k < _deployables.KindCount && distance > 0f; k++)
+        {
+            if (_content.DeployableKinds[k].Behaviour.Id != Weapons.MineDeployable.BehaviourId) continue;
+            foreach (DeployableState mine in _deployables.Of(k))
+            {
+                float mx = e.X - mine.X, my = e.Y - mine.Y, along = (mx * dx + my * dy) / d, across = MathF.Abs(mx * dy - my * dx) / d;
+                if (mine.ArmTicks <= 0 && along > 0f && across <= mine.TriggerRadius) distance = MathF.Min(distance, along);
+            }
+        }
+        if (!e.Dead && distance > 0f) PushEnemy(ref e, e.X + dx, e.Y + dy, distance);
+    }
+
     private readonly Dictionary<string, int> _zoneKeys = new(StringComparer.Ordinal);
 
     /// <summary>A friendly zone from an effect (verb/spawn-zone). One key per owner shares a tick timer; past the cap the oldest ends.</summary>

@@ -181,3 +181,27 @@ public sealed class DroneDeployable : DeployableBehaviour
         DeployableHash.Mix(ref h, d.Y);
     }
 }
+
+/// <summary>
+/// <c>deploy/turret</c> (Auto-Turret, Tesla Tower): one per weapon copy, planted by its delivery
+/// (<see cref="IWeaponContext.Turret"/>). It counts down its set-up and stays put; it leaves at wave end.
+/// </summary>
+public sealed class TurretDeployable : DeployableBehaviour
+{
+    public const string BehaviourId = "deploy/turret";
+    public override string Id => BehaviourId;
+
+    public override bool Update(ref DeployableState d, IDeployableContext ctx)
+    {
+        if (d.ArmTicks > 0) d.ArmTicks--;
+        return true;
+    }
+
+    public override void MixHash(ref ulong h, in DeployableState d)
+    {
+        DeployableHash.Mix(ref h, d.CopyKey);
+        DeployableHash.Mix(ref h, d.X);
+        DeployableHash.Mix(ref h, d.Y);
+        DeployableHash.Mix(ref h, d.ArmTicks);
+    }
+}

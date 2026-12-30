@@ -197,6 +197,9 @@ public sealed partial class WorldView
             case "burn":
                 BurnBeam(e, core, width, muzzle, idle);
                 break;
+            case "harpoon":
+                ThrowHarpoon(e, core, look.StreakWidth * (idle ? 0.7f : 1f), muzzle);
+                break;
             case "bolt":
                 AddRibbon(e.X, e.Y, e.DX, e.DY, edge.Lerp(Colors.White, 0.25f), width, 0.12, muzzle, 0.22f, 1f);
                 break;
@@ -481,6 +484,7 @@ public sealed partial class WorldView
         {
             ["lob"] = PlaceLob,
             ["mine"] = PlaceMineDeployable,
+            ["turret"] = PlaceTurret,
             ["drone"] = (World w, MeshInstance3D node, in DeployableState d, float a) =>
             {
                 node.Visible = w.IsActive(d.Owner) && !w.IsOut(d.Owner);
@@ -523,12 +527,12 @@ public sealed partial class WorldView
 
     // ---- Drones ---------------------------------------------------------------------------------------------------
 
-    /// <summary>True when this loadout slot has a drone out: the drone is the weapon, so the orbiting copy is not drawn.</summary>
+    /// <summary>True when this loadout slot has a drone or a turret out: that is the weapon, so the orbiting copy is not drawn.</summary>
     private bool IsDroneSlot(World w, int p, int i)
     {
         IReadOnlyList<DeployableKind> kinds = _content.DeployableKinds;
         for (int k = 0; k < kinds.Count; k++)
-            if (kinds[k].Def.Presentation == "drone" && w.Deployables.HasCopy(k, p, i)) return true;
+            if (kinds[k].Def.Presentation is "drone" or "turret" && w.Deployables.HasCopy(k, p, i)) return true;
         return false;
     }
 

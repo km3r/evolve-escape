@@ -340,14 +340,14 @@ public static class PluginContracts
         public void Cycle() => Calls.Add($"{Tick} cycle");
         public IReadOnlyList<int> NearestEnemies(float x, float y, float range, int count) => enemies ? new[] { 3, 4, 5 }[..Math.Min(3, count)] : [];
         public void Projectile(float dirX, float dirY, int pierce = 0, float fromX = float.NaN, float fromY = float.NaN) => Calls.Add($"{Tick} proj {dirX:0.##} {dirY:0.##} {pierce}");
-        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0)
+        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0, float fromX = float.NaN, float fromY = float.NaN)
         {
             Calls.Add($"{Tick} hit {enemyId} {damageScale}");
             return 1f;
         }
-        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f)
+        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f, float pull = 0f, float pullTo = 0f)
         {
-            Calls.Add($"{Tick} line {maxTargets}");
+            Calls.Add($"{Tick} line {maxTargets} {pull}");
             return 1;
         }
         public int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f, float knockback = 0f)
@@ -365,6 +365,12 @@ public static class PluginContracts
         public void Zone(float x, float y, float radius, float seconds, float damagePerTick, int cap, int intervalTicks = 0) => Calls.Add($"{Tick} zone {radius}");
         public void PlaceMine(float x, float y, int armTicks, float triggerRadius, float burstRadius, int cap, string? kind = null) => Calls.Add($"{Tick} mine {x:0.##}");
         public (float X, float Y) Drone(float orbitRadius, string? kind = null) => (orbitRadius, 0f);
+        public bool Turret(float leash, int setUpTicks, string? kind, out float x, out float y)
+        {
+            (x, y) = (0f, 0f);
+            return true;
+        }
+        public void FaceTurret(float dirX, float dirY, string? kind = null) => Calls.Add($"{Tick} face {dirX:0.##} {dirY:0.##}");
         public void Marker(float x, float y) => Calls.Add($"{Tick} marker {x:0.##} {y:0.##}");
         public int LastHitTick(int key) => _memory.TryGetValue(key, out int t) ? t : int.MinValue / 2;
         public void SetLastHitTick(int key, int tick) => _memory[key] = tick;
@@ -605,7 +611,7 @@ public static class PluginContracts
         public int PlayerLevel(int slot) => 3;
         public int PlayerCurrency(int slot) => 50;
         public void GrantCurrency(int slot, int amount) => Calls.Add($"currency {slot} {amount}");
-        public bool BounceHit(float range, float share, int jumps = 1)
+        public bool BounceHit(float range, float share, int jumps = 1, float drag = 0f)
         {
             Calls.Add($"bounce {range} {share}");
             return true;

@@ -72,6 +72,7 @@ public class ContractTests
         ["delivery/aura"] = "{\"arcs\":3}",
         ["delivery/summon"] = "{\"orbitRadius\":1.8}",
         ["delivery/mine"] = "{\"cap\":4}",
+        ["delivery/turret"] = "{\"arcs\":3}",
         ["mechanic/heat-gauge"] = "{\"heatPerWeaponSecond\":0.05,\"ventTicks\":42}",
         ["challenge/boss-kill-with-build"] = "{\"boss\":\"wave/a\",\"set\":\"test-a#2\"}",
     };

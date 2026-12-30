@@ -10,7 +10,7 @@ namespace Evolve.Ui;
 public static class PresentationStyles
 {
     public static readonly string[] Muzzle = ["burst", "cone", "ring", "star", "none"];
-    public static readonly string[] Streak = ["bar", "beam", "bolt", "burn"];
+    public static readonly string[] Streak = ["bar", "beam", "bolt", "burn", "harpoon"];
     public static readonly string[] Aim = ["chevron", "laser", "cone", "lob"];
     /// <summary>How a cone attack looks (WorldView.Looks.cs, .Streams.cs, .Swing.cs, .Whip.cs).</summary>
     public static readonly string[] Cone = ["wedge", "flame", "spray", "swing", "whip"];

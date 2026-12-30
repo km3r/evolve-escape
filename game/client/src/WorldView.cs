@@ -2071,6 +2071,7 @@ public sealed partial class WorldView
         {
             ref readonly EnemyState e = ref enemies[i];
             float cx = Lerp(e.PrevX, e.X, a), cy = Lerp(e.PrevY, e.Y, a);
+            Slide(w, e, ref cx, ref cy); // a shove or a yank reads as movement, not a jump
             float stopPhase = -1f;
             // Hit-stop: only this enemy's visuals hold their pose for a few frames; the sim keeps going.
             if (Feedback.HitStop.IsStopped(e.Id, w.Tick))

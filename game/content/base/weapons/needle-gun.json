@@ -1,0 +1,32 @@
+{
+  "id": "weapon/needle-gun",
+  "display": "Needle Gun",
+  "description": "Fast needles that pass through 2 enemies and weaken them.",
+  "notes": "Spec: docs/design/content/weapons/needle-gun.md (Q-210). Every second hit adds corrode.",
+  "tags": [
+    "mode:auto",
+    "family:firearm",
+    "delivery:projectile",
+    "element:toxic",
+    "effect:pierce",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 2.3,
+    "attacksPerSecond": 8,
+    "range": 8.5,
+    "procCoefficient": 0.35,
+    "projectileSpeed": 26,
+    "statusEvery": 2
+  },
+  "delivery": {
+    "use": "delivery/projectile",
+    "params": {
+      "pierce": 2
+    }
+  },
+  "fusesWith": [
+    "weapon/security-smg"
+  ],
+  "price": 14
+}

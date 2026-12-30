@@ -2517,15 +2517,15 @@ public sealed partial class World
         /// <summary>The firing slot's tier on the shared damage curve (M2 Issue 10).</summary>
         private float TierScale => world.TierDamage(Owner, _slot);
 
-        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0)
+        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0, float fromX = float.NaN, float fromY = float.NaN)
         {
             if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return 0f;
             EnemyState e = world._enemies[i];
-            world._events.Add(new SimEvent(SimEventType.Attack, Owner, enemyId, X, Y, 0f, Weapon, e.X, e.Y));
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, enemyId, float.IsNaN(fromX) ? X : fromX, float.IsNaN(fromY) ? Y : fromY, 0f, Weapon, e.X, e.Y));
             return world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale * TierScale, extraStatusStacks, e.X, e.Y);
         }
 
-        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f)
+        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f, float pull = 0f, float pullTo = 0f)
         {
             float reach = length;
             // Stop at the first wall along the line.
@@ -2547,6 +2547,7 @@ public sealed partial class World
             float endAlong = n > 0 && n == maxTargets ? hits[n - 1].Along : reach;
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong, Flags: ByHand ? SimEventFlags.ByHand : 0));
             for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y, Extra);
+            for (int k = 0; k < n && pull > 0f; k++) world.PullEnemy(hits[k].Index, X, Y, pull, pullTo);
             return n;
         }
 
@@ -2635,6 +2636,33 @@ public sealed partial class World
             at = d <= step ? (tx, ty) : (at.X + dx / d * step, at.Y + dy / d * step);
             world._deployables.Upsert(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = at.X, Y = at.Y });
             return at;
+        }
+
+        public bool Turret(float leash, int setUpTicks, string? kind, out float x, out float y)
+        {
+            int k = world.DeployKind(kind, Weapons.TurretDeployable.BehaviourId);
+            int found = world._deployables.FindCopy(k, Owner * 8 + _slot);
+            if (found >= 0)
+            {
+                DeployableState d = world._deployables.Bucket(k)[found];
+                float dx = d.X - X, dy = d.Y - Y;
+                (x, y) = (d.X, d.Y);
+                if (d.Weapon == Weapon && dx * dx + dy * dy <= leash * leash) return d.ArmTicks <= 0;
+            }
+            float side = _slot * 2.4f; // beside its owner, each slot on its own side: two turrets never share a spot
+            (x, y) = world._arena.Resolve(X + SimMath.Cos(side) * 0.8f, Y + SimMath.Sin(side) * 0.8f, 0.4f);
+            world._deployables.Upsert(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = setUpTicks, Duration = setUpTicks });
+            return setUpTicks <= 0;
+        }
+
+        public void FaceTurret(float dirX, float dirY, string? kind = null)
+        {
+            int k = world.DeployKind(kind, Weapons.TurretDeployable.BehaviourId), found = world._deployables.FindCopy(k, Owner * 8 + _slot);
+            if (found < 0) return;
+            List<DeployableState> bucket = world._deployables.Bucket(k);
+            DeployableState d = bucket[found];
+            (d.FromX, d.FromY) = (dirX, dirY);
+            bucket[found] = d;
         }
 
         public void Marker(float x, float y) => world._markers.Add((Owner, Weapon, x, y));
@@ -3798,7 +3826,7 @@ public sealed partial class World
             if (slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot]) _world.AddCurrency(slot, amount);
         }
 
-        public bool BounceHit(float range, float share, int jumps = 1) => _world.BounceHit(_current, range, share, jumps);
+        public bool BounceHit(float range, float share, int jumps = 1, float drag = 0f) => _world.BounceHit(_current, range, share, jumps, drag);
 
         public void PlayCue(string cueId, float value) =>
             _world.RaiseCue(_world._content.CueIndex(cueId), _current.Source, _current.Target, _current.X, _current.Y, value);

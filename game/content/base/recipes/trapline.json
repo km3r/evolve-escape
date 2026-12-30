@@ -1,0 +1,9 @@
+{
+  "id": "recipe/trapline",
+  "parents": [
+    "weapon/frost-harpoon",
+    "weapon/cryo-mine-layer"
+  ],
+  "result": "weapon/trapline",
+  "notes": "Spec: docs/design/content/evolved/trapline.md (Q-210)."
+}

@@ -169,7 +169,7 @@ public interface IEffectContext
     void GrantCurrency(int slot, int amount);
 
     /// <summary>A follow-up hit on the nearest other enemy near the event's target, for a share of the event's damage (Ricochet Rounds).</summary>
-    bool BounceHit(float range, float share, int jumps = 1);
+    bool BounceHit(float range, float share, int jumps = 1, float drag = 0f);
 
     /// <summary>A timed, stacking stat modifier on a player (refreshes all stacks); buffs with one key stack together.</summary>
     void BuffPlayer(int slot, string key, Content.ModifierDef modifier, int frames, int maxStacks, float radius = 0f);
@@ -447,9 +447,11 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDelivery(new Weapons.AuraDelivery());
         registry.AddDelivery(new Weapons.SummonDelivery());
         registry.AddDelivery(new Weapons.MineDelivery());
+        registry.AddDelivery(new Weapons.TurretDelivery());
         registry.AddDeployable(new Weapons.LobDeployable());
         registry.AddDeployable(new Weapons.MineDeployable());
         registry.AddDeployable(new Weapons.DroneDeployable());
+        registry.AddDeployable(new Weapons.TurretDeployable());
         registry.AddMechanic(new Characters.HeatGauge());
         registry.AddChallenge(new Profile.BossKillWithBuildChallenge());
     }

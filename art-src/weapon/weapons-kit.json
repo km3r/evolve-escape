@@ -126,5 +126,33 @@
       {"shape": "cone", "radius": 0.026, "radius2": 0.003, "length": 0.2, "axis": "x", "at": [-0.26, 0, 0.1], "colour": "thermal"},
       {"shape": "box", "size": [0.05, 0.04, 0.09], "bevel": 0.008, "bevel_segments": 1, "at": [0.17, 0, 0.02], "colour": "charcoal"}
     ]
+  },
+  "frost-harpoon": {
+    "parts": [
+      {"shape": "cylinder", "radius": 0.022, "length": 0.5, "axis": "x", "segments": 10, "at": [0.0, 0, 0.09], "colour": "steel-light"},
+      {"shape": "cone", "radius": 0.05, "radius2": 0.004, "length": 0.14, "axis": "x", "segments": 8, "at": [-0.32, 0, 0.09], "colour": "cryo"},
+      {"shape": "box", "size": [0.05, 0.16, 0.025], "bevel": 0.005, "bevel_segments": 1, "at": [-0.22, 0, 0.09], "colour": "steel-light"},
+      {"shape": "cylinder", "radius": 0.07, "length": 0.05, "axis": "y", "segments": 10, "at": [0.16, 0, 0.09], "colour": "grey"},
+      {"shape": "cylinder", "radius": 0.032, "length": 0.1, "axis": "x", "segments": 10, "at": [0.26, 0, 0.09], "colour": "wood-dark"}
+    ]
+  },
+  "auto-turret": {
+    "parts": [
+      {"shape": "box", "size": [0.2, 0.035, 0.035], "at": [0, 0, 0.07], "offset": [0.1, 0, 0], "rotate": [0, 32, 0], "spin": 60, "colour": "grey"},
+      {"shape": "box", "size": [0.2, 0.035, 0.035], "at": [0, 0, 0.07], "offset": [0.1, 0, 0], "rotate": [0, 32, 0], "spin": 180, "colour": "grey"},
+      {"shape": "box", "size": [0.2, 0.035, 0.035], "at": [0, 0, 0.07], "offset": [0.1, 0, 0], "rotate": [0, 32, 0], "spin": 300, "colour": "grey"},
+      {"shape": "box", "size": [0.2, 0.15, 0.12], "bevel": 0.024, "bevel_segments": 1, "at": [0.02, 0, 0.22], "colour": "grey"},
+      {"shape": "cylinder", "radius": 0.026, "length": 0.22, "axis": "x", "segments": 10, "at": [-0.17, 0.035, 0.235], "colour": "grey-light"},
+      {"shape": "cylinder", "radius": 0.026, "length": 0.22, "axis": "x", "segments": 10, "at": [-0.17, -0.035, 0.235], "colour": "grey-light"},
+      {"shape": "box", "size": [0.03, 0.05, 0.02], "bevel": 0.004, "bevel_segments": 1, "at": [0.02, 0, 0.29], "colour": "light"}
+    ]
+  },
+  "needle-gun": {
+    "parts": [
+      {"shape": "box", "size": [0.2, 0.07, 0.09], "bevel": 0.014, "bevel_segments": 1, "at": [0.1, 0, 0.11], "colour": "grey"},
+      {"shape": "cylinder", "radius": 0.014, "length": 0.26, "axis": "x", "segments": 10, "at": [-0.12, 0, 0.13], "colour": "grey-light"},
+      {"shape": "capsule", "radius": 0.045, "length": 0.09, "segments": 10, "axis": "x", "at": [0.06, 0, 0.18], "colour": "toxic"},
+      {"shape": "box", "size": [0.05, 0.045, 0.11], "bevel": 0.009, "bevel_segments": 1, "at": [0.15, 0, 0.04], "colour": "wood-dark", "rotate": [0, -18, 0]}
+    ]
   }
 }

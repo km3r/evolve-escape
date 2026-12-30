@@ -1,0 +1,31 @@
+{
+  "id": "weapon/viper",
+  "display": "Viper",
+  "description": "Fans of 3 needles that pass through 2 enemies and weaken them.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/viper.md (Q-210). Every third hit adds corrode.",
+  "tags": [
+    "mode:auto",
+    "family:firearm",
+    "delivery:projectile",
+    "element:toxic",
+    "effect:pierce",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 8,
+    "attacksPerSecond": 5,
+    "range": 10,
+    "procCoefficient": 0.3,
+    "projectileSpeed": 26,
+    "statusEvery": 3
+  },
+  "delivery": {
+    "use": "delivery/projectile",
+    "params": {
+      "pierce": 2,
+      "count": 3,
+      "spreadDegrees": 7
+    }
+  }
+}

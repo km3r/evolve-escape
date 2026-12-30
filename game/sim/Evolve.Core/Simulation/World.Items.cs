@@ -130,20 +130,18 @@ public sealed partial class World
 
     /// <summary>
     /// A bounce (Ricochet Rounds): a follow-up hit on the nearest other enemy within range of the event's target. With more
-    /// <paramref name="jumps"/> it goes on from there, to an enemy it hasn't hit yet.
+    /// <paramref name="jumps"/> it goes on from there, to an enemy it hasn't hit yet; <paramref name="drag"/> then pulls them all toward the first.
     /// </summary>
-    internal bool BounceHit(in EffectEvent cause, float range, float share, int jumps = 1)
+    internal bool BounceHit(in EffectEvent cause, float range, float share, int jumps = 1, float drag = 0f)
     {
         if (!_enemyIndexById.TryGetValue(cause.Target, out int from)) return false;
         Span<int> struck = stackalloc int[jumps + 1];
         struck[0] = cause.Target;
-        for (int j = 1; j <= jumps; j++)
-        {
-            from = BounceTo(cause, _enemies[from], struck[..j], range, share);
-            if (from < 0) return j > 1;
-            struck[j] = _enemies[from].Id;
-        }
-        return true;
+        (float x, float y) = (_enemies[from].X, _enemies[from].Y);
+        int hit = 0;
+        while (hit < jumps && (from = BounceTo(cause, _enemies[from], struck[..(hit + 1)], range, share)) >= 0) struck[++hit] = _enemies[from].Id;
+        for (int j = 1; j <= hit && drag > 0f; j++) PullEnemy(_enemyIndexById[struck[j]], x, y, drag, 0.9f);
+        return hit > 0;
     }
 
     /// <summary>One jump from an enemy to the nearest not in <paramref name="struck"/>; its index, or -1.</summary>

@@ -1,0 +1,13 @@
+{
+  "id": "weapon/auto-turret",
+  "model": "res://art/weapons/wpn_auto-turret.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "slug",
+    "trailLength": 1.1,
+    "trailWidth": 0.8
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json), 2026-12-29; not reviewed by the user yet."
+}

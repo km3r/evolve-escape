@@ -394,6 +394,129 @@
       ],
       "currency": 150,
       "startLevel": 2.3
+    },
+    {
+      "id": "late-harpoon",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/frost-harpoon@4",
+        "weapon/riot-shield@3",
+        "weapon/bone-saw@3",
+        "weapon/sledge@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-whaler",
+      "stage": "late",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/whaler@2",
+        "weapon/railgun@3",
+        "weapon/security-smg@3",
+        "weapon/flare-pistol@2"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/adrenal-serum",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-trapline",
+      "stage": "late",
+      "character": "character/bulwark",
+      "weapons": [
+        "weapon/trapline@2",
+        "weapon/riot-shield@3",
+        "weapon/bone-saw@3",
+        "weapon/sledge@2"
+      ],
+      "mutations": [
+        "mutation/hypertrophy-serum",
+        "mutation/hypertrophy-serum",
+        "mutation/reactive-plating",
+        "mutation/spring-tendons",
+        "mutation/adrenal-serum"
+      ],
+      "items": [
+        "item/riot-vest",
+        "item/surgical-steel"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-tower",
+      "stage": "late",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/tesla-tower@2",
+        "weapon/auto-turret@3",
+        "weapon/attack-drone@3",
+        "weapon/cattle-prod@2"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/adrenal-serum",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
+    },
+    {
+      "id": "late-viper",
+      "stage": "late",
+      "character": "character/sightline",
+      "weapons": [
+        "weapon/viper@2",
+        "weapon/revolver@3",
+        "weapon/needle-gun@3",
+        "weapon/auto-turret@2"
+      ],
+      "mutations": [
+        "mutation/focus-serum",
+        "mutation/reflex-serum",
+        "mutation/hydra-gland",
+        "mutation/targeting-eye",
+        "mutation/adrenal-serum",
+        "mutation/spring-tendons"
+      ],
+      "items": [
+        "item/ballistics-chip",
+        "item/riot-vest"
+      ],
+      "currency": 150,
+      "startLevel": 2.3
     }
   ],
   "styles": [

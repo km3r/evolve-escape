@@ -74,7 +74,7 @@ Fires its auto part all the time (no fallback penalty). Aiming **adds** the aime
 | Thrown / knocked enemies | Gravity Gun throws, Sledge lanes and similar effects **damage the enemies they hit**, credited to the player (it's a player effect, not an enemy attack; `enemies.md`) |
 
 ## Roster and fusion plan to 1.0 (Status: Proposed · 2026-12-29 · Q-210)
-**Batch 1 is built** (user 2026-12-29: "Build batch 1"): 18 base weapons, 15 fusions. Measurements: `docs/balance/2026-12-29-weapon-batch-1.md`. Batches 2 and 3 are proposals.
+**Batches 1 and 2 are built** (user 2026-12-29: "Build batch 1", "Work on next batch"): 21 base weapons, 19 fusions. Measurements: `docs/balance/2026-12-29-weapon-batch-1.md` and `-2.md`. Batch 3 is a proposal.
 
 From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). Built and measured one batch at a time; the user approves each batch first. Names are working titles. The rest of the 30-weapon slate below stays for updates after 1.0.
 
@@ -85,7 +85,7 @@ From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). 
 | 1 | **Eel Lash** | aimed | bio | shock | a long, wide whip crack; jolt chains through the pack | none (`delivery/cone`) |
 | 1 | **Plasma Cutter** | auto | melee | thermal | very fast cuts on the nearest enemy that stack burn | none (`delivery/strike`) |
 | 2 | **Frost Harpoon** | aimed | melee | cryo | spears a line of enemies and yanks them to you, chilled (merges the slate's Harpoon and Cryo Lance) | pull |
-| 2 | **Auto-Turret** | auto | tech | — | plants a gun that holds a spot | placed gun |
+| 2 | **Auto-Turret** | auto | tech | — | plants a gun that holds a spot, and follows once you've moved on | placed gun |
 | 2 | **Needle Gun** | auto | firearm | toxic | fast needles that pass through and weaken | none |
 | 3 | **Leech Swarm** | auto | bio | — | leeches jump on enemies and feed you health | latching summon |
 | 3 | **Gravity Gun** | aimed | tech | — | drags a pack into one ball at the aim point | pull to a point |
@@ -103,7 +103,7 @@ From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). 
 | 2 | **Whaler** | Revolver + Frost Harpoon | aimed | cryo | the harpoon skips between enemies and drags them together |
 | 2 | **Trapline** | Frost Harpoon + Cryo Mine Layer | hybrid | cryo | mines lay themselves; you yank enemies onto them |
 | 2 | **Tesla Tower** | Tesla Coil + Auto-Turret | auto | shock | a planted tower that zaps everything near it |
-| 2 | **Viper** | Security SMG + Needle Gun | auto | toxic | a stream of piercing needles |
+| 2 | **Viper** | Security SMG + Needle Gun | auto | toxic | fans of piercing needles |
 | 3 | **Storm Well** | Eel Lash + Gravity Gun | aimed | shock | pulls a pack into a ball, then lightning runs through it |
 | 3 | **Vacuum** | Gravity Gun + Fumigator | hybrid | toxic | gas trail always; you pull enemies into it |
 | 3 | **Backdraft** | Plasma Cutter + Fumigator | auto | toxic + thermal | the trail you leave catches fire (Combust) |
@@ -113,7 +113,7 @@ From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). 
 ### Coverage at 24 and 24
 | Check | Result |
 |---|---|
-| Partners | every base weapon has exactly 2 (after batch 1, all of today's 15 except Tesla Coil, SMG and Mine Layer) |
+| Partners | every base weapon has exactly 2 (after batch 2, all but Eel Lash, Plasma Cutter, Auto-Turret and Needle Gun) |
 | Families | firearm 7 · melee 6 · bio 5 · tech 6 |
 | Modes (base) | 14 auto / 10 aimed |
 | Modes (Evolved) | 11 auto / 7 aimed / 6 hybrid (a quarter; guideline: a third or fewer) |

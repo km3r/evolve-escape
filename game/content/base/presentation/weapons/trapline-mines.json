@@ -1,0 +1,13 @@
+{
+  "id": "weapon/trapline-mines",
+  "model": "res://art/weapons/evo_trapline.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "muzzle": "none",
+    "deployPoints": 8,
+    "deployRough": true
+  },
+  "notes": "Sub-part of trapline: shares its model; its mines are spiked."
+}

@@ -49,11 +49,17 @@ public interface IWeaponContext
     /// <summary>A standard projectile from the player along a direction (weapon speed and range), piercing <paramref name="pierce"/> extra enemies.</summary>
     void Projectile(float dirX, float dirY, int pierce = 0, float fromX = float.NaN, float fromY = float.NaN);
 
-    /// <summary>Hit one enemy with this weapon (the full damage formula). Returns the damage dealt to HP.</summary>
-    float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0);
+    /// <summary>
+    /// Hit one enemy with this weapon (the full damage formula), from the player or from (<paramref name="fromX"/>,
+    /// <paramref name="fromY"/>: where its arc is drawn from, e.g. a planted turret). Returns the damage dealt to HP.
+    /// </summary>
+    float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0, float fromX = float.NaN, float fromY = float.NaN);
 
-    /// <summary>Hit enemies on a line from the player, nearest first, stopping at walls. Returns how many were hit.</summary>
-    int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f);
+    /// <summary>
+    /// Hit enemies on a line from the player, nearest first, stopping at walls. Each one hit is then pulled up to
+    /// <paramref name="pull"/> units toward the player, never closer than <paramref name="pullTo"/>. Returns how many were hit.
+    /// </summary>
+    int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f, float pull = 0f, float pullTo = 0f);
 
     /// <summary>Hit enemies in a cone from the player (clear shot each), nearest first, and push each along the aim. Returns how many.</summary>
     int HitCone(float dirX, float dirY, float range, float halfAngleRadians, int maxTargets, float damageScale = 1f, float knockback = 0f);
@@ -78,6 +84,15 @@ public interface IWeaponContext
 
     /// <summary>This weapon copy's drone position (a <c>deploy/drone</c> kind; null = the first; it follows the owner), creating it if needed.</summary>
     (float X, float Y) Drone(float orbitRadius, string? kind = null);
+
+    /// <summary>
+    /// This weapon copy's planted turret (a <c>deploy/turret</c> kind; null = the first): planted at the player when it isn't
+    /// out, and again once the player is more than <paramref name="leash"/> away. False while it sets up (<paramref name="setUpTicks"/>).
+    /// </summary>
+    bool Turret(float leash, int setUpTicks, string? kind, out float x, out float y);
+
+    /// <summary>Turn the turret to face a direction (presentation; the shot itself is <see cref="Projectile"/> or <see cref="HitEnemy"/>).</summary>
+    void FaceTurret(float dirX, float dirY, string? kind = null);
 
     /// <summary>This weapon's attacks per second after the attack-speed stat (orbits spin at this rate).</summary>
     float AttackRate { get; }
@@ -128,6 +143,10 @@ public sealed record CompiledDelivery(IWeaponDelivery Delivery, object Params);
 public sealed record ProjectileParams
 {
     public int Pierce { get; init; }
+    /// <summary>Projectiles per shot, in a fan (Viper: 3).</summary>
+    public int Count { get; init; } = 1;
+    /// <summary>Degrees between two of them.</summary>
+    public float SpreadDegrees { get; init; } = 8f;
 }
 
 /// <summary><c>delivery/projectile</c>: a projectile along the aim (the default when a weapon names no delivery).</summary>
@@ -135,10 +154,25 @@ public sealed class ProjectileDelivery : WeaponDelivery<ProjectileParams>
 {
     public override string Id => "delivery/projectile";
 
+    protected override void Validate(ProjectileParams p, ParamValidation v)
+    {
+        if (p.Count is < 1 or > 9) v.Error("count", "must be 1-9");
+        if (p.SpreadDegrees is not (>= 0f and <= 45f)) v.Error("spreadDegrees", "must be 0-45");
+    }
+
     protected override bool Fire(ProjectileParams p, IWeaponContext ctx)
     {
         if (ctx.AimX == 0f && ctx.AimY == 0f) return false;
-        ctx.Projectile(ctx.AimX, ctx.AimY, p.Pierce);
+        if (p.Count == 1)
+        {
+            ctx.Projectile(ctx.AimX, ctx.AimY, p.Pierce);
+            return true;
+        }
+        for (int i = 0; i < p.Count; i++)
+        {
+            float a = (i - (p.Count - 1) * 0.5f) * p.SpreadDegrees * MathF.PI / 180f, cos = SimMath.Cos(a), sin = SimMath.Sin(a);
+            ctx.Projectile(ctx.AimX * cos - ctx.AimY * sin, ctx.AimX * sin + ctx.AimY * cos, p.Pierce);
+        }
         return true;
     }
 }
@@ -151,6 +185,10 @@ public sealed record BeamParams
     public float ChargedDamageScale { get; init; } = 1f;
     /// <summary>Pierce on fallback (uncharged).</summary>
     public int UnchargedPierce { get; init; }
+    /// <summary>Hand-aimed: units each enemy hit is pulled toward the player (Frost Harpoon). 0 = none; 0.5 or more interrupts a wind-up.</summary>
+    public float Pull { get; init; }
+    /// <summary>A pull stops this far from the player.</summary>
+    public float PullTo { get; init; } = 1.8f;
 }
 
 /// <summary><c>delivery/beam</c> (Railgun): an instant line to the range or the first wall; charged (hand-aimed) shots pierce.</summary>
@@ -158,11 +196,17 @@ public sealed class BeamDelivery : WeaponDelivery<BeamParams>
 {
     public override string Id => "delivery/beam";
 
+    protected override void Validate(BeamParams p, ParamValidation v)
+    {
+        if (p.Pull is not (>= 0f and <= 12f)) v.Error("pull", "must be 0-12");
+        if (p.PullTo is not (>= 0.5f and <= 6f)) v.Error("pullTo", "must be 0.5-6");
+    }
+
     protected override bool Fire(BeamParams p, IWeaponContext ctx)
     {
         if (ctx.AimX == 0f && ctx.AimY == 0f) return false;
         int targets = 1 + (ctx.ByHand ? p.ChargedPierce : p.UnchargedPierce);
-        ctx.HitLine(ctx.AimX, ctx.AimY, ctx.Range, p.Width, targets, ctx.ByHand ? p.ChargedDamageScale : 1f);
+        ctx.HitLine(ctx.AimX, ctx.AimY, ctx.Range, p.Width, targets, ctx.ByHand ? p.ChargedDamageScale : 1f, ctx.ByHand ? p.Pull : 0f, p.PullTo);
         return true;
     }
 }
@@ -452,4 +496,53 @@ public sealed class MineDelivery : WeaponDelivery<MineParams>
         ctx.PlaceMine(mx, my, p.ArmTicks, p.TriggerRadius, p.BurstRadius, p.Cap, p.Kind);
         return true;
     }
+}
+
+public sealed record TurretParams
+{
+    /// <summary>It is planted again once its owner is further away than this.</summary>
+    public float Leash { get; init; } = 8f;
+    /// <summary>Ticks it needs to set up each time it is planted; it doesn't fire meanwhile.</summary>
+    public int SetUpTicks { get; init; } = 30;
+    /// <summary>0 = it shoots at the nearest enemy; otherwise it zaps this many of the nearest at once (Tesla Tower).</summary>
+    public int Arcs { get; init; }
+    /// <summary>Extra enemies each of its shots passes through.</summary>
+    public int Pierce { get; init; }
+    /// <summary>The deployable kind it plants: any <c>deploy/turret</c> kind.</summary>
+    public string Kind { get; init; } = "deployable/turret";
+}
+
+/// <summary>
+/// <c>delivery/turret</c> (Auto-Turret, Tesla Tower): one gun per weapon copy, planted where its owner stands. It holds that
+/// spot and fires from it (range counts from the turret) until its owner has moved on, then it is planted again.
+/// </summary>
+public sealed class TurretDelivery : WeaponDelivery<TurretParams>
+{
+    public override string Id => "delivery/turret";
+
+    protected override void Validate(TurretParams p, ParamValidation v)
+    {
+        if (!(p.Leash >= 2f)) v.Error("leash", "must be >= 2");
+        if (p.SetUpTicks < 0) v.Error("setUpTicks", "must be >= 0");
+        if (p.Arcs is < 0 or > 12) v.Error("arcs", "must be 0-12");
+        if (p.Pierce < 0) v.Error("pierce", "must be >= 0");
+        if (!v.HasDeployable(p.Kind, TurretDeployable.BehaviourId)) v.Error("kind", $"'{p.Kind}' is not a {TurretDeployable.BehaviourId} kind (registries/deployables.json)");
+    }
+
+    protected override bool Fire(TurretParams p, IWeaponContext ctx)
+    {
+        if (!ctx.Turret(p.Leash, p.SetUpTicks, p.Kind, out float x, out float y)) return false;
+        IReadOnlyList<int> near = ctx.NearestEnemies(x, y, ctx.Range, Math.Max(1, p.Arcs));
+        if (near.Count == 0) return false;
+        (float ex, float ey) = ctx.EnemyPosition(near[0]);
+        float vx = ex - x, vy = ey - y, len = SimMath.Sqrt(vx * vx + vy * vy);
+        (vx, vy) = len < 1e-4f ? (1f, 0f) : (vx / len, vy / len);
+        ctx.FaceTurret(vx, vy, p.Kind);
+        if (p.Arcs == 0) ctx.Projectile(vx, vy, p.Pierce, x, y);
+        else
+            foreach (int id in near) ctx.HitEnemy(id, fromX: x, fromY: y);
+        return true;
+    }
+
+    protected override void Tick(TurretParams p, IWeaponContext ctx) => ctx.Turret(p.Leash, p.SetUpTicks, p.Kind, out _, out _); // plant it, or follow the owner
 }

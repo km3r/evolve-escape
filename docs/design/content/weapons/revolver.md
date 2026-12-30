@@ -37,7 +37,7 @@ Measured: `docs/balance/2026-12-29-weapon-batch-1.md`.
 - Scales with damage, firearm damage, attack speed and crit (few, big hits suit crit damage).
 - No element of its own, so a fill serum gives it one.
 - Ricochet Rounds adds a second bounce to the same enemy.
-- **Fusion (built):** Eel Lash → Stormshot. A second partner comes in a later batch.
+- **Fusions:** Eel Lash → Stormshot, Frost Harpoon → Whaler.
 
 ## Co-op
 1–4P: kills and bounces go to the shooter. Each shot carries the owner's trail; the bounce is a short streak.

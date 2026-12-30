@@ -102,8 +102,8 @@ public class ShopOddsTests
     [Fact]
     public void Steering_WithFullSlots_MakesWeaponsThatDontFitRarer_ButNeverGone()
     {
-        // 4 of the 18 shop weapons are held, so 14 have no place. The share creeps up as the roster grows (13 weapons: under 0.5, 18: 0.52;
-        // docs/balance/2026-12-29-weapon-batch-1.md); the steer weight has to come down before 24.
+        // 4 of the 21 shop weapons are held, so 17 have no place. The share creeps up as the roster grows, so steer/no-room came down
+        // from 0.25 (13 weapons: under 0.5, 18: 0.52, 21: 0.56) to 0.2 (docs/balance/2026-12-29-weapon-batch-2.md); it has to again near 24.
         (int noRoom, int weapons, int items) = Shops(FourWeapons);
         Assert.InRange(noRoom / (float)weapons, 0.1f, 0.55f); // less likely, still there
         Assert.InRange(items / (float)(items + weapons), 0.36f, 0.6f); // items take part of their place

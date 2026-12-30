@@ -32,7 +32,7 @@
     }
   ],
   "fusesWith": [
-    "weapon/eel-lash"
+    "weapon/eel-lash", "weapon/frost-harpoon"
   ],
   "price": 18
 }

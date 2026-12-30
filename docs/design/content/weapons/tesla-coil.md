@@ -40,6 +40,7 @@ A crackling coil on your back that arcs into anything that gets too close: a "ge
 **Element status:** jolt is implicit (`interactions.md` §4.3); no `effect:status`.
 
 ## Upgrade hooks
+- **Recipe (Q-210, batch 2):** Auto-Turret + Tesla Coil → **Tesla Tower**.
 - **Recipe:** Railgun + Tesla Coil → **Coilgun** (`progression.md`).
 - Scales with tech damage, Damage %, attack speed (pulse rate), radius/area stats, `effect:aura` mutations, Shock and `strain:volt` (Volt 2 = **+1 jump on the jolt chains its arcs start, not +1 arc**, §6; Volt 3 lets chain hits react).
 - **Overclocked:** an aura pulse is a **continuous** cycle: it builds heat **only if it hits ≥ 1 enemy** (§5.11, G06), and stops during a vent; chain jumps and reactions add none (§5.6). A coil with no one in range lets the 60 f cool-down start.

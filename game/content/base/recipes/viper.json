@@ -1,0 +1,9 @@
+{
+  "id": "recipe/viper",
+  "parents": [
+    "weapon/security-smg",
+    "weapon/needle-gun"
+  ],
+  "result": "weapon/viper",
+  "notes": "Spec: docs/design/content/evolved/viper.md (Q-210)."
+}

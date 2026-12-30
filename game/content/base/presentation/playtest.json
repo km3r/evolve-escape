@@ -100,6 +100,100 @@
   },
   "scenarios": [
     {
+      "id": "playtest/new-weapons-2",
+      "title": "Harpoon, turret, needles",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone starts with the three weapons of the second batch. The Frost Harpoon is aimed; the turret and the needles work by themselves.",
+      "try": [
+        "Aim the Frost Harpoon at something far off and yank it to you",
+        "Yank an enemy that is winding up an attack",
+        "Fight around the turret, then walk away and let it follow",
+        "Fuse the Needle Gun with a Security SMG once both are tier 2: that makes the Viper"
+      ],
+      "watch": [
+        "Is the yank fun, or does it bring trouble?",
+        "Did you ever choose where the turret stands?"
+      ],
+      "questions": [
+        {
+          "id": "batch2-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Frost Harpoon",
+            "Auto-Turret",
+            "Needle Gun",
+            "None"
+          ]
+        },
+        {
+          "id": "harpoon-feel",
+          "text": "The harpoon's yank felt…",
+          "options": [
+            "Weird",
+            "Fine",
+            "Great"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give weapon frost-harpoon all",
+          "give weapon auto-turret all",
+          "give weapon needle-gun all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-2",
+      "title": "Harpoon and turret fusions",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Whaler, Trapline and Tesla Tower, from the break before wave 5. Whaler and Trapline are aimed by hand.",
+      "try": [
+        "Whaler: hit one enemy and watch the pack slam together",
+        "Trapline: let the mines pile up, then yank enemies over them",
+        "Tesla Tower: pick a spot worth holding"
+      ],
+      "watch": [
+        "Which one would you build a run around?",
+        "With four players, can you follow who pulled what?"
+      ],
+      "questions": [
+        {
+          "id": "fusion2-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Whaler",
+            "Trapline",
+            "Tesla Tower",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion2-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon whaler all",
+          "give weapon trapline all",
+          "give weapon tesla-tower all"
+        ]
+      }
+    },
+    {
       "id": "playtest/new-weapons",
       "title": "Three new weapons",
       "players": "1–4",
