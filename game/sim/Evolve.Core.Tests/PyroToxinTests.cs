@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Evolve.Core.Content;
 using Evolve.Core.Effects;
 using Evolve.Core.Replay;
@@ -298,5 +299,26 @@ public class PyroToxinTests
             return w.ComputeHash();
         }
         Assert.Equal(Run(), Run());
+    }
+
+    /// <summary>A character whose rule hurts everything near it shows its reach: a ground ring of the same radius (it once vanished with a model swap).</summary>
+    [Fact]
+    public void ACharacterThatPulsesDamageShowsItsReach()
+    {
+        int found = 0;
+        foreach (string file in Directory.GetFiles(Path.Combine(TestContent.ContentRoot, "base", "characters"), "*.json"))
+        {
+            using JsonDocument c = JsonDocument.Parse(File.ReadAllText(file));
+            if (!c.RootElement.TryGetProperty("effects", out JsonElement effects)) continue;
+            foreach (JsonElement fx in effects.EnumerateArray().Where(e => e.GetProperty("on").GetString() == "trigger:on-pulse"))
+                foreach (JsonElement verb in fx.GetProperty("do").EnumerateArray().Where(v => v.GetProperty("verb").GetString() == "verb/area-damage"))
+                {
+                    using JsonDocument look = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestContent.ContentRoot, "base", "presentation", "characters", Path.GetFileName(file))));
+                    Assert.True(look.RootElement.TryGetProperty("groundRing", out JsonElement ring), Path.GetFileName(file) + " has no groundRing");
+                    Assert.Equal(verb.GetProperty("radius").GetSingle(), ring.GetProperty("radius").GetSingle());
+                    found++;
+                }
+        }
+        Assert.True(found > 0);
     }
 }
