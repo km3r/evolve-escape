@@ -20,7 +20,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "66b8a1a 2026-11-14"
+          "version": "8be6437 2026-11-14"
         },
         {
           "id": "chr_bulwark",
@@ -28,7 +28,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "chr_cryo-failure",
@@ -36,7 +36,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "7d53c32 2026-11-15"
+          "version": "f3e61d1 2026-11-15"
         },
         {
           "id": "chr_overclocked",
@@ -44,7 +44,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "7d53c32 2026-11-15"
+          "version": "f3e61d1 2026-11-15"
         },
         {
           "id": "chr_sightline",
@@ -52,7 +52,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "7d53c32 2026-11-15"
+          "version": "f3e61d1 2026-11-15"
         },
         {
           "id": "chr_triage",
@@ -60,7 +60,7 @@
           "verdict": "revise",
           "note": "Too jagged of a model",
           "lint": "waived silhouette,value",
-          "version": "7d53c32 2026-11-15"
+          "version": "f3e61d1 2026-11-15"
         },
         {
           "id": "chr_bulwark/value",
@@ -196,7 +196,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "enm_brute",
@@ -204,7 +204,7 @@
           "verdict": "revise",
           "note": "Adjust to fit new guidelines",
           "lint": "waived rig,size",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "enm_crawler",
@@ -212,7 +212,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived size",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "enm_guard",
@@ -220,7 +220,7 @@
           "verdict": "revise",
           "note": "Fix part names",
           "lint": "waived rig,silhouette",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "enm_lunger",
@@ -228,7 +228,7 @@
           "verdict": "revise",
           "note": "Fix style guide for 4 legs",
           "lint": "waived rig",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "enm_sentry",
@@ -236,7 +236,7 @@
           "verdict": "revise",
           "note": "Extend style guide",
           "lint": "waived rig,silhouette",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "enm_shield-projector",
@@ -244,7 +244,7 @@
           "verdict": "revise",
           "note": "Model too jagged and hard to read",
           "lint": "waived rig",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "enm_sniper-drone",
@@ -252,7 +252,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived pivot,rig,size",
-          "version": "6e6fdcf 2026-11-15"
+          "version": "fbb367f 2026-11-15"
         },
         {
           "id": "bos_lockdown-core",
@@ -260,7 +260,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived rig,size",
-          "version": "e3278f3 2026-11-15"
+          "version": "76d289f 2026-11-15"
         },
         {
           "id": "bos_warden-unit",
@@ -268,7 +268,7 @@
           "verdict": "accept",
           "note": "Adjust palette rule for mini boss so this fits",
           "lint": "waived palette,pivot",
-          "version": "e3278f3 2026-11-15"
+          "version": "76d289f 2026-11-15"
         },
         {
           "id": "enm_brute/size",
@@ -481,7 +481,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_cryo-head",
@@ -489,7 +489,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_cryo-legs",
@@ -497,7 +497,7 @@
           "verdict": "revise",
           "note": "Some jaggedness",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_cryo-torso",
@@ -505,7 +505,7 @@
           "verdict": "revise",
           "note": "Some weirdness and jagged",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_myo-arms",
@@ -513,7 +513,7 @@
           "verdict": "revise",
           "note": "Idek what I'm looking at",
           "lint": "waived value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "imp_myo-head",
@@ -521,7 +521,7 @@
           "verdict": "revise",
           "note": "",
           "lint": "waived value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "imp_myo-legs",
@@ -529,7 +529,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "imp_myo-torso",
@@ -537,7 +537,7 @@
           "verdict": "revise",
           "note": "Clipping",
           "lint": "waived value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "imp_neural-arms",
@@ -545,7 +545,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_neural-head",
@@ -553,7 +553,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_neural-legs",
@@ -561,7 +561,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_neural-torso",
@@ -569,7 +569,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_volt-arms",
@@ -577,7 +577,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved,value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_volt-head",
@@ -585,7 +585,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved,value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_volt-legs",
@@ -593,7 +593,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved,value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_volt-torso",
@@ -601,7 +601,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved,value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "env_containment-door",
@@ -609,7 +609,7 @@
           "verdict": "revise",
           "note": "Don't think we need the ceiling piece on it?",
           "lint": "waived value",
-          "version": "99face7 2026-11-15"
+          "version": "e3605d7 2026-11-15"
         },
         {
           "id": "env_containment-vent-critical",
@@ -617,7 +617,7 @@
           "verdict": "revise",
           "note": "Jagged mess of a model",
           "lint": "waived reserved",
-          "version": "4b04de7 2026-11-15"
+          "version": "83e38e3 2026-11-15"
         },
         {
           "id": "env_containment-vent-damaged",
@@ -625,7 +625,7 @@
           "verdict": "revise",
           "note": "Jagged mess as well",
           "lint": "waived reserved",
-          "version": "4b04de7 2026-11-15"
+          "version": "83e38e3 2026-11-15"
         },
         {
           "id": "env_containment-vent-shut",
@@ -633,7 +633,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "lint ok",
-          "version": "4b04de7 2026-11-15"
+          "version": "83e38e3 2026-11-15"
         },
         {
           "id": "env_containment-vent",
@@ -641,7 +641,7 @@
           "verdict": "revise",
           "note": "",
           "lint": "waived reserved",
-          "version": "4b04de7 2026-11-15"
+          "version": "83e38e3 2026-11-15"
         },
         {
           "id": "vfx_core-bolt",
@@ -649,7 +649,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "lint ok",
-          "version": "6a6eb8e 2026-11-15"
+          "version": "4d048a6 2026-11-15"
         },
         {
           "id": "vfx_core-drops",
@@ -657,7 +657,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived triangles",
-          "version": "6a6eb8e 2026-11-15"
+          "version": "4d048a6 2026-11-15"
         },
         {
           "id": "vfx_core-flame",
@@ -665,7 +665,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived triangles",
-          "version": "6a6eb8e 2026-11-15"
+          "version": "4d048a6 2026-11-15"
         },
         {
           "id": "vfx_core-orb",
@@ -673,7 +673,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived triangles",
-          "version": "6a6eb8e 2026-11-15"
+          "version": "4d048a6 2026-11-15"
         },
         {
           "id": "vfx_core-shard",
@@ -681,7 +681,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "lint ok",
-          "version": "6a6eb8e 2026-11-15"
+          "version": "4d048a6 2026-11-15"
         },
         {
           "id": "vfx_core-drops/triangles",
@@ -804,7 +804,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_attack-drone",
@@ -812,7 +812,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived triangles",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_auto-shotgun",
@@ -820,7 +820,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_bone-saw",
@@ -828,7 +828,7 @@
           "verdict": "revise",
           "note": "",
           "lint": "waived silhouette",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_cattle-prod",
@@ -836,7 +836,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_cryo-grenade",
@@ -844,7 +844,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_cryo-mine-layer",
@@ -852,7 +852,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "warn value-split",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_flare-pistol",
@@ -860,7 +860,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_incinerator",
@@ -868,7 +868,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_railgun",
@@ -876,7 +876,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived pivot",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_security-smg",
@@ -884,7 +884,7 @@
           "verdict": "revise",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_spore-pod",
@@ -892,7 +892,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,triangles,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "wpn_tesla-coil",
@@ -900,7 +900,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "evo_coilgun",
@@ -908,7 +908,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived pivot,reserved,triangles,value",
-          "version": "d89f3b6 2026-11-15"
+          "version": "10bdbe4 2026-11-15"
         },
         {
           "id": "evo_cryoflare-beacon",
@@ -916,7 +916,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived triangles",
-          "version": "d89f3b6 2026-11-15"
+          "version": "10bdbe4 2026-11-15"
         },
         {
           "id": "evo_gunship-drone",
@@ -924,7 +924,7 @@
           "verdict": "revise",
           "note": "",
           "lint": "waived triangles",
-          "version": "d89f3b6 2026-11-15"
+          "version": "10bdbe4 2026-11-15"
         },
         {
           "id": "evo_napalm-lance",
@@ -932,7 +932,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived pivot,triangles,value",
-          "version": "d89f3b6 2026-11-15"
+          "version": "10bdbe4 2026-11-15"
         },
         {
           "id": "evo_rot-grinder",
@@ -940,7 +940,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived triangles",
-          "version": "d89f3b6 2026-11-15"
+          "version": "10bdbe4 2026-11-15"
         },
         {
           "id": "evo_shatter-baton",
@@ -948,7 +948,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved,value",
-          "version": "d89f3b6 2026-11-15"
+          "version": "10bdbe4 2026-11-15"
         },
         {
           "id": "evo_coilgun/pivot",
@@ -1337,7 +1337,7 @@
           "verdict": "revise",
           "note": "Still jagged",
           "lint": "waived silhouette,value",
-          "version": "7d53c32 2026-11-15"
+          "version": "f3e61d1 2026-11-15"
         },
         {
           "id": "enm_shield-projector",
@@ -1345,7 +1345,7 @@
           "verdict": "revise",
           "note": "Still jagged",
           "lint": "waived rig",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "imp_cryo-legs",
@@ -1353,7 +1353,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_cryo-torso",
@@ -1361,7 +1361,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "e8aefe1 2026-11-15"
+          "version": "0e3c759 2026-11-15"
         },
         {
           "id": "imp_myo-arms",
@@ -1369,7 +1369,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "imp_myo-head",
@@ -1377,7 +1377,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "imp_myo-torso",
@@ -1385,7 +1385,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived value",
-          "version": "cd0567d 2026-11-15"
+          "version": "8ba3055 2026-11-15"
         },
         {
           "id": "env_containment-vent",
@@ -1393,7 +1393,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved",
-          "version": "4b04de7 2026-11-15"
+          "version": "83e38e3 2026-11-15"
         },
         {
           "id": "env_containment-vent-damaged",
@@ -1401,7 +1401,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved",
-          "version": "4b04de7 2026-11-15"
+          "version": "83e38e3 2026-11-15"
         },
         {
           "id": "env_containment-vent-critical",
@@ -1409,7 +1409,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived reserved",
-          "version": "4b04de7 2026-11-15"
+          "version": "83e38e3 2026-11-15"
         },
         {
           "id": "wpn_security-smg",
@@ -1417,7 +1417,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette,value",
-          "version": "fd71f26 2026-11-15"
+          "version": "e14a0bd 2026-11-15"
         },
         {
           "id": "evo_gunship-drone",
@@ -1425,7 +1425,7 @@
           "verdict": "revise",
           "note": "Looks weird but boring",
           "lint": "waived triangles",
-          "version": "d89f3b6 2026-11-15"
+          "version": "10bdbe4 2026-11-15"
         },
         {
           "id": "enm_shield-projector/rig",
@@ -1545,7 +1545,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "e67f87d 2026-12-21"
+          "version": "66f0288 2026-12-21"
         },
         {
           "id": "enm_shield-projector",
@@ -1553,7 +1553,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "warn provenance-run,value-split",
-          "version": "d526fc3 2026-12-21"
+          "version": "5c46c62 2026-12-21"
         },
         {
           "id": "evo_gunship-drone",
@@ -1561,7 +1561,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "warn smallest-shape",
-          "version": "d526fc3 2026-12-21"
+          "version": "5c46c62 2026-12-21"
         },
         {
           "id": "wpn_bone-saw",
@@ -1569,7 +1569,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "lint ok",
-          "version": "d526fc3 2026-12-21"
+          "version": "5c46c62 2026-12-21"
         },
         {
           "id": "env_containment-door",
@@ -1577,7 +1577,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "lint ok",
-          "version": "d526fc3 2026-12-21"
+          "version": "5c46c62 2026-12-21"
         },
         {
           "id": "enm_brute",
@@ -1585,7 +1585,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "warn footprint,provenance-run,value-split",
-          "version": "d526fc3 2026-12-21"
+          "version": "5c46c62 2026-12-21"
         },
         {
           "id": "enm_guard",
@@ -1593,7 +1593,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "d526fc3 2026-12-21"
+          "version": "5c46c62 2026-12-21"
         },
         {
           "id": "enm_sentry",
@@ -1601,7 +1601,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "3c87952 2026-11-16"
+          "version": "da447d1 2026-11-16"
         },
         {
           "id": "chr_triage/silhouette",
@@ -1716,7 +1716,7 @@
           "verdict": "accept",
           "note": "",
           "lint": "waived silhouette",
-          "version": "d526fc31 2026-12-21"
+          "version": "5c46c624 2026-12-21"
         },
         {
           "id": "chr_meltdown/silhouette",

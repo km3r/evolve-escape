@@ -15,32 +15,32 @@ Date: 2026-12-21 · Shown by: `assetgen review sheet` · Verdicts by: user (2026
 ## Entries
 | Asset | Version (last commit) | Screenshots | Lint pre-check | Verdict | Next change |
 |---|---|---|---|---|---|
-| imp_cryo-arms | e8aefe1 2026-11-15 | tile `tiles/imp_cryo-arms.png` | waived value | Accept |  |
-| imp_cryo-head | e8aefe1 2026-11-15 | tile `tiles/imp_cryo-head.png` | waived value | Accept |  |
-| imp_cryo-legs | e8aefe1 2026-11-15 | tile `tiles/imp_cryo-legs.png` | waived value | Revise | Some jaggedness |
-| imp_cryo-torso | e8aefe1 2026-11-15 | tile `tiles/imp_cryo-torso.png` | waived value | Revise | Some weirdness and jagged |
-| imp_myo-arms | cd0567d 2026-11-15 | tile `tiles/imp_myo-arms.png` | waived value | Revise | Idek what I'm looking at |
-| imp_myo-head | cd0567d 2026-11-15 | tile `tiles/imp_myo-head.png` | waived value | Revise |  |
-| imp_myo-legs | cd0567d 2026-11-15 | tile `tiles/imp_myo-legs.png` | waived value | Accept |  |
-| imp_myo-torso | cd0567d 2026-11-15 | tile `tiles/imp_myo-torso.png` | waived value | Revise | Clipping |
-| imp_neural-arms | e8aefe1 2026-11-15 | tile `tiles/imp_neural-arms.png` | waived value | Accept |  |
-| imp_neural-head | e8aefe1 2026-11-15 | tile `tiles/imp_neural-head.png` | waived value | Accept |  |
-| imp_neural-legs | e8aefe1 2026-11-15 | tile `tiles/imp_neural-legs.png` | waived value | Accept |  |
-| imp_neural-torso | e8aefe1 2026-11-15 | tile `tiles/imp_neural-torso.png` | waived value | Accept |  |
-| imp_volt-arms | e8aefe1 2026-11-15 | tile `tiles/imp_volt-arms.png` | waived reserved,value | Accept |  |
-| imp_volt-head | e8aefe1 2026-11-15 | tile `tiles/imp_volt-head.png` | waived reserved,value | Accept |  |
-| imp_volt-legs | e8aefe1 2026-11-15 | tile `tiles/imp_volt-legs.png` | waived reserved,value | Accept |  |
-| imp_volt-torso | e8aefe1 2026-11-15 | tile `tiles/imp_volt-torso.png` | waived reserved,value | Accept |  |
-| env_containment-door | 99face7 2026-11-15 | tile `tiles/env_containment-door.png` | waived value | Revise | Don't think we need the ceiling piece on it? |
-| env_containment-vent-critical | 4b04de7 2026-11-15 | tile `tiles/env_containment-vent-critical.png` | waived reserved | Revise | Jagged mess of a model |
-| env_containment-vent-damaged | 4b04de7 2026-11-15 | tile `tiles/env_containment-vent-damaged.png` | waived reserved | Revise | Jagged mess as well |
-| env_containment-vent-shut | 4b04de7 2026-11-15 | tile `tiles/env_containment-vent-shut.png` | lint ok | Accept |  |
-| env_containment-vent | 4b04de7 2026-11-15 | tile `tiles/env_containment-vent.png` | waived reserved | Revise |  |
-| vfx_core-bolt | 6a6eb8e 2026-11-15 | tile `tiles/vfx_core-bolt.png` | lint ok | Accept |  |
-| vfx_core-drops | 6a6eb8e 2026-11-15 | tile `tiles/vfx_core-drops.png` | waived triangles | Accept |  |
-| vfx_core-flame | 6a6eb8e 2026-11-15 | tile `tiles/vfx_core-flame.png` | waived triangles | Accept |  |
-| vfx_core-orb | 6a6eb8e 2026-11-15 | tile `tiles/vfx_core-orb.png` | waived triangles | Accept |  |
-| vfx_core-shard | 6a6eb8e 2026-11-15 | tile `tiles/vfx_core-shard.png` | lint ok | Accept |  |
+| imp_cryo-arms | 0e3c759 2026-11-15 | tile `tiles/imp_cryo-arms.png` | waived value | Accept |  |
+| imp_cryo-head | 0e3c759 2026-11-15 | tile `tiles/imp_cryo-head.png` | waived value | Accept |  |
+| imp_cryo-legs | 0e3c759 2026-11-15 | tile `tiles/imp_cryo-legs.png` | waived value | Revise | Some jaggedness |
+| imp_cryo-torso | 0e3c759 2026-11-15 | tile `tiles/imp_cryo-torso.png` | waived value | Revise | Some weirdness and jagged |
+| imp_myo-arms | 8ba3055 2026-11-15 | tile `tiles/imp_myo-arms.png` | waived value | Revise | Idek what I'm looking at |
+| imp_myo-head | 8ba3055 2026-11-15 | tile `tiles/imp_myo-head.png` | waived value | Revise |  |
+| imp_myo-legs | 8ba3055 2026-11-15 | tile `tiles/imp_myo-legs.png` | waived value | Accept |  |
+| imp_myo-torso | 8ba3055 2026-11-15 | tile `tiles/imp_myo-torso.png` | waived value | Revise | Clipping |
+| imp_neural-arms | 0e3c759 2026-11-15 | tile `tiles/imp_neural-arms.png` | waived value | Accept |  |
+| imp_neural-head | 0e3c759 2026-11-15 | tile `tiles/imp_neural-head.png` | waived value | Accept |  |
+| imp_neural-legs | 0e3c759 2026-11-15 | tile `tiles/imp_neural-legs.png` | waived value | Accept |  |
+| imp_neural-torso | 0e3c759 2026-11-15 | tile `tiles/imp_neural-torso.png` | waived value | Accept |  |
+| imp_volt-arms | 0e3c759 2026-11-15 | tile `tiles/imp_volt-arms.png` | waived reserved,value | Accept |  |
+| imp_volt-head | 0e3c759 2026-11-15 | tile `tiles/imp_volt-head.png` | waived reserved,value | Accept |  |
+| imp_volt-legs | 0e3c759 2026-11-15 | tile `tiles/imp_volt-legs.png` | waived reserved,value | Accept |  |
+| imp_volt-torso | 0e3c759 2026-11-15 | tile `tiles/imp_volt-torso.png` | waived reserved,value | Accept |  |
+| env_containment-door | e3605d7 2026-11-15 | tile `tiles/env_containment-door.png` | waived value | Revise | Don't think we need the ceiling piece on it? |
+| env_containment-vent-critical | 83e38e3 2026-11-15 | tile `tiles/env_containment-vent-critical.png` | waived reserved | Revise | Jagged mess of a model |
+| env_containment-vent-damaged | 83e38e3 2026-11-15 | tile `tiles/env_containment-vent-damaged.png` | waived reserved | Revise | Jagged mess as well |
+| env_containment-vent-shut | 83e38e3 2026-11-15 | tile `tiles/env_containment-vent-shut.png` | lint ok | Accept |  |
+| env_containment-vent | 83e38e3 2026-11-15 | tile `tiles/env_containment-vent.png` | waived reserved | Revise |  |
+| vfx_core-bolt | 4d048a6 2026-11-15 | tile `tiles/vfx_core-bolt.png` | lint ok | Accept |  |
+| vfx_core-drops | 4d048a6 2026-11-15 | tile `tiles/vfx_core-drops.png` | waived triangles | Accept |  |
+| vfx_core-flame | 4d048a6 2026-11-15 | tile `tiles/vfx_core-flame.png` | waived triangles | Accept |  |
+| vfx_core-orb | 4d048a6 2026-11-15 | tile `tiles/vfx_core-orb.png` | waived triangles | Accept |  |
+| vfx_core-shard | 4d048a6 2026-11-15 | tile `tiles/vfx_core-shard.png` | lint ok | Accept |  |
 
 ## Lint waivers
 | Waiver (asset / lint) | Reason | Assets it covers | Verdict | Note |

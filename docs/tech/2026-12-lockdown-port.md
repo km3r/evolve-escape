@@ -2,7 +2,7 @@
 
 Status: Proposed · Owner: tech-architect · Last updated: 2026-12-19
 
-The ADR-0004 "Lockdown AI port bar" (the Warden spike bar's rows 0–2 and 4–7 for `wave/lockdown-ai`, same port rule, plus `LockdownAiTests` and `ReviveDoorTests` keeping their assertions). Branch `n1-issue-9`, base `n1` at 36dd9c1. Sim measured on commit 1604490. Both arms come from one build. Legacy = `game/content`. Pattern = base plus the `lockdown-pattern` test pack (`--content`, built by `game/tools/boss-port-content.ps1`).
+The ADR-0004 "Lockdown AI port bar" (the Warden spike bar's rows 0–2 and 4–7 for `wave/lockdown-ai`, same port rule, plus `LockdownAiTests` and `ReviveDoorTests` keeping their assertions). Branch `n1-issue-9`, base `n1` at a290480. Sim measured on commit 1604490. Both arms come from one build. Legacy = `game/content`. Pattern = base plus the `lockdown-pattern` test pack (`--content`, built by `game/tools/boss-port-content.ps1`).
 
 **Verdict: every row of the bar passes.** The pattern Lockdown AI plays the same fight as the C# behaviour + objective, tick for tick. Every seed at every player count gave the same outcome, wave time, kills, downs and phase times in both arms, with and without god.
 

@@ -2,7 +2,7 @@
 
 Severity: S4 cosmetic (it can read as "discounted" or "not for sale")
 Status: Fixed 2026-12-22 on `n1` (the divider is gone). The second line, drawn on purpose through prices you can't afford, goes with the N2 cards (`mockups.md` S.4)
-Found: 2026-12-22 · Build/version: `n1` fbf6c0b, Windows export · Frequency: always (4/4 cards in one capture)
+Found: 2026-12-22 · Build/version: `n1` a0dbc9e, Windows export · Frequency: always (4/4 cards in one capture)
 
 ## Setup
 Players: 1 · Resolution: 1280×800, 100% text · Screen: break, SHOP tab, after W3 or later with 4 weapons held

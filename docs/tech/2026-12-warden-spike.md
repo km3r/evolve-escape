@@ -2,7 +2,7 @@
 
 Status: Proposed · Owner: tech-architect · Last updated: 2026-12-18
 
-The gate for ADR-0004 ("Warden spike bar"). Branch `n1-issue-8`. Base: `n1` at 5d218bf (Issue 24 merged, SimVersion 6). Measured on commit 689b40a. Both arms come from one build. Legacy = `game/content`. Pattern = base plus the `warden-pattern` test pack (`--content`, built by `game/tools/warden-spike-content.ps1`).
+The gate for ADR-0004 ("Warden spike bar"). Branch `n1-issue-8`. Base: `n1` at b34e108 (Issue 24 merged, SimVersion 6). Measured on commit aa0677c. Both arms come from one build. Legacy = `game/content`. Pattern = base plus the `warden-pattern` test pack (`--content`, built by `game/tools/warden-spike-content.ps1`).
 
 **Verdict: every row of the bar passes.** The pattern Warden plays the same fight as the C# one, tick for tick. Every seed at every player count gave the same outcome, wave time, kills and phase times in both arms (god runs: same final hash too).
 

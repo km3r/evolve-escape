@@ -14,11 +14,11 @@ Numbers are IDs; the table is in working order (A → D, see **Working order** b
 |---|---|---|---|---|---|---|
 | A now | 28 | Git LFS migration with a history rewrite | HITL | user OK (worktree cleanup, force-push) | S–M | Done 2026-11-22 (force-pushed with the user's go-ahead; ADR-0005 body rewritten 2026-11-24) |
 | A now | 1 | N1 specs + QA plan | HITL | — | M | Done 2026-12-11: every spec and the QA plan approved by the user (group 1 on 2026-12-04, groups 2–5 by 2026-12-11); Q-175–Q-178 decided; Q-179 (Deck test device) open |
-| B playtest build | 2 | Keep every replay, plus a run summary | AFK | — | S | Done 2026-11-24 (eea1e32) |
-| B playtest build | 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — (after 2) | M | Done 2026-11-24 (278f51e) |
+| B playtest build | 2 | Keep every replay, plus a run summary | AFK | — | S | Done 2026-11-24 (8679355) |
+| B playtest build | 3 | Frozen fixture pack, goldens and `check.ps1` | AFK | — (after 2) | M | Done 2026-11-24 (fc7b751) |
 | B playtest build | 23 | Aimed vs idle fallback | AFK | 1 | M | Done 2026-12-04: merged into `n1` after the user approved the spec; in `playtest-m6` |
 | B playtest build | 29 | New-game load order | AFK | 1 | S | Done 2026-12-04: merged into `n1`, in `playtest-m6`. Left for after Issue 20: the backdrop's top line and grid motif |
-| C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Done 2026-12-11 (134 calls; lint test; hashes unchanged). Found and fixed: the content fingerprint depended on line endings (02332a5) |
+| C during the wait | 4 | `SimMath` wrapper | AFK | 3 | M | Done 2026-12-11 (134 calls; lint test; hashes unchanged). Found and fixed: the content fingerprint depended on line endings (69444bb) |
 | C during the wait | 5 | Cue event | AFK | 3 | S | Done 2026-12-11: `SimEventType.Cue`, `verb/play-cue`, `registries/cues.json` (`cue/boss-phase`, `cue/cover-broke`); audio subscribes by cue ID; no visual hook yet |
 | C during the wait | 6 | Arena features and arena layouts (R3) | AFK | 1, 3 | M–L | Done 2026-12-13: one feature store (gas, doors, live floor), `features/*.json`, arena `layouts`, `verb/feature-add`/`feature-set`, one renderer per look; hashes and screenshots unchanged. Left inline: Lockdown spawn points, checkpoint sockets, cellblock waves; shot-blocking features not built |
 | C during the wait | 7 | Generic deployable store | AFK | 3 | M | Done 2026-12-11: `DeployableStore`, kinds in `registries/deployables.json`, behaviours `deploy/lob`/`mine`/`drone` by ID; hashes unchanged; add-on kind tested. Follow-up: contract tests for deployable behaviours |
@@ -85,7 +85,7 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 - Backup: a mirror of the pre-rewrite repo kept outside the repo, plus the old branch tips in `refs-before.txt`.
 - Rewrite in a separate clone: `git lfs migrate import --everything --include="*.glb,*.png,*.jpg,*.jpeg,*.psd,*.fbx,*.ogg,*.wav,*.mp3"`. Each branch keeps the same commit count, authors, dates and messages; the only text change is `.gitattributes`; 167 LFS files per tip; `git lfs fsck` OK; every binary in a fresh clone is byte-identical to the original blob.
 - Fresh-clone check: 907/907 sim tests, `validate`, `golden` (hash unchanged, 92369EAB9068D758), client build, Godot import, `--selftest`, Windows export and a 4P screenshot, all pass (the screenshot matches one from the original history).
-- Live repo: `main` 0ed6375, `claude/m6-sfx-8d4b71` 52f1065, `claude/next-phase-plan-a63c20` 10e3dcd. Each worktree was moved with `reset --mixed`, so uncommitted files are as they were; LFS hooks are installed (`git lfs update`).
+- Live repo: `main` 68f3243, `claude/m6-sfx-8d4b71` f6571b5, `claude/next-phase-plan-a63c20` c6450bf. Each worktree was moved with `reset --mixed`, so uncommitted files are as they were; LFS hooks are installed (`git lfs update`).
 - **Left for the user:** `git push --force-with-lease=main:67ffbf2 origin main`. This replaces GitHub's `main` (old tip 67ffbf2), and the pre-push hook uploads the LFS objects (~27 MB at the tip).
 
 ## Issue 1: N1 specs + QA plan
