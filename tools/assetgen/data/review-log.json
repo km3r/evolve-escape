@@ -1843,6 +1843,151 @@
         "waiver enm_brute/silhouette: accept"
       ],
       "ledgerMisses": []
+    },
+    {
+      "round": "new-implants-r1",
+      "batch": "new-implants",
+      "n": 1,
+      "date": "2026-12-29",
+      "recorded": "2026-12-29",
+      "file": "docs/art/reviews/2026-12-29-new-implants-r1.md",
+      "images": [
+        "docs/art/reviews/img/new-implants-r1/sheet-colour.jpg",
+        "docs/art/reviews/img/new-implants-r1/sheet-grey.jpg"
+      ],
+      "reply": "accept all",
+      "items": [
+        {
+          "id": "imp_pyro-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_pyro-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_pyro-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_pyro-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_toxin-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_toxin-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_toxin-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_toxin-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_hive-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_hive-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_hive-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_hive-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "warn value-split",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_cardio-head",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_cardio-torso",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_cardio-arms",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "uncommitted"
+        },
+        {
+          "id": "imp_cardio-legs",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived value",
+          "version": "uncommitted"
+        }
+      ],
+      "waiverChanges": [],
+      "ledgerMisses": []
     }
   ]
 }
