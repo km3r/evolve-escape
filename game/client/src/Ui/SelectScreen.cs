@@ -651,7 +651,7 @@ public sealed class SelectScreen
     }
 
     /// <summary>Strains come with the first mutations: a step without them doesn't mention any (Q-230).</summary>
-    private bool HasStrains => Evolve.Core.Profile.LadderRules.Has(_state.CurrentDifficulty, "tool/serums");
+    private bool HasStrains => Evolve.Core.Profile.LadderRules.HasKind(_content, _state.CurrentDifficulty, MutationKind.Serum);
 
     private string StrainName(string tag) => _content.StrainForTag(tag)?.Display ?? tag;
 

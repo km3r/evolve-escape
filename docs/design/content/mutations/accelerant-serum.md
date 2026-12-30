@@ -10,7 +10,7 @@ Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
 | Card text | Thermal weapons: +25% damage. -2 armor. |
 
 ## Rules
-**Trade-off**, unlocked for 25 research. The armor can go below 0, which raises damage taken. Numbers: `game/content/base/mutations/accelerant-serum.json`; measured in `docs/balance/2026-12-29-pyro-toxin.md`.
+**Trade-off**. Opens with all serums on Ascension 1. The armor can go below 0, which raises damage taken. Numbers: `game/content/base/mutations/accelerant-serum.json`; measured in `docs/balance/2026-12-29-pyro-toxin.md`.
 
 ## Worst combo
 Meltdown stacking it: a tank with no armor left. Limit: the armor cost is the limit.

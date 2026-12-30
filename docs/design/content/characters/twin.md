@@ -21,7 +21,7 @@ Half of an experiment, looking for the other half.
 1. **You and the nearest ally within 8 m each get 8% of the other's base stats**: max HP, damage, attack speed, move speed. Base means the character alone: no items, mutations or picks.
 2. **Once a wave, if one of the two would go out, the link breaks instead**: they stay up with 30% HP and a moment of invulnerability. The link is back next wave.
 3. **When it breaks, both hit 30% harder for 6 s** (Q-236). Both wear an amber ring that closes in as it runs out.
-4. **Alone, a small drone is your other half** (Q-236): it fights for you, and once a wave it saves you, back at 10% HP instead of 30%, and is gone until the next wave. No share of your own stats any more (4-5% before): drone and save are worth more. Only in a run for one; with a team, a Twin out of reach has no link.
+4. **Alone, a small drone is your other half** (Q-236): it fights for you, and once a wave it saves you, back at 10% HP instead of 30%, and is gone until the next wave. No share of your own stats any more (4-5% before): drone and save are worth more. Only when nobody else is in the run (from the start, or because they left it); with a team, a Twin out of reach has no link.
 
 A stat that is a bonus counts as 100% plus the character's own, so an ordinary ally gives +8% damage. When max HP changes with the link, HP keeps its share, so linking neither hurts nor heals. The link holds on to its ally until another is 1.5 m nearer. A line on the floor shows it.
 

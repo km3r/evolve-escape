@@ -124,7 +124,7 @@ public sealed partial class World
         return new BossLinkState(alive, g.WindowLeft, g.Enraged);
     }
 
-    private float ForPlayers(Encounters.Patterns.Adaptive a) => a.On(StepReached).Resolve(_objWorld.PlayersUp, Setup.PlayerCount, 0);
+    private float ForPlayers(Encounters.Patterns.Adaptive a) => a.On(Reached).Resolve(_objWorld.PlayersUp, Setup.PlayerCount, 0);
 
     private void OwePause(int id, int frames)
     {

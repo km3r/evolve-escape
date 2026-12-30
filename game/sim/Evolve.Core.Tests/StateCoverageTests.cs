@@ -172,7 +172,7 @@ public class StateCoverageTests
         "_spots", "_spotFieldsFor", "_spotFields", "_heavyFloor", "_heavyFloorFor", "_wideWay", "_wideWayFor", // offered again by the objective every tick from its hashed state; who has which is on the enemy
         "_bossGroupNames", // display names for the HUD, set with _bossGroup
         "_slots",
-        "_stepReached", // which steps of the ladder the run has reached: fixed for the run
+        "_stepReached", "_reached", // which steps of the ladder the run has reached: fixed for the run
         "_rallies", // the rallying elites, found again every tick from the enemies
         "_scaling", // RunScaling: difficulty × player count, resolved from the setup and content (and _tuning, which is hashed)
         "_baseDifficulty", // the setup's difficulty before tuning: content, never changes

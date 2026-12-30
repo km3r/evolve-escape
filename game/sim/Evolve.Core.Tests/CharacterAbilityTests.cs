@@ -269,6 +269,18 @@ public class CharacterAbilityTests
         Assert.Equal((-1, 0, false), (w.LinkedTo(0), w.DroneCount(0), w.LinkedToDrones(0)));
     }
 
+    [Fact]
+    public void When_the_partner_leaves_the_run_a_drone_takes_their_place()
+    {
+        RunSession s = Fight(Twin, Baseline);
+        World w = s.World;
+        for (int t = 0; t < 4; t++) s.Step(Idle);
+        Assert.Equal((1, 0), (w.LinkedTo(0), w.DroneCount(0)));
+        Assert.True(w.LeaveRun(1));
+        for (int t = 0; t < 4; t++) s.Step(Idle);
+        Assert.Equal((-1, 1, true), (w.LinkedTo(0), w.DroneCount(0), w.LinkedToDrones(0)));
+    }
+
     private static RunSession Fight(params string[] characters)
     {
         var s = new RunSession(C, new WorldSetup { PlayerCount = characters.Length, PlayerCharacters = characters, Run = "run/biome-1", Seed = 5 });

@@ -101,7 +101,7 @@ public sealed partial class World
             _state = s;
         }
 
-        public float Resolve(Adaptive value) => value.On(world.StepReached).Resolve(PlayersUp, PlayerCount, Math.Max(0, BossPhase));
+        public float Resolve(Adaptive value) => value.On(world.Reached).Resolve(PlayersUp, PlayerCount, Math.Max(0, BossPhase));
         public bool StepReached(string difficulty) => world.StepReached(difficulty);
 
         public bool PickTarget(string selector, bool newChain, out float x, out float y, out float distance, out int slot)

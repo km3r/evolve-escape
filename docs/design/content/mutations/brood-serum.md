@@ -10,7 +10,7 @@ Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
 | Card text | +1 small drone. Everything but drones and leeches: -8% damage. |
 
 ## Rules
-**Trade-off**, unlocked for 25 research. A lasting drone; everything that is not a drone or turret loses damage. Numbers: `game/content/base/mutations/brood-serum.json`; measured in `docs/balance/2026-12-29-hive-cardio.md`.
+**Trade-off**. Opens with all serums on Ascension 1. A lasting drone; everything that is not a drone or turret loses damage. Numbers: `game/content/base/mutations/brood-serum.json`; measured in `docs/balance/2026-12-29-hive-cardio.md`.
 
 ## Worst combo
 Six copies on Swarm Host: six drones at level 0 and a weak everything else. Limit: one cap of 6; the damage cost has no cap.

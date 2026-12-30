@@ -29,6 +29,9 @@ public static class LadderRules
     /// <summary>Whether a step has a system (registries/tools.json); no step has everything.</summary>
     public static bool Has(DifficultyDef? step, string tool) => step == null || !step.ClosedTools.Contains(tool);
 
+    /// <summary>Whether a step has this kind of mutation: no system it closes holds them.</summary>
+    public static bool HasKind(ContentSet content, DifficultyDef? step, MutationKind kind) => content.Tools.Where(t => t.MutationKind == kind).All(t => Has(step, t.Id));
+
     /// <summary>The runs the ladder plays, in order, each once.</summary>
     public static string[] Runs(ContentSet content) => [.. content.Difficulties.Select(d => d.Run).OfType<string>().Distinct()];
 
