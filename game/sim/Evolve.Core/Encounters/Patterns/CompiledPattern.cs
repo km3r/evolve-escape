@@ -116,6 +116,8 @@ public sealed record CompiledPattern
     public int ClockCount { get; init; }
     /// <summary>The gap an interrupted attack leaves at least (<c>boss.interruptGapFrames</c>; the Warden's coded 30 f by default).</summary>
     public int InterruptGapFrames { get; init; } = PatternRunner.InterruptGap;
+    /// <summary>The attack that takes it out of the way and back (<c>boss.leave</c>); -1 = none.</summary>
+    public int Leave { get; init; } = -1;
     /// <summary>The director track (ADR-0004 §7), run at the objective's place in the tick; empty = none.</summary>
     public DirectorEntry[] Director { get; init; } = [];
 

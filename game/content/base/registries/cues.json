@@ -30,6 +30,30 @@
       "description": "Ascend: the lift passes a landing and enemies board from there. Position: one of its points. Value: the side (0 north, 1 east, 2 south, 3 west)."
     },
     {
+      "id": "cue/pushed-over",
+      "description": "An enemy was pushed over an open edge and is gone. Owner: who pushed it (-1 = nobody). Subject: the enemy. Position: where it went over. Value: its type (index into the enemy list)."
+    },
+    {
+      "id": "cue/sat-down",
+      "description": "A heavy enemy sat down on one of the objective's spots (the lift's deck, a Hold zone). Subject: the enemy. Position: where it sits. Value: the share it takes off the objective's progress."
+    },
+    {
+      "id": "cue/knocked-off",
+      "description": "A boss that sat down on something took enough damage and fell off, dazed. Subject: the boss. Position: the boss."
+    },
+    {
+      "id": "cue/part-out",
+      "description": "One part of a boss with several parts reached the end of this phase first and leaves until the others have too. Subject: the part. Position: the part."
+    },
+    {
+      "id": "cue/hooked",
+      "description": "A boss's hook caught a player: they are on a leash until they dash, time runs out or the team breaks it. Subject: the boss. Position: the boss."
+    },
+    {
+      "id": "cue/hook-broken",
+      "description": "Damage to the boss broke its hook and freed the player. Subject: the boss. Position: the boss."
+    },
+    {
       "id": "cue/cover-broke",
       "description": "A piece of destructible cover broke. No subject. Position: the cover's centre."
     }

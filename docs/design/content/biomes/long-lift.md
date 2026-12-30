@@ -271,3 +271,58 @@ Ascend and engines (not enemies, no statuses, no friendly effects); enemies with
   - loading-dock: an 8 x 5 office in the south-east corner. service-tunnel: boilers south-west and north-east, drops north-west and south-east. foreman-bay: boilers north, office and pit south. lift-top: 5.5 x 4 cut from each corner, clear of the grips.
   - Bots (human-normal, 12 runs each at 1 and 4 players): every room is finished every time, in both the rooms run and the Lift test.
   - Fixed on the way: a body or a spawn point that ended up inside a block touching the arena's edge was put straight back inside it.
+- **2026-12-29, build step 2 is in the game**: W1 (`wave/lift-ascend`) and W3 C (`wave/lift-ascend-c1`) at 1–4 players, with the Boarder and the Hook Drone, at Biome 3 strength. PLAYTEST, "Biome 3: guard the engine" hands out a late build first. **Fun or chore (Q-201) is still open**; steps 3 and 4 go on beside it. The fresh-start Survive and second Ascend of step 1 are gone. For the owner to accept or change:
+  - **Teams get two open sides from 2P up** (spec 1 / 1 / 1 / 2). With one side open the whole team met one crowd together and nothing was at risk; with two, someone has to take each side. The last call opens a second side for solo, as specified.
+  - **Bigger team budgets than the usual × 1 / 1.4 / 1.75 / 2.1:** W1 × 1 / 1.7 / 2.5 / 3.3, W3 C × 1 / 1.6 / 2.3 / 3.0.
+  - **W3 C is lighter than the spec:** rate 12 (spec 16) and Hook Drones 9% of threat (spec 15%). At 16 the median climb took 73 s solo and 28 of 32 bots lived.
+  - The HUD line says "SLOWED 30%" while drones pull, and is shorter for teams. The climb you see slows down with it.
+  - Bots now dodge inside the restart ring instead of running out of it, send the nearest two to a stopped engine, and send the nearest one after a drone.
+  - **Bots, average player** (32 runs each, the builds bots bring after two whole biomes; targets: end 48–60 s, 0–2 stops):
+
+    | | 1P | 2P | 3P | 4P |
+    |---|---|---|---|---|
+    | W1: median end, stops | 50 s, 1.1 | 49 s, 2.2 | 48 s, 1.9 | 47 s, 2.0 |
+    | W1: health bars lost each | 0.28 | 0.29 | 0.27 | 0.24 |
+    | W3 C: median end, stops | 59 s, 1.3 | 61 s, 3.2 | 57 s, 2.6 | 60 s, 3.0 |
+    | W3 C: health bars lost each | 0.54 | 0.32 | 0.25 | 0.29 |
+    | Waves won (both, of 64) | 62 | 64 | 64 | 64 |
+
+    Before this step teams stopped 0.3–1.0 times and lost 0.03–0.14 of a bar. **Skilled bots still find both easy** (0.2–0.7 stops, about 0.1 of a bar), like most of Biome 2.
+  - **Time within 4 u of an engine:** 36% solo, 45% at 2–3P, 60–65% at 4P (pass: under 30%). The bots now stand and restart, and with 7 × 5 engines much of the deck counts as "near". Read it with care; the playtest answers it better.
+- **2026-12-29, build step 3 is in the game**: the open edge (`openEdges` on the arena; lift-deck and lift-deck-worn all round, loading-dock north) and the passing girder (`feature/girder`) on the lift deck. PLAYTEST, "Biome 3: over the edge" is the same two waves with a hammer, a shield and a ram. **Its question, "does melee walk to the rail by itself?", needs a person.** For the owner to accept or change:
+  - **Going over:** a push that brings a body against the rail tips it over (spec: its centre past the rail). The cut corners count as edge too. A killing blow that would have carried it over knocks it over as well: same pay, it just falls instead of vanishing.
+  - **What it would do on death happens in the shaft:** no Splitlings, no Bloater burst, no elite blast. Pushing those off is a real answer to them.
+  - **The engine's restart blast throws enemies off too**, credited to nobody, still paid.
+  - **Hunt targets** are pushed like anything else but never go over (spec: they count as immovable; this keeps Biome 1 and 2 as they are).
+  - **Girder strips** are at x ±4.25 to ±7.25 (spec ±5 to ±8): the engines grew to 7 x 5 and the old strips cut into them. First at 10 s, then one every 12 s, taking turns. **× 5.5 on enemies** (spec 4, range 3–6), so it kills a Crawler at every player count.
+  - **Bots:** the length of both waves, engine stops and health lost moved within noise. Average bots push 0–2% of kills over the edge. A new `brawler` profile (fights up close when most weapons are melee, goes to the lit side) reaches **2–5% solo and 7–8% at 4P; the target is 10–25%**. Two reasons: a tier 4 hammer kills most things before it can push, and enemies come at you, so the fight is rarely at the rail. Not tuned further until someone has played it. The lever left is more push near the edge.
+  - **Melee played up close is the strongest way to guard the engine:** 0–0.6 stops a wave (average ranged builds 1–3), for about the same health lost (0.3–0.46 of a bar).
+  - The girder takes 4–6% of the kills solo and 1–2% at 4P. Those kills pay nothing, like every hazard.
+- **2026-12-29, build step 4 is in the game**: every wave, both votes and their rewards, the Rail Gunner, the Ballast and the clamps. The biome is W1, W2, vote, W4, vote; the two boss slots are missing (steps 5 and 6), and with them two bonus items. PLAYTEST, "Biome 3: the climb" (ranged build) and "Biome 3: over the edge" (melee) both play all five waves. For the owner to accept or change:
+  - **Purge quota 300 / 480 / 600 / 720** (spec 140, 110–180): late builds emptied 140 in 27 s. Rate 17 (spec 19), team budget x 1.8 / 2.35 / 2.9.
+  - **W4 Hold rate 10** (spec 18), team budget x 2.0 / 3.4 / 4.6: at 18 an average solo bot won 13 of 29. Two Brutes at 2P, one alone.
+  - **W5 B Ascend, hard: rate 15** (spec 20), Ballast 15% and Hook Drones 10% of threat (spec 10% and 15%), so the Ballast shows up in every climb.
+  - **Clamps:** rate 12 (spec 18), 2,200 HP each at 1P, team total x 2.9 / 4.6 / 6.6. The lift stands still until the last one is off. The wave has its own goal line ("Break every clamp", new optional `hudGoal` on a wave).
+  - **Hunts:** 3,700 and 4,000 HP per target. **Escape:** panels 2,700 / 3,200 / 3,900 HP, rate 22 (spec 27).
+  - **Crane at the dock:** the strip runs the full width as specified (y 3 to 6), first at 8 s, then every 14 s.
+  - **Ballast spots on the lift** (layout `sit`): the middle, and 4.2 u north and south of it; spots against an engine don't count.
+  - On the worn deck the lift speeds up as the zones fill (look only).
+  - **Bots, average player** (48 runs each, after two whole biomes; median seconds, health bars lost each, waves won). Voted waves have only 13–22 runs a cell, so read their wins as rough:
+
+    | | 1P | 2P | 3P | 4P | Target |
+    |---|---|---|---|---|---|
+    | W2 Purge | 45 s, 0.75, 46/48 | 41 s, 0.44, 46/48 | 42 s, 0.35, 48/48 | 43 s, 0.40, 47/48 | 45–55 s |
+    | W3 A Hunt | 35 s, 0.59, 14/15 | 34 s, 0.47, 15/15 | 41 s, 0.43, 16/16 | 48 s, 0.47, 16/16 | about 50 s |
+    | W3 B Clamps | 36 s, 0.47, 11/15 | 34 s, 0.30, 13/15 | 40 s, 0.22, 15/16 | 27 s, 0.18, 15/15 | about 55 s |
+    | W4 Hold | 50 s, 0.86, 38/43 | 48 s, 0.60, 43/46 | 52 s, 0.64, 46/48 | 44 s, 0.53, 47/47 | about 55 s |
+    | W5 A Escape | 23 s, 0.41, 16/17 | 22 s, 0.32, 12/13 | 26 s, 0.45, 12/16 | 23 s, 0.39, 13/15 | 28–35 s |
+    | W5 B Ascend, hard | 62 s, 0.77, 21/22 | 67 s, 0.62, 16/16 | 59 s, 0.55, 16/16 | 62 s, 0.62, 16/16 | 48–60 s |
+    | W5 C Hunt | (2P+) | 34 s, 0.29, 14/14 | 42 s, 0.28, 15/15 | 41 s, 0.38, 16/16 | about 50 s |
+
+    With one vote forced for 40 runs: solo Clamps 39/40, 2P Clamps 39/40, 3P Escape 37/40. The lost Clamps mostly ran out of time: some builds reach a clamp badly.
+  - **The same bots do much worse in Biome 2** (its Hold: 0 of 7 solo, 1 of 21 at 4P; its Nest solo: 3 of 10), so "1.2 times the same Biome 2 wave" was not used as the target. Biome 2 needs a second look with late builds before the full run.
+  - Hunt, Clamps and Escape still end early for teams. Left there on purpose until the clamp pass (late-run numbers) and a playtest.
+- **2026-12-29, build step 5 is in the game**: the Foreman, slot 4 (after choice 1), pays the bonus item. The biome now lacks only the Retriever (step 6). Numbers, changes from the spec and bot results: review notes of `../bosses/foreman.md`.
+- **2026-12-29, build step 6 is in the game**: the Retriever and the ending. **The biome is complete**, and `run/three-biomes` plays the whole game (PLAYTEST, "The whole run: three biomes"; not in the menu). Details: review notes of `../bosses/retriever.md`.
+  - **The whole run with bots** (24 runs each, no help): average player, finished 1 of 24 alone and 15 of 24 at 4P; skilled, 10 of 24 alone and 24 of 24 at 4P. 13–17 minutes of fighting without breaks.
+  - **Biome 3 is too easy for whoever gets there.** Not one of the 50 runs that reached it lost a wave in it, bosses included: only strong builds survive Biome 2, and they meet waves tuned on average ones. Runs end earlier: alone, average bots lose 19 of 24 in Biome 1 already and 4 more in Biome 2. For skilled bots the Foreman lasts 26–42 s and the Retriever 52–63 s. This is the late-run pass the roadmap (N4) asks for; it needs Biome 2 and Biome 3 looked at together, so it was not started here.

@@ -67,3 +67,4 @@ Needs registration: lift slow (cap 50%).
 - Smallest test: W3 C solo with 2 of them. Someone goes for a drone within 6 s of it hooking on, without being told.
 
 ## Review notes
+- **2026-12-29, built** (`enemies/hook-drone.json`, `behaviour/lift-drag`, `hover-edge` with `stay`). Departure: a freeze or a stun tears the cable off like a push does (3 s, then 60 f to hook again) instead of only going slack while it lasts: simpler, and it pays the player more. Placeholder model from primitives, not reviewed.

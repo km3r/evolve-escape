@@ -67,3 +67,4 @@ Needs registration: nothing new.
 - Smallest test: W2's mix, 1P, once with an auto build. Under 25% of health lost comes from bursts.
 
 ## Review notes
+- **2026-12-29, built** (`enemies/rail-gunner.json`), with the optional "stay on this side" (`hover-edge` `slideTicks`): it never crosses the deck. 180 f pause between bursts (110 f + 70 f recovery). Placeholder model from primitives, not reviewed.

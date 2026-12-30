@@ -45,6 +45,25 @@ public sealed class ArenaLayout
     private readonly Rect[] _obs;
     public IReadOnlyList<(float X, float Y)> PlayerSpawns { get; }
 
+    /// <summary>The sides <see cref="ArenaDef.OpenEdges"/> names.</summary>
+    public static readonly string[] Sides = ["north", "east", "south", "west"];
+    private int _open; // bit = index in Sides
+
+    /// <summary>True when some side of this arena is open (<see cref="ArenaDef.OpenEdges"/>).</summary>
+    public bool HasOpenEdge => _open != 0;
+
+    /// <summary>True for a body (<paramref name="r"/> = its radius) pushed against an open side's rail or a gap's: it tips over.</summary>
+    public bool OverTheEdge(float x, float y, float r)
+    {
+        if (_open == 0) return false;
+        if ((_open & 1) != 0 && y > HalfDepth - r || (_open & 2) != 0 && x > HalfWidth - r || (_open & 4) != 0 && y < r - HalfDepth || (_open & 8) != 0 && x < r - HalfWidth) return true;
+        for (int i = 0; i < _obs.Length; i++) if (Looks[i] == GapLook && _obs[i].Contains(x, y, r)) return true;
+        return false;
+    }
+
+    /// <summary><see cref="ArenaObstacleDef.Look"/> of a piece with no floor.</summary>
+    public const string GapLook = "gap";
+
     private readonly List<Rect> _doors = [];
 
     /// <summary>
@@ -74,6 +93,7 @@ public sealed class ArenaLayout
         for (int i = 0; i < spawns.Length; i++) spawns[i] = (def.PlayerSpawns[i].X, def.PlayerSpawns[i].Y);
         var layout = new ArenaLayout(def.Id, def.Width, def.Depth, [.. obstacles], spawns);
         layout.Looks = looks;
+        foreach (string side in def.OpenEdges) layout._open |= 1 << Array.IndexOf(Sides, side);
         layout._breakRects = [.. breakables.Select(b => b.Rect)];
         layout._breakMax = [.. breakables.Select(b => b.Hp)];
         layout._breakHp = [.. layout._breakMax];

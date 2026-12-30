@@ -112,13 +112,15 @@ public static partial class ContentLoader
                     if (!_used.Contains(f)) Report.Warn(file, $"boss.fragments.{f}", "never used by a ref");
             if (_clocks.Count > PatternLimits.MaxClocks) Report.Error(file, "boss.phases", $"at most {PatternLimits.MaxClocks} clocks");
             if (boss.InterruptGapFrames is < 0) Report.Error(file, "boss.interruptGapFrames", "must be >= 0");
+            int leave = boss.Leave == null ? -1 : Array.IndexOf(names, boss.Leave);
+            if (boss.Leave != null && leave < 0) Report.Error(file, "boss.leave", $"'{boss.Leave}' is not one of boss.attacks");
             DirectorEntry[] director = CompileDirector();
             if (Report.ErrorCount != before) return null;
             return new CompiledPattern
             {
                 Lists = [.. _lists], AttackNames = names, AttackLists = attackLists, Big = [.. names.Select(n => boss.Attacks[n].Big)], Phases = phases, Channels = _channels,
                 ChannelDefs = [.. _channels.Select(c => registry.First(r => r.Id == c))], PendingEvents = [.. _pending], ClockCount = _clocks.Count,
-                InterruptGapFrames = boss.InterruptGapFrames ?? PatternRunner.InterruptGap, Director = director,
+                InterruptGapFrames = boss.InterruptGapFrames ?? PatternRunner.InterruptGap, Director = director, Leave = leave,
             };
         }
 
@@ -315,6 +317,7 @@ public static partial class ContentLoader
             }
             if (c.PhaseAtLeast is int ph && (ph < 0 || ph >= boss.Phases.Length)) Report.Error(file, $"{field}.phaseAtLeast", $"0-{boss.Phases.Length - 1}");
             if (c.PlayersUpAtLeast is < 1 or > SimConstants.MaxPlayers) Report.Error(file, $"{field}.playersUpAtLeast", "1-4");
+            if (c.PlayersUpAtMost is < 1 or > SimConstants.MaxPlayers) Report.Error(file, $"{field}.playersUpAtMost", "1-4");
             if (c.InRange is < 0f || c.OutOfRange is < 0f) Report.Error(file, field, "ranges must be >= 0");
             return new PatternCondition(c, pending);
         }

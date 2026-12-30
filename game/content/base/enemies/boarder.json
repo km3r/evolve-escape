@@ -1,0 +1,44 @@
+{
+  "id": "enemy/boarder",
+  "display": "Boarder",
+  "notes": "Spec: docs/design/content/enemies/boarder.md (Draft). Climbs over the rail and leaps at a player, over the engine too; then it lies there for a second. A push of 0.5 u or more knocks it out of the air. No contact damage.",
+  "tags": [],
+  "threatCost": 3,
+  "stats": {
+    "hp": 40,
+    "moveSpeed": 3,
+    "radius": 0.5,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    5,
+    7,
+    9,
+    11
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/keep-range",
+      "params": {
+        "min": 4,
+        "max": 6
+      }
+    },
+    {
+      "use": "behaviour/leap-slam",
+      "tokensPerTarget": 2,
+      "params": {
+        "triggerRange": 9,
+        "windupTicks": 70,
+        "airTicks": 30,
+        "radius": 1.8,
+        "damage": 14,
+        "kind": "hit",
+        "knockback": 1,
+        "recoveryTicks": 60,
+        "cooldownTicks": 300,
+        "overLow": true
+      }
+    }
+  ]
+}

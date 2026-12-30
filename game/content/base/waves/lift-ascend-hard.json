@@ -1,7 +1,7 @@
 {
-  "id": "wave/lift-ascend-2",
-  "display": "Ascend: Upper Floors",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 1 (prototype): the same, harder, with a Lunger or two. Numbers are for a fresh build, so it can be played on its own.",
+  "id": "wave/lift-ascend-hard",
+  "display": "Ascend: Overload",
+  "notes": "docs/design/content/biomes/long-lift.md, W5 B: Hook Drones at the rim and a Ballast in the middle hold the lift back together, never below half speed.",
   "type": "wave-type/ascend",
   "params": {
     "climbSeconds": 45,
@@ -32,21 +32,36 @@
     },
     "west": {
       "layout": "landing-west"
+    },
+    "sidesOpen": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "sitSpots": {
+      "layout": "sit"
     }
   },
   "arena": "arena/lift-deck",
   "spawns": {
     "pool": [
       "enemy/crawler",
-      "enemy/cutter",
       "enemy/stalker",
-      "enemy/lunger"
+      "enemy/cutter",
+      "enemy/boarder",
+      "enemy/rail-gunner",
+      "enemy/hook-drone",
+      "enemy/ballast"
     ],
     "poolWeights": [
-      8,
-      5,
-      2,
-      2
+      10.0,
+      7.5,
+      12.5,
+      5.0,
+      2.5,
+      2.5,
+      1.88
     ],
     "startDelaySeconds": 1,
     "minPlayerDistance": 6,
@@ -56,28 +71,28 @@
     },
     "pointMinPlayerDistance": 4,
     "budget": {
-      "rate": 4.6,
+      "rate": 15,
       "rampSeconds": 12,
       "rampFrom": 0.5,
       "playerMultiplier": [
         1.0,
-        1.4,
-        1.75,
-        2.1
+        1.6,
+        2.3,
+        3.0
       ],
       "maxAlive": [
-        45,
-        60,
-        75,
-        90
+        90,
+        120,
+        150,
+        180
       ],
       "enemyHpMultiplier": [
-        1.1,
-        1.21,
-        1.32,
-        1.43
+        3,
+        3.3,
+        3.6,
+        3.9
       ],
-      "eliteChance": 0.02,
+      "eliteChance": 0.08,
       "eliteChanceMultiplier": [
         1.0,
         1.15,

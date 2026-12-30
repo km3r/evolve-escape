@@ -354,6 +354,8 @@ public sealed record CreatureDef
     /// <summary>A float up and down (u, cycles per second): hovering machines.</summary>
     public float Hover { get; init; }
     public float HoverRate { get; init; } = 0.6f;
+    /// <summary>Sinks this far (u) while the sim has it sitting on an objective's spot (Ballast).</summary>
+    public float Sit { get; init; }
     /// <summary>Tips back this far (degrees) on a hit, recovering in ~0.2 s.</summary>
     public float Flinch { get; init; } = 6f;
     /// <summary>A bone turned toward the attack or the target (a turret), relative to the body.</summary>
@@ -475,6 +477,12 @@ public sealed record RigDef
 /// <item><c>rig-driver/poses</c>: the first <c>poses</c> rule whose telegraph (shape, width range) this enemy shows picks a pose
 /// (<c>ram</c>, <c>baton</c>, <c>beam</c>, <c>overhead</c>) for <c>arms</c> [ram, baton]; while the <c>from</c> channel is set
 /// and no pose shows, the body leans <c>jamLean</c>° with the ram out and shudders.</item>
+/// <item><c>rig-driver/dock</c>: while <c>from</c> (0-1) is set the body turns to the engine beside it, rises onto it (<c>rise</c>, <c>lean</c>),
+/// reaches round it with its first arm (<c>reach</c>°) and trembles; <c>timer</c> (0-1) tips it back (<c>tip</c>°). <c>nodes</c> show
+/// only from boss phase <c>wearFrom</c> on.</item>
+/// <item><c>rig-driver/limb</c>: a part at the end of an arm that comes over the arena's side (<c>arm</c> m thick, drawn by the client). It
+/// climbs in and out over that side, faces its attack or the middle, raises itself (<c>lift</c> m) for a wide line and lies down
+/// while <c>from</c> is set. <c>nodes</c> spread (<c>open</c>°) or slide apart (<c>slide</c> m) while it lies open.</item>
 /// <item><c>rig-driver/attack-sources</c>: where its attacks come from: an emitter on the crown (<c>crown</c> m) for thin
 /// lines (≤ <c>beamWidth</c>), a vent ring (<c>ventRadius</c>) for ring telegraphs, pods lobbed from a hatch onto owner-less
 /// circles ≤ <c>podRadius</c>, floor conduits to its other line telegraphs (hazard bands).</item>
@@ -562,6 +570,8 @@ public sealed record DressingDef
     public List<StagePool> Pits { get; init; } = [];
     /// <summary>This room's own light; null = the kit's.</summary>
     public StageLight? Light { get; init; }
+    /// <summary>A light the arena goes over to in the last stage of a boss with stages, with the north landing open (the Retriever's daylight).</summary>
+    public StageLight? LastLight { get; init; }
     /// <summary>"" = dark; "shaft" = a lift shaft that slides past while the lift climbs, with a lit landing on the side enemies board from;
     /// "building" = the rest of the warehouse, fading into the dark.</summary>
     public string Outside { get; init; } = "";

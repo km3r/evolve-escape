@@ -1,0 +1,21 @@
+{
+  "id": "enemy/hook-drone",
+  "model": "res://art/enemies/enm_hook-drone.glb",
+  "scale": 1.0,
+  "yOffset": 0.8,
+  "creature": {
+    "face": "target",
+    "turn": 6,
+    "lean": 10,
+    "accelLean": 8,
+    "stiffness": 6,
+    "damping": 0.45,
+    "bob": 0,
+    "roll": 0,
+    "breathe": 0,
+    "hover": 0.06,
+    "hoverRate": 0.8,
+    "flinch": 10
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/hook-drone-kit.json), 2026-12-29; a placeholder, not rigged, not reviewed by the user yet. Hooked, it faces its cable and leans back (WorldView.Overgrown.cs draws the cable)."
+}

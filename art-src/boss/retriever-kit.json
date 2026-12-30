@@ -1,0 +1,803 @@
+{
+ "_doc": "The Retriever (Biome 3's last boss, docs/design/content/bosses/retriever.md), built from primitives by tools/assetgen/blender/kit.py, 2026-12-29: a three-finger claw and a lamp-eye head with a shutter. Their arms and neck are drawn by the client, over the side of the lift. Blender frame: z up, front -Y, metres at game size (claw radius 1.7, head 1.8). Stand-ins until the user approves the design; not reviewed.",
+ "_prefix": "bos",
+ "retriever-claw": {
+  "groups": {
+   "finger_0": {
+    "origin": [
+     -0.475,
+     -0.455,
+     1.25
+    ]
+   },
+   "finger_1": {
+    "origin": [
+     0.475,
+     -0.455,
+     1.25
+    ]
+   },
+   "finger_2": {
+    "origin": [
+     0.0,
+     1.1,
+     1.25
+    ]
+   }
+  },
+  "parts": [
+   {
+    "shape": "cylinder",
+    "radius": 1.0,
+    "length": 0.55,
+    "axis": "z",
+    "at": [
+     0,
+     0.25,
+     1.25
+    ],
+    "colour": "cream",
+    "segments": 14,
+    "group": "body"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.78,
+    "length": 0.2,
+    "axis": "z",
+    "at": [
+     0,
+     0.25,
+     1.6
+    ],
+    "colour": "steel-dark",
+    "segments": 14,
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.5,
+    "squash": 0.45,
+    "segments": 12,
+    "at": [
+     0,
+     0.25,
+     1.68
+    ],
+    "colour": "hostile",
+    "group": "body"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.62,
+    "length": 1.0,
+    "axis": "y",
+    "at": [
+     0,
+     1.2,
+     1.3
+    ],
+    "colour": "charcoal",
+    "segments": 12,
+    "group": "body"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.74,
+    "length": 0.28,
+    "axis": "y",
+    "at": [
+     0,
+     1.35,
+     1.3
+    ],
+    "colour": "cream",
+    "segments": 12,
+    "group": "body"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.34
+    ],
+    "at": [
+     0,
+     -0.55,
+     1.45
+    ],
+    "colour": "steel-dark",
+    "group": "body",
+    "bevel": 0.06,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.2,
+    "axis": "z",
+    "at": [
+     0.49520136894580696,
+     0.5887854840370212,
+     1.72
+    ],
+    "colour": "grey-light",
+    "segments": 6,
+    "group": "body"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.2,
+    "axis": "z",
+    "at": [
+     -0.35310067035320747,
+     0.735097842291754,
+     1.72
+    ],
+    "colour": "grey-light",
+    "segments": 6,
+    "group": "body"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.2,
+    "axis": "z",
+    "at": [
+     -0.5088600190262448,
+     -0.06790168454509604,
+     1.72
+    ],
+    "colour": "grey-light",
+    "segments": 6,
+    "group": "body"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.1,
+    "length": 0.2,
+    "axis": "z",
+    "at": [
+     0.46533952710614973,
+     -0.12875998272339295,
+     1.72
+    ],
+    "colour": "grey-light",
+    "segments": 6,
+    "group": "body"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.34,
+    "squash": 1,
+    "segments": 10,
+    "at": [
+     -0.503,
+     -0.496,
+     1.2
+    ],
+    "colour": "steel",
+    "group": "finger_0"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.95,
+     0.42
+    ],
+    "at": [
+     -0.699,
+     -0.786,
+     1.15
+    ],
+    "colour": "cream",
+    "group": "finger_0",
+    "bevel": 0.08,
+    "bevel_segments": 1,
+    "rotate": [
+     14,
+     0,
+     -34
+    ]
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.27,
+    "length": 0.56,
+    "axis": "x",
+    "at": [
+     -0.939,
+     -1.143,
+     0.98
+    ],
+    "colour": "charcoal",
+    "segments": 10,
+    "group": "finger_0",
+    "rotate": [
+     0,
+     0,
+     -34
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.4,
+     0.75,
+     0.34
+    ],
+    "at": [
+     -1.04,
+     -1.292,
+     0.62
+    ],
+    "colour": "cream",
+    "group": "finger_0",
+    "bevel": 0.06,
+    "bevel_segments": 1,
+    "rotate": [
+     62,
+     0,
+     -34
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.4,
+     0.24
+    ],
+    "at": [
+     -1.096,
+     -1.375,
+     0.2
+    ],
+    "colour": "grey-light",
+    "group": "finger_0",
+    "bevel": 0.05,
+    "bevel_segments": 1,
+    "rotate": [
+     78,
+     0,
+     -34
+    ]
+   },
+   {
+    "shape": "dome",
+    "radius": 0.34,
+    "squash": 1,
+    "segments": 10,
+    "at": [
+     0.503,
+     -0.496,
+     1.2
+    ],
+    "colour": "steel",
+    "group": "finger_1"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.95,
+     0.42
+    ],
+    "at": [
+     0.699,
+     -0.786,
+     1.15
+    ],
+    "colour": "cream",
+    "group": "finger_1",
+    "bevel": 0.08,
+    "bevel_segments": 1,
+    "rotate": [
+     14,
+     0,
+     34
+    ]
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.27,
+    "length": 0.56,
+    "axis": "x",
+    "at": [
+     0.939,
+     -1.143,
+     0.98
+    ],
+    "colour": "charcoal",
+    "segments": 10,
+    "group": "finger_1",
+    "rotate": [
+     0,
+     0,
+     34
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.4,
+     0.75,
+     0.34
+    ],
+    "at": [
+     1.04,
+     -1.292,
+     0.62
+    ],
+    "colour": "cream",
+    "group": "finger_1",
+    "bevel": 0.06,
+    "bevel_segments": 1,
+    "rotate": [
+     62,
+     0,
+     34
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.4,
+     0.24
+    ],
+    "at": [
+     1.096,
+     -1.375,
+     0.2
+    ],
+    "colour": "grey-light",
+    "group": "finger_1",
+    "bevel": 0.05,
+    "bevel_segments": 1,
+    "rotate": [
+     78,
+     0,
+     34
+    ]
+   },
+   {
+    "shape": "dome",
+    "radius": 0.34,
+    "squash": 1,
+    "segments": 10,
+    "at": [
+     0.0,
+     1.15,
+     1.2
+    ],
+    "colour": "steel",
+    "group": "finger_2"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.5,
+     0.95,
+     0.42
+    ],
+    "at": [
+     0.0,
+     1.5,
+     1.15
+    ],
+    "colour": "cream",
+    "group": "finger_2",
+    "bevel": 0.08,
+    "bevel_segments": 1,
+    "rotate": [
+     14,
+     0,
+     180
+    ]
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.27,
+    "length": 0.56,
+    "axis": "x",
+    "at": [
+     0.0,
+     1.93,
+     0.98
+    ],
+    "colour": "charcoal",
+    "segments": 10,
+    "group": "finger_2",
+    "rotate": [
+     0,
+     0,
+     180
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.4,
+     0.75,
+     0.34
+    ],
+    "at": [
+     0.0,
+     2.11,
+     0.62
+    ],
+    "colour": "cream",
+    "group": "finger_2",
+    "bevel": 0.06,
+    "bevel_segments": 1,
+    "rotate": [
+     62,
+     0,
+     180
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.4,
+     0.24
+    ],
+    "at": [
+     0.0,
+     2.21,
+     0.2
+    ],
+    "colour": "grey-light",
+    "group": "finger_2",
+    "bevel": 0.05,
+    "bevel_segments": 1,
+    "rotate": [
+     78,
+     0,
+     180
+    ]
+   }
+  ]
+ },
+ "retriever-head": {
+  "groups": {
+   "shutter_0": {
+    "origin": [
+     0,
+     -0.86,
+     2.6
+    ]
+   },
+   "shutter_1": {
+    "origin": [
+     0,
+     -0.72,
+     0.9
+    ]
+   }
+  },
+  "parts": [
+   {
+    "shape": "cylinder",
+    "radius": 1.12,
+    "length": 1.3,
+    "axis": "y",
+    "at": [
+     0,
+     0.1,
+     1.9
+    ],
+    "colour": "cream",
+    "segments": 16,
+    "group": "body",
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "cylinder",
+    "radius": 1.22,
+    "length": 0.24,
+    "axis": "y",
+    "at": [
+     0,
+     -0.5,
+     1.76
+    ],
+    "colour": "steel-dark",
+    "segments": 16,
+    "group": "body",
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.98,
+    "length": 0.1,
+    "axis": "y",
+    "at": [
+     0,
+     -0.66,
+     1.72
+    ],
+    "colour": "hostile",
+    "segments": 16,
+    "group": "body",
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.45,
+    "length": 0.14,
+    "axis": "y",
+    "at": [
+     0,
+     -0.72,
+     1.7
+    ],
+    "colour": "white",
+    "segments": 12,
+    "group": "body",
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.8,
+    "length": 0.5,
+    "axis": "y",
+    "at": [
+     0,
+     0.95,
+     2.1
+    ],
+    "colour": "charcoal",
+    "segments": 12,
+    "group": "body",
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.9,
+     1.5
+    ],
+    "at": [
+     1.3,
+     0.2,
+     1.75
+    ],
+    "colour": "steel-dark",
+    "group": "body",
+    "bevel": 0.06,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.9,
+     1.5
+    ],
+    "at": [
+     -1.3,
+     0.2,
+     1.75
+    ],
+    "colour": "steel-dark",
+    "group": "body",
+    "bevel": 0.06,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     2.9,
+     0.5,
+     0.3
+    ],
+    "at": [
+     0,
+     0.45,
+     0.95
+    ],
+    "colour": "steel-dark",
+    "group": "body",
+    "bevel": 0.06,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.62,
+    "length": 0.9,
+    "axis": "y",
+    "at": [
+     0,
+     1.5,
+     1.7
+    ],
+    "colour": "charcoal",
+    "segments": 12,
+    "group": "body"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.9,
+     0.8,
+     0.25
+    ],
+    "at": [
+     0,
+     0.1,
+     3.0
+    ],
+    "colour": "steel-dark",
+    "group": "body",
+    "bevel": 0.05,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.09,
+     0.62,
+     0.12
+    ],
+    "at": [
+     -0.3,
+     0.1,
+     3.16
+    ],
+    "colour": "grey-light",
+    "group": "body",
+    "bevel": 0,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.09,
+     0.62,
+     0.12
+    ],
+    "at": [
+     0,
+     0.1,
+     3.16
+    ],
+    "colour": "grey-light",
+    "group": "body",
+    "bevel": 0,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.09,
+     0.62,
+     0.12
+    ],
+    "at": [
+     0.3,
+     0.1,
+     3.16
+    ],
+    "colour": "grey-light",
+    "group": "body",
+    "bevel": 0,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.9,
+     0.12,
+     0.95
+    ],
+    "at": [
+     0,
+     -0.86,
+     2.22
+    ],
+    "colour": "steel-mid",
+    "group": "shutter_0",
+    "bevel": 0.05,
+    "bevel_segments": 1,
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.9,
+     0.12,
+     0.95
+    ],
+    "at": [
+     0,
+     -0.72,
+     1.22
+    ],
+    "colour": "steel-mid",
+    "group": "shutter_1",
+    "bevel": 0.05,
+    "bevel_segments": 1,
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.5,
+     0.06,
+     0.12
+    ],
+    "at": [
+     0,
+     -0.95,
+     1.84
+    ],
+    "colour": "ochre",
+    "group": "shutter_0",
+    "bevel": 0,
+    "bevel_segments": 1,
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     1.5,
+     0.06,
+     0.12
+    ],
+    "at": [
+     0,
+     -0.86,
+     1.58
+    ],
+    "colour": "ochre",
+    "group": "shutter_1",
+    "bevel": 0,
+    "bevel_segments": 1,
+    "rotate": [
+     14,
+     0,
+     0
+    ]
+   }
+  ]
+ }
+}

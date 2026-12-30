@@ -1,0 +1,49 @@
+{
+  "id": "enemy/rail-gunner",
+  "display": "Rail Gunner",
+  "notes": "Spec: docs/design/content/enemies/rail-gunner.md (Draft). Rides the rail it came in over: slides to a spot, stops, fires 3 bullets where you stood when it started, waits. No contact damage. A push there sends it over.",
+  "tags": [],
+  "threatCost": 4,
+  "stats": {
+    "hp": 45,
+    "moveSpeed": 3.5,
+    "radius": 0.55,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/hover-edge",
+      "params": {
+        "inset": 1.2,
+        "speed": 3.5,
+        "stay": true,
+        "stayAlong": 0.65,
+        "slideTicks": 300
+      }
+    },
+    {
+      "use": "behaviour/burst-fire",
+      "tokensPerTarget": 2,
+      "params": {
+        "triggerRange": 22,
+        "windupTicks": 36,
+        "rounds": 3,
+        "roundIntervalTicks": 8,
+        "spreadDegrees": 2,
+        "bulletSpeed": 8,
+        "range": 26,
+        "damage": 8,
+        "kind": "hit",
+        "aimLine": 3,
+        "recoveryTicks": 70,
+        "cooldownTicks": 110
+      }
+    }
+  ]
+}

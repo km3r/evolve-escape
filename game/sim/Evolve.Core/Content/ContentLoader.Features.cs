@@ -30,6 +30,8 @@ public static partial class ContentLoader
                     report.Error(file, "hurts", "give exactly one of damagePerTick or maxHpSharePerSecond");
                 if (h.DamagePerTick is float d && !(d > 0f)) report.Error(file, "hurts.damagePerTick", "must be > 0");
                 if (h.MaxHpSharePerSecond is float s && s is <= 0f or > 1f) report.Error(file, "hurts.maxHpSharePerSecond", "must be above 0, at most 1");
+                if (!(h.EnemyMultiplier > 0f) || h.EnemyMultiplier != 1f && (h.DamagePerTick == null || !f.HurtsEnemies))
+                    report.Error(file, "hurts.enemyMultiplier", "must be > 0, and needs damagePerTick and hurtsEnemies");
                 if (h.Kind != "zone") report.Error(file, "hurts.kind", "only \"zone\" damage exists (it ignores dash i-frames)");
             }
             if (f.HurtsEnemies && f.Hurts == null) report.Error(file, "hurtsEnemies", "needs hurts (the damage it deals)");

@@ -61,6 +61,27 @@ public static class UiTokens
     public const string Owner4 = "owner.4";
     public const string Hostile = "hostile";
     public const string Stripe = "stripe";
+    // The ending's picture (results).
+    public const string EndingSky0 = "ending.sky-0";
+    public const string EndingSky1 = "ending.sky-1";
+    public const string EndingSky2 = "ending.sky-2";
+    public const string EndingSky3 = "ending.sky-3";
+    public const string EndingSky4 = "ending.sky-4";
+    public const string EndingSun = "ending.sun";
+    public const string EndingHedge = "ending.hedge";
+    public const string EndingAsphalt = "ending.asphalt";
+    public const string EndingBay = "ending.bay";
+    public const string EndingCar0 = "ending.car-0";
+    public const string EndingCar1 = "ending.car-1";
+    public const string EndingCar2 = "ending.car-2";
+    public const string EndingGlass = "ending.glass";
+    public const string EndingDark = "ending.dark";
+    public const string EndingFloor = "ending.floor";
+    public const string EndingWall = "ending.wall";
+    public const string EndingWallDark = "ending.wall-dark";
+    public const string EndingTrim = "ending.trim";
+    public const string EndingSign = "ending.sign";
+
     public const string HudLimit = "hud.limit";
     public const string HudPlace = "hud.place";
     public const string HudHostile = "hud.hostile";

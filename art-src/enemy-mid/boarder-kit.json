@@ -1,0 +1,257 @@
+{
+ "_doc": "Built from primitives by tools/assetgen/blender/kit.py, 2026-12-29 (Biome 3, build step 2). Blender frame: z up, front -Y, metres at game size. Placeholder until the user approves the enemy; not reviewed. Long arms, hunched, a grapple hook on its back.",
+ "_prefix": "enm",
+ "boarder": {
+  "parts": [
+   {
+    "shape": "dome",
+    "radius": 0.27,
+    "squash": 0.75,
+    "cut": 0.8,
+    "segments": 12,
+    "at": [
+     0,
+     0.08,
+     0.5
+    ],
+    "colour": "steel-mid"
+   },
+   {
+    "shape": "dome",
+    "radius": 0.14,
+    "squash": 0.9,
+    "cut": 0.8,
+    "segments": 10,
+    "at": [
+     0,
+     -0.2,
+     0.52
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.18,
+     0.04,
+     0.05
+    ],
+    "at": [
+     0,
+     -0.335,
+     0.54
+    ],
+    "colour": "hostile"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.075,
+    "length": 0.42,
+    "axis": "x",
+    "segments": 8,
+    "at": [
+     0.42,
+     -0.12,
+     0.46
+    ],
+    "colour": "steel",
+    "rotate": [
+     0,
+     28,
+     -35
+    ]
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.075,
+    "length": 0.42,
+    "axis": "x",
+    "segments": 8,
+    "at": [
+     -0.42,
+     -0.12,
+     0.46
+    ],
+    "colour": "steel",
+    "rotate": [
+     0,
+     -28,
+     35
+    ]
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.065,
+    "length": 0.36,
+    "axis": "y",
+    "segments": 8,
+    "at": [
+     0.62,
+     -0.42,
+     0.22
+    ],
+    "colour": "steel-mid",
+    "rotate": [
+     35,
+     0,
+     -10
+    ]
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.065,
+    "length": 0.36,
+    "axis": "y",
+    "segments": 8,
+    "at": [
+     -0.62,
+     -0.42,
+     0.22
+    ],
+    "colour": "steel-mid",
+    "rotate": [
+     35,
+     0,
+     10
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.22,
+     0.1
+    ],
+    "at": [
+     0.64,
+     -0.62,
+     0.08
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.22,
+     0.1
+    ],
+    "at": [
+     -0.64,
+     -0.62,
+     0.08
+    ],
+    "colour": "grey-light",
+    "bevel": 0.03,
+    "bevel_segments": 1
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.08,
+    "length": 0.2,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     0.16,
+     0.24,
+     0.2
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "capsule",
+    "radius": 0.08,
+    "length": 0.2,
+    "axis": "z",
+    "segments": 8,
+    "at": [
+     -0.16,
+     0.24,
+     0.2
+    ],
+    "colour": "steel"
+   },
+   {
+    "shape": "cylinder",
+    "radius": 0.15,
+    "length": 0.12,
+    "segments": 12,
+    "axis": "z",
+    "at": [
+     0,
+     0.2,
+     0.72
+    ],
+    "colour": "steel-dark"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.07,
+     0.42,
+     0.06
+    ],
+    "at": [
+     0,
+     0.42,
+     0.74
+    ],
+    "colour": "grey-light"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.34,
+     0.07,
+     0.06
+    ],
+    "at": [
+     0,
+     0.62,
+     0.74
+    ],
+    "colour": "grey-light"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.07,
+     0.18,
+     0.06
+    ],
+    "at": [
+     0.16,
+     0.54,
+     0.74
+    ],
+    "colour": "grey-light",
+    "rotate": [
+     0,
+     0,
+     -20
+    ]
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.07,
+     0.18,
+     0.06
+    ],
+    "at": [
+     -0.16,
+     0.54,
+     0.74
+    ],
+    "colour": "grey-light",
+    "rotate": [
+     0,
+     0,
+     20
+    ]
+   }
+  ]
+ }
+}

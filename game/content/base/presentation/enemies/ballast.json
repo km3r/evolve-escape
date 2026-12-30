@@ -1,0 +1,33 @@
+{
+  "id": "enemy/ballast",
+  "model": "res://art/enemies/enm_ballast.glb",
+  "scale": 0.444,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "turn": 3,
+    "lean": 2,
+    "accelLean": 2,
+    "stiffness": 7,
+    "damping": 0.6,
+    "bob": 0.06,
+    "roll": 5,
+    "breathe": 0,
+    "flinch": 2,
+    "sit": 0.3,
+    "poses": [
+      {
+        "shape": "Arc",
+        "stage": "windup",
+        "lean": -9
+      },
+      {
+        "shape": "Arc",
+        "stage": "recover",
+        "recover": 0.5,
+        "lean": 10
+      }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/ballast-kit.json), 2026-12-29; a placeholder, not rigged, not reviewed by the user yet. sit = how far it sinks when it sits down (its legs fold away under the block)."
+}

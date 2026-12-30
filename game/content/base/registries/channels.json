@@ -8,6 +8,9 @@
     { "id": "channel/sync-need", "default": 0, "display": "Sync need" },
     { "id": "channel/sync-armed", "default": 0, "display": "Sync armed" },
     { "id": "channel/sunk-set", "default": 0, "display": "Last sunk set" },
+    { "id": "channel/winding", "default": 0, "display": "Winding up (0-1)" },
+    { "id": "channel/shaken", "default": 0, "display": "Knock-off (0-1)" },
+    { "id": "channel/sits-missed", "default": 0, "display": "Sits nobody broke" },
     { "id": "channel/phase", "default": 0, "role": "phase", "display": "Phase" },
     { "id": "channel/breather", "default": 0, "role": "breather", "display": "Breather" }
   ]

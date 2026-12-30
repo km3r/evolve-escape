@@ -68,3 +68,4 @@ Needs registration: enemies that target an object; "a hit turns it" (counts as a
 - TBD (systems-designer): Taunt Gland and Threat. Suggest: they work on a Cutter as a hit does.
 
 ## Review notes
+- **2026-12-29:** alive caps, HP and speed as specified, now at Biome 3 strength (HP × 3 to 3.9). The "8 saw at a time" limit is not built: the engine's sides hold more, and stops are inside the target without it.
