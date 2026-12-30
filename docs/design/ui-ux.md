@@ -1116,7 +1116,7 @@ Background `#0d1117` + select's soft vignette, bled to the window edge (16:9 sho
 ```
 | Part | Spec |
 |---|---|
-| **Wordmark** | "EVOLVE" Bold 96 px (12%), Txt, placeholder until a real title (CLAUDE.md). No tag chip: the user asked for "working title" to go from every screen (2026-11-16, again 2026-12-27) |
+| **Wordmark** | "EVOLVE ESCAPE" Bold 80 px (10%; 64 px at 130% text), Txt (Q-245). No tag chip: the user asked for "working title" to go from every screen (2026-11-16, again 2026-12-27) |
 | **Items** | at y 360 + 64·i · unfocused: text Txt2, no box · **focused: `Card` fill, 2 px `Txt` frame, radius 6, ▸ marker, text Txt** (white frame = focus, as in the break) · PLAYTEST shows only while its data exists (§18.10); without it the others close up (QUIT y 552, help y 632) · M4 RESEARCH after PLAY: with PLAYTEST still there (6 items) items start at y 328 at a 60 px pitch (QUIT y 628, help y 708) |
 | **Item help** | one line, 24 px Txt2: PLAY "Join and pick your subjects · 1–4 players, one screen" · PLAYTEST "Guided test scenarios · test builds only" · HELP "Controls and how the game works" · SETTINGS "Display, sound, screen shake and HUD" · QUIT "Hold Ⓐ to quit to desktop" (glyph of the last device) |
 | **Hold ring** | 24 px, 3 px stroke, `Txt` over a `Rule` track, at the focused row's right end; fills clockwise over 0.5 s; release drains it at once (§15.3 pattern) |

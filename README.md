@@ -1,4 +1,4 @@
-# Evolve (working title)
+# Evolve Escape
 
 A couch co-op action roguelite for 1–4 players. You play escaped test subjects fighting your way out of a research facility: survive short arena waves, then spend what you earned on weapons, serums and implants between them.
 
@@ -274,4 +274,3 @@ No license has been chosen yet, so all rights are reserved: you're welcome to re
 - **AI-generated content:** most 3D models, icons and concept art started as output from local AI models and were then cleaned up and restyled. The code and documents were written largely by AI agents under human direction. Tools, prompts and terms for each asset are in [docs/art/licenses.md](docs/art/licenses.md).
 - **Fonts:** Barlow and Barlow Semi Condensed, under the [SIL Open Font License](game/client/assets/fonts/barlow/OFL.txt).
 - **Engine:** [Godot](https://godotengine.org/license/), under the MIT license.
-- "Evolve" is a placeholder title. This project isn't connected to the 2015 game of the same name.

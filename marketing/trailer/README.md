@@ -6,7 +6,7 @@ Last updated: 2026-12-28
 
 A 76-second gameplay trailer: `evolve-trailer.mp4` (720p, 9.4 MB). `edit.py` also makes a 1080p60 cut in `build/`, which is not in git. Every shot is real footage from the game in `game/client`: bots play every slot, and console lines set up each scene. Stills from the finished cut are in `stills/`.
 
-> "Evolve" is a working title, and nothing here is cleared for publishing. The title appears only on the end card. To change it, edit `title` in `edit.json` and run `edit.py` again; there's no need to capture again.
+The title appears only on the end card. To change it, edit `title` in `edit.json` and run `edit.py` again; there's no need to capture again.
 
 ## Cut (96 BPM, one bar = 2.5 s)
 

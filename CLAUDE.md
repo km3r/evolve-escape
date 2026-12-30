@@ -1,4 +1,4 @@
-# Evolve (working title)
+# Evolve Escape
 
 A local co-op action roguelite in the spirit of Brotato: short arena waves, a shop between waves, and builds that grow through a run. What sets it apart:
 
@@ -6,7 +6,7 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 2. **A different take on upgrades.** Character growth and weapon growth are mixed together instead of kept apart (mutations + weapon fusion; see `docs/design/progression.md`).
 3. **More depth in levels and bosses.** Arenas have hazards and layouts that matter, and bosses have phases and patterns built for co-op.
 
-> "Evolve" is a placeholder (it is also the name of a 2015 Turtle Rock game). Pick a real title before anything public.
+> Title: **Evolve Escape** (Q-245). Code, folders, executables and the save folder keep the short name `Evolve`.
 
 **Current phase: full run playable.** All three biomes play from start to finish on the Easy to Ascension 5 ladder. The plan is `docs/plan/next-phase-roadmap.md`; the game is in `game/`.
 
