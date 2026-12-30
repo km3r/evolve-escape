@@ -1,6 +1,6 @@
 # More to build with: four items, two starts, and what tech is missing (2026-12-30)
 
-Status: Report · Owner: balance-analyst · Last updated: 2026-12-30 · Decisions: Q-241, Q-242; **open: Q-243**
+Status: Report · Owner: balance-analyst · Last updated: 2026-12-30 · Decisions: Q-241, Q-242, Q-243
 
 ## Result
 - **Four new items** give drones and turrets, automatic guns, elements and healing something to build on. They leave ordinary runs as hard as they were.
@@ -80,7 +80,9 @@ Tech-only runs fall early: on Hard, 107 of 142 lost runs ended before the first 
 
 The two targeting ideas may still make the weapons feel different. They won't make tech win.
 
-## Recommended (user's call: Q-243)
+## Recommended, not taken (Q-243)
+**Decided 2026-12-30: leave tech as is** (user). Tech is a helper for other builds, so a low tech-only win rate is accepted and not a target to fix. What was recommended:
+
 | Target | Current | Proposed | Metric that confirms it |
 |---|---|---|---|
 | Tech weapons | no protection | **a small shield that recharges**, 1 point per tier of each tech weapon held, back after 4 s without a hit | tech-only 30 to 40% on Normal and Hard; everything on sale within 5 points of today |

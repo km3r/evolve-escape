@@ -51,7 +51,7 @@ The values for piece 1 are saved here: [difficulty-values.txt](difficulty-values
 
 **Piece 4 is built (2026-12-30).** Before and after per character: `docs/balance/2026-12-30-character-abilities.md`.
 
-**Piece 5 is built (2026-12-30)**, except the answer for tech, which waits for the user (Q-243): `docs/balance/2026-12-30-more-to-build-with.md`.
+**Piece 5 is built (2026-12-30)**. Tech was measured and stays as it is (Q-243, user): `docs/balance/2026-12-30-more-to-build-with.md`.
 
 | # | Piece | Contains | Size |
 |---|---|---|---|
