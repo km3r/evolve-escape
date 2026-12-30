@@ -34,7 +34,7 @@ Toxin 2 fills the stacks faster; Toxin 3 adds pools under the same kills. Exclus
 Camera: none.
 
 ## Visual / audio identity
-A tall pointed bone-coloured hood over a short round cape, two fat dull-olive canisters on the back. No bright green on the body. Stand-in model until its art review; brief: `art-src/character/carrier/brief.json`.
+A round bone-coloured hazard helmet with a dark window, two fat dull-olive canisters standing on the back. Never a pointed hood. No bright green on the body. Stand-in model until its art review; brief: `art-src/character/carrier/brief.json`.
 
 ## Worst combo
 With Contagion Grips and Toxin 3: a pack at full Corrode all the time. Limits: 5 stacks per enemy, 2 targets per kill, +60% vulnerability cap.
