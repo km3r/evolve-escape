@@ -57,8 +57,8 @@ public sealed partial class World
     /// <summary>How long the bonus of a broken link still runs on this player (ticks; 0 = not at all), for the client.</summary>
     public int LinkBreakTicksLeft(int slot) => BuffTicksLeft(slot, LinkBreakKey);
 
-    /// <summary>Alone in the run, the link holds on to the character's own drones instead (until it saves them).</summary>
-    public bool LinkedToDrones(int slot) => Setup.PlayerCount == 1 && Character(slot)?.Link is { DronesAlone: > 0 } && !_linkSpent[slot] && Links(slot);
+    /// <summary>Alone in the run (from the start, or since the others left it), the link holds on to the character's own drones instead (until it saves them).</summary>
+    public bool LinkedToDrones(int slot) => PlayersInRun == 1 && Character(slot)?.Link is { DronesAlone: > 0 } && !_linkSpent[slot] && Links(slot);
 
     private void TickLinks()
     {

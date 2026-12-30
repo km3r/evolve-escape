@@ -50,7 +50,7 @@ public sealed partial class WorldView
             if (w.LinkBreakTicksLeft(p) is > 0 and int left)
             {
                 MeshInstance3D ring = FromPool(_breakRings, breaks++, _breakRing ??= NotchedRing(0.88f, 1f, 12, 0.4f), _breakMat ??= FloorMat(BreakColor, 0.85f));
-                float size = 0.8f + 0.5f * Math.Clamp(left / 360f, 0f, 1f); // it closes in as the bonus runs out
+                float size = 0.8f + 0.5f * Math.Clamp(left / (float)LinkBreakFrames(w), 0f, 1f); // it closes in as the bonus runs out
                 ring.Position = at;
                 ring.Scale = new Vector3(size, 1f, size);
                 ring.Rotation = new Vector3(0f, A11y.ReducedMotion ? 0f : (float)_time * -2f, 0f);
@@ -59,6 +59,14 @@ public sealed partial class WorldView
         HideFrom(_shieldPlates, plates);
         HideFrom(_coverRings, covers);
         HideFrom(_breakRings, breaks);
+    }
+
+    /// <summary>How long the bonus of a broken link lasts in this team.</summary>
+    private static int LinkBreakFrames(World w)
+    {
+        int frames = 1;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++) frames = Math.Max(frames, w.Character(p)?.Link?.BreakFrames ?? 0);
+        return frames;
     }
 
     private StandardMaterial3D LitPlate(int p) => _plateLit[p] ??= FloorMat(PlayerColors[p].Lerp(Colors.White, 0.35f), 0.9f);

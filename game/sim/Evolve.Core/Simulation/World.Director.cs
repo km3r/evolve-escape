@@ -71,7 +71,7 @@ public sealed partial class World
         public int Phase => Me.BossPhase;
         public int PlayerCount => world.Setup.PlayerCount;
         public int PlayersUp => Obj.PlayersUp;
-        public float Resolve(Adaptive value) => value.On(world.StepReached).Resolve(PlayersUp, PlayerCount, Math.Max(0, Phase));
+        public float Resolve(Adaptive value) => value.On(world.Reached).Resolve(PlayersUp, PlayerCount, Math.Max(0, Phase));
         public bool StepReached(string difficulty) => world.StepReached(difficulty);
         public ref Pcg32 Random => ref world.Rng.System(RngSystem.Encounters);
         public (float HalfWidth, float HalfDepth) ArenaHalf => Obj.ArenaHalf;

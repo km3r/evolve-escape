@@ -1579,7 +1579,7 @@ public sealed partial class WorldView
         // No list, no lambda: this runs every frame per player (a closure per enemy allocated ~100 KiB a frame with 240 enemies).
         Span<(float X, float Y, float R)> targets = stackalloc (float, float, float)[2];
         int found = 0;
-        if (w.DronesSentTo(p) is { Enemy: >= 0 } sent && w.FindEnemy(sent.Enemy) is EnemyState pointed) targets[found++] = (pointed.X, pointed.Y, _content.EnemyList[pointed.Def].Stats.Radius);
+        if (!Cinematic && !w.IsOut(p) && w.DronesSentTo(p) is { Enemy: >= 0 } sent && w.FindEnemy(sent.Enemy) is EnemyState pointed) targets[found++] = (pointed.X, pointed.Y, _content.EnemyList[pointed.Def].Stats.Radius);
         if (on)
             for (int i = 0; i < w.WeaponCount(p) && found < 2; i++)
             {
@@ -1905,6 +1905,7 @@ public sealed partial class WorldView
                 if (_autoRings[p] != null) _autoRings[p]!.Visible = false;
                 HideAimRing(p);
                 IdleCues(p);
+                LockBrackets(w, p, false); // out, or gone from the picture: nothing stays marked
                 _holdPitch[p] = 0f;
                 continue;
             }

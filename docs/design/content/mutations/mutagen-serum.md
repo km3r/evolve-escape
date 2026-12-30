@@ -10,7 +10,7 @@ Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
 | Card text | +20% bio damage. -8% tech damage. |
 
 ## Rules
-**Trade-off**, unlocked for 25 research. Mirrors Hypertrophy Serum for bio weapons. Numbers: `game/content/base/mutations/mutagen-serum.json`; measured in `docs/balance/2026-12-29-pyro-toxin.md`.
+**Trade-off**. Opens with all serums on Ascension 1. Mirrors Hypertrophy Serum for bio weapons. Numbers: `game/content/base/mutations/mutagen-serum.json`; measured in `docs/balance/2026-12-29-pyro-toxin.md`.
 
 ## Worst combo
 Carrier with four bio weapons. Limit: the tech cost.

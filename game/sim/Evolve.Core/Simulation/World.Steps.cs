@@ -13,6 +13,10 @@ public sealed partial class World
 {
     private readonly Dictionary<string, bool> _stepReached = new(StringComparer.Ordinal);
 
+    /// <summary><see cref="StepReached"/> as one delegate: bosses ask for their numbers every tick.</summary>
+    private Func<string, bool> Reached => _reached ??= StepReached;
+    private Func<string, bool>? _reached;
+
     /// <summary>The run plays this step of the ladder or a later one. A run without a difficulty has reached none.</summary>
     internal bool StepReached(string difficultyId)
     {
