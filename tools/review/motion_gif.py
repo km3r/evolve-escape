@@ -15,7 +15,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-GODOT = r"~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+GODOT = os.environ.get("EVOLVE_GODOT", "godot")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FPS = 30
 LOOP_START = 0.55 + 0.4  # MotionDemo: spread + wait before player 1's loop

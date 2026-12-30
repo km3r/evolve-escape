@@ -603,6 +603,9 @@ public static partial class ContentLoader
         {
             foreach (string t in d.ClosedTools)
                 if (!tools.Exists(x => x.Id == t)) report.Error(file, $"difficulties[{d.Id}].closedTools", $"unknown tool '{t}'");
+            foreach (StepNoteDef n in d.Brings)
+                if (n.Title.Length is 0 or > StepNoteDef.MaxTitle || n.Text.Length is 0 or > StepNoteDef.MaxText)
+                    report.Error(file, $"difficulties[{d.Id}].brings", $"'{n.Title}': a title of 1-{StepNoteDef.MaxTitle} characters and a text of 1-{StepNoteDef.MaxText}");
             if (d.Run != null && !runs.ContainsKey(d.Run)) report.Error(file, $"difficulties[{d.Id}].run", $"unknown run '{d.Run}'");
             foreach (string b in d.BudgetByBiome.Keys)
                 if (!biomes.ContainsKey(b)) report.Error(file, $"difficulties[{d.Id}].budgetByBiome", $"unknown biome '{b}'");

@@ -4,7 +4,6 @@ version = "0.1.0"
 description = "Evolve's local AI asset pipelines (images, textures, 3D, SFX), run under the gpushare GPU governor"
 requires-python = ">=3.12"
 dependencies = [
-  "gpushare-client",
   "numpy>=1.26",
   "pillow>=10",
   # Background removal on the CPU with BiRefNet (MIT). CPU keeps it off the GPU lease entirely.
@@ -14,14 +13,9 @@ dependencies = [
 [project.scripts]
 assetgen = "assetgen.cli:main"
 
-[tool.uv.sources]
-# Absolute, as gpushare's README recommends (relative paths differ between the main checkout and worktrees).
-gpushare-client = { path = "~/Documents/code/gpushare/client", editable = true }
-gpushare = { path = "~/Documents/code/gpushare", editable = true }
-
 [dependency-groups]
-# The broker itself is only needed by the integration test (it runs a private broker with fake telemetry).
-dev = ["pytest>=8", "gpushare"]
+# GPU jobs also need gpushare-client, and tests/test_governor.py needs gpushare: a separate, unpublished project (README.md).
+dev = ["pytest>=8"]
 
 [build-system]
 requires = ["hatchling"]

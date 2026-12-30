@@ -220,7 +220,7 @@ Aimed weapons trade attention for **higher burst** and **unique effects** (pierc
 
 - Targets must be within the weapon's range and on screen. There's no "sticky" slowdown (no cursor to slow down).
 - **Doesn't scale with difficulty.** Difficulty is team-wide, aim assist is per player, and comfort settings never change difficulty (`difficulty.md`). Balance measures median skill at **Default**.
-- Off for KBM. **Gyro / trackpad aim on handhelds (Deck, handheld): later.** Steam Input can already map gyro to the right stick, and native gyro would be a later setting.
+- Off for KBM. **Gyro / trackpad aim on handhelds (Deck and others): later.** Steam Input can already map gyro to the right stick, and native gyro would be a later setting.
 
 ### Mixed KBM + pads
 - Up to **one KBM player** plus pads (assumption: the engine sees a single mouse; tech-architect to confirm).

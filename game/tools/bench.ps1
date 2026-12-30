@@ -11,7 +11,7 @@
 #   pwsh game/tools/bench.ps1 -Smoke                            3 s run; checks the report and CSV columns (exit 1 on failure)
 # Results append to game/build/bench/bench.md (one Markdown row per run) plus one CSV of frame timings per run.
 param(
-    [string]$Godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe",
+    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "godot" }),
     [int]$Seconds = 20,
     [int]$Warmup = 5,
     [int]$GpuIndex = -1,

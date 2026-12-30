@@ -244,7 +244,7 @@ def crowd_command(ctx: Context, cs: dict, assets: list[Asset], godot: str, out_p
 def crowd_shot(ctx: Context, cs: dict, assets: list[Asset], godot: str | None, out_png: Path) -> tuple[bool, str]:
     """Runs the game for one screenshot. (ok, note): the note says why it was skipped or failed."""
     if not godot or not Path(godot).exists():
-        return False, "no Godot binary (set 'godot' in tools/assetgen/config.local.json)"
+        return False, "no Godot binary (set EVOLVE_GODOT, or 'godot' in tools/assetgen/config.local.json)"
     if not (ctx.repo / cs["needs"]).exists():
         return False, f"the client isn't built and imported ({cs['needs']} missing; see game/README.md)"
     cmd = crowd_command(ctx, cs, assets, godot, out_png)

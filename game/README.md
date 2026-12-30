@@ -1,6 +1,6 @@
 # game/: the real game
 
-The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The architecture is in ADR-0002 (engine-free sim core) and ADR-0003 (content data). Expandability rules are in `CLAUDE.md`, rule 9.
+The plans are in `docs/plan/`. The architecture is in ADR-0002 (engine-free sim core) and ADR-0003 (content data). Expandability rules are in `CLAUDE.md`, rule 9.
 
 | Folder | What |
 |---|---|
@@ -17,7 +17,7 @@ The first-playable plan is in `docs/plan/` (PRD, milestones, issues). The archit
 
 **.NET 10** everywhere (checked in M0 Issue 2). The shared setting is `EvolveTargetFramework` in `Directory.Build.props`. The client `.csproj` has to repeat it **as a literal**, because Godot rewrites a `<TargetFramework>` it can't parse to `net8.0` on import.
 
-**Git LFS** (Q-173, ADR-0005): `glb`, `png`, `jpg`, `psd`, `fbx`, `ogg`, `wav` and `mp3` files are stored in Git LFS (see `.gitattributes`). Install `git-lfs` and run `git lfs install` once per machine before cloning; new worktrees then check out the real files with no extra step. A `.glb` that opens as a 130-byte text file means LFS wasn't installed: run `git lfs pull`.
+**Git LFS** (Q-173, ADR-0005): `glb`, `png`, `jpg`, `psd`, `fbx`, `ogg`, `wav`, `mp3` and `mp4` files are stored in Git LFS (see `.gitattributes`). Install `git-lfs` and run `git lfs install` once per machine before cloning; new worktrees then check out the real files with no extra step. A `.glb` that opens as a 130-byte text file means LFS wasn't installed: run `git lfs pull`.
 
 ## Builds on GitHub
 
@@ -25,7 +25,7 @@ Every push to `main` that changes the game runs `.github/workflows/ci.yml`: the 
 
 ## Commands (PowerShell, from the repo root)
 ```
-$godot = "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+$godot = $env:EVOLVE_GODOT   # the Godot 4.7.2 .NET console exe; the scripts below read the same variable, else use `godot` from the PATH
 
 dotnet test game/Evolve.slnx --blame-hang-timeout 3m                          # sim + UI tests (a hung test fails instead of hanging)
 dotnet run --project game/tools/Evolve.Runner -c Release -- validate          # list every content error (exit 1 on errors), plus the presentation, sound, icon and tag-doc lints (N1 Issue 11)
@@ -44,7 +44,6 @@ dotnet run --project game/tools/Evolve.Runner -c Release -- odds              # 
 dotnet run --project game/tools/Evolve.Runner -c Release -- golden            # fixed scenario vs game/tools/golden-hash.txt (--update after intended changes)
 dotnet run --project game/tools/Evolve.Runner -c Release -- goldens           # golden suite (N1 Issue 3): every wave type and boss at 1P/4P, plus each boss at 2P/3P and per phase (N1 Issue 9, QA G04: 'boss phase n' cases must reach their phase), hash sequences on the frozen fixture pack game/fixtures/m6 (--update --note "why" after a deliberate behaviour change; --only <prefix>, also with --update: only those cases re-record)
 dotnet run --project game/tools/Evolve.Runner -c Release -- migrate [--content <root> | --pack <dir>]   # N1 Issue 9: rewrite old packs to the latest content format (2: per-boss behaviours -> boss patterns + director); old packs also load through a migrated copy with a warning
-pwsh game/tools/boss-port.ps1 -Wave wave/lockdown-ai -Pack <test pack>; python game/tools/boss-port-report.py <out> 50 wave/lockdown-ai 4   # N1 Issue 9: a boss port's bar (legacy vs a pattern test pack); boss-port-shots.ps1 + boss-port-sheet.py for side-by-side screenshots per phase
 dotnet run --project game/tools/Evolve.Runner -c Release -- interactions-rows  # writes docs/design/interactions-rows.md (one row per tagged content item: own tags, fires on, key data, §12.2 rules, the hand notes from interactions.md §12; Checks at the end). --check exits 1 if the file is out of date (a check.ps1 step): run it after any tag or hand-note edit and commit the file
 dotnet run --project game/tools/Evolve.Runner -c Release -- new weapon test-gun [--display "Test Gun"] [--pack <dir|name>] [--docs <dir>] [--dry-run]   # N1 Issue 13: scaffold a weapon / enemy / character / item / mutation / arena / boss: data file(s) with marked placeholder numbers and tags, a greybox presentation stub, a spec stub from docs/templates (Status: Draft), then regenerates interactions-rows.md and validates (exit 1 if validate fails, 2 if anything exists already: it never overwrites). Templates and kinds: game/tools/scaffold/scaffold.json (a new kind is data). Undo: the same command with --remove (deletes only files that still carry the scaffold marker, regenerates the rows)
 pwsh game/tools/check.ps1                                                       # the one check: build, test, validate, rows, golden, goldens, selftest, export, export-linux (skipped without Linux templates), 10 MB size lint; exit 0 = all pass (-Skip export, -Only goldens,size); logs in game/build/check-logs/
@@ -95,6 +94,7 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --fake-pads 2 --select-keys "1:A" --select-keys "2:A" --pause-at 9:2 --screenshot p.png --screenshot-at 10 --quit   # the pause menu, opened by P2 at 9 s (log: "pause: game held at tick N"); 9:2:abandon / :restart opens a confirm card, :abandon-now / :restart-now confirms it (use --profile <scratch>); :builds / :wave / :help / :settings open that page; :tips shows the card with its "tips off" help line. --fake-hitch <s> / --fake-focus-out <s> test the auto-pause
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
+& $godot --path game/client --resolution 1280x800 -- --selftest --probe-only "opens Normal" --probe-shots <dir>   # pictures of single screen states (names: client/src/Main.Probe.cs) at 100/115/130% text, no run needed
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
 pwsh game/tools/export.ps1 -Platform Linux                                    # Linux x86_64 to game/build/linux; self-test in WSL (-Distro, default Ubuntu-24.04); needs Godot's Linux templates
 pwsh game/tools/determinism.ps1 [-Distro Ubuntu-24.04 -Seeds 4]              # Windows vs Linux hashes (self-contained linux-x64 runner, no .NET in WSL); exit 0 same, 1 drift, 2 no distro (prints manual steps)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -102,6 +103,8 @@ def _check(ok: bool, what: str, hint: str = "") -> bool:
 
 
 def _cmd_doctor(cfg, args) -> int:
+    from .governor import require_client
+    require_client()
     from gpushare_client import request
     good = True
     print("governor (gpushare):")
@@ -165,6 +168,8 @@ def _cmd_doctor(cfg, args) -> int:
 
 
 def _cmd_status(cfg, args) -> int:
+    from .governor import require_client
+    require_client()
     from gpushare_client import request
     code, st = request("GET", "/v1/status", timeout=3)
     me = next((t for t in st.get("tenants", []) if t["name"] == cfg["governor"]["tenant"]), None)
@@ -195,7 +200,7 @@ def _cmd_review(cfg, args) -> int:
     try:
         if args.review_cmd == "sheet":
             work, m = review.build(args.targets, batch=args.batch, crowd=args.crowd, crowd_image=args.crowd_image,
-                                   godot=cfg.raw.get("godot"))
+                                   godot=cfg.raw.get("godot") or os.environ.get("EVOLVE_GODOT") or shutil.which("godot"))
             n_a = sum(1 for i in m["items"] if i["kind"] == "asset")
             print(f"{m['round']}: {n_a} asset(s), {len(m['items']) - n_a} pending waiver(s); golden set {len(m['golden'])}")
             for note in m["notes"]:

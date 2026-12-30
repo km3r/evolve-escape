@@ -43,7 +43,7 @@ Bevy (Rust) and MonoGame/FNA were dropped: Bevy isn't C# and changes its API eve
 The deciding factors are agent-friendliness (Godot) against mature 3D crowd tooling (Unity). The spike tests exactly that.
 
 ## Two-engine spike (approved 2026-11-03)
-The full plan, with versions, performance bars that account for the fast dev PC, phases, the decision rule and the user's setup checklist, is in **`spike-plan.md`**. In short: the same throwaway prototype in Godot 4.7.2 (.NET) and Unity 6.3 LTS, driven by the shared C# sim core (ADR-0002, accepted), measured on crowd performance, input, headless testing, determinism, agent-verifiability and iteration speed.
+The full plan, with versions, performance bars that account for the fast dev PC, phases, and the decision rule, is in **`spike-plan.md`**. In short: the same throwaway prototype in Godot 4.7.2 (.NET) and Unity 6.3 LTS, driven by the shared C# sim core (ADR-0002, accepted), measured on crowd performance, input, headless testing, determinism, agent-verifiability and iteration speed.
 
 ## Sources
 - Godot release history: [godotengine.org 4.6.2 article](https://godotengine.org/article/maintenance-release-godot-4-6-2/), [APKMirror Godot 4.6.0](https://www.apkmirror.com/?p=12268842)

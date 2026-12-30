@@ -1732,6 +1732,24 @@ public partial class Main : Node3D
             bool runOk = stuck == content.Difficulties[0].Id && runSelect.State.DifficultyId == content.Difficulties[1].Id && !early && runSelect.State.Countdown > 1.9f;
             GD.Print($"{(runOk ? "PASS" : "FAIL")}  ui: the ladder in run setup: new profile stays on {stuck}, one win reaches {runSelect.State.DifficultyId}, countdown {runSelect.State.Countdown:0.0} s");
             runSelect.Close();
+            // The way back to the menu: B for a player alone; with two in, a tap does nothing (a hold leaves).
+            var backSelect = new Ui.SelectScreen(this, content, new SlotRouter());
+            backSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            backSelect.Join(Evolve.Core.Input.DeviceId.Pad(91));
+            backSelect.Script(0, "B");
+            for (int f = 0; f < 60; f++) backSelect.Update(1.0 / 60.0, []);
+            bool stayed = !backSelect.MainMenuChosen && backSelect.State.Players == 2;
+            backSelect.Close();
+            var soloSelect = new Ui.SelectScreen(this, content, new SlotRouter());
+            soloSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            soloSelect.Script(0, "A wait:0.2 B wait:0.2");
+            for (int f = 0; f < 60; f++) soloSelect.Update(1.0 / 60.0, []);
+            bool unready = !soloSelect.MainMenuChosen && !soloSelect.State.IsReady(0);
+            soloSelect.Script(0, "B");
+            for (int f = 0; f < 60 && !soloSelect.MainMenuChosen; f++) soloSelect.Update(1.0 / 60.0, []);
+            bool backOk = stayed && unready && soloSelect.MainMenuChosen;
+            GD.Print($"{(backOk ? "PASS" : "FAIL")}  ui: back to the menu from select: B un-readies ({unready}), then leaves ({soloSelect.MainMenuChosen}); with two in it stays ({stayed})");
+            soloSelect.Close();
             // Select by mouse (ui-ux §6.6, BUG-0009): a click joins the keyboard/mouse, hover moves its bracket, a click on a tile readies.
             var mouseRouter = new SlotRouter();
             var mouseSelect = new Ui.SelectScreen(this, content, mouseRouter);
@@ -1758,13 +1776,16 @@ public partial class Main : Node3D
             Mouse(new Vector2(640, 600), false, 1); // the hints' places follow who is here
             Click(titleSelect.SetupHint);
             bool setupOpened = titleSelect.SetupOpen;
-            Click(titleSelect.SetupHint);
+            Click(new Vector2(640, 600)); // beside it
             bool setupClosed = !titleSelect.SetupOpen;
+            titleSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            Mouse(new Vector2(640, 600), false, 1); // two in: the hint says hold
             Mouse(titleSelect.MenuHint, false, 2);
             Mouse(titleSelect.MenuHint, true, 10);
-            bool stays = titleSelect.State.Players == 1;
+            bool stays = titleSelect.State.Players == 2;
             Mouse(titleSelect.MenuHint, true, 50);
-            bool left_ = titleSelect.State.Players == 0;
+            Mouse(titleSelect.MenuHint, false, 2);
+            bool left_ = titleSelect.State.Players == 1 && !titleSelect.MainMenuChosen;
             titleSelect.Close();
             GD.Print($"{(setupOpened && setupClosed && stays && left_ ? "PASS" : "FAIL")}  ui: select's title row by mouse: run setup opens {setupOpened}, closes {setupClosed}; Menu needs a hold {stays}, then leaves {left_}");
             mouseOk &= setupOpened && setupClosed && stays && left_;

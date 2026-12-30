@@ -1,26 +1,18 @@
-# Normalize text files; keep LF in the repo
+# Text: LF in the repo
 * text=auto
 
-# Binary assets (consider Git LFS once real art and audio arrive)
-*.png binary
-*.jpg binary
-*.psd binary
-*.fbx binary
-*.glb binary
-*.blend binary
-*.wav binary
-*.ogg binary
-*.mp3 binary
+# Fonts are few, small and rarely change, so they stay in plain Git (ADR-0005)
 *.ttf binary
 *.otf binary
-*.exe binary
-*.dll binary
+
+# Every other binary goes to Git LFS. A new type gets its line here in the same commit as its first file (ADR-0005).
 *.glb filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.jpeg filter=lfs diff=lfs merge=lfs -text
 *.psd filter=lfs diff=lfs merge=lfs -text
-*.fbx filter=lfs diff=lfs merge=lfs -text
 *.ogg filter=lfs diff=lfs merge=lfs -text
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.mp3 filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text

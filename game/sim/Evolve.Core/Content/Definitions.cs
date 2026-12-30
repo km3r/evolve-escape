@@ -1400,6 +1400,8 @@ public sealed record DifficultyDef
     public string[] ClosedTools { get; init; } = [];
     /// <summary>What beating the step before brings, for the unlock line ("Serums", "The Overgrown Labs").</summary>
     public string NewHere { get; init; } = "";
+    /// <summary>What is new on this step, in the player's words: the window that says it is unlocked shows it. Two to four.</summary>
+    public StepNoteDef[] Brings { get; init; } = [];
     /// <summary>The budget again × by locked player count 1-4: levels team sizes on this step. Rewards per kill divide by it.</summary>
     public float[] BudgetByPlayers { get; init; } = [1f, 1f, 1f, 1f];
 
@@ -1410,6 +1412,15 @@ public sealed record DifficultyDef
     /// <summary>Tooling: the runner's default bot profile for a sweep of this difficulty (checked by the runner).</summary>
     public string? AnchorBotProfile { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>One thing a step of the ladder brings: a few words, and one sentence that says what it means for the player.</summary>
+public sealed record StepNoteDef
+{
+    /// <summary>Short enough to read at a glance: a title on one line, a sentence on two at the most.</summary>
+    public const int MaxTitle = 24, MaxText = 80;
+    public required string Title { get; init; }
+    public required string Text { get; init; }
 }
 
 public sealed record DifficultyRegistryDef

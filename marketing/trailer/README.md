@@ -6,7 +6,7 @@ Last updated: 2026-12-28
 
 A 76-second gameplay trailer: `evolve-trailer.mp4` (720p, 9.4 MB). `edit.py` also makes a 1080p60 cut in `build/`, which is not in git. Every shot is real footage from the game in `game/client`: bots play every slot, and console lines set up each scene. Stills from the finished cut are in `stills/`.
 
-> "Evolve" is a working title, and nothing here is cleared for publishing. The title appears only on the end card. To change it, edit `title` in `edit.json` and run `edit.py` again; there's no need to capture again.
+The title appears only on the end card. To change it, edit `title` in `edit.json` and run `edit.py` again; there's no need to capture again.
 
 ## Cut (96 BPM, one bar = 2.5 s)
 
@@ -33,7 +33,7 @@ Music: the game's own Overgrown Labs stems (`game/client/audio/music`, made by `
 
 ## Rebuild
 
-Needs Python 3, ffmpeg on the PATH, Godot 4.7.2 .NET at the path in `capture.py`, and an imported client (`<godot> --headless --path game/client --import`, after `git lfs pull` in a fresh checkout).
+Needs Python 3, ffmpeg on the PATH, Godot 4.7.2 .NET (`EVOLVE_GODOT` set to its console exe, or `godot` on the PATH), and an imported client (`<godot> --headless --path game/client --import`, after `git lfs pull` in a fresh checkout).
 
 ```powershell
 python marketing/trailer/capture.py            # every shot -> marketing/trailer/build/clips/<shot>.mp4 (~8 min, three at a time)

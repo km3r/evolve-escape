@@ -21,10 +21,18 @@ import time
 from dataclasses import dataclass
 from typing import Callable, TypeVar
 
-from gpushare_client import Gate, Grant, Lease, ManagedProcess
+try:
+    from gpushare_client import Gate, Grant, Lease, ManagedProcess
+except ImportError:      # not published: everything that doesn't use the GPU works without it (README.md)
+    Gate = Grant = Lease = ManagedProcess = None
 
 log = logging.getLogger("assetgen.gpu")
 T = TypeVar("T")
+
+
+def require_client() -> None:
+    if Lease is None:
+        raise SystemExit("GPU jobs need gpushare-client, which isn't installed: see tools/assetgen/README.md")
 
 
 class Preempted(Exception):
@@ -41,6 +49,7 @@ class Backend:
 class GpuRuntime:
     def __init__(self, cfg, *, tier: str | None = None, url: str | None = None, token: str | None = None,
                  poll_s: float = 10.0, kill_after_s: float = 20.0, wait_report_s: float = 30.0):
+        require_client()
         g = cfg["governor"]
         self.vram = dict(g["vram_mb"])
         self.tier = tier or g["default_tier"]
@@ -197,6 +206,7 @@ def build(cfg, *, tier: str | None = None, url: str | None = None, token: str | 
 
     from .comfy import Comfy
 
+    require_client()
     lock = InstanceLock(Path(cfg.raw["runtime"]) / "assetgen.lock")
     lock.acquire()
     rt = GpuRuntime(cfg, tier=tier, url=url, token=token)

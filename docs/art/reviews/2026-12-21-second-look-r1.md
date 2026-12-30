@@ -14,18 +14,18 @@ Date: 2026-12-21 · Shown by: `assetgen review sheet` · Verdicts by: user (2026
 ## Entries
 | Asset | Version (last commit) | Screenshots | Lint pre-check | Verdict | Next change |
 |---|---|---|---|---|---|
-| chr_triage | 7d53c32 2026-11-15 | tile `tiles/chr_triage.png` | waived silhouette,value | Revise | Still jagged |
-| enm_shield-projector | 3c87952 2026-11-16 | tile `tiles/enm_shield-projector.png` | waived rig | Revise | Still jagged |
-| imp_cryo-legs | e8aefe1 2026-11-15 | tile `tiles/imp_cryo-legs.png` | waived value | Accept |  |
-| imp_cryo-torso | e8aefe1 2026-11-15 | tile `tiles/imp_cryo-torso.png` | waived value | Accept |  |
-| imp_myo-arms | cd0567d 2026-11-15 | tile `tiles/imp_myo-arms.png` | waived value | Accept |  |
-| imp_myo-head | cd0567d 2026-11-15 | tile `tiles/imp_myo-head.png` | waived value | Accept |  |
-| imp_myo-torso | cd0567d 2026-11-15 | tile `tiles/imp_myo-torso.png` | waived value | Accept |  |
-| env_containment-vent | 4b04de7 2026-11-15 | tile `tiles/env_containment-vent.png` | waived reserved | Accept |  |
-| env_containment-vent-damaged | 4b04de7 2026-11-15 | tile `tiles/env_containment-vent-damaged.png` | waived reserved | Accept |  |
-| env_containment-vent-critical | 4b04de7 2026-11-15 | tile `tiles/env_containment-vent-critical.png` | waived reserved | Accept |  |
-| wpn_security-smg | fd71f26 2026-11-15 | tile `tiles/wpn_security-smg.png` | waived silhouette,value | Accept |  |
-| evo_gunship-drone | d89f3b6 2026-11-15 | tile `tiles/evo_gunship-drone.png` | waived triangles | Revise | Looks weird but boring |
+| chr_triage | f3e61d1 2026-11-15 | tile `tiles/chr_triage.png` | waived silhouette,value | Revise | Still jagged |
+| enm_shield-projector | da447d1 2026-11-16 | tile `tiles/enm_shield-projector.png` | waived rig | Revise | Still jagged |
+| imp_cryo-legs | 0e3c759 2026-11-15 | tile `tiles/imp_cryo-legs.png` | waived value | Accept |  |
+| imp_cryo-torso | 0e3c759 2026-11-15 | tile `tiles/imp_cryo-torso.png` | waived value | Accept |  |
+| imp_myo-arms | 8ba3055 2026-11-15 | tile `tiles/imp_myo-arms.png` | waived value | Accept |  |
+| imp_myo-head | 8ba3055 2026-11-15 | tile `tiles/imp_myo-head.png` | waived value | Accept |  |
+| imp_myo-torso | 8ba3055 2026-11-15 | tile `tiles/imp_myo-torso.png` | waived value | Accept |  |
+| env_containment-vent | 83e38e3 2026-11-15 | tile `tiles/env_containment-vent.png` | waived reserved | Accept |  |
+| env_containment-vent-damaged | 83e38e3 2026-11-15 | tile `tiles/env_containment-vent-damaged.png` | waived reserved | Accept |  |
+| env_containment-vent-critical | 83e38e3 2026-11-15 | tile `tiles/env_containment-vent-critical.png` | waived reserved | Accept |  |
+| wpn_security-smg | e14a0bd 2026-11-15 | tile `tiles/wpn_security-smg.png` | waived silhouette,value | Accept |  |
+| evo_gunship-drone | 10bdbe4 2026-11-15 | tile `tiles/evo_gunship-drone.png` | waived triangles | Revise | Looks weird but boring |
 
 ## Lint waivers
 | Waiver (asset / lint) | Reason | Assets it covers | Verdict | Note |

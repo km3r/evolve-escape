@@ -84,7 +84,7 @@ It is built in milestones, with a playtest at the end of each: combat feel first
 
 ### Creative director (the user)
 50. As the creative director, I want a playtest build at the end of every milestone, so that I steer direction with real play, not documents.
-51. As the creative director, I want exported Windows builds (and an handheld-ready build), so that I can play on the couch and the handheld.
+51. As the creative director, I want exported Windows builds (and a handheld-ready build), so that I can play on the couch and the handheld.
 52. As the creative director, I want the AI art pipeline proven on 1 character, 1 enemy and 1 weapon early (M1), so that pipeline problems surface before bulk art.
 
 ### Agents and tooling

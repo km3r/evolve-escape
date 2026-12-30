@@ -125,7 +125,9 @@ public sealed class SelectScreen
             if (!_free.TryGetValue(d, out MenuEdges? e)) _free[d] = e = new MenuEdges();
             e.Update(MenuButtons.Read(d, KeyboardSuppressed), (float)delta);
             if (e.Pressed(Btn.A)) Join(d);
+            else if (_state.Players == 0 && (e.Pressed(Btn.B) || e.Pressed(Btn.Start) && Ui.IsKeyboard(d))) MainMenuChosen = true; // nobody is in: B (or Esc) is the way back
         }
+        if (MainMenuChosen) return false;
         MouseInput();
         for (int s = 0; s < SimConstants.MaxPlayers; s++)
         {
@@ -179,7 +181,8 @@ public sealed class SelectScreen
         _mouseOnMenu = left && slot >= 0 && _menuAt.HasPoint(m) && (click || _mouseOnMenu); // pressed and held there, it's B held
         if (slot < 0 || !_state.IsJoined(slot))
         {
-            if (click) Join(DeviceId.KeyboardMouse);
+            if (click && _state.Players == 0 && _menuAt.HasPoint(m)) MainMenuChosen = true;
+            else if (click) Join(DeviceId.KeyboardMouse);
             return;
         }
         if ((moved || click || rclick) && _fakeMouse == null) Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -192,6 +195,11 @@ public sealed class SelectScreen
             int at = _weaponTiles.FindIndex(t => t.Rect.HasPoint(m));
             if (at >= 0 && (moved || click)) PickStart(slot, _weaponTiles[at].Index);
             if (click || rclick) _modal[slot] = Sheet.None; // on a weapon that's the choice; anywhere else it closes
+            return;
+        }
+        if (_setupBy == slot)
+        {
+            if (rclick || click && !SetupBox(Layout()).HasPoint(m)) _edges[slot].Inject(Btn.B); // beside it: done
             return;
         }
         if (click && _setupAt.HasPoint(m)) _edges[slot].Inject(Btn.Start);
@@ -326,6 +334,7 @@ public sealed class SelectScreen
             else if (_state.Confirm(s) is { Ok: false } r) Toast(r.Reason ?? "");
         }
         else if (e.Pressed(Btn.B) && _state.IsReady(s)) _state.Back(s);
+        else if (e.Pressed(Btn.B) && _state.Players == 1) MainMenuChosen = true; // alone there is nobody to keep the screen for
         else if (!_state.IsReady(s) && e.HeldFor(Btn.B) >= LeaveSeconds)
         {
             if (_devices[s] is DeviceId d) _router.Leave(d); // compacts the router's slots too
@@ -390,8 +399,8 @@ public sealed class SelectScreen
             float x0 = (X0 + X1 - (inRow * wide + (inRow - 1) * gap)) / 2;
             tiles[i] = new Rect2(x0 + i % perRow * (wide + gap), y + i / perRow * (tile + gap), wide, tile);
         }
-        float end = tiles[^1].End.Y, band = _setupBy >= 0 ? S1 + StepperH + S1 + Line(TMin) + 2 * S1 : Line(TMin) + S4; // run setup needs its fields and a help line: the columns give way while it's open
-        return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + band + (_setupBy >= 0 ? S1 : 0)));
+        float end = tiles[^1].End.Y, band = Line(TMin) + S4;
+        return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + band));
     }
 
     private Rect2 ColumnRect(int s)
@@ -406,7 +415,7 @@ public sealed class SelectScreen
         using var text = Ui.TextFor(_state.Players); // Q-182: 130% shows as 115% at 3–4P
         Backdrop(c, new Vector2(Ui.W, Ui.H));
         Places at = Layout();
-        TopStrip(c, at);
+        if (_setupBy < 0) TopStrip(c, at); // run setup takes the title's place, so nothing else moves
         Roster(c, at);
         for (int s = 0; s < SimConstants.MaxPlayers; s++) Column(c, s);
         if (_state.Launching)
@@ -415,12 +424,11 @@ public sealed class SelectScreen
             LaunchCard(c, at);
         }
         if (_setupBy >= 0) RunSetup(c, at);
-        else if (Banner != null) Ui.TextMid(c, new Vector2(X0, at.BandY), Line(TMin), Banner, TMin, Ui.Txt2, Ui.Bold, X1 - X0, HorizontalAlignment.Center);
+        if (Banner != null) Ui.TextMid(c, new Vector2(X0, at.BandY), Line(TMin), Banner, TMin, Ui.Txt2, Ui.Bold, X1 - X0, HorizontalAlignment.Center);
         if (_time < _toastUntil)
         {
-            // Under the roster; over the title while run setup has that band.
             float w = MathF.Min(Ui.Width(_toast, TBody) + 2 * S3, X1 - X0);
-            Kit.Kit.Toast(c, _setupBy >= 0 ? new Rect2(X0, Top + (at.TitleH - ToastH) / 2, MathF.Max(w, 360), ToastH) : new Rect2((Ui.W - w) / 2, at.ColumnY - ToastH - S1, w, ToastH), _toast);
+            Kit.Kit.Toast(c, new Rect2((Ui.W - w) / 2, at.ColumnY - ToastH - S1, w, ToastH), _toast); // under the roster
         }
     }
 
@@ -433,9 +441,9 @@ public sealed class SelectScreen
         PlaceTitle(at, c, leaving > 0f);
         if (_menuAt.Size.X > 0f)
         {
-            if (leaving > 0f) c.DrawRect(new Rect2(_menuAt.Position.X, _menuAt.End.Y - 6, _menuAt.Size.X * leaving, 4), Ui.Txt);
+            if (leaving > 0f && _state.Players > 1) c.DrawRect(new Rect2(_menuAt.Position.X, _menuAt.End.Y - 6, _menuAt.Size.X * leaving, 4), Ui.Txt);
         }
-        x = _setupAt.Position.X - S3 - ChipWidth(_state.Difficulty, G.Diamond);
+        x = (_setupAt.Size.X > 0f ? _setupAt.Position.X : _menuAt.Size.X > 0f ? _menuAt.Position.X : X1) - S3 - ChipWidth(_state.Difficulty, G.Diamond);
         Chip(c, new Vector2(x, chipY), ChipKind.Difficulty, _state.Difficulty, G.Diamond);
         x -= S3;
         var bar = new Rect2(barX, Top + (at.TitleH - ReadyBarH) / 2, x - barX, ReadyBarH);
@@ -454,15 +462,18 @@ public sealed class SelectScreen
     /// <summary>Where the title row's two hints are now (the mouse asks too), drawn as well when there is a canvas.</summary>
     private void PlaceTitle(Places at, CanvasItem? c = null, bool leaving = false)
     {
-        bool browsing = Enumerable.Range(0, SimConstants.MaxPlayers).Any(s => _state.IsJoined(s) && !_state.IsReady(s)); // ready, B only takes that back
-        _menuAt = browsing ? TitleKey(c, at, X1, "B", _state.Players == 1 ? "Menu" : "Leave", true, leaving) : default;
-        _setupAt = TitleKey(c, at, browsing ? _menuAt.Position.X - S4 : X1, "Start", "Run setup", false, _setupBy >= 0);
+        _menuAt = _setupAt = default;
+        if (_setupBy >= 0) return; // run setup covers the row
+        int n = _state.Players;
+        if (n == 0 || Enumerable.Range(0, SimConstants.MaxPlayers).Any(s => _state.IsJoined(s) && !_state.IsReady(s))) // ready, B only takes that back
+            _menuAt = TitleKey(c, at, X1, "B", n > 1 ? "Leave" : "Menu", n > 1, leaving);
+        if (n > 0) _setupAt = TitleKey(c, at, _menuAt.Size.X > 0f ? _menuAt.Position.X - S4 : X1, "Start", "Run setup", false, false);
     }
 
     /// <summary>A button and what it does, ending at <paramref name="right"/> on the title row: the pad's button, the keyboard's key, or both when both are here.</summary>
     private Rect2 TitleKey(CanvasItem? c, Places at, float right, string key, string words, bool hold, bool on)
     {
-        bool keys = _devices.Any(d => d is { Kind: DeviceKind.KeyboardMouse }), pad = !keys || _devices.Any(d => d is { Kind: DeviceKind.Pad });
+        bool keys = _state.Players == 0 ? Input.GetConnectedJoypads().Count == 0 : _devices.Any(d => d is { Kind: DeviceKind.KeyboardMouse }), pad = !keys || _devices.Any(d => d is { Kind: DeviceKind.Pad });
         int size = (int)IconMin;
         float w = Ui.Width(words, TMin, Ui.Bold) + (hold ? Ui.Width("hold", TMin) + S1 : 0) + (pad ? Ui.ButtonWidth(key, false, size) + S1 : 0) + (keys ? Ui.ButtonWidth(key, true, size) + S1 : 0), x = right - w, y = Top + (at.TitleH - size) / 2;
         var box = new Rect2(x, Top, w, at.TitleH);
@@ -505,12 +516,19 @@ public sealed class SelectScreen
         c.DrawRect(new Rect2(r.Position.X + S3, r.End.Y - S3 - 2, (r.Size.X - 2 * S3) * Math.Clamp(left / _state.LaunchSeconds, 0f, 1f), 6), Ui.Txt);
     }
 
-    /// <summary>Run setup, opened with Start: the fields in the band under the roster, framed by whoever has it, so everyone else goes on browsing.</summary>
+    /// <summary>Where run setup stands (the mouse asks too).</summary>
+    private static Rect2 SetupBox(Places at)
+    {
+        float low = at.Tiles[0].Position.Y - S2, high = MathF.Max(S1, low - (3 * S1 + StepperH + Line(TMin) + S1));
+        return new Rect2(X0 - S2, high, X1 - X0 + 2 * S2, low - high); // over the title row, above the characters
+    }
+
+    /// <summary>Run setup, opened with Start: its fields in place of the title row, framed by whoever has it, so everyone else goes on browsing.</summary>
     private void RunSetup(CanvasItem c, Places at)
     {
         List<string> fields = SetupFields();
         string on = fields.Contains(_setupOn) ? _setupOn : FieldDifficulty;
-        var box = new Rect2(X0 - S2, at.BandY, X1 - X0 + 2 * S2, at.ColumnY - S1 - at.BandY);
+        Rect2 box = SetupBox(at);
         Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(_setupBy), FrameW, RMd);
         float helpH = Line(TMin) * Ui.MinPx / Ui.Scaled(TMin), h = box.Size.Y - S1 - S1 - helpH - S1, y = box.Position.Y + S1 + 2, x = X0;
         const float menuW = 244;

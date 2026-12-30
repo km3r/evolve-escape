@@ -13,6 +13,7 @@ MP4 and deleted. Everything in build/ is out of git. Shot definitions: shots.py.
 """
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -24,7 +25,7 @@ import shots
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / "build"
-GODOT = Path(r"~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe")
+GODOT = os.environ.get("EVOLVE_GODOT", "godot")
 FPS = 60
 
 
@@ -65,7 +66,7 @@ def game_args(shot):
 
 
 def run_godot(engine_args, user_args, log):
-    cmd = [str(GODOT), "--disable-vsync", "--path", str(shots.GAME / "client"), "--resolution", "1920x1080",
+    cmd = [GODOT, "--disable-vsync", "--path", str(shots.GAME / "client"), "--resolution", "1920x1080",
            *engine_args, "--", *user_args]
     with open(log, "w", encoding="utf-8") as f:
         r = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, timeout=1800)

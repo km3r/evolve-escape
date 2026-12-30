@@ -7,7 +7,7 @@
 # export is skipped with a message and exit 0 (check.ps1 shows the step as skipped); exit 4 is reserved for that case
 # when -RequireTemplates is given.
 param(
-    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" }),
+    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "godot" }),
     [switch]$SkipSelfTest,
     [ValidateSet("Windows", "Linux")]
     [string]$Platform = "Windows",

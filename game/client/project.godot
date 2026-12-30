@@ -4,6 +4,7 @@ config_version=5
 
 [application]
 
+; The internal name: it is also the folder that holds saves and replays, so it stays. Main sets the window title.
 config/name="Evolve"
 config/version="0.3.0"
 run/main_scene="res://main.tscn"

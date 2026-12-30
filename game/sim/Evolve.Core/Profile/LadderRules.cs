@@ -32,6 +32,13 @@ public static class LadderRules
     /// <summary>Whether a step has this kind of mutation: no system it closes holds them.</summary>
     public static bool HasKind(ContentSet content, DifficultyDef? step, MutationKind kind) => content.Tools.Where(t => t.MutationKind == kind).All(t => Has(step, t.Id));
 
+    /// <summary>The systems a step doesn't have yet, by name, in registry order.</summary>
+    public static string[] Later(ContentSet content, DifficultyDef step) => [.. content.Tools.Where(t => !Has(step, t.Id)).Select(t => t.Display)];
+
+    /// <summary>The step before or after one (<paramref name="by"/> -1 or +1), or null at the ends.</summary>
+    public static DifficultyDef? Beside(ContentSet content, DifficultyDef step, int by) =>
+        content.Difficulties.ToList().FindIndex(d => d.Id == step.Id) is >= 0 and int at ? content.Difficulties.ElementAtOrDefault(at + by) : null;
+
     /// <summary>The runs the ladder plays, in order, each once.</summary>
     public static string[] Runs(ContentSet content) => [.. content.Difficulties.Select(d => d.Run).OfType<string>().Distinct()];
 

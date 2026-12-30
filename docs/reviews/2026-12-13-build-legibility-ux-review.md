@@ -2,7 +2,7 @@
 
 Status: Proposed · Owner: ui-ux-designer (spec) · Last updated: 2026-12-15
 
-Scope: what was built in 0de54b0 and 87d65a3 (BUILD tab, BUILD › Breakdown, build rail and 3–4P strip, Tips, Explain, the pause Tips toggle). Notes: `docs/design/ui-ux.md` › Review notes › "2026-12-12 build legibility round 3". Method: 24 fresh demo-break screenshots (1–4P × PICKS, SHOP, BUILD, Breakdown pages 1–2, Explain), plus select and pause, checked against the needs set during the three mockup rounds. Contact sheet: `2026-12-13-build-legibility-ux-review.jpg`.
+Scope: what was built in f7a0977 and bfc4a88 (BUILD tab, BUILD › Breakdown, build rail and 3–4P strip, Tips, Explain, the pause Tips toggle). Notes: `docs/design/ui-ux.md` › Review notes › "2026-12-12 build legibility round 3". Method: 24 fresh demo-break screenshots (1–4P × PICKS, SHOP, BUILD, Breakdown pages 1–2, Explain), plus select and pause, checked against the needs set during the three mockup rounds. Contact sheet: `2026-12-13-build-legibility-ux-review.jpg`.
 
 **Verdict: mostly meets the needs at 1–2P. At 3–4P, two needs are not met yet:** the BUILD tab has no implant diagram, and nothing on screen leads to the Breakdown or to Explain. Those three fixes are small and local.
 

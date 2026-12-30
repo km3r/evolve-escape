@@ -13,6 +13,11 @@
         "tool/fusion"
       ],
       "newHere": "",
+      "brings": [
+        { "title": "One biome", "text": "Containment: six waves and a boss, about 12 minutes." },
+        { "title": "Gentler fights", "text": "Fewer enemies, weaker hits, longer warnings." },
+        { "title": "Easier to get back up", "text": "One extra revive, and more healing drops." }
+      ],
       "budgetMultiplier": 0.7,
       "budgetByPlayers": [
         0.8,
@@ -52,6 +57,11 @@
         "tool/fusion"
       ],
       "newHere": "the Overgrown Labs",
+      "brings": [
+        { "title": "A second biome", "text": "The Overgrown Labs, with enemies and a boss of their own." },
+        { "title": "Double Lunger", "text": "Rushes twice. Walk the first, dash the second, then hit it." },
+        { "title": "Bosses learn moves", "text": "The Warden charges more often in a row. The Lockdown AI fires two lasers." }
+      ],
       "budgetMultiplier": 0.9,
       "budgetByPlayers": [
         0.735,
@@ -88,6 +98,12 @@
         "tool/fusion"
       ],
       "newHere": "the Long Lift",
+      "brings": [
+        { "title": "The third biome", "text": "The Long Lift. The whole run now takes about 35 minutes." },
+        { "title": "More elites", "text": "And they are faster." },
+        { "title": "Tracker Guard", "text": "Aims at where you will be. Turn or stop once its line shows." },
+        { "title": "Bosses learn moves", "text": "The Brood's eggs hatch. Specimen Zero stomps twice." }
+      ],
       "budgetMultiplier": 1.0,
       "budgetByPlayers": [
         0.816,
@@ -126,6 +142,12 @@
         "tool/fusion"
       ],
       "newHere": "serums",
+      "brings": [
+        { "title": "Serums", "text": "Every other level: 1 of 3 lasting changes, in place of the free item." },
+        { "title": "Strains", "text": "Serums of one kind add up to set bonuses." },
+        { "title": "Rallying elites", "text": "They drive on everyone near them. Take them out first." },
+        { "title": "Twin Spitter", "text": "Lobs twice, each time at where you are. Keep walking." }
+      ],
       "budgetMultiplier": 1.15,
       "budgetByPlayers": [
         0.87,
@@ -164,6 +186,12 @@
         "tool/fusion"
       ],
       "newHere": "implants",
+      "brings": [
+        { "title": "Implants", "text": "Passive parts for your head, arms, torso and legs. One to start with." },
+        { "title": "Cut-off Stalker", "text": "Runs to where you are going. Change direction." },
+        { "title": "Suppressing Gunner", "text": "Seven shots down one lane. Go round it." },
+        { "title": "Bosses learn moves", "text": "The Warden's fence comes alive. The Lockdown AI purges diagonally." }
+      ],
       "budgetMultiplier": 1.4,
       "budgetByPlayers": [
         0.92,
@@ -200,6 +228,12 @@
       "run": "run/three-biomes",
       "closedTools": [],
       "newHere": "fusion",
+      "brings": [
+        { "title": "Fusion", "text": "Two matching weapons of tier 2 or higher become one Evolved weapon." },
+        { "title": "Riot Guard", "text": "Covers the others with a shield. Get round it, or use blasts." },
+        { "title": "Braced Brute", "text": "Small pushes no longer stop its swing. Step back." },
+        { "title": "Bosses learn moves", "text": "The Brood's halves swap attacks. Specimen Zero pulls you in." }
+      ],
       "budgetMultiplier": 1.45,
       "budgetByPlayers": [
         0.86,
@@ -236,6 +270,12 @@
       "run": "run/three-biomes",
       "closedTools": [],
       "newHere": "harder threats",
+      "brings": [
+        { "title": "Two-trait elites", "text": "Every elite now has two traits at once." },
+        { "title": "Mortar Sentry", "text": "Lobs shells far away, none close by. Walk up to it." },
+        { "title": "Sapper", "text": "Goes for the engine and nothing turns it. Kill it or shove it off." },
+        { "title": "Bosses use the room", "text": "The Foreman swings its load. The Retriever uses both hands." }
+      ],
       "budgetMultiplier": 1.45,
       "budgetByPlayers": [
         0.89,
@@ -273,6 +313,10 @@
       "run": "run/three-biomes",
       "closedTools": [],
       "newHere": "shorter warnings",
+      "brings": [
+        { "title": "Shorter warnings", "text": "Every attack gives you 15% less time to react." },
+        { "title": "Crowd Slammer", "text": "Lands between two of you, or ahead of one. Spread out." }
+      ],
       "budgetMultiplier": 1.45,
       "budgetByPlayers": [
         0.91,

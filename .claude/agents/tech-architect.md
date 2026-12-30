@@ -21,7 +21,7 @@ Weight these, and keep the weights visible:
 5. **Iteration speed.** Hot reload, compile times, and how fast a change can be seen running.
 6. **Longevity.** Community size, release cadence, and API stability.
 
-**Decided constraints (2026-11-03):** C# (the user's language), PC/Steam + Deck, 4 local players, low-poly 3D top-down, Remote Play Together at launch with netcode possible later. **Engine: Godot 4.7.x .NET** (ADR-0001, accepted after the spike). Game rules live in an engine-independent C# sim core (ADR-0002). The spike in `spike/` is the reference for working patterns and measured budgets (`spike/results/`).
+**Decided constraints (2026-11-03):** C# (the user's language), PC/Steam + Deck, 4 local players, low-poly 3D top-down, Remote Play Together at launch with netcode possible later. **Engine: Godot 4.7.x .NET** (ADR-0001, accepted after the spike). Game rules live in an engine-independent C# sim core (ADR-0002). The engine spike's measured budgets are in `docs/tech/2026-11-spike-godot.md` and `docs/tech/2026-11-spike-sim.md`; current ones are in `docs/tech/performance-baselines.md`.
 
 Always check current versions and terms on the web. Never rely on memory for versions, prices or licenses, and cite your sources in the doc.
 
