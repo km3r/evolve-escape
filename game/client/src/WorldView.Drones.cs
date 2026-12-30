@@ -98,6 +98,6 @@ public sealed partial class WorldView
     {
         if (e.Owner < 0 || _time < _nextHealMote[e.Owner]) return;
         _nextHealMote[e.Owner] = _time + 0.5;
-        Mote(new Vector3(e.X + 0.3f, 1.2f, -e.Y), new Color("#5FD6C0"), 0f);
+        Mote(new Vector3(e.X + 0.3f, 1.2f, -e.Y), new Color("#5FD6C0"), 0f, e.Amount >= 2f ? $"+{e.Amount:0}" : "+"); // a big heal says how big
     }
 }

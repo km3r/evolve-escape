@@ -35,6 +35,13 @@ public static class BreakSections
             ? (value < -0.0005f ? "−" : "+") + (MathF.Abs(value) * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%"
             : Format(stat, value);
 
+    /// <summary>A bonus as "+25% Damage" (The Gambler's roll for the wave).</summary>
+    public static string Describe(ContentSet content, ModifierDef m)
+    {
+        StatDef stat = content.Stats.Get(m.Stat);
+        return (stat.Format == StatFormat.Percent ? FormatBonus(stat, m.Value) : "+" + Format(stat, m.Value)) + " " + stat.Display;
+    }
+
     /// <summary>"+8% Attack speed  (II)": the stat's own format (percent stats are fractions in data).</summary>
     public static string Describe(ContentSet content, PickCard card)
     {

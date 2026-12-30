@@ -571,8 +571,9 @@ public static partial class ContentLoader
         {
             ValidateCountModifiers(c.CountModifiers, characterFiles[c.Id], stats, report);
             if (c.PriceSwing is < 0f or > 0.9f) report.Error(characterFiles[c.Id], "priceSwing", "must be 0-0.9");
+            ValidateModifiers(c.WaveRolls, "waveRolls", characterFiles[c.Id], tags, stats, report);
             if (c.Link is not PlayerLinkDef link) continue;
-            if (!(link.Radius > 0f) || link.Share is < 0f or > 1f || link.Self is < 0f or > 1f) report.Error(characterFiles[c.Id], "link", "needs radius > 0, share and self 0-1");
+            if (!(link.Radius > 0f) || link.Share is < 0f or > 1f || link.Self is < 0f or > 1f || link.Save is < 0f or > 1f) report.Error(characterFiles[c.Id], "link", "needs radius > 0, share, self and save 0-1");
             foreach (LinkStatDef s in link.Stats)
                 if (!stats.Contains(s.Stat)) report.Error(characterFiles[c.Id], "link.stats", $"unknown stat '{s.Stat}'");
         }

@@ -854,7 +854,7 @@ public sealed partial class World
         }
         (float hx, float hy) = HurtDirection(slot, sourceEnemyId, from);
         _events.Add(new SimEvent(SimEventType.PlayerHurt, slot, sourceEnemyId, _x[slot], _y[slot], dealt, DX: hx, DY: hy));
-        if (_hp[slot] <= 0f)
+        if (_hp[slot] <= 0f && !LinkSaves(slot))
         {
             _hp[slot] = 0f;
             _out[slot] = true;
@@ -2822,7 +2822,7 @@ public sealed partial class World
         foreach (SimEvent e in _events)
             if (e.Type == SimEventType.Kill && !_children.Contains(e.EntityId)) _waveKills++; // a child (a Splitling) isn't quota
         if (_waveResult.Status != ObjectiveStatus.Running) return;
-        _waveTicks++;
+        if (++_waveTicks == 1) StartCharacterWave(); // The Gambler's bonus, Twin's link whole again
 
         _spawner.Tick(wave);
 

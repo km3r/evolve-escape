@@ -18,8 +18,9 @@ Every shop is a table, and it always sits down.
 Tesla Coil. Luck +20. (The plan said Auto-Shotgun, but that weapon is itself an unlock, and a starting weapon must be available from the start.) Numbers: `game/content/base/characters/the-gambler.json`.
 
 ## Unique rules
-1. **Every shop card costs up to 30% more or less than normal**, rolled per card. A reroll rolls the price too. ▼ or ▲ stands where the coin is, and the box says the normal price.
-2. **A locked card keeps the price it was locked at.**
+1. **Every wave starts with one random bonus**, for that wave only: +50% damage, +40% attack speed, +30% crit chance, +30% move speed or +12 armor. It rises over your head and stays by your panel.
+2. **Every shop card costs up to 30% more or less than normal**, rolled per card. A reroll rolls the price too. ▼ or ▲ stands where the coin is, and the box says the normal price.
+3. **A locked card keeps the price it was locked at.**
 
 Selling, rerolling, fusing and the team revive cost the normal amount.
 
@@ -45,3 +46,6 @@ Rerolling for −30% cards. Limits: each reroll costs more, and the average pric
 - TBD (user): do you look at the prices, or buy what you wanted anyway?
 
 ## Review notes
+
+### 2026-12-29 ability review (user: abilities should be unique, useful, coherent; "some forced builds is okay, just should be meaningful and balanced")
+- Rule 1 added: outside the shop the character had nothing of its own. The first values were half as big and made no difference. Numbers: `docs/balance/2026-12-29-character-feel.md`.

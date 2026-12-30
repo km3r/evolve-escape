@@ -215,6 +215,11 @@ public sealed class WaveHud
                     if (_chip[p].Struck) c.DrawLine(v + new Vector2(S2 - 2, ChipH - 4), v + new Vector2(S2 + IconMin + 2, 4), Ui.Txt, 2.5f);
                 });
             }
+            if (!breakOpen && w.WaveRoll(p) is ModifierDef roll) // The Gambler's bonus, all wave long
+            {
+                string words = BreakSections.Describe(w.Content, roll);
+                Place(ChipWidth(words), ChipH, v => Chip(c, v, ChipKind.Status, words));
+            }
             if (!breakOpen) Hint(c, p, Place);
         }
     }

@@ -22,7 +22,7 @@ public class StateCoverageTests
         "_aimIdle",
         "_aimX",
         "_aimY",
-        "_auraMods", "_linkMods", "_linkedTo",
+        "_auraMods", "_linkMods", "_linkedTo", "_linkSpent", "_waveRoll",
         "_breakShopRules",
         "_breakTicks",
         "_bossGroup", // MixBossGroupHash, only in a linked fight

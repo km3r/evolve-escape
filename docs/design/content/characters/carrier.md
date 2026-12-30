@@ -15,10 +15,10 @@ Harmless to touch, terrible to stand next to: infect one and watch it spread.
 | Unlock condition | challenge **Outbreak**: beat the Warden Unit with the Toxin 2-set |
 
 ## Starting kit
-Acid Sprayer. Less damage. Numbers: `game/content/base/characters/carrier.json`.
+Acid Sprayer. No other changes. Numbers: `game/content/base/characters/carrier.json`.
 
 ## Unique rules
-1. **Corroded enemies you kill pass their Corrode to the 2 nearest**, with as many stacks as they had, within 5 m. The copies never trigger a reaction by themselves.
+1. **Corroded enemies you kill burst**: Toxic damage that grows with your level, and their Corrode, as many stacks as they had, for everything within 3 m. The copies never trigger a reaction by themselves. What a burst kills does not burst again (no effect sets itself off).
 
 Different from Cryo Failure: that one stops enemies, this one softens them.
 
@@ -37,9 +37,12 @@ Camera: none.
 A round bone-coloured hazard helmet with a dark window, two fat dull-olive canisters standing on the back. Never a pointed hood. No bright green on the body. Model accepted by the user (2026-12-29); brief: `art-src/character/carrier/brief.json`.
 
 ## Worst combo
-With Contagion Grips and Toxin 3: a pack at full Corrode all the time. Limits: 5 stacks per enemy, 2 targets per kill, +60% vulnerability cap.
+With Contagion Grips and Toxin 3: a pack at full Corrode all the time. Limits: 5 stacks per enemy, +60% vulnerability cap, one burst per kill.
 
 ## Open / TBD
-- TBD (user): does it read that the Corrode jumped? There is no line drawn between the enemies yet.
+- TBD (user): do the bursts read, or are they only noise?
 
 ## Review notes
+
+### 2026-12-29 ability review (user: abilities should be unique, useful, coherent; "some forced builds is okay, just should be meaningful and balanced")
+- Tied to Corrode on purpose, so it has to pay: bursts instead of a quiet jump to two enemies, and no damage penalty. Numbers: `docs/balance/2026-12-29-character-feel.md`.

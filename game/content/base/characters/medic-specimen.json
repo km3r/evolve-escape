@@ -2,7 +2,7 @@
   "id": "character/medic-specimen",
   "display": "Medic Specimen",
   "role": "role/support",
-  "rule": "Picking up currency heals you a little, and allies near you more.",
+  "rule": "Every 8th currency pickup sends out a heal: 4 HP for you, 8 for allies near you.",
   "description": "It was built to patch up the others. Follow the loot, keep the team standing.",
   "startingWeapons": [
     "weapon/security-smg"
@@ -22,13 +22,21 @@
   "effects": [
     {
       "on": "trigger:on-pickup",
+      "if": {
+        "everyNth": 8
+      },
       "do": [
         {
           "verb": "verb/heal",
-          "amount": 0.5,
-          "ally": 1,
+          "amount": 4,
+          "ally": 8,
           "radius": 6,
           "scaleStat": "stat/support-power"
+        },
+        {
+          "verb": "verb/play-cue",
+          "cue": "cue/heal-pulse",
+          "value": 6
         }
       ]
     }

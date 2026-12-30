@@ -1,6 +1,6 @@
 # Do the seven new abilities feel right? (2026-12-29)
 
-Status: Report, proposals wait for the user · Owner: systems-designer · Tools: `evolve-runner run` on content copies with one rule removed or changed · Decision: Q-220
+Status: Report, changes built · Owner: systems-designer · Tools: `evolve-runner run` on content copies with one rule removed or changed · Decision: Q-220
 
 User's request: abilities should "feel unique, useful abilities, mostly not forcing a specific build, and coherent".
 
@@ -26,25 +26,44 @@ Biome 1, Normal. Waves cleared (of 7) · share of runs won, with the rule and wi
 - Swarm Host: 41% of its damage comes without a weapon. Its firearm ban removes 5 of the 15 base weapons.
 - Breaker: at 5 or 6 speed stacks for 58% of the fighting time.
 
-## Verdict and proposals
-| Character | Unique | Useful | Open build | Coherent | Proposal |
-|---|---|---|---|---|---|
-| Meltdown | yes | weak | range loss works against guns | no reason to stay in the crowd | Drop the range loss. Each burning enemy near you gives armor |
-| Carrier | yes | only with Corrode | **no** | yes | **Every** kill infects the 2 nearest; a corroded one still passes on all it had |
-| Medic Specimen | yes | yes | yes | yes, but invisible | Every 8th pickup sends out one visible heal of the same total |
-| Swarm Host | yes | yes | **no**: ban | yes | Drop the firearm ban, hatch a little slower |
-| The Gambler | yes | not measurable | yes | only in the shop | Also roll one random bonus each wave |
-| Twin | the link is, the effect is plain stats | yes | yes | yes, but invisible | Once a wave: if one of you would go out, the link breaks and saves them |
-| Breaker | yes | yes | no, on purpose | yes | Keep: the one character locked to a weapon family |
+## Decision
+First proposal: open up Carrier and Swarm Host. The user: "some forced builds is okay, just should be meaningful and balanced. can be more than just one." So Carrier, Swarm Host and Breaker stay tied to a kind of build, and each must pay for it.
 
-## Trials of the four that need data only
-Same seeds as above. New / today.
+| Character | Problem | Built |
+|---|---|---|
+| Meltdown | no reason to stay in the crowd | +1.5 armor per burning enemy within 6 m (max 9); range loss removed (with it, the armor changed nothing) |
+| Carrier (forced: Corrode) | its rule was worth nothing | what dies corroded bursts: Toxic damage and its Corrode to all within 3 m; no damage penalty |
+| Medic Specimen | useful but invisible | the same healing in one visible portion every 8th pickup |
+| The Gambler | nothing outside the shop | one big random bonus each wave (first try at half the size: no difference) |
+| Twin | plain stats | once a wave the link breaks instead of one of the two going out |
+| Breaker (forced: melee) | won less than Baseline | kills also give +1 armor each (max 6, 4 s) |
+| Swarm Host (forced: no firearms) | none | unchanged |
 
-| Trial | Solo | Other weapon | Team of 3 |
+## After
+200 runs a cell, otherwise as above. Error: about ±0.3 waves, ±7 points (solo). Baseline: solo 4.5 · 27%, team 5.7 · 51%.
+
+| Character | Solo: before → now | Other weapon: before → now | Team of 3: before → now |
 |---|---|---|---|
-| Meltdown: no range loss, +1.5 armor per burning enemy within 6 m (max 6) | 5.7 · 48% / 5.2 · 36% | 6.8 · 90% / 6.7 · 85% | 5.6 · 44% / 5.6 · 46% |
-| Carrier: every kill gives 2 Corrode to the 2 nearest | 5.4 · 35% / 5.2 · 29% | SMG **5.3 · 39%** / 3.8 · 15% | 5.7 · 43% / 5.4 · 36% |
-| Medic: every 8th pickup heals 4, allies 8 | 4.7 · 33% / 4.7 · 37% | 3.6 · 18% / 3.5 · 15% | 6.1 · 63% / 6.0 · 60% |
-| Swarm Host: no ban | 4.5 · 40% / 4.0 · 27% | SMG 5.4 · 53% / not possible today | 5.9 · 60% / 5.7 · 62% |
+| Meltdown | 5.2 · 36% → 5.6 · 44% | 6.7 · 85% → 6.7 · 88% | 5.6 · 46% → 5.5 · 42% |
+| Carrier | 5.2 · 29% → 5.7 · 44% | 3.8 · 15% → 4.2 · 20% | 5.4 · 36% → 5.7 · 44% |
+| Medic Specimen | 4.7 · 37% → 4.6 · 34% | 3.5 · 15% → 3.7 · 19% | 6.0 · 60% → 6.1 · 63% |
+| The Gambler | 3.8 · 18% → 4.4 · 26% | 4.8 · 33% → 5.2 · 44% | 5.2 · 37% → 5.4 · 44% |
+| Twin | 4.7 · 34% → 4.8 · 36% | 3.6 · 13% → 3.5 · 13% | 6.2 · 62% → 6.2 · 62% |
+| Breaker | 4.4 · 17% → 5.4 · 40% | melee only | 5.6 · 54% → 6.0 · 61% |
+| Swarm Host | 4.0 · 24% (unchanged) | | 5.7 · 59% (unchanged) |
 
-Swarm Host with an SMG is a full wave above Baseline with the same gun, so without the ban it needs slower hatching. Carrier with an SMG is also a wave above; 1 stack instead of 2 is the first thing to try. The Gambler's roll and Twin's save need a small plug-in each and were not tried.
+- Four Breakers: 3% → 14% won. Four Carriers: 23%. Four Meltdowns: 50%.
+- **Twin's save changes nothing for bots**, which don't stay close on purpose or play on after it. Alone, Twin has no save. For people to judge.
+- Meltdown is still no better than Baseline in a team of bots.
+
+## Strongest builds (`lab hunt`, budget 240)
+| Build | Typical | Good | Best |
+|---|---|---|---|
+| Carrier (`toxic`), before → now | 1.14 → 1.29 | 1.33 → 1.54 | 1.85 → 2.18 |
+| Breaker (`brawler`), before → now | 1.27 → 1.45 | 1.64 → 1.80 | 2.24 → **2.45** |
+| Melee tank (Bulwark), for scale | 1.39 | 1.64 | 1.87 |
+
+Breaker's best build is the strongest hunted so far. The "before" was measured without its base armor. For the big balance pass, not tuned here.
+
+## Not covered
+Biomes 2 and 3, Hard, and people playing.

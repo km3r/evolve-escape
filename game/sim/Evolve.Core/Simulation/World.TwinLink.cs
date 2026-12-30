@@ -20,13 +20,40 @@ public sealed partial class World
     /// <summary>The ally this player's own link holds now, or -1 (none in range, or the character has no link).</summary>
     public int LinkedTo(int slot) => _linkedTo[slot];
 
+    /// <summary>Links that already saved someone this wave: they stay broken until the next one.</summary>
+    private readonly bool[] _linkSpent = new bool[SimConstants.MaxPlayers];
+
+    /// <summary>True while this player's link has saved someone and is broken for the rest of the wave.</summary>
+    public bool LinkBroken(int slot) => _linkSpent[slot];
+
+    /// <summary>
+    /// Someone just reached 0 HP: a link that holds them breaks and keeps them up, with a share of their HP and the short
+    /// invulnerability of a second wind. Once a wave per link; the lowest slot's link goes first.
+    /// </summary>
+    private bool LinkSaves(int slot)
+    {
+        for (int t = 0; t < SimConstants.MaxPlayers; t++)
+        {
+            if (Character(t)?.Link is not { Save: > 0f } link || _linkSpent[t] || !Links(t) || _linkedTo[t] < 0 || t != slot && _linkedTo[t] != slot) continue;
+            int other = t == slot ? _linkedTo[t] : t;
+            _linkSpent[t] = true;
+            _linkedTo[t] = -1;
+            _hp[slot] = MathF.Max(1f, MaxHp(slot) * link.Save);
+            _invulnUntil[slot] = Tick + Ticks(_content.Combat.SecondWind.InvulnSeconds);
+            RaiseCue(_content.CueIndex(EngineCues.LinkSaved), slot, other, _x[slot], _y[slot], 0f);
+            if (ProcLog.Enabled) ProcLog.Add(Tick, 0, Fmt($"{PlayerName(slot)} is kept up by {PlayerName(t)}'s link"));
+            return true;
+        }
+        return false;
+    }
+
     private void TickLinks()
     {
         bool any = false;
         for (int p = 0; p < SimConstants.MaxPlayers; p++) any |= Character(p)?.Link != null;
         if (!any) return;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
-            _linkedTo[p] = Character(p)?.Link is PlayerLinkDef link && Links(p) ? LinkTarget(p, link.Radius) : -1;
+            _linkedTo[p] = Character(p)?.Link is PlayerLinkDef link && Links(p) && !_linkSpent[p] ? LinkTarget(p, link.Radius) : -1;
         for (int p = 0; p < SimConstants.MaxPlayers; p++) SetLinkModifiers(p);
     }
 

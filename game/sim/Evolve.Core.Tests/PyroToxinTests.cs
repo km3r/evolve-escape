@@ -251,14 +251,16 @@ public class PyroToxinTests
     [Theory]
     [InlineData(1)]
     [InlineData(4)]
-    public void Carrier_passes_corrode_on_when_a_corroded_enemy_dies(int players)
+    public void Carrier_bursts_what_dies_corroded_and_passes_the_corrode_on(int players)
     {
         World w = Solo(null, character: "character/carrier", players: players);
         int victim = w.SpawnEnemy("enemy/crawler", 6f, 0f, -1, 0.05f);
-        int[] others = [.. new[] { 1f, 2f, 3f }.Select(d => w.SpawnEnemy("enemy/snare-vine", 6f, d))];
+        int[] others = [.. new[] { 1f, 2f, 5f }.Select(d => w.SpawnEnemy("enemy/snare-vine", 6f, d))];
+        float[] hp = [.. others.Select(o => w.FindEnemy(o)!.Value.Hp)];
         KillWith(w, victim, Corrode, 5);
         Steps(w, 1);
-        Assert.Equal([true, true, false], others.Select(o => Stacks(w, o, Corrode) > 0));
+        Assert.Equal([true, true, false], others.Select(o => Stacks(w, o, Corrode) > 0)); // the third is out of reach
+        Assert.Equal([true, true, false], others.Select((o, i) => w.FindEnemy(o)!.Value.Hp < hp[i] - 5f));
     }
 
     [Fact]
@@ -270,6 +272,36 @@ public class PyroToxinTests
             MutationDef own = Assert.Single(C.MutationList, m => m.Exclusive == id);
             Assert.Equal((strain, MutationKind.Implant), (own.Strain, own.Kind));
         }
+    }
+
+    /// <summary>A row of corroded, nearly dead enemies 2 u apart: one death does not run down it (no effect sets itself off).</summary>
+    [Fact]
+    public void A_carrier_burst_does_not_set_off_another_one()
+    {
+        World w = Solo(null, character: "character/carrier");
+        int[] row = [.. Enumerable.Range(0, 6).Select(i => w.SpawnEnemy("enemy/snare-vine", 6f, i * 2f))];
+        foreach (int id in row) w.ApplyStatus(id, Corrode, 0, 1);
+        foreach (int id in row.Skip(1)) w.DamageEnemyForTest(id, w.FindEnemy(id)!.Value.Hp - 4f);
+        w.DamageEnemyForTest(row[0], 1e6f);
+        Steps(w, 3);
+        Assert.Equal(2, row.Count(id => w.FindEnemy(id) == null)); // the first and the one its burst reached
+    }
+
+    [Fact]
+    public void Burning_enemies_near_meltdown_give_it_armor_up_to_a_maximum()
+    {
+        World w = Solo(null, character: "character/meltdown");
+        float Armor() => w.PlayerStat(0, C.Stats.Get("stat/armor")).Value;
+        Steps(w, 5);
+        float alone = Armor();
+        int[] near = [.. Enumerable.Range(0, 8).Select(i => w.SpawnEnemy("enemy/snare-vine", 3.5f, i - 4f))];
+        w.ApplyStatus(near[3], Burn, 0, 1);
+        w.ApplyStatus(near[4], Burn, 0, 1);
+        Steps(w, 5);
+        Assert.Equal(alone + 3f, Armor(), 2);
+        foreach (int id in near) w.ApplyStatus(id, Burn, 0, 1);
+        Steps(w, 5);
+        Assert.Equal(alone + 9f, Armor(), 2);
     }
 
     // ---------------------------------------------------------------- load errors

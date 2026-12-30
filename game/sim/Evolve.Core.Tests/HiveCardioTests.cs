@@ -342,15 +342,20 @@ public class HiveCardioTests
         World w = Solo("mutation/stim-drip", character: "character/medic-specimen", players: players);
         for (int p = 0; p < players; p++) w.SetHpForTest(p, 50f);
         int picked = 0;
-        for (int i = 0; i < 40 && picked == 0; i++)
+        for (int i = 0; i < 200 && picked < 8; i++) // every 8th pickup heals
+        {
+            for (int p = 0; p < players; p++) Assert.Equal(50f, w.Hp(p), 2);
+            Pick();
+        }
+        void Pick()
         {
             w.DamageEnemyForTest(w.SpawnEnemy("enemy/brute", 0.5f, 0.3f), 1e6f);
             for (int t = 0; t < 30; t++) { w.Step(Idle); picked += w.Events.ToArray().Count(e => e.Type == SimEventType.Pickup && e.Owner == 0); }
         }
-        Assert.True(picked > 0);
+        Assert.True(picked >= 8);
         Steps(w, 2);
-        Assert.True(w.Hp(0) >= 50.5f - 0.01f);
-        for (int p = 1; p < players; p++) Assert.True(w.Hp(p) - 50f >= 1.9f * (w.Hp(0) - 50f) - 0.01f || w.Hp(p) > 50.9f);
+        Assert.Equal(54f, w.Hp(0), 2);
+        for (int p = 1; p < players; p++) Assert.Equal(58f, w.Hp(p), 2);
         for (int p = 0; p < players; p++) Assert.Equal(0.15f, Stat(w, "stat/attack-speed", p), 3);
     }
 

@@ -1,4 +1,5 @@
 using System;
+using Evolve.Core.Content;
 using Evolve.Core.Simulation;
 using Godot;
 
@@ -46,6 +47,27 @@ public sealed partial class WorldView
                 line.Transform = new Transform3D(Basis.LookingAt(dir, Vector3.Up) * Basis.FromScale(new Vector3(LinkWidth, 0.02f, len / 2)), from + dir * len * (0.25f + 0.5f * half));
             }
         }
+    }
+
+    /// <summary>The moments of a character's rule: The Gambler's roll over their head, the Medic's heal out to its reach, and
+    /// Twin's link snapping (a wave in each player's colour; the line itself is gone until the next wave). True if it was one.</summary>
+    private bool CharacterCue(World w, in SimEvent e)
+    {
+        if (e.Owner < 0 || e.Flags != _waveRollCue && e.Flags != _linkSavedCue && e.Flags != _healPulseCue) return false;
+        (float x, float y) = w.Position(e.Owner);
+        var over = new Vector3(x, 1.5f, -y);
+        if (e.Flags == _healPulseCue) AddFlash(x, y, e.Amount, new Color("#BFF5E8"), 0.45);
+        else if (e.Flags == _waveRollCue)
+        {
+            if (w.WaveRoll(e.Owner) is ModifierDef roll) Mote(over, new Color("#FFD166"), 0f, BreakSections.Describe(w.Content, roll), 2.0);
+        }
+        else
+        {
+            AddFlash(x, y, 2.6f, Colors.White, 0.45);
+            AddFlash(x, y, 1.7f, PlayerColors[Math.Clamp(e.EntityId, 0, SimConstants.MaxPlayers - 1)], 0.6);
+            Mote(over, Colors.White, 0f, "SAVED", 1.3);
+        }
+        return true;
     }
 
     /// <summary>A kill paid out: the amount rises from it, once.</summary>

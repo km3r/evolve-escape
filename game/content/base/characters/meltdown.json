@@ -2,7 +2,7 @@
   "id": "character/meltdown",
   "display": "Meltdown",
   "role": "role/tank",
-  "rule": "Enemies within 3 m of you catch fire.",
+  "rule": "Enemies within 3 m catch fire. Each burning enemy near you gives 1.5 armor (max 9).",
   "description": "A walking reactor that never cooled down: get in close and let the room burn.",
   "startingWeapons": [
     "weapon/incinerator"
@@ -17,11 +17,6 @@
       "stat": "stat/armor",
       "op": "flat",
       "value": 2
-    },
-    {
-      "stat": "stat/range",
-      "op": "flat",
-      "value": -0.08
     }
   ],
   "effects": [
@@ -53,5 +48,15 @@
     "type": "research",
     "cost": 80
   },
-  "notes": "Q-220. Spec: docs/design/content/characters/meltdown.md (Proposed). The ring drawn round it is presentation/characters/meltdown.json groundRing: keep its radius equal to the effect's."
+  "notes": "Q-220. Spec: docs/design/content/characters/meltdown.md (Proposed). The ring drawn round it is presentation/characters/meltdown.json groundRing: keep its radius equal to the effect's.",
+  "countModifiers": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "valuePer": 1.5,
+      "count": "count/enemies-near",
+      "status": "status/burn",
+      "max": 6
+    }
+  ]
 }

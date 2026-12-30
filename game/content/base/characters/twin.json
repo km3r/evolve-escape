@@ -2,8 +2,8 @@
   "id": "character/twin",
   "display": "Twin",
   "role": "role/support",
-  "rule": "You and your nearest ally get 10% of each other's HP, damage, attack speed and move speed. Alone: 5% of your own.",
-  "description": "Half of an experiment. The other half is whoever stands next to it.",
+  "rule": "You and your nearest ally share 10% of your base stats. Once a wave, if one of you would go out, the link breaks instead.",
+  "description": "Half of an experiment. The other half is whoever stands next to it. Alone, it only gets 5% of its own stats.",
   "startingWeapons": [
     "weapon/security-smg"
   ],
@@ -25,7 +25,8 @@
       {
         "stat": "stat/move-speed"
       }
-    ]
+    ],
+    "save": 0.3
   },
   "strainLean": [
     "strain:neural"

@@ -15,10 +15,11 @@ A walking reactor that never cooled down: get in close and let the room burn.
 | Unlock condition | research 80 |
 
 ## Starting kit
-Incinerator. More max HP and a little armor, shorter weapon range. Numbers: `game/content/base/characters/meltdown.json`.
+Incinerator. More max HP and a little armor. Numbers: `game/content/base/characters/meltdown.json`.
 
 ## Unique rules
 1. **Enemies within 3 m of you catch fire.** Twice a second, a small Thermal hit and 1 Burn. It is a root event, so it can trigger reactions. A ring on the floor shows the reach.
+2. **Each burning enemy near you (6 m) gives 1.5 armor, at most 9.** Whoever set it on fire.
 
 Different from Bulwark: Bulwark draws enemies and takes less damage; Meltdown has no Threat and wants to be surrounded.
 
@@ -44,3 +45,6 @@ Two or more Meltdowns side by side with Pyro 3. Limits: Burn caps at 5 stacks an
 - TBD (user): is the ring easy to read with four players?
 
 ## Review notes
+
+### 2026-12-29 ability review (user: abilities should be unique, useful, coherent; "some forced builds is okay, just should be meaningful and balanced")
+- Rule 2 added, range loss removed: the ring alone gave no reason to stay in the crowd. Numbers: `docs/balance/2026-12-29-character-feel.md`.

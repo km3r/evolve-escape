@@ -22,6 +22,18 @@
       "description": "A kill paid out extra currency (The Gambler's Jackpot Gland). Position: the enemy. Value: how much."
     },
     {
+      "id": "cue/wave-roll",
+      "description": "A character's bonus for this wave was rolled (The Gambler). No subject. Position: the player. Value: its index in the character's waveRolls."
+    },
+    {
+      "id": "cue/link-saved",
+      "description": "A link broke to keep someone up (Twin). Subject: the other player of the link (a slot). Position: who was saved."
+    },
+    {
+      "id": "cue/heal-pulse",
+      "description": "A heal that reached everyone near a player at once (Medic Specimen). No subject. Position: the pickup. Value: its radius."
+    },
+    {
       "id": "cue/engine-stopped",
       "description": "Ascend: a lift engine ran out of HP and stopped. Position: the engine. Value: its index."
     },

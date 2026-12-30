@@ -19,7 +19,7 @@ Sledge. +40% melee damage, a little armor. Numbers: `game/content/base/character
 
 ## Unique rules
 1. **Only melee weapons.** Weapons that are melee and something else are fine.
-2. **Each kill makes you 4% faster for 4 s, up to 6 times.** A new kill restarts the 4 s.
+2. **Each kill makes you 4% faster and gives 1 armor for 4 s, up to 6 times.** A new kill restarts the 4 s.
 
 ## Growth
 Four melee weapons to choose from, one fusion inside melee (Siege Ram). Exclusive implant: **Wrecking Knuckles** (Arms).
@@ -29,7 +29,7 @@ Four melee weapons to choose from, one fusion inside melee (Siege Ram). Exclusiv
 |---|---|
 | 1 | Has to dive in and out: nobody else holds the crowd |
 | 2–4 | Clears what the tank gathers; can't help at range |
-| Out | Speed is lost |
+| Out | Speed and armor are lost |
 
 Camera: none.
 
@@ -41,7 +41,10 @@ Wrecking Knuckles, Piston Grips and Volatile Samples on fast melee. Hunted: see 
 
 ## Open / TBD
 - TBD (user): is Specimen Zero or a turret room unfair without a gun?
-- Four Breakers together win almost never with bots (3%): no one can shoot.
+- Four Breakers together win seldom with bots (14%, 3% before the armor on kills): no one can shoot.
 - Weapons session: only one of the melee fusions has two melee parents, so Breaker can make just that one.
 
 ## Review notes
+
+### 2026-12-29 ability review (user: "some forced builds is okay, just should be meaningful and balanced")
+- Armor on kills added: the only character locked to one weapon family won less often than Baseline. Numbers: `docs/balance/2026-12-29-character-feel.md`.

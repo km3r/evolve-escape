@@ -181,6 +181,9 @@ public sealed partial class WorldView
         Feedback = new Feedback(root, content);
         _pulseCue = content.CueIndex(EngineCues.PlayerPulse);
         _jackpotCue = content.CueIndex(EngineCues.Jackpot);
+        _waveRollCue = content.CueIndex(EngineCues.WaveRoll);
+        _linkSavedCue = content.CueIndex(EngineCues.LinkSaved);
+        _healPulseCue = content.CueIndex(EngineCues.HealPulse);
         Presentation = presentation ?? Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic); // the launch hands over one whose models are ready
         Feedback.Numbers = !cinematic;
         _enemyModel = new Mesh?[content.EnemyList.Count];
@@ -687,6 +690,7 @@ public sealed partial class WorldView
                 JackpotMote(e);
                 continue;
             }
+            if (e.Type == SimEventType.Cue && e.Flags >= 0 && CharacterCue(w, e)) continue; // WorldView.Link.cs
             if (e.Type == SimEventType.Cue && e.Flags == _pulseCue && _pulseCue >= 0)
             {
                 // An implant's or item's pulse out to its real edge, in its element's colour (playtest 2026-12-24: implants felt limited; they showed nothing).
@@ -705,7 +709,7 @@ public sealed partial class WorldView
     }
 
     /// <summary>A soft wave that runs out to its true radius at ground level and breaks up as it fades (style guide §9).</summary>
-    private readonly int _pulseCue, _jackpotCue;
+    private readonly int _pulseCue, _jackpotCue, _waveRollCue, _linkSavedCue, _healPulseCue;
     private PlaneMesh? _flashRing;
 
     private void AddFlash(float x, float y, float radius, Color color, double seconds, int sides = 0, double delay = 0)

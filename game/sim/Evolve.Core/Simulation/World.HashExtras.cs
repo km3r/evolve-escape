@@ -32,8 +32,10 @@ public sealed partial class World
             if (Character(p)?.Link != null || _linkMods[p].Count > 0) // Q-220; runs without a link keep their hash
             {
                 StateHash.Mix(ref h, _linkedTo[p]);
+                if (_linkSpent[p]) StateHash.Mix(ref h, 1);
                 foreach (Content.ModifierDef m in _linkMods[p]) StateHash.Mix(ref h, m.Value);
             }
+            if (_waveRoll[p] >= 0) StateHash.Mix(ref h, _waveRoll[p]); // only characters that roll
             StateHash.Mix(ref h, _fills[p].Count);
         }
         StateHash.Mix(ref h, _deployables.NextId); // was the mine counter: only kinds that use IDs (mines) advance it

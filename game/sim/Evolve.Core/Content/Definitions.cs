@@ -670,6 +670,8 @@ public sealed record CharacterDef
     public PlayerLinkDef? Link { get; init; }
     /// <summary>Shop cards cost up to this share more or less than normal, rolled per card (The Gambler, Q-220). 0 = normal prices.</summary>
     public float PriceSwing { get; init; }
+    /// <summary>One of these bonuses, picked at random, holds for each wave (The Gambler, Q-220); empty = none.</summary>
+    public ModifierDef[] WaveRolls { get; init; } = [];
     /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked.</summary>
     public UnlockDef? Unlock { get; init; }
     public bool Override { get; init; }
@@ -684,6 +686,8 @@ public sealed record PlayerLinkDef
     public required float Share { get; init; }
     /// <summary>Share of their own base stats the holder gets while linked to nobody.</summary>
     public float Self { get; init; }
+    /// <summary>Once a wave, when either of the two would go out, the link breaks instead and they keep this share of max HP. 0 = never.</summary>
+    public float Save { get; init; }
     public required LinkStatDef[] Stats { get; init; }
 }
 

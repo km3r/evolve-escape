@@ -2,17 +2,10 @@
   "id": "character/carrier",
   "display": "Carrier",
   "role": "role/control",
-  "rule": "Corroded enemies you kill pass their Corrode to the 2 nearest.",
+  "rule": "Corroded enemies you kill burst, hurting and corroding everything within 3 m.",
   "description": "Patient number unknown: harmless to touch, terrible to stand next to. Infect one and watch it spread.",
   "startingWeapons": [
     "weapon/acid-sprayer"
-  ],
-  "modifiers": [
-    {
-      "stat": "stat/damage",
-      "op": "increased",
-      "value": -0.08
-    }
   ],
   "effects": [
     {
@@ -24,8 +17,20 @@
         {
           "verb": "verb/spread-status",
           "status": "status/corrode",
-          "count": 2,
-          "radius": 5
+          "count": 12,
+          "radius": 3
+        },
+        {
+          "verb": "verb/area-damage",
+          "radius": 3,
+          "damage": 16,
+          "perLevel": 2,
+          "tags": [
+            "delivery:area",
+            "element:toxic"
+          ],
+          "proc": 0.1,
+          "excludeTarget": true
         }
       ]
     }

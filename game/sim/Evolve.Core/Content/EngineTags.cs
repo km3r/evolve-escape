@@ -63,6 +63,12 @@ public static class EngineCues
     public const string BossEnraged = "cue/boss-enraged";
     /// <summary>A kill paid out extra currency (Jackpot Gland). Position = the enemy, amount = how much. Raised by content; the client shows the amount.</summary>
     public const string Jackpot = "cue/jackpot";
+    /// <summary>A character's bonus for this wave was rolled (The Gambler). Owner = the player, amount = its index in the character's <c>waveRolls</c>.</summary>
+    public const string WaveRoll = "cue/wave-roll";
+    /// <summary>A link broke to keep someone up (Twin). Owner = who was saved, subject = the other player of the link (a slot).</summary>
+    public const string LinkSaved = "cue/link-saved";
+    /// <summary>A heal reached everyone near a player at once (Medic Specimen). Owner = the player, amount = its radius. Raised by content.</summary>
+    public const string HealPulse = "cue/heal-pulse";
 
     /// <summary>A pulse, shockwave or zap from a player's implant, serum, set bonus or item. Position = its centre (or the enemy zapped), subject = its status index or -1, amount = its radius.</summary>
     public const string PlayerPulse = "cue/player-pulse";

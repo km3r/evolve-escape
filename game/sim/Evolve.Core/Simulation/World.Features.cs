@@ -472,7 +472,7 @@ public sealed partial class World
             if (share <= 0f) continue;
             _hp[p] -= MaxHp(p) * share;
             _events.Add(new SimEvent(SimEventType.PlayerHurt, p, -1, _x[p], _y[p], MaxHp(p) * share));
-            if (_hp[p] <= 0f)
+            if (_hp[p] <= 0f && !LinkSaves(p))
             {
                 _hp[p] = 0f;
                 _out[p] = true;

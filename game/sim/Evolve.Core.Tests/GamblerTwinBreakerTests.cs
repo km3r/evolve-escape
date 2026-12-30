@@ -79,7 +79,91 @@ public class GamblerTwinBreakerTests
         Assert.Equal(first with { Locked = true }, w.ShopOffers(0)[0]!.Value);
     }
 
+    private static RunSession Fight(ulong seed, params string[] characters)
+    {
+        var s = new RunSession(C, new WorldSetup { PlayerCount = characters.Length, PlayerCharacters = characters, Run = "run/biome-1", Seed = seed });
+        StartNextWave(s);
+        for (int p = 0; p < characters.Length; p++) s.World.SetPlayerPosition(p, 0f, p * -2f);
+        s.Step(Idle);
+        return s;
+    }
+
+    /// <summary>Out of a break (the starting picks too) and into the first tick of the wave.</summary>
+    private static void StartNextWave(RunSession s)
+    {
+        for (int t = 0; t < 1200 && s.World.InBreak; t++)
+        {
+            Evolve.Core.Bots.BotBreak.Act(s);
+            s.Step(Idle);
+        }
+        Assert.False(s.World.InBreak);
+    }
+
+    [Fact]
+    public void The_gambler_rolls_one_bonus_for_each_wave_and_loses_it_at_its_end()
+    {
+        var seen = new HashSet<string>();
+        for (ulong seed = 1; seed <= 24; seed++)
+        {
+            RunSession s = Fight(seed, Gambler, Baseline);
+            s.World.SetGodMode(0, true);
+            s.World.SetGodMode(1, true);
+            ModifierDef roll = s.World.WaveRoll(0)!;
+            Assert.Null(s.World.WaveRoll(1)); // only the Gambler's
+            seen.Add(roll.Stat);
+            float with = roll.Op == ModifierOp.Flat ? Stat(s.World, roll.Stat) : s.World.DamageModifiers(0).Increased;
+            s.World.EndWaveNow(true);
+            for (int t = 0; t < 10 && !s.World.InBreak; t++) s.Step(Idle);
+            Assert.True(s.World.InBreak);
+            Assert.Null(s.World.WaveRoll(0));
+            float without = roll.Op == ModifierOp.Flat ? Stat(s.World, roll.Stat) : s.World.DamageModifiers(0).Increased;
+            Assert.Equal(roll.Value, with - without, 3);
+        }
+        Assert.Equal(C.Character(Gambler).WaveRolls.Length, seen.Count);
+    }
+
     // ---------------------------------------------------------------- Twin
+
+    [Theory]
+    [InlineData(0)] // the Twin itself
+    [InlineData(1)] // the ally it holds
+    public void The_link_breaks_once_a_wave_to_keep_either_of_the_two_up(int hurt)
+    {
+        RunSession s = Fight(3, Twin, Baseline);
+        World w = s.World;
+        Assert.Equal(1, w.LinkedTo(0));
+        w.DamagePlayer(hurt, 9999f);
+        Assert.False(w.IsOut(hurt));
+        Assert.InRange(w.Hp(hurt), 0.25f * w.MaxHp(hurt), 0.35f * w.MaxHp(hurt));
+        Assert.True(w.IsInvulnerable(hurt) && w.LinkBroken(0));
+        Assert.Contains(w.Events, e => e.Type == SimEventType.Cue && e.Owner == hurt && e.EntityId == 1 - hurt && e.Flags == C.CueIndex(EngineCues.LinkSaved));
+        s.Step(Idle);
+        Assert.Equal(-1, w.LinkedTo(0)); // still in reach, but broken
+        for (int t = 0; t < 180 && w.IsInvulnerable(hurt); t++) s.Step(Idle);
+        w.DamagePlayer(hurt, 9999f);
+        Assert.True(w.IsOut(hurt));
+        for (int p = 0; p < 2; p++) w.SetGodMode(p, true);
+        w.EndWaveNow(true);
+        for (int t = 0; t < 10 && !w.InBreak; t++) s.Step(Idle);
+        Assert.True(w.InBreak);
+        StartNextWave(s);
+        s.Step(Idle);
+        Assert.False(w.LinkBroken(0));
+    }
+
+    [Fact]
+    public void A_twin_with_nobody_in_reach_is_not_saved()
+    {
+        RunSession s = Fight(3, Twin, Baseline);
+        s.World.SetPlayerPosition(1, 0f, -12f);
+        s.Step(Idle);
+        Assert.Equal(-1, s.World.LinkedTo(0));
+        s.World.DamagePlayer(0, 9999f);
+        Assert.True(s.World.IsOut(0));
+        s.World.DamagePlayer(1, 9999f);
+        Assert.True(s.World.IsOut(1));
+    }
+
 
     [Fact]
     public void Alone_a_twin_gets_5_percent_of_its_own_base()
