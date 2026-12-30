@@ -142,6 +142,19 @@ public sealed partial class World
             MoveDirection(dx, dy, world._content.EnemyList[Me.Def].Stats.MoveSpeed);
         }
 
+        public float Hurt => Me.MaxHp - Me.Hp + (Me.Pattern?.Shrugged ?? 0f);
+        public bool SittingOut => world._bossGroup != null && world.SitsOut(Me);
+        public bool Away => Me.Under;
+        public bool AloneInFight => world._bossGroup != null && world.AloneInFight(Me);
+        public void SlideTo(float x, float y) => (Me.X, Me.Y) = (x, y);
+        public void Place(float x, float y) => (Me.X, Me.Y, Me.PrevX, Me.PrevY) = (x, y, x, y);
+
+        public bool HookTarget(float range, int maxHeld, out float x, out float y, out bool dashReady) => world.HookTarget(Me, range, maxHeld, out x, out y, out dashReady);
+        public int HookPlayer(int telegraph, float radius, float reelSpeed, int ticks, int immuneTicks) => world.HookPlayer(Me, telegraph, radius, reelSpeed, ticks, immuneTicks);
+        public bool Holds(int slot) => slot >= 0 && world._leash[slot] is PlayerLeash l && l.EnemyId == Me.Id;
+        public void Free(int slot) { if (Holds(slot)) world.EndLeash(slot); }
+        public bool SomeoneLeashed => world.SomeoneLeashed;
+
         public void PlayCue(string id, float value) => world.RaiseCue(world._content.CueIndex(id), -1, Me.Id, Me.X, Me.Y, value);
 
         public bool TelegraphAlive(int telegraph) => telegraph >= 0 && world.TelegraphIndex(telegraph) >= 0;

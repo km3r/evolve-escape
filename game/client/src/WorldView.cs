@@ -1319,10 +1319,12 @@ public sealed partial class WorldView
         PresentationEntry? kitEntry = layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kid && Presentation.Entry(kid) is { Pieces: not null } ke ? ke : null;
         if (kitEntry != null)
         {
+            _stageDressing = Presentation.Entry(layout.Id!)?.Dressing;
             StageLighting(Presentation.Entry(layout.Id!)?.Dressing?.Light ?? kitEntry.Light);
             BuildKit(layout, kitEntry);
             return;
         }
+        _stageDressing = null;
         StageLighting(null);
 
         // Ground: L* 15-35, low saturation (style guide §3, layer 6), with a faint 1 u grid for scale.
@@ -2102,7 +2104,7 @@ public sealed partial class WorldView
             {
                 // A model enemy draws as its own node (few on screen: the Brute in M1); the crowd instance is hidden.
                 // Creatures (M6 enemy movement) walk, turn and pose themselves.
-                if (!e.Under && !PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
+                if ((!e.Under || LimbGoing(e)) && !PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
                 sc = 0f;
             }
             if (e.Under) sc = 0f; // underground: only its dirt trail shows (WorldView.Overgrown.cs)
@@ -2124,6 +2126,7 @@ public sealed partial class WorldView
         _modelUsed.Clear();
         EndCreatureFrame();
         EndPartsFrame();
+        EndLimbsFrame();
         EndVentFrame();
         RenderProps(w);
         RenderEliteRings(w, a);

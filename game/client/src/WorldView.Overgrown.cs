@@ -72,7 +72,7 @@ public sealed partial class WorldView
         foreach (EnemyState e in w.Enemies)
         {
             float x = Lerp(e.PrevX, e.X, a), y = Lerp(e.PrevY, e.Y, a);
-            if (e.Under)
+            if (e.Under && !w.InBossGroup(e.Id))
             {
                 if (!_trailAt.TryGetValue(e.Id, out var at) || (at.X - x) * (at.X - x) + (at.Y - y) * (at.Y - y) > ClodEvery * ClodEvery)
                 {
@@ -151,15 +151,16 @@ public sealed partial class WorldView
             if (len > 0.1f)
             {
                 MeshInstance3D rope = FromPool(_ropes, ropes++, _cordMesh, _ropeMat);
+                rope.MaterialOverride = w.InBossGroup(v.Id) ? LimbSteel : _ropeMat;
                 rope.Transform = new Transform3D(Basis.LookingAt((b0 - a0) / len, Vector3.Up) * Basis.FromScale(new Vector3(0.18f, 0.18f, len)), (a0 + b0) * 0.5f);
             }
             // How far they may go, in their own colour; brighter while a dash would break it.
             bool canBreak = w.DashCooldown(p) == 0;
             for (int i = 0; i < 24; i++)
             {
-                float ang = i / 24f * Mathf.Tau;
+                float ang = i / 24f * Mathf.Tau, reach = MathF.Max(l.Radius, MathF.Sqrt((lx - v.X) * (lx - v.X) + (ly - v.Y) * (ly - v.Y))); // a hook draws in slowly: the circle is where it is now
                 MeshInstance3D dot = FromPool(_leashDots, dots++, _moteMesh, PlayerDot(p));
-                dot.Transform = new Transform3D(new Basis(Vector3.Up, -ang + Mathf.Pi / 2f) * Basis.FromScale(Vector3.One * (canBreak ? 1.5f : 0.8f)), new Vector3(v.X + MathF.Cos(ang) * l.Radius, 0.08f, -(v.Y + MathF.Sin(ang) * l.Radius)));
+                dot.Transform = new Transform3D(new Basis(Vector3.Up, -ang + Mathf.Pi / 2f) * Basis.FromScale(Vector3.One * (canBreak ? 1.5f : 0.8f)), new Vector3(v.X + MathF.Cos(ang) * reach, 0.08f, -(v.Y + MathF.Sin(ang) * reach)));
                 dot.MaterialOverride = PlayerDot(p);
             }
         }

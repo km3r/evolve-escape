@@ -208,6 +208,8 @@ public sealed record BossDef
     /// list order at the objective's place in the tick (the Lockdown AI's terminals, doors, sync and vents).
     /// </summary>
     public JsonElement Director { get; init; }
+    /// <summary>The attack it uses to get out of the way and come back when its fight wants that (<c>link.stages</c>; <c>piece/withdraw</c>).</summary>
+    public string? Leave { get; init; }
     /// <summary>The gap an interrupted attack leaves at least (frames; default 30, the Warden's coded value).</summary>
     public int? InterruptGapFrames { get; init; }
     /// <summary>The channels this boss uses (<c>registries/channels.json</c>), up to <c>encounters.maxChannels</c>.</summary>
@@ -270,6 +272,11 @@ public sealed record PatternConditionDef
     public float? OutOfRange { get; init; }
     public int? PhaseAtLeast { get; init; }
     public int? PlayersUpAtLeast { get; init; }
+    public int? PlayersUpAtMost { get; init; }
+    /// <summary>Someone is on a leash, or was just freed (true), or nobody is (false).</summary>
+    public bool? Leashed { get; init; }
+    /// <summary>In a fight with several parts: every other one is dead or out of the way (true), or not (false).</summary>
+    public bool? Alone { get; init; }
     /// <summary>A latched runner event, e.g. <c>channel-closed:channel/shell</c>; consumed when the attack starts.</summary>
     public string? Pending { get; init; }
 }
@@ -1903,8 +1910,18 @@ public sealed record BiomeDef
     public required BiomeSlotDef[] Slots { get; init; }
     /// <summary>What everyone gets on arriving from another biome (after its boss); null = the usual wave-end heal only.</summary>
     public BiomeArrivalDef? Arrival { get; init; }
+    /// <summary>What a run that ends with this biome's last wave shows before its results: by how it ended (<c>cleared</c>, <c>survived</c>).</summary>
+    public Dictionary<string, EndingDef> Ending { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>One ending: a title, a line or two, and what the sign on the wall says.</summary>
+public sealed record EndingDef
+{
+    public required string Title { get; init; }
+    public required string Text { get; init; }
+    public string Sign { get; init; } = "";
 }
 
 /// <summary>The reward for getting to a biome (Q-188): paid at the end of the previous biome's last wave.</summary>

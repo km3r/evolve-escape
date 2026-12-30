@@ -100,6 +100,135 @@
   },
   "scenarios": [
     {
+      "id": "playtest/three-biomes",
+      "title": "The whole run: three biomes",
+      "players": "1–4",
+      "minutes": 35,
+      "summary": "Start to finish: Containment, Overgrown Labs, the Long Lift, the last boss and the ending.",
+      "try": [
+        "Play it as a normal run",
+        "See how each biome's bosses compare"
+      ],
+      "watch": [
+        "Where did you die, or where did it get easy?",
+        "Does the end feel like an end?"
+      ],
+      "questions": [
+        {
+          "id": "full-run-length",
+          "text": "The whole run was…",
+          "options": [
+            "Too long",
+            "A bit long",
+            "Right",
+            "Too short"
+          ]
+        },
+        {
+          "id": "last-biome-hard",
+          "text": "Next to the second biome, the third was…",
+          "options": [
+            "Easier",
+            "The same",
+            "Harder"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/three-biomes",
+        "unlocks": "all"
+      }
+    },
+    {
+      "id": "playtest/retriever",
+      "title": "Biome 3: the Retriever",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Straight to the last boss, two claws and a head that hold the lift, and the ending after it.",
+      "try": [
+        "After a slam the claw lies still: go and hit it",
+        "Hooked? Dash. Or let a teammate hit the claw",
+        "Dash through the lamp, then hit the open shutter",
+        "Break the last three in any order"
+      ],
+      "watch": [
+        "Did you walk to the claw after a slam?",
+        "2+ players: did anyone help a hooked friend without being told?",
+        "Could you say what hit you?"
+      ],
+      "questions": [
+        {
+          "id": "retriever-hook",
+          "text": "Being hooked was…",
+          "options": [
+            "Annoying",
+            "Fine",
+            "Exciting"
+          ]
+        },
+        {
+          "id": "retriever-busy",
+          "text": "With all three parts at once I…",
+          "options": [
+            "Lost track",
+            "Mostly coped",
+            "Knew what to do"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 4",
+          "give weapon napalm-lance all 4",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all",
+          "give item surgical-steel all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item ballistics-chip all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation overclock-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation overclock-serum all",
+          "give mutation adrenal-serum all",
+          "run goto 7"
+        ]
+      }
+    },
+    {
       "id": "playtest/foreman",
       "title": "Biome 3: the Foreman",
       "players": "1–4",
@@ -180,8 +309,8 @@
       "id": "playtest/lift-test",
       "title": "Biome 3: the climb",
       "players": "1–4",
-      "minutes": 11,
-      "summary": "The whole Long Lift except its last boss: five waves, two votes and the Foreman, with the kind of build a good run brings there.",
+      "minutes": 14,
+      "summary": "The whole Long Lift: five waves, two votes, both bosses and the ending, with the kind of build a good run brings there.",
       "try": [
         "Hit a Cutter: it leaves the engine and comes for you",
         "Shove the Ballast off its spot: it holds the lift back",

@@ -373,6 +373,8 @@ public sealed class CorePlugins : IPluginModule
         registry.AddPiece(new Encounters.Patterns.SinkAreasPiece());
         registry.AddPiece(new Encounters.Patterns.AreaSpawnPiece());
         registry.AddPiece(new Encounters.Patterns.DockPiece());
+        registry.AddPiece(new Encounters.Patterns.WithdrawPiece());
+        registry.AddPiece(new Encounters.Patterns.HookPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.PlaceFeaturesPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.PhaseFeaturesPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.FeatureDeckPiece());
@@ -415,6 +417,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.FlankBehaviour());
         registry.AddBehaviour(new Enemies.BurrowBehaviour());
         registry.AddBehaviour(new Enemies.SnareBehaviour());
+        registry.AddBehaviour(new Encounters.Patterns.RailBehaviour());
         registry.AddBehaviour(new Enemies.BroodBehaviour());
         registry.AddBehaviour(new Enemies.HealTetherBehaviour());
         registry.AddBehaviour(new Enemies.SplitOnDeathBehaviour());

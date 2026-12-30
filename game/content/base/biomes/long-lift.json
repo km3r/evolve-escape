@@ -1,7 +1,7 @@
 {
   "id": "biome/long-lift",
   "display": "The Long Lift",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 5: everything but the last boss (step 6).",
+  "notes": "docs/design/content/biomes/long-lift.md: the whole biome.",
   "arena": "arena/lift-deck",
   "slots": [
     {
@@ -59,6 +59,11 @@
         "wave": "wave/lift-escape",
         "reward": "branch-reward/extra-xp"
       }
+    },
+    {
+      "wave": "wave/retriever",
+      "role": "slot-role/boss",
+      "reward": "branch-reward/bonus-item"
     }
   ],
   "arrival": {
@@ -78,5 +83,17 @@
         "text": "Stripes: a girder is coming"
       }
     ]
+  },
+  "ending": {
+    "cleared": {
+      "title": "YOU'RE OUT",
+      "text": "It's a staff car park. It's ten to seven. Nobody looks up.",
+      "sign": "Thank you for your visit."
+    },
+    "survived": {
+      "title": "SO CLOSE",
+      "text": "The doors opened. It pulled you back in.",
+      "sign": "Please wait here. Someone will be with you shortly."
+    }
   }
 }

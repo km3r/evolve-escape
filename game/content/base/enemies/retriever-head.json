@@ -1,0 +1,223 @@
+{
+  "id": "enemy/retriever-head",
+  "display": "Head",
+  "epithet": "it looks for you",
+  "openingWord": "SHUTTER OPEN",
+  "notes": "Biome 3 boss, the head (docs/design/content/bosses/retriever.md). Looks over the north edge and slides along it: a sweeping lamp, then its shutter stays open; and a fan of rivets. Not in the fight's first stage.",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 70,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 40,
+  "stats": {
+    "hp": 42000,
+    "armor": 2,
+    "moveSpeed": 0,
+    "radius": 1.8,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1,
+      3.1,
+      4.6,
+      7.0
+    ],
+    "leave": "rise",
+    "channels": [
+      "channel/vuln",
+      "channel/jammed"
+    ],
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "idle": "hold",
+        "gapFrames": 60,
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "rivets"
+          }
+        ]
+      },
+      {
+        "fromHp": 0.99,
+        "armor": 2,
+        "gapFrames": 60,
+        "idle": {
+          "use": "behaviour/rail",
+          "params": {
+            "from": [
+              -10,
+              7
+            ],
+            "to": [
+              10,
+              7
+            ]
+          }
+        },
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "lamp",
+            "weight": 3,
+            "maxStreak": 1,
+            "if": {
+              "playersUpAtLeast": 2
+            }
+          },
+          {
+            "attack": "lamp",
+            "weight": 3,
+            "maxStreak": 1,
+            "if": {
+              "playersUpAtMost": 1,
+              "leashed": false
+            }
+          },
+          {
+            "attack": "rivets",
+            "weight": 3,
+            "maxStreak": 2
+          }
+        ]
+      },
+      {
+        "fromHp": 0.5,
+        "armor": 2,
+        "gapFrames": 60,
+        "idle": {
+          "use": "behaviour/rail",
+          "params": {
+            "from": [
+              -10,
+              7
+            ],
+            "to": [
+              10,
+              7
+            ]
+          }
+        },
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "lamp",
+            "weight": 3,
+            "maxStreak": 1,
+            "if": {
+              "playersUpAtLeast": 2
+            }
+          },
+          {
+            "attack": "lamp",
+            "weight": 3,
+            "maxStreak": 1,
+            "if": {
+              "playersUpAtMost": 1,
+              "leashed": false
+            }
+          },
+          {
+            "attack": "rivets",
+            "weight": 3,
+            "maxStreak": 2
+          }
+        ]
+      }
+    ],
+    "attacks": {
+      "rise": {
+        "steps": [
+          {
+            "use": "piece/withdraw",
+            "params": {
+              "spots": {
+                "layout": "head"
+              },
+              "goneFrames": 60,
+              "windupFrames": 60,
+              "radius": 2.2,
+              "damage": 15
+            }
+          }
+        ]
+      },
+      "lamp": {
+        "big": true,
+        "notes": "It turns through 100 degrees; then the shutter stays open.",
+        "steps": [
+          {
+            "use": "piece/sweep-beam",
+            "params": {
+              "aim": "target",
+              "windupFrames": 60,
+              "radius": 14,
+              "width": 0.7,
+              "damage": 20,
+              "halfDegrees": 50,
+              "frames": 90
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/vuln",
+                "value": 0.25,
+                "frames": 90
+              },
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 90
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 90,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "rivets": {
+        "steps": [
+          {
+            "use": "piece/bullet-volley",
+            "params": {
+              "target": "target/not-last",
+              "windupFrames": 36,
+              "bullets": 7,
+              "spreadDegrees": 70,
+              "speed": 7,
+              "range": 24,
+              "damage": 12
+            }
+          },
+          {
+            "wait": {
+              "frames": 60,
+              "move": "hold"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resist": {
+    "displace": "immune"
+  }
+}

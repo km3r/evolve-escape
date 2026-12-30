@@ -1,11 +1,11 @@
 # Interactions: per-content rows (GENERATED)
 
-Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `775CD0F37354A17C`
+Status: Generated · Owner: systems-designer (through the generator) · Generator: `evolve-runner interactions-rows` v1 · Content hash: `0375A970E31BFC5F`
 
 > **Do not edit:** generated from `game/content/*/` and `docs/design/interactions.md` §12 by `evolve-runner interactions-rows`; edit the data or the hand notes instead, then regenerate. `evolve-runner interactions-rows --check` (a `check.ps1` step) fails while this file is out of date.
 > Spec (inputs, columns, checks): `interactions.md` §12.1. Tag → rules lookup: §12.2. Hand notes: the `ID` tables in §12.
 
-147 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
+149 rows from pack(s) base. Part weapons (`autoPart`) fold into their parent's row. Cells: tags and IDs in backticks; `—` = none.
 
 ## Weapons (15)
 
@@ -147,7 +147,7 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `character/sightline` | Sightline | — | `stat/damage` increased filter `mode:aimed` when aimed<br>`stat/crit-chance` flat filter `mode:aimed` when aimed<br>`stat/damage` increased filter `mode:auto` when not aimed<br>role `role/damage`<br>starts `weapon/railgun`<br>leans `strain:neural` | — | §4.5, §5.6, §6.3, §7.2 | **Item:** Sightline (`role/damage`)<br>**Key interactions:** hand-aimed only (fallback excluded); hybrid half; auto malus reaches summons/deployables<br>**Worst combo:** crit-stacked Railgun on a marked boss<br>**Limit:** additive pool; crit ≤ 100% (excess wasted); vuln. +60% | `docs/design/content/characters/sightline.md` |
 | `character/triage` | Triage | — | `stat/damage` increased<br>`stat/support-power` flat<br>aura stat `stat/hp-regen`, radius 6, ally 0.35, self 0.35, max 0.9, scaleStat `stat/support-power`, selfScaleShare 0.5<br>role `role/support`<br>starts `weapon/spore-pod`<br>leans `strain:myo` | — | §6.3 | **Item:** Triage (`role/support`)<br>**Key interactions:** regen pool; aura no-stack; out/down stops it<br>**Worst combo:** 4P turtle with Bulwark + Taunt Gland<br>**Limit:** aura `max`; flat HP/s; sustain target; `playerDrCap` untouched | `docs/design/content/characters/triage.md` |
 
-## Enemies (33)
+## Enemies (35)
 
 | ID | Name | Own tags | Fires on / reads | Key data | Rules that apply | Hand notes | Spec |
 |---|---|---|---|---|---|---|---|
@@ -171,6 +171,8 @@ Status: Generated · Owner: systems-designer (through the generator) · Generato
 | `enemy/mender` | Mender | — | — | — | — | **Item:** Mender<br>**Key interactions:** freeze, stun or a push ≥ 0.5 u breaks the cord; healing sources never add up (cord vs regenerating: the larger one)<br>**Worst combo:** cord on an armored elite Brute vs an auto-only solo build<br>**Limit:** 20 HP/s cap, half on elites, one cord per target, never bosses | `docs/design/content/enemies/mender.md` |
 | `enemy/nest` | Nest | — | — | armor 0 · resist.displace immune | §7.1 | TBD: no hand note | `docs/design/content/biomes/overgrown-labs.md` |
 | `enemy/rail-gunner` | Rail Gunner | — | — | attack hit | — | **Item:** Rail Gunner<br>**Key interactions:** stands 1.2 u from the rail, so almost any push sends it over (where the edge is open). Its shots pass the lift's engines. Aim is fixed when the wind-up starts<br>**Worst combo:** 6 at 4P: 18 bullets in the air<br>**Limit:** token 2 per player, its own alive cap, 180 f between bursts | `docs/design/content/enemies/rail-gunner.md` |
+| `enemy/retriever-claw` | Claw | `enemy:boss` | — | armor 4 · resist.displace immune | §7.1, §7.4 | **Item:** Claw (The Retriever)<br>**Key interactions:** boss status rules as the others; damage over time still ticks while it is over the side. **Hook** (`piece/hook`): a leash like the Snare Vine's, but it starts at the length it caught you at and draws in 3 u/s, down to 5 u, for 150 f at most. Ends on a dash (always), on time, or when anyone deals 4% of the claw's max HP to it: then it stumbles, 60 f, +25% damage taken. Never thrown at someone reviving, already held, just freed, or in another part's lane; alone, only when your dash is ready. After a slam it lies still 90 f, +25%<br>**Worst combo:** 2 players held at 4P with the Lamp coming<br>**Limit:** 1 / 1 / 1 / 2 held at once; big attacks 1 / 1 / 2 / 2; bonus damage inside the +60% cap | `docs/design/content/bosses/retriever.md` |
+| `enemy/retriever-head` | Head | `enemy:boss` | — | armor 2 · resist.displace immune | §7.1, §7.4 | **Item:** Head (The Retriever)<br>**Key interactions:** boss status rules as the others; not in phase 1. After the Lamp its shutter is open 90 f, +25% damage taken. Alone, no Lamp while you are on a hook or just off it<br>**Worst combo:** Lamp + two slams at 4P<br>**Limit:** one attack at a time per part, the big-attack limit | `docs/design/content/bosses/retriever.md` |
 | `enemy/sentry` | Sentry | — | — | armor 5 · resist.displace immune · attack hit | §7.1 | **Item:** Sentry<br>**Key interactions:** shred; interrupt; hasted rerolls<br>**Worst combo:** 2 armored elite Sentries under a bubble in a corner<br>**Limit:** turn rate, caps, spawn ≥ 3 u inside frame | `docs/design/content/enemies/sentry.md` |
 | `enemy/shield-projector` | Shield projector | — | — | — | — | **Item:** Shield projector<br>**Key interactions:** step 8; Overload strip / collapse; statuses pass through<br>**Worst combo:** ×2 + armored Brute vs no Thermal / Toxic<br>**Limit:** no stacking, no regen, max 80, fragile | `docs/design/content/enemies/shield-projector.md` |
 | `enemy/slammer` | Slammer | — | — | armor 2 · attack hit | — | **Item:** Slammer<br>**Key interactions:** interrupt works in the air too (a push ≥ 0.5 u swats it down); blocked on the way = no slam<br>**Worst combo:** 5 circles on a tight 4P team<br>**Limit:** token 1 per player in the shared `pin` group (with the Burrower), 50 f stuck after<br>**Item:** Slammer<br>**Key interactions:** interrupt works in the air too (a push ≥ 0.5 u swats it down); blocked on the way = no slam<br>**Worst combo:** 5 circles on a tight 4P team<br>**Limit:** token 1 per player, 50 f stuck after | `docs/design/content/enemies/slammer.md` |

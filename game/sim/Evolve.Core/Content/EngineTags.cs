@@ -70,6 +70,10 @@ public static class EngineCues
     public const string SatDown = "cue/sat-down";
     /// <summary>A docked boss took enough damage and fell off.</summary>
     public const string KnockedOff = "cue/knocked-off";
+    /// <summary>A part of a staged fight reached its phase's end first and leaves until the others have too.</summary>
+    public const string PartOut = "cue/part-out";
+    /// <summary>A hook caught a player; the damage of the team broke it.</summary>
+    public const string Hooked = "cue/hooked", HookBroken = "cue/hook-broken";
 
     public static readonly string[] All = [BossPhase, CoverBroke, PlayerPulse];
 }

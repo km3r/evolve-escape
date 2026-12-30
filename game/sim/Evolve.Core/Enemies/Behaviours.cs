@@ -70,6 +70,8 @@ public interface IEnemyContext
     /// <summary>This tick's move goes over things that stop feet but not shots (a leap over the lift's engine).</summary>
     void FlyOver() { }
     void Hold();
+    /// <summary>Stand at this point from this tick on, whatever is in the way (a body on a rail).</summary>
+    void SlideTo(float x, float y) { }
     /// <summary>Walk to a point round walls, by a way wide enough for the body (a boss among engines).</summary>
     void MoveToPoint(float x, float y) => MoveAlongFlow();
 

@@ -8,7 +8,8 @@ namespace Evolve.Core.Simulation;
 
 /// <summary>A linked fight for the HUD and the scene: the bosses in it (spawn order, the dead ones too), how many are up, the window and the rage.</summary>
 public sealed record BossLinkView(IReadOnlyList<int> Members, IReadOnlyList<string> Names, int Alive, int WindowLeft, int WindowTotal, bool Enraged,
-                                  float WindowSeconds = 0f); // the window a death would start now
+                                  float WindowSeconds = 0f, // the window a death would start now
+                                  BossStageView? Stage = null); // shared phases: one bar for the whole fight
 
 /// <summary>
 /// Bosses that share a fight (<see cref="BossLinkParams"/>, brood.md): the kill window, the rage, one big attack at a time.
@@ -25,6 +26,12 @@ public sealed partial class World
         public int WindowLeft = -1;
         public int WindowTotal;
         public bool Enraged;
+        // Shared stages (link.stages): the one running, who has left early (bits), whose turn it is and how long that lasts.
+        public bool Staged => Link.Stages.Length > 0;
+        public BossStageDef Now => Link.Stages[Stage];
+        public int Stage, Left, Turn, TurnLeft;
+        /// <summary>Each part's max HP, kept once it is dead (it leaves the enemy list then).</summary>
+        public readonly List<float> MaxHp = [];
     }
 
     private BossGroup? _bossGroup;
@@ -54,7 +61,7 @@ public sealed partial class World
             if (_bossGroup is not BossGroup g) return null;
             var names = new string[g.Members.Count];
             for (int i = 0; i < names.Length; i++) names[i] = _bossGroupNames[i];
-            return new BossLinkView(g.Members.ToArray(), names, g.Alive, g.WindowLeft, g.WindowTotal, g.Enraged, ForPlayers(g.Link.WindowSeconds));
+            return new BossLinkView(g.Members.ToArray(), names, g.Alive, g.WindowLeft, g.WindowTotal, g.Enraged, ForPlayers(g.Link.WindowSeconds), g.Staged ? StageView(g) : null);
         }
     }
 
@@ -70,8 +77,10 @@ public sealed partial class World
         {
             _bossGroup.Members.Add(id);
             _bossGroupNames.Add(FindEnemy(id) is EnemyState e ? _content.EnemyList[e.Def].Display : "");
+            _bossGroup.MaxHp.Add(FindEnemy(id)?.MaxHp ?? 0f);
         }
         _bossGroup.Alive = _bossGroup.Members.Count;
+        if (_bossGroup.Staged) StartStage(_bossGroup, 0);
     }
 
     /// <summary>
@@ -88,6 +97,7 @@ public sealed partial class World
         bool died = alive < g.Alive;
         g.Alive = alive;
         if (alive == 0) { g.WindowLeft = -1; return new BossLinkState(0, -1, g.Enraged); }
+        if (g.Staged) return TickStage(g, alive);
         int window = Math.Max(1, (int)MathF.Round(ForPlayers(g.Link.WindowSeconds) * SimConstants.TickRate));
         if (died && !g.Enraged)
         {
@@ -139,7 +149,8 @@ public sealed partial class World
     private float GroupWalkScale(in EnemyState e) => _bossGroup is { Enraged: true } g && InGroup(e.Id) ? g.Link.EnragedSpeedScale : 1f;
 
     private float GroupPauseScale(int enemyId) =>
-        _bossGroup is not BossGroup g || !InGroup(enemyId) ? 1f : ForPlayers(g.Link.PauseScale) * (g.Enraged ? g.Link.EnragedPauseScale : 1f);
+        _bossGroup is not BossGroup g || !InGroup(enemyId) ? 1f : ForPlayers(g.Link.PauseScale) * (g.Enraged ? g.Link.EnragedPauseScale : 1f)
+            * (g.Staged && g.Now.AlonePauseScale != 1f && FindEnemy(enemyId) is EnemyState e && AloneInFight(e) ? g.Now.AlonePauseScale : 1f);
 
     /// <summary>The fight's big attacks are all taken by the others.</summary>
     private bool BigAttacksTaken(int enemyId)
@@ -166,6 +177,7 @@ public sealed partial class World
         IReadOnlyList<BossBarView> bars = BossBars;
         if (n < 1 || n > bars.Count || !_enemyIndexById.TryGetValue(bars[n - 1].EnemyId, out int i)) return false;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
+        if (_bossGroup is { Staged: true } g) ForceStage(g.Link.Stages.Length - 1);
         e.BossPhase = bars[n - 1].PhaseCount - 1; // past its thresholds, which would hold it up
         e.BreatherTicks = 0;
         e.Hp = 0f;
@@ -183,5 +195,10 @@ public sealed partial class World
         StateHash.Mix(ref h, g.WindowLeft);
         StateHash.Mix(ref h, g.WindowTotal);
         StateHash.Mix(ref h, g.Enraged ? 1 : 0);
+        if (!g.Staged) return;
+        StateHash.Mix(ref h, g.Stage);
+        StateHash.Mix(ref h, g.Left);
+        StateHash.Mix(ref h, g.Turn);
+        StateHash.Mix(ref h, g.TurnLeft);
     }
 }

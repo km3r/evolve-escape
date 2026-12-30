@@ -62,6 +62,7 @@ public sealed partial class World
     private bool BossHoldsThreshold(ref EnemyState e)
     {
         if (_content.EnemyList[e.Def].Boss is not BossDef b) return false;
+        if (_bossGroup is { Staged: true } && InGroup(e.Id)) return HoldsStageFloor(ref e);
         if (e.BreatherTicks > 0) { e.Hp = MathF.Max(e.Hp, b.Phases[e.BossPhase].FromHp * e.MaxHp); return true; } // shielded
         if (e.BossPhase + 1 >= b.Phases.Length) return false; // the last phase: it can die
         float threshold = b.Phases[e.BossPhase + 1].FromHp * e.MaxHp;
@@ -109,7 +110,7 @@ public sealed partial class World
         if (!_enemyIndexById.TryGetValue(enemyId, out int i)) return;
         ref EnemyState e = ref CollectionsMarshal.AsSpan(_enemies)[i];
         if (e.Dead) return;
-        if (e.BreatherTicks > 0 || ShellShut(e)) return; // shielded
+        if (Immune(e)) return; // shielded, or out of reach
         e.Hp -= amount;
         if (e.Hp <= 0f) Kill(ref e, 0, -1, default);
     }
@@ -121,6 +122,7 @@ public sealed partial class World
     /// </summary>
     internal bool ForceBossPhase(int phase)
     {
+        if (_bossGroup is { Staged: true }) return ForceStage(phase);
         bool any = false;
         Span<EnemyState> enemies = CollectionsMarshal.AsSpan(_enemies);
         for (int i = 0; i < enemies.Length; i++)

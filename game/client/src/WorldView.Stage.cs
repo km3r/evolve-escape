@@ -32,6 +32,7 @@ public sealed partial class WorldView
         Sun.LightEnergy = sunEnergy;
         _env.BackgroundColor = back;
         _env.FogEnabled = false;
+        _lastLight = 0f;
     }
 
     private ShaderMaterial StageFloor(FloorDef floor, DressingDef? stage)

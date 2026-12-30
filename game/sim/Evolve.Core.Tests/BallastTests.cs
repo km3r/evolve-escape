@@ -177,7 +177,7 @@ public class BallastTests
     public void The_biome_has_its_waves_votes_and_rewards()
     {
         BiomeDef b = TestContent.Base.Biome("biome/long-lift");
-        Assert.Equal(6, b.Slots.Count());
+        Assert.Equal(7, b.Slots.Count());
         Assert.Equal(["branch-reward/bonus-item", "branch-reward/extra-money", "branch-reward/normal"], b.Slots[2].Branches!.Select(x => x.Reward));
         Assert.Equal(["branch-reward/extra-xp", "branch-reward/special-shop", "branch-reward/exchange"], b.Slots[5].Branches!.Select(x => x.Reward));
     }

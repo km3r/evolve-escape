@@ -47,6 +47,8 @@
     "enemy/brood-claw": "Charges and rakes. Its charge ends in a wall, and it's stuck there for a moment.",
     "enemy/brood-maw": "Stays back, spits and lobs. It stands still after each attack.",
     "enemy/specimen-zero": "The first experiment, out of its tank. Acid floods the room, and it wades after you.",
-    "enemy/foreman": "A repair crane that thinks the engines are safest under it. When it sits down, run at it: hit it hard enough and it falls off, dazed."
+    "enemy/foreman": "A repair crane that thinks the engines are safest under it. When it sits down, run at it: hit it hard enough and it falls off, dazed.",
+    "enemy/retriever-claw": "One of two hands on the lift. It slams, then lies still: that is your moment. Hooked? Dash, or have a friend hit the claw.",
+    "enemy/retriever-head": "It came up the shaft to take you back. When its lamp has swept past, the shutter stays open."
   }
 }

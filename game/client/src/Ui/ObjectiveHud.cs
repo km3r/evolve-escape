@@ -137,7 +137,7 @@ public sealed partial class ObjectiveHud
         string? own = w.Content.Wave(wave.Id).Def.HudGoal; // a wave with its own line (clamps, not vents) keeps it the first time too
         string goal = own ?? (howTo ? type.HowTo! : type.HudGoal ?? "");
         static string Line1(params string[] parts) => string.Join(" · ", parts.Where(x => x.Length > 0));
-        if (w.BossLink is BossLinkView link) return [Line1(FightName(w).ToUpperInvariant(), LinkGoal(link)), ""];
+        if (w.BossLink is BossLinkView link) return [Line1(FightName(w).ToUpperInvariant(), LinkGoal(w, link)), ""];
         if (w.BossBar is BossBarView bar)
         {
             EnemyDef def = w.Content.EnemyList[w.Enemies.ToArray().First(e => e.Id == bar.EnemyId).Def];

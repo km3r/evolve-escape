@@ -42,6 +42,18 @@
       "description": "A boss that sat down on something took enough damage and fell off, dazed. Subject: the boss. Position: the boss."
     },
     {
+      "id": "cue/part-out",
+      "description": "One part of a boss with several parts reached the end of this phase first and leaves until the others have too. Subject: the part. Position: the part."
+    },
+    {
+      "id": "cue/hooked",
+      "description": "A boss's hook caught a player: they are on a leash until they dash, time runs out or the team breaks it. Subject: the boss. Position: the boss."
+    },
+    {
+      "id": "cue/hook-broken",
+      "description": "Damage to the boss broke its hook and freed the player. Subject: the boss. Position: the boss."
+    },
+    {
       "id": "cue/cover-broke",
       "description": "A piece of destructible cover broke. No subject. Position: the cover's centre."
     }

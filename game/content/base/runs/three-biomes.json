@@ -1,7 +1,7 @@
 {
   "id": "run/three-biomes",
-  "display": "Three biomes (in progress)",
-  "notes": "All three biomes, the Long Lift as far as it is built. For bots and testing until it has bosses and an ending; not in the menu.",
+  "display": "The whole run",
+  "notes": "All three biomes, to the last boss and the ending. In PLAYTEST, not in the menu yet.",
   "biomes": [
     "biome/containment",
     "biome/overgrown-labs",

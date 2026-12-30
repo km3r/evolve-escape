@@ -31,6 +31,9 @@ public sealed partial class WorldView
     private sealed class MechState
     {
         public float Phase, Walk, Swing, Docked, DockX, DockY = 1f;
+        // rig-driver/limb: how far up it is (0 = over the side), the way it faces, and its last big blow.
+        public float Rise, Yaw = float.NaN, BlowX, BlowY;
+        public double BlowAt = -99;
         public double Seen;
     }
 
@@ -90,6 +93,7 @@ public sealed partial class WorldView
                 case "rig-driver/hinge": Hinge(p, d, e); break;
                 case "rig-driver/gait": p.Root.Transform *= RigGait(p, d, e, out walk); break;
                 case "rig-driver/poses": p.Root.Transform *= Poses(p, d, e, fx, fz, walk); break;
+                case "rig-driver/limb": Limb(p, d, e, cx, cy, sc * entry.Scale); break;
                 case "rig-driver/dock": p.Root.Transform *= Dock(p, d, e, fx, fz); break;
             }
         }

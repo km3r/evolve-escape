@@ -180,6 +180,7 @@ public sealed partial class WorldView
     private float WithoutEngines(World w)
     {
         foreach (int id in w.MarkedTargets) if (w.FindEnemy(id) is EnemyState e && _content.EnemyList[e.Def].ObjectiveTarget) return 0f;
+        if (w.BossLink?.Stage is BossStageView stage) return stage.Stage == stage.Count - 1 ? 0f : 0.25f; // the Retriever holds it back; then it is at the top
         if (w.ObjectiveZones.Count == 0) return 0.6f;
         float fill = 0f;
         foreach (Evolve.Core.Encounters.ObjectiveZone z in w.ObjectiveZones) fill += z.Fill / w.ObjectiveZones.Count;
@@ -223,6 +224,7 @@ public sealed partial class WorldView
         {
             bool called = false;
             foreach ((float x, float y) in at) called |= SideOf(x, y) == side;
+            if (side == "north" && _lastStage) (called, l.Down) = (true, 0f); // the doors at the top
             if (called && l.Down > Landing.Closed) l.Down = 0f; // the next floor comes level
             l.Down = Math.Min(Landing.Gone, l.Down + (called ? 0.06f : ClimbSpeed) * s.Speed * dt);
             l.Light += ((called ? 1f : 0f) - l.Light) * Math.Min(1f, dt * 3f);

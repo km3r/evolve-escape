@@ -623,7 +623,7 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
             if (p.Partners[i].At.Inline is { Length: not 2 }) v.Error($"partners[{i}].at", "[x, y]");
         }
         if (p.Partners.Length > 0 != (p.Link != null)) v.Error("link", "partners and link go together");
-        p.Link?.Validate(v);
+        p.Link?.Validate(v, p.Partners.Length + 1);
     }
 
     public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
@@ -655,6 +655,7 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
         }
         s.Charge /= p.Partners.Length + 1;
         BossLinkState link = w.TickBossLink();
+        if (link.Calm) w.LimitAlive(0); // nothing more comes near the end
         (s.Counter, s.NextTick, s.Spawned) = (link.Alive, link.WindowLeft, link.Enraged ? 2 : 1);
     }
 

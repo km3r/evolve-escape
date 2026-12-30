@@ -27,6 +27,7 @@ public static class BotInput
             float best = float.MaxValue, ex = 0f, ey = 0f;
             foreach (EnemyState e in enemies)
             {
+                if (e.Under && world.InBossGroup(e.Id)) continue; // a part of a boss that is over the side
                 if (World.ShellShut(e)) continue; // a closed shell (the Lockdown AI's core) can't be hurt
                 float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
                 if (d2 < best)
@@ -36,7 +37,7 @@ public static class BotInput
                     ey = e.Y;
                 }
             }
-            bool last = BotLink.LastOne(world, px, py, ref best, ref ex, ref ey); // a linked fight's window: finish the boss that's left
+            bool last = BotLink.LastOne(world, px, py, ref best, ref ex, ref ey) || BotLink.Part(world, px, py, ref best, ref ex, ref ey); // a linked fight's window: finish the boss that's left
             bool guard = !last && BotGuard.AtTheEngine(world, px, py, ref best, ref ex, ref ey); // someone is cutting the engine
             if (best == float.MaxValue)
             {
@@ -78,6 +79,7 @@ public static class BotInput
             {
                 GoRevive(world, p, px, py, commands);
                 DodgeBeams(world, p, px, py, commands, prof);
+                BotLink.OffTheLeash(world, p, commands, prof);
                 commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
                 continue;
             }
@@ -87,6 +89,7 @@ public static class BotInput
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
             commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
             if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
+            BotLink.OffTheLeash(world, p, commands, prof);
             commands[p] = BotFloor.StayDry(world, p, commands[p], prof);
         }
     }
