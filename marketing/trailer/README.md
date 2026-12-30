@@ -33,7 +33,7 @@ Music: the game's own Overgrown Labs stems (`game/client/audio/music`, made by `
 
 ## Rebuild
 
-Needs Python 3, ffmpeg on the PATH, Godot 4.7.2 .NET at the path in `capture.py`, and an imported client (`<godot> --headless --path game/client --import`, after `git lfs pull` in a fresh checkout).
+Needs Python 3, ffmpeg on the PATH, Godot 4.7.2 .NET (`EVOLVE_GODOT` set to its console exe, or `godot` on the PATH), and an imported client (`<godot> --headless --path game/client --import`, after `git lfs pull` in a fresh checkout).
 
 ```powershell
 python marketing/trailer/capture.py            # every shot -> marketing/trailer/build/clips/<shot>.mp4 (~8 min, three at a time)

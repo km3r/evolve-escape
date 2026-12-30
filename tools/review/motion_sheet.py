@@ -15,7 +15,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-GODOT = r"~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+GODOT = os.environ.get("EVOLVE_GODOT", "godot")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TICK = 60
 SPREAD, LEAD, OFFSET = 0.55, 0.4, 1.65  # MotionDemo: spread, wait, per-player offset

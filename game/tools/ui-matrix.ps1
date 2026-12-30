@@ -10,7 +10,7 @@
 # deuteranopia / protanopia / tritanopia / greyscale, one contact sheet per gallery page (no extra renders).
 # Output: game/build/ui-matrix/ (gitignored): report.txt and <page>-<n>of<m>-<1|4>p.png contact sheets.
 param(
-    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" }),
+    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "godot" }),
     [string]$Out = "",
     [string[]]$Resolutions = @(),
     [string]$Gallery = "ui",

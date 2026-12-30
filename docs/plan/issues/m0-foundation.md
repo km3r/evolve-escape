@@ -468,7 +468,7 @@ PRD module 14 (bench) plus the client: port the spike's bench mode into the game
 
 ### How to verify
 
-- **Manual**: run the bench on the RTX and on the integrated GPU at 1280×800; read the report.
+- **Manual**: run the bench on the desktop GPU and on the integrated GPU at 1280×800; read the report.
 - **Automated**: a smoke test runs a 3-second bench and asserts the report file is written with the expected columns.
 
 ### Acceptance criteria

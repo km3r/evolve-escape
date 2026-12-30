@@ -78,9 +78,4 @@ Both bosses passed their bar (the Warden in Issue 8), so:
 
 
 ## Reproduce
-```
-pwsh game/tools/boss-port.ps1 -Wave wave/lockdown-ai -Pack lockdown-pattern -Seeds 50 -Jobs 16
-python game/tools/boss-port-report.py game/build/lockdown-ai-port 50 wave/lockdown-ai 4
-pwsh game/tools/boss-port-shots.ps1; python game/tools/boss-port-sheet.py game/build/lockdown-ai-shots 4 docs/tech/img/2026-12-lockdown-port
-```
-(Legacy no longer exists after this issue; the frozen baseline is the reference from here on.)
+Not possible any more: the coded boss is gone, and the scripts that compared it with the pattern went with it. The frozen baseline (`game/fixtures/m6/boss-baseline-lockdown-ai.jsonl`) is the reference.

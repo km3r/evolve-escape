@@ -1,14 +1,14 @@
-# Evolve
+# Evolve (working title)
 
 A couch co-op action roguelite for 1–4 players. You play escaped test subjects fighting your way out of a research facility: survive short arena waves, then spend what you earned on weapons, serums and implants between them.
 
-https://github.com/user-attachments/assets/b9bedc2f-d87c-4f22-a8cf-6b378b17e796
+[![Watch the trailer](marketing/trailer/stills/still-hook.png)](marketing/trailer/evolve-trailer.mp4)
 
-If the player doesn't load, [download the trailer](marketing/trailer/evolve-trailer.mp4) (720p, 9.4 MB).
+[Watch the trailer](marketing/trailer/evolve-trailer.mp4) (76 seconds, 720p, 9.4 MB).
 
 Built with Godot 4.7 and C# for PC and Steam Deck.
 
-Biome 1 (Containment) is playable from start to finish with up to four players on one screen. Biomes 2 and 3 are in progress; the plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Each push to `main` publishes Windows and Linux builds on the [Releases page](https://github.com/km3r/evolveAssault/releases/tag/latest).
+**Status:** in development, and playable from start to finish: three biomes, six bosses, 13 characters, 24 weapons plus 24 fused ones, and up to four players on one screen. Balance, art and sound are still being worked on; the plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Each push to `main` publishes Windows and Linux builds on the [Releases page](https://github.com/km3r/evolveAssault/releases/tag/latest).
 
 ---
 
@@ -21,6 +21,7 @@ Biome 1 (Containment) is playable from start to finish with up to four players o
 - [Building and running](#building-and-running)
 - [How the project is made](#how-the-project-is-made)
 - [Repository map](#repository-map)
+- [License and credits](#license-and-credits)
 
 ---
 
@@ -31,6 +32,7 @@ Biome 1 (Containment) is playable from start to finish with up to four players o
 - **Weapon fusion.** Two copies of a weapon combine into the next tier. Certain pairs fuse into an Evolved weapon that keeps both parents' tags, so it benefits from more of your mutations.
 - **Elements and reactions.** Thermal, Cryo, Shock and Toxic. Put two on the same enemy for a reaction like Shatter or Overload, including when the two elements come from different players.
 - **Arenas and bosses with something to learn.** Six wave objectives, hazards and layouts that change how you move, team votes on which path to take, and a mini-boss and boss in every biome with phases built around co-op.
+- **A ladder that adds to the game.** Easy, Normal and Hard play one, two and three biomes with weapons, items and stats. Ascension 1 to 5 then bring in serums, implants, fusion and new enemy threats. Beating a step opens the next.
 - **Co-op on one screen.** Everyone shares the camera. Money and shops are per player; XP goes to the whole team. When you drop, you leave a marker, and a teammate standing on it brings you back by spending one of the team's revive charges. Playing solo, you get one second wind instead.
 
 ### Controls
@@ -51,7 +53,7 @@ A run is a string of short waves, each a minute or so, with a break after every 
 
 **Waves** each have an objective: survive the timer, clear every enemy, hunt marked targets, hold a zone, destroy the spawn vents, or reach the exit before the gas does. Every enemy attack is marked on the floor before it lands, so watch the ground.
 
-**Breaks** are where you build. Every player gets their own panel at the same time: take your level-up picks, then shop for weapons and items. You can reroll the shop, lock a card to buy later, sell weapons, and combine or fuse them. The shop hints at which weapons fuse.
+**Breaks** are where you build. Every player gets their own panel at the same time: take your level-up picks, then shop for weapons and items. You can reroll the shop, lock a card to buy later, sell weapons, and combine them. Once fusion is open, the shop hints at which weapons fuse.
 
 Twice per biome the team votes on which path to take next, each with its own reward. Each biome has a mini-boss partway through and a boss at the end.
 
@@ -59,7 +61,7 @@ Twice per biome the team votes on which path to take next, each with its own rew
 |---|---|---|
 | Containment | Warden Unit | Lockdown AI |
 | Overgrown Labs | The Brood | Specimen Zero |
-| The Long Lift | *In progress* | *In progress* |
+| The Long Lift | The Foreman | The Retriever |
 
 Every run earns research data, which you spend in the Lab to unlock new characters, weapons and mutations.
 
@@ -147,7 +149,7 @@ A Godot 4.7 .NET project ([ADR-0001](docs/decisions/0001-engine-selection.md)).
 | `--selftest` | Runs the real client headless through every screen; the exit code is the result |
 | `bench.ps1` | Frame times, draw calls and overdraw in real 4-player scenes |
 | Playtest tools | Logs each play session with replays, telemetry, notes and an HTML report |
-| `tools/assetgen` | Generates images, textures, models and sound with local AI models |
+| `tools/assetgen` | Generates images, textures, models and sound with local AI models, and lints the results. Generating needs a GPU broker that isn't published; linting doesn't |
 | CI | Runs the checks on Linux for every push and pull request, and publishes builds of `main` |
 
 ---
@@ -156,17 +158,18 @@ A Godot 4.7 .NET project ([ADR-0001](docs/decisions/0001-engine-selection.md)).
 
 ### Requirements
 
-- Windows 10/11 (the checks and builds also run on Linux)
+- Windows 10/11 or Linux
+- [PowerShell 7](https://github.com/PowerShell/PowerShell) for the scripts (`pwsh`)
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - [Godot 4.7.2 .NET](https://godotengine.org/download), plus export templates to export
 - [Git LFS](https://git-lfs.com/) for models, textures and audio. Run `git lfs install` once before cloning.
 
 ### Commands
 
-PowerShell, from the repository root:
+PowerShell, from the repository root. Point `EVOLVE_GODOT` at your Godot console executable first; the scripts read it too, and use `godot` from the PATH if it isn't set:
 
 ```powershell
-$godot = "C:\path\to\Godot_v4.7.2-stable_mono_win64_console.exe"
+$env:EVOLVE_GODOT = "C:\path\to\Godot_v4.7.2-stable_mono_win64_console.exe"
 ```
 
 Build the client:
@@ -178,13 +181,13 @@ dotnet build game/client/Evolve.Client.csproj
 Import the assets (after cloning or adding art):
 
 ```powershell
-& $godot --headless --path game/client --import
+& $env:EVOLVE_GODOT --headless --path game/client --import
 ```
 
 Play:
 
 ```powershell
-& $godot --path game/client
+& $env:EVOLVE_GODOT --path game/client
 ```
 
 Run the tests:
@@ -259,6 +262,16 @@ docs/
 tools/                    asset generation, music, review apps
 marketing/trailer/        the trailer and the scripts that rebuild it
 art-src/                  asset briefs for the AI pipeline
-spike/                    the throwaway prototype, kept for reference
 .claude/                  the specialist agents and workflow skills
 ```
+
+---
+
+## License and credits
+
+No license has been chosen yet, so all rights are reserved: you're welcome to read the code and to build and play the game for yourself, but please ask before reusing or redistributing any of it.
+
+- **AI-generated content:** most 3D models, icons and concept art started as output from local AI models and were then cleaned up and restyled. The code and documents were written largely by AI agents under human direction. Tools, prompts and terms for each asset are in [docs/art/licenses.md](docs/art/licenses.md).
+- **Fonts:** Barlow and Barlow Semi Condensed, under the [SIL Open Font License](game/client/assets/fonts/barlow/OFL.txt).
+- **Engine:** [Godot](https://godotengine.org/license/), under the MIT license.
+- "Evolve" is a placeholder title. This project isn't connected to the 2015 game of the same name.

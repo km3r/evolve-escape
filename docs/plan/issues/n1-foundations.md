@@ -81,8 +81,8 @@ Playtest replays are calibration data through their run summaries (Issue 2), not
 **Stories**: 22
 
 **Done locally, 2026-11-21** (user: "proceed, be careful, stop before force push"):
-- 18 merged worktrees and branches removed. Their folders emptied, but 11 empty folders are still locked by Windows and can be deleted later. Saved first: the 2026-11-09 architecture review (committed on this branch), and untracked `gen/` raw generations (229 MB, from the m6-art worktree) plus two small build outputs, copied to `~\Documents\code\evolve-backups\2026-11-21-pre-lfs\untracked\`.
-- Backup: a mirror of the pre-rewrite repo at `evolve-backups\2026-11-21-pre-lfs\evolve-mirror.git`, plus the old branch tips in `refs-before.txt`.
+- 18 merged worktrees and branches removed. Their folders emptied, but 11 empty folders are still locked by Windows and can be deleted later. Saved first: the 2026-11-09 architecture review (committed on this branch), and untracked `gen/` raw generations (229 MB, from the m6-art worktree) plus two small build outputs, copied outside the repo.
+- Backup: a mirror of the pre-rewrite repo kept outside the repo, plus the old branch tips in `refs-before.txt`.
 - Rewrite in a separate clone: `git lfs migrate import --everything --include="*.glb,*.png,*.jpg,*.jpeg,*.psd,*.fbx,*.ogg,*.wav,*.mp3"`. Each branch keeps the same commit count, authors, dates and messages; the only text change is `.gitattributes`; 167 LFS files per tip; `git lfs fsck` OK; every binary in a fresh clone is byte-identical to the original blob.
 - Fresh-clone check: 907/907 sim tests, `validate`, `golden` (hash unchanged, 92369EAB9068D758), client build, Godot import, `--selftest`, Windows export and a 4P screenshot, all pass (the screenshot matches one from the original history).
 - Live repo: `main` 0ed6375, `claude/m6-sfx-8d4b71` 52f1065, `claude/next-phase-plan-a63c20` 10e3dcd. Each worktree was moved with `reset --mixed`, so uncommitted files are as they were; LFS hooks are installed (`git lfs update`).

@@ -57,4 +57,4 @@ Shipped (bold): x1.6 solo, about x2 for teams. Runs won did not move beyond nois
 
 Reached Biome 2 and won: solo 22 of 90, then 12; 4P 14 of 40, then 12. The two Nest rows come from runs with the Nests as the only branches (24-29 solo runs, 13-14 teams) after a swap: the regular Nest had become the harder one (nest HP 1800 / 1500 -> 1300 / 2100, and more team health on the hardened one).
 
-**Frame rate** (integrated AMD GPU, 1280x800, 4 players; average / slowest 1%): Biome 1 Hold 104 / 60 FPS, Biome 2 Hold 132 / 62, Escape 160 / 120, Specimen Zero 185 / 180. The desktop's processor is faster than an Ally's, so check there.
+**Frame rate** (integrated GPU, 1280x800, 4 players; average / slowest 1%): Biome 1 Hold 104 / 60 FPS, Biome 2 Hold 132 / 62, Escape 160 / 120, Specimen Zero 185 / 180. The desktop's processor is faster than an Ally's, so check there.

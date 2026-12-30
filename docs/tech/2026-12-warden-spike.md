@@ -74,7 +74,4 @@ The validator (§9) rejects a telegraph-step or piece wind-up under 24 f (Hard a
 - The client rig (`channel/jammed` → pose) is Issue 12; the client still reads `VulnTicks`, which `channel/vuln` drives, so the look is unchanged.
 
 ## Reproduce
-```
-pwsh game/tools/warden-spike.ps1 -Seeds 50 -Jobs 16
-python game/tools/warden-spike-report.py game/build/warden-spike 50
-```
+Not possible any more: the coded boss is gone, and the scripts that compared it with the pattern went with it. The frozen baseline (`game/fixtures/m6/boss-baseline-warden-unit.jsonl`) is the reference.

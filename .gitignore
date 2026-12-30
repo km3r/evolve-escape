@@ -12,23 +12,6 @@ TestResults/
 export_credentials.cfg
 mono_crash.*
 
-# --- Unity (spike/unity and any future Unity project) ---
-**/unity/[Ll]ibrary/
-**/unity/[Tt]emp/
-**/unity/[Oo]bj/
-**/unity/[Bb]uild/
-**/unity/[Bb]uilds/
-**/unity/[Ll]ogs/
-**/unity/[Uu]ser[Ss]ettings/
-**/unity/[Mm]emory[Cc]aptures/
-**/unity/*.csproj
-**/unity/*.sln
-**/unity/*.slnx
-**/unity/*.pidb
-**/unity/*.booproj
-**/unity/sysinfo.txt
-**/unity/crashlytics-build.properties
-
 # --- Python ---
 __pycache__/
 *.pyc
@@ -42,17 +25,18 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
-# --- Claude Code local settings ---
+# --- Local settings ---
 .claude/settings.local.json
+CLAUDE.local.md
+.env
 
-# --- Spike build output (exported games, test kits) ---
-spike/build/
+# --- Build output ---
 game/build/
 
 # Godot's backup when it rewrites a .csproj
 *.csproj.old
 
 # --- assetgen ---
-# Raw generation runs are large binaries; keep them local until LFS is decided (docs/art/pipeline.md section 4).
+# Raw generation runs are large binaries: they stay local (ADR-0005).
 art-src/**/gen/
 tools/assetgen/config.local.json

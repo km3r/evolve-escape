@@ -16,9 +16,10 @@
 #             self-test (export.ps1 -Platform Linux, in WSL) fails text fit until Issue 20 bundles the UI font, because
 #             Linux has no Bahnschrift and falls back to the wider DejaVu Sans.
 #   size      file-size lint: no tracked file over 10 MB (ADR-0005 tripwire)
+# Godot: -Godot, else the EVOLVE_GODOT environment variable, else `godot` on the PATH.
 # Every step runs even after a failure, so one run lists every problem; logs go to game/build/check-logs/.
 param(
-    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" }),
+    [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "godot" }),
     [string[]]$Skip = @(),
     [string[]]$Only = @(),
     [int]$MaxFileMB = 10
@@ -37,6 +38,7 @@ $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 
 function Invoke-Logged([string]$name, [scriptblock]$body) {
     $log = Join-Path $logs "$name.log"
+    $global:LASTEXITCODE = 1 # a command that can't start (no Godot, say) leaves this alone: it must not read as a pass
     $output = & $body 2>&1
     $code = $LASTEXITCODE
     $output | Out-File -FilePath $log -Encoding utf8

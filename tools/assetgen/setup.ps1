@@ -9,7 +9,7 @@
   ./setup.ps1 -Stage mesh -AllowThirdPartyWheels
 
 .NOTES
-  PowerShell 7 or Windows PowerShell 5.1. Needs git, uv and Python 3.12 (all present on the dev PC).
+  PowerShell 7 or Windows PowerShell 5.1. Needs git, uv and Python 3.12 .
   Installs go to config.json "runtime" (default ~/tools/evolve-assetgen); weights go to "models_dir"
   (default ~/ComfyUI-Shared/models, shared with ComfyUI Desktop, so nothing is stored twice).
   No GPU is used here: downloads and installs only. Generation itself always goes through gpushare.

@@ -8,7 +8,7 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 > "Evolve" is a placeholder (it is also the name of a 2015 Turtle Rock game). Pick a real title before anything public.
 
-**Current phase: pre-production → first playable.** The engine is chosen and the design has been reviewed. Next: the Biome 1 vertical slice in `docs/plan/first-playable-prd.md` (milestones M0–M6). Throwaway prototype code lives in `spike/`; the real game code goes in a fresh `game/` folder.
+**Current phase: full run playable.** All three biomes play from start to finish on the Easy to Ascension 5 ladder. The plan is `docs/plan/next-phase-roadmap.md`; the game is in `game/`.
 
 ### Decided so far (details in `docs/open-questions.md`)
 - **Platforms:** PC/Steam + Steam Deck (consoles maybe later). **Players:** 1–4 local, one shared screen.
@@ -27,13 +27,12 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 ---
 
 ### Tech stack and commands
-- **Godot 4.7.2 .NET** at `~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\`. Use `Godot_v4.7.2-stable_mono_win64_console.exe` for command-line runs. Windows export templates are installed.
-- **.NET 10 everywhere** (verified in M0 Issue 2): modern C# in the sim core and the Godot client. The client `.csproj` needs a **literal** `net10.0` (Godot rewrites anything it can't parse to `net8.0`). The spike's sim stays on `netstandard2.1` / C# 9 because it's throwaway.
+- **Godot 4.7.2 .NET.** The `EVOLVE_GODOT` environment variable holds the path to its console executable (`Godot_v4.7.2-stable_mono_win64_console.exe` on Windows). Every script reads it and falls back to `godot` on the PATH. Machine-specific notes go in `CLAUDE.local.md` (gitignored), never in tracked files.
+- **.NET 10 everywhere** (verified in M0 Issue 2): modern C# in the sim core and the Godot client. The client `.csproj` needs a **literal** `net10.0` (Godot rewrites anything it can't parse to `net8.0`).
 - **The real game is in `game/`** (see `game/README.md` for every command): `sim/` (rules), `tools/Evolve.Runner` (headless), `content/` (JSON packs, ADR-0003 accepted), `client/` (Godot). Agents can take screenshots with `-- --screenshot <png>` to check visuals.
 - **Agents work without the editor.** Scenes, resources and shaders are text. Build: `dotnet build`. Test: `dotnet test` (sim) and `<godot> --headless --path <project> -- --selftest` (engine, exit code = result). Export: `<godot> --headless --path <project> --export-release "Windows Desktop" <out.exe>`.
 - **Godot gotchas:** exporting C# needs a `.sln` next to the project; force referenced projects to build optimized (`AdditionalProperties="Configuration=Release"`); editor runs use the newest installed .NET runtime.
-- **AI asset generation:** `tools/assetgen` (Python/uv; see its README). Local models on the desktop GPU; every GPU job is leased from the **gpushare** governor (`~\Documents\code\gpushare`, broker 127.0.0.1:8095). Never run GPU models outside it. Briefs live in `art-src/<class>/<name>/brief.json`.
-- **Reference implementation:** `spike/` (see `spike/README.md`). It's throwaway, but it shows the working patterns: instanced rendering, input router, bench mode, self-test.
+- **AI asset generation:** `tools/assetgen` (Python/uv; see its README). Local models need a 16 GB NVIDIA GPU; every GPU job is leased from the **gpushare** broker (a separate, unpublished project). Never run GPU models outside it. Briefs live in `art-src/<class>/<name>/brief.json`.
 
 ## How this project is run
 
@@ -117,4 +116,4 @@ art-src/                  asset briefs; raw generation runs in gen/ (gitignored)
 - Markdown everywhere. File names in kebab-case. Content specs live at `docs/design/content/<type>/<name>.md`.
 - Every doc starts with: title, `Status:`, `Owner:`, `Last updated:` (YYYY-MM-DD).
 - Platform: Windows dev machine. Scripts should run in both PowerShell and Git Bash, or say which one they need.
-- Git: repo on `main`, remote `origin` = https://github.com/km3r/evolveAssault (private). Commit at finished milestones; push only when the user asks.
+- Git: repo on `main`, remote `origin` = https://github.com/km3r/evolveAssault. The repo is meant to be public: no personal details, local paths or secrets in tracked files. Commit at finished milestones; push only when the user asks.

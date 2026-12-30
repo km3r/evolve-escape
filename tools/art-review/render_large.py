@@ -21,8 +21,7 @@ from store import GEN, HERE, LARGE, REPO, Store
 
 SIZE = 1000
 CLIENT = REPO / "game" / "client"
-GODOT = os.environ.get("EVOLVE_GODOT") or \
-    r"~\tools\gotdot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+GODOT = os.environ.get("EVOLVE_GODOT", "godot")
 
 
 def main(only):

@@ -12,7 +12,7 @@ Status: Draft · Owner: systems-designer (simulator: balance-analyst, tech-archi
 Find out what it can and can't measure about items, then propose the expansion to the user **before** building it.
 
 - **Exists:** `evolve-runner` `run` (bot sweeps: `--policy`, `--profile`, `--set`, `--jsonl`), `economy` and `odds` in `game/tools/Evolve.Runner/Program.cs`; `game/sim/Evolve.Core/Balance/ShopOddsModel.cs`; bots in `game/sim/Evolve.Core/Bots`; reports in `docs/balance`.
-- **Known gaps:** `ShopOddsModel` doesn't model shop steering (`game/sim/Evolve.Core/Simulation/OfferSteer.cs`). The probe that measured useful cards per shop and money left isn't in the repo; a copy is in `(a local folder)`. Consider making it a runner command.
+- **Known gaps:** `ShopOddsModel` doesn't model shop steering (`game/sim/Evolve.Core/Simulation/OfferSteer.cs`). The probe that measured useful cards per shop and money left isn't in the repo. Consider making it a runner command.
 - **Likely needs (confirm against the code):**
   - the value of one item on a given build: same seeds, with and without it
   - pick rate and win rate per item; stacking and pair outliers

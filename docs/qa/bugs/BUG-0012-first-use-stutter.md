@@ -5,7 +5,7 @@ Status: Fixed 2026-12-22 on `n1` (measured on the dev PC's integrated GPU; not y
 Found: 2026-12-22 · Build/version: `n1` fbf6c0b, Windows export · Frequency: always on a cold start (2/2 boss runs)
 
 ## Setup
-Players: 4 bots · Devices: dev PC integrated GPU, 1280×800 (reported from an Windows handheld) · Wave/arena: Lockdown AI, W3 Survive, Escape
+Players: 4 bots · Devices: dev PC integrated GPU, 1280×800 (reported from a Windows handheld) · Wave/arena: Lockdown AI, W3 Survive, Escape
 
 ## Repro steps
 1. Point `APPDATA` and `LOCALAPPDATA` at an empty folder, so no shader cache exists.

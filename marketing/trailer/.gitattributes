@@ -1,2 +1,0 @@
-# The trailer video goes through Git LFS like the other media (root .gitattributes).
-*.mp4 filter=lfs diff=lfs merge=lfs -text
