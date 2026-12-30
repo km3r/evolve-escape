@@ -39,7 +39,7 @@ Nothing grows by itself; it makes a good teammate better. Exclusive implant: **S
 Camera: none.
 
 ## Visual / audio identity
-Split down the middle: one half white, the other dark steel-blue, with one big ball shoulder on the dark side. The link line, not the body, shows the partner's colour. Model accepted by the user (2026-12-29); brief: `art-src/character/twin/brief.json`.
+Split down the middle: one half white, the other ochre (#B08A4E), with one big ball shoulder on the ochre side. The link line, not the body, shows the partner's colour. Model accepted by the user (2026-12-29), the ochre too (2026-12-30); brief: `art-src/character/twin/brief.json`.
 
 ## Worst combo
 Four Twins: each gets 8% from one other, never more. Shares read character data only, so there is no loop.
@@ -56,4 +56,4 @@ Four Twins: each gets 8% from one other, never more. Shares read character data 
 - Breaking it on purpose is a gamble with 30% HP left, once a wave: allowed.
 
 ### 2026-12-30 colour (user: "twin is bad color, dark side blends in with surroundings")
-- The dark steel-blue half is now ochre #B08A4E, for "Visual / audio identity" above. Checked on the Containment, Labs and Warehouse floors. Awaiting the user's verdict.
+- The dark steel-blue half is now ochre #B08A4E. Checked on the Containment, Labs and Warehouse floors. Approved by the user (2026-12-30: "keep the ochre").
