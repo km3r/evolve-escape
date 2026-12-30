@@ -159,6 +159,9 @@ public interface IEffectContext
     /// the event (Cryoflare Beacon). Returns how many burst.</summary>
     int DetonateDeployables(float radius, bool onlyArmed);
 
+    /// <summary>Leeches of the event's weapon, out of the spot where the event happened (Parasite). Returns how many found a host.</summary>
+    int HatchLeeches(int count, Weapons.LeechParams leech);
+
     /// <summary>A friendly zone owned by the event's player (Frost Treads). Zones with one key share a tick timer and a cap.</summary>
     void SpawnZone(float x, float y, in ZoneSpawn zone);
 
@@ -357,6 +360,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.SeekHitsVerb());
         registry.AddVerb(new Verbs.ExtraShotsVerb());
         registry.AddVerb(new Verbs.DetonateDeployablesVerb());
+        registry.AddVerb(new Verbs.HatchLeechesVerb());
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.BounceHitVerb());
@@ -448,10 +452,14 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDelivery(new Weapons.SummonDelivery());
         registry.AddDelivery(new Weapons.MineDelivery());
         registry.AddDelivery(new Weapons.TurretDelivery());
+        registry.AddDelivery(new Weapons.LeechDelivery());
+        registry.AddDelivery(new Weapons.TrailDelivery());
         registry.AddDeployable(new Weapons.LobDeployable());
         registry.AddDeployable(new Weapons.MineDeployable());
         registry.AddDeployable(new Weapons.DroneDeployable());
         registry.AddDeployable(new Weapons.TurretDeployable());
+        registry.AddDeployable(new Weapons.LeechDeployable());
+        registry.AddDeployable(new Weapons.FuseDeployable());
         registry.AddMechanic(new Characters.HeatGauge());
         registry.AddChallenge(new Profile.BossKillWithBuildChallenge());
     }

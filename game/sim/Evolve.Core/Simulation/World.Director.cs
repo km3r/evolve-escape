@@ -166,6 +166,7 @@ public sealed partial class World
         public int DamageArea(float x, float y, in AreaHit area) => throw PlayerOnly();
         public int SeekHits(int count, float radius, float share, string? statusId, int stacks) => throw PlayerOnly();
         public int ExtraShots(int count, float spreadDegrees, float share) => throw PlayerOnly();
+        public int HatchLeeches(int count, Weapons.LeechParams leech) => throw PlayerOnly();
         public int DetonateDeployables(float radius, bool onlyArmed) => throw PlayerOnly();
         public void SpawnZone(float x, float y, in ZoneSpawn zone) => throw PlayerOnly();
         public int PlayerCurrency(int slot) => 0;

@@ -67,6 +67,8 @@ public static class SimEventFlags
     public const int ByHand = 1;
     /// <summary>A hit from a reaction.</summary>
     public const int ReactionHit = 2;
+    /// <summary>An Attack ring that drags enemies in instead of hitting them (Gravity Gun).</summary>
+    public const int Gather = 4;
 }
 
 /// <summary>Something that happened this tick. The client turns events into VFX and sound; tests assert on them.</summary>

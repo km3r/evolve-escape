@@ -4,6 +4,8 @@
     { "id": "deployable/lob", "use": "deploy/lob", "presentation": "lob" },
     { "id": "deployable/mine", "use": "deploy/mine", "presentation": "mine" },
     { "id": "deployable/drone", "use": "deploy/drone", "presentation": "drone" },
-    { "id": "deployable/turret", "use": "deploy/turret", "presentation": "turret" }
+    { "id": "deployable/turret", "use": "deploy/turret", "presentation": "turret" },
+    { "id": "deployable/leech", "use": "deploy/leech", "presentation": "leech" },
+    { "id": "deployable/fuse", "use": "deploy/fuse", "presentation": "fuse" }
   ]
 }

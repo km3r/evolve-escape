@@ -312,7 +312,7 @@ public sealed partial class WorldView
 
     // ---- Aim indicators -------------------------------------------------------------------------------------------
 
-    private Mesh _aimChevron = null!, _aimLaser = null!, _aimArc = null!, _aimRing = null!;
+    private Mesh _aimChevron = null!, _aimLaser = null!, _aimArc = null!, _aimRing = null!, _aimRingWide = null!;
     private readonly Dictionary<int, Mesh> _aimCones = [];
     private readonly MeshInstance3D?[] _aimRings = new MeshInstance3D?[SimConstants.MaxPlayers];
 
@@ -359,6 +359,7 @@ public sealed partial class WorldView
         }
         _aimArc = st.Commit();
         _aimRing = new TorusMesh { InnerRadius = 0.9f, OuterRadius = 1f, Rings = 32, RingSegments = 3 };
+        _aimRingWide = new TorusMesh { InnerRadius = 0.985f, OuterRadius = 1f, Rings = 48, RingSegments = 3 }; // a gathering lob's reach: a thin line
     }
 
     /// <summary>A unit-length cone fan (−Z forward) for a half-angle in whole degrees.</summary>
@@ -437,8 +438,9 @@ public sealed partial class WorldView
                     ring = _aimRings[p] = new MeshInstance3D { Mesh = _aimRing, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
                     _root.AddChild(ring);
                 }
-                float radius = MathF.Max(0.5f, MathF.Max(lob.BurstRadius, lob.CloudRadius));
+                float radius = MathF.Max(0.5f, MathF.Max(lob.GatherRadius, MathF.Max(lob.BurstRadius, lob.CloudRadius)));
                 ring.Visible = true;
+                ring.Mesh = lob.GatherRadius > 0f ? _aimRingWide : _aimRing;
                 ring.MaterialOverride = _aimBright[p];
                 ring.Position = feet + d * dist;
                 ring.Scale = new Vector3(radius, 1f, radius);
@@ -485,6 +487,8 @@ public sealed partial class WorldView
             ["lob"] = PlaceLob,
             ["mine"] = PlaceMineDeployable,
             ["turret"] = PlaceTurret,
+            ["leech"] = PlaceLeech,
+            ["fuse"] = PlaceFuse,
             ["drone"] = (World w, MeshInstance3D node, in DeployableState d, float a) =>
             {
                 node.Visible = w.IsActive(d.Owner) && !w.IsOut(d.Owner);

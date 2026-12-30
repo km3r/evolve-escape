@@ -1,0 +1,9 @@
+{
+  "id": "recipe/storm-well",
+  "parents": [
+    "weapon/eel-lash",
+    "weapon/gravity-gun"
+  ],
+  "result": "weapon/storm-well",
+  "notes": "Spec: docs/design/content/evolved/storm-well.md (Q-210)."
+}

@@ -36,7 +36,7 @@ Measured: `docs/balance/2026-12-29-weapon-batch-1.md`.
 ## Upgrade hooks
 - Scales with damage, bio damage, attack speed, range.
 - Volt mutations: every hit is a jolt, so chain bonuses count for a lot.
-- **Fusion (built):** Revolver → Stormshot. A second partner comes in a later batch.
+- **Fusions:** Revolver → Stormshot, Gravity Gun → Storm Well.
 
 ## Co-op
 1P: needs a second element for reactions. 2–4P: it jolts a whole pack at once, so a Cryo ally gets Shatter and a Thermal ally Overload. Kills go to the owner; the lash uses the Shock colour.

@@ -35,7 +35,7 @@ Measured: `docs/balance/2026-12-29-weapon-batch-2.md`.
 ## Upgrade hooks
 - Scales with damage, firearm damage, attack speed, pierce. **Flat damage** is worth a lot on a 2-damage hit; watch it, as on the SMG.
 - Toxic mutations: it keeps corrode up on several enemies at once.
-- **Fusions:** Security SMG → Viper. A second partner comes in batch 3.
+- **Fusions:** Security SMG → Viper, Leech Swarm → Parasite.
 
 ## Co-op
 1–4P: weakens whatever everyone else is shooting. A Thermal ally gets Combust, a Shock ally Conduct, a Cryo ally Frostbite. Credit goes to the owner.

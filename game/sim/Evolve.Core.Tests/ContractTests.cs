@@ -20,6 +20,7 @@ public class ContractTests
         ["verb/seek-hits"] = "{\"count\":3,\"radius\":6,\"share\":0.4,\"status\":\"status/chill\"}",
         ["verb/extra-shots"] = "{\"count\":2,\"spreadDegrees\":15,\"damage\":0.35}",
         ["verb/detonate-deployables"] = "{\"radius\":3}",
+        ["verb/hatch-leeches"] = "{\"count\":2,\"leech\":{\"cap\":4}}",
         ["verb/grant-currency"] = "{\"fraction\":0.1,\"max\":15}",
         ["verb/bounce-hit"] = "{\"range\":4,\"damageShare\":0.4}",
         ["verb/buff"] = "{\"stat\":\"stat/armor\",\"value\":3,\"frames\":180,\"maxStacks\":3,\"key\":\"mutation/x\"}",
@@ -73,6 +74,8 @@ public class ContractTests
         ["delivery/summon"] = "{\"orbitRadius\":1.8}",
         ["delivery/mine"] = "{\"cap\":4}",
         ["delivery/turret"] = "{\"arcs\":3}",
+        ["delivery/leech"] = "{\"cap\":5}",
+        ["delivery/trail"] = "{\"radius\":1.4}",
         ["mechanic/heat-gauge"] = "{\"heatPerWeaponSecond\":0.05,\"ventTicks\":42}",
         ["challenge/boss-kill-with-build"] = "{\"boss\":\"wave/a\",\"set\":\"test-a#2\"}",
     };

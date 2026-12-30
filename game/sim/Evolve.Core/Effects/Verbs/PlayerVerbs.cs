@@ -245,3 +245,28 @@ public sealed class BuffVerb : EffectVerb<BuffParams>
         ctx.BuffPlayer(ctx.Event.Source, p.Key, new Content.ModifierDef { Stat = p.Stat, Op = p.Op, Value = p.Value, Filter = p.Filter }, p.Frames, p.MaxStacks, p.Radius);
     }
 }
+
+public sealed record HatchLeechesParams
+{
+    /// <summary>Leeches per event (fewer when the weapon copy's cap is out or no host is near).</summary>
+    public int Count { get; init; } = 1;
+    public Weapons.LeechParams Leech { get; init; } = new();
+}
+
+/// <summary><c>verb/hatch-leeches</c>: leeches come out where the event happened and jump on enemies nearby (Parasite, on a kill).</summary>
+public sealed class HatchLeechesVerb : EffectVerb<HatchLeechesParams>
+{
+    public override string Id => "verb/hatch-leeches";
+
+    protected override void Validate(HatchLeechesParams p, ParamValidation v)
+    {
+        if (p.Count is < 1 or > 6) v.Error("count", "must be 1-6");
+        p.Leech.Check(v, "leech.");
+    }
+
+    protected override void Execute(HatchLeechesParams p, IEffectContext ctx)
+    {
+        int n = ctx.HatchLeeches(p.Count, p.Leech);
+        if (ctx.LogEnabled) ctx.Log($"hatched {n}");
+    }
+}

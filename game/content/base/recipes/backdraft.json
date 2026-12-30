@@ -1,0 +1,9 @@
+{
+  "id": "recipe/backdraft",
+  "parents": [
+    "weapon/plasma-cutter",
+    "weapon/fumigator"
+  ],
+  "result": "weapon/backdraft",
+  "notes": "Spec: docs/design/content/evolved/backdraft.md (Q-210)."
+}

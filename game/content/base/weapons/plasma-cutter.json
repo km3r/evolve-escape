@@ -41,7 +41,7 @@
     }
   ],
   "fusesWith": [
-    "weapon/auto-shotgun"
+    "weapon/auto-shotgun", "weapon/fumigator"
   ],
   "price": 14
 }

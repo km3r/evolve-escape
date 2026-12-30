@@ -370,6 +370,12 @@ public static class PluginContracts
             (x, y) = (0f, 0f);
             return true;
         }
+        public bool Leech(Weapons.LeechParams leech, float x, float y, float range)
+        {
+            if (enemies) Calls.Add($"{Tick} leech {x:0.##} {leech.Cap}");
+            return enemies;
+        }
+        public void Fuse(float x, float y, int ticks, float burstRadius, string? kind = null) => Calls.Add($"{Tick} fuse {x:0.##} {ticks}");
         public void FaceTurret(float dirX, float dirY, string? kind = null) => Calls.Add($"{Tick} face {dirX:0.##} {dirY:0.##}");
         public void Marker(float x, float y) => Calls.Add($"{Tick} marker {x:0.##} {y:0.##}");
         public int LastHitTick(int key) => _memory.TryGetValue(key, out int t) ? t : int.MinValue / 2;
@@ -629,6 +635,11 @@ public static class PluginContracts
             return 0;
         }
 
+        public int HatchLeeches(int count, Weapons.LeechParams leech)
+        {
+            Calls.Add($"hatch {count} {leech.Cap}");
+            return count;
+        }
         public int DetonateDeployables(float radius, bool onlyArmed)
         {
             Calls.Add($"detonate {radius} {onlyArmed}");

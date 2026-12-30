@@ -2655,6 +2655,13 @@ public sealed partial class World
             return setUpTicks <= 0;
         }
 
+        public bool Leech(Weapons.LeechParams leech, float x, float y, float range) => world.LaunchLeech(Owner, _slot, Weapon, leech, x, y, range);
+
+        public void Fuse(float x, float y, int ticks, float burstRadius, string? kind = null) => world._deployables.Add(new DeployableState
+        {
+            Kind = world.DeployKind(kind, Weapons.FuseDeployable.BehaviourId), Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, Duration = ticks, BurstRadius = burstRadius, Aimed = ByHand,
+        });
+
         public void FaceTurret(float dirX, float dirY, string? kind = null)
         {
             int k = world.DeployKind(kind, Weapons.TurretDeployable.BehaviourId), found = world._deployables.FindCopy(k, Owner * 8 + _slot);
@@ -3853,6 +3860,7 @@ public sealed partial class World
 
         public int ExtraShots(int count, float spreadDegrees, float share) => _world.ExtraShots(_current, count, spreadDegrees, share);
 
+        public int HatchLeeches(int count, Weapons.LeechParams leech) => _world.HatchLeeches(_current, count, leech);
         public int DetonateDeployables(float radius, bool onlyArmed) => _world.DetonateDeployables(_current, radius, onlyArmed);
 
         public int SeekHits(int count, float radius, float share, string? statusId, int stacks) =>

@@ -1,0 +1,9 @@
+{
+  "id": "recipe/leech-nest",
+  "parents": [
+    "weapon/leech-swarm",
+    "weapon/auto-turret"
+  ],
+  "result": "weapon/leech-nest",
+  "notes": "Spec: docs/design/content/evolved/leech-nest.md (Q-210)."
+}

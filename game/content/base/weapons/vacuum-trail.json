@@ -1,0 +1,29 @@
+{
+  "id": "weapon/vacuum-trail",
+  "display": "Vacuum trail",
+  "notes": "Auto part of weapon/vacuum: about a T1 Fumigator with a wider trail.",
+  "tags": [
+    "mode:hybrid",
+    "family:tech",
+    "delivery:area",
+    "element:toxic",
+    "tier:evolved"
+  ],
+  "part": true,
+  "inShop": false,
+  "stats": {
+    "damage": 7,
+    "attacksPerSecond": 2.5,
+    "range": 9,
+    "procCoefficient": 0.2
+  },
+  "delivery": {
+    "use": "delivery/trail",
+    "params": {
+      "radius": 1.6,
+      "seconds": 4,
+      "damagePerTick": 7,
+      "cap": 10
+    }
+  }
+}

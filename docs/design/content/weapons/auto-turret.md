@@ -38,7 +38,7 @@ Measured: `docs/balance/2026-12-29-weapon-batch-2.md`.
 ## Upgrade hooks
 - Scales with damage, tech damage, attack speed, range.
 - No element of its own, so a fill serum gives it one.
-- **Fusions:** Tesla Coil → Tesla Tower. A second partner comes in batch 3.
+- **Fusions:** Tesla Coil → Tesla Tower, Leech Swarm → Leech Nest.
 
 ## Co-op
 1P: covers the way you came. 2–4P: a turret by the revive marker covers whoever is reviving; its ring shows whose it is. Up to 16 can stand at once.

@@ -21,6 +21,8 @@ public struct DeployableState
     public float X, Y;
     /// <summary>Where it started (a lob's throw point); a turret: the way it faces, for drawing only.</summary>
     public float FromX, FromY;
+    /// <summary>The enemy it is on or flying at (leeches), -1 = none.</summary>
+    public int Target;
     /// <summary>Ticks since it started, and how long its flight takes (lobs).</summary>
     public int Elapsed, Duration;
     /// <summary>Ticks until it is live (mines).</summary>

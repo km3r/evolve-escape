@@ -432,6 +432,15 @@ public sealed partial class WorldView
                 node = _zoneNodes[z.Id] = z.Radius > 0f
                     ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
                     : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+                // A trail is many clouds on top of each other: each one fainter, so enemies and warnings stay readable.
+                // Someone standing still piles them on one spot: each new one there fainter still.
+                if (z.Weapon >= 0 && _content.WeaponDelivery(z.Weapon).Params is Evolve.Core.Weapons.TrailParams)
+                {
+                    int under = 1;
+                    foreach (ZoneState o in w.Zones)
+                        if (o.Id < z.Id && o.Owner == z.Owner && o.Weapon == z.Weapon && MathF.Abs(o.X - z.X) + MathF.Abs(o.Y - z.Y) < 0.6f) under++;
+                    ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("strength", 0.5f / under);
+                }
                 if (_stripeZones.TryGetValue(z.Id, out int kind))
                 {
                     ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("style", 1);
@@ -650,7 +659,8 @@ public sealed partial class WorldView
             if (e.Type == SimEventType.Attack)
             {
                 Color core = e.Weapon >= 0 ? Core(e.Owner, e.Weapon) : Colors.White;
-                if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
+                if ((e.Flags & SimEventFlags.Gather) != 0) DrawWell(e, core);
+                else if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
                 else AddAttackStreak(w, e, core); // beam, bolt or bar in the weapon's look; a cone as its wedge (G6)
                 continue;
             }

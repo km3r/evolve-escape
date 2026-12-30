@@ -82,6 +82,51 @@ public sealed partial class World
         return false;
     }
 
+    /// <summary>The enemy a leech should go for: fewest leeches of its copy, then nearest, then lowest index; -1 if none is in sight.</summary>
+    private int LeechHost(int kind, int copyKey, float x, float y, float range)
+    {
+        int best = -1, bestLoad = int.MaxValue;
+        float bestD2 = 0f;
+        ReadOnlySpan<DeployableState> leeches = _deployables.Of(kind);
+        for (int i = 0; i < _enemies.Count; i++)
+        {
+            EnemyState e = _enemies[i];
+            float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy;
+            if (e.Dead || e.Away || d2 > range * range) continue;
+            int load = 0;
+            foreach (DeployableState l in leeches)
+                if (l.Target == e.Id && l.CopyKey == copyKey) load++;
+            if (load > bestLoad || (load == bestLoad && d2 >= bestD2) || !_arena.ShotClear(x, y, e.X, e.Y)) continue;
+            (best, bestLoad, bestD2) = (e.Id, load, d2);
+        }
+        return best;
+    }
+
+    /// <summary>One leech of a weapon copy, from (x, y) at an enemy in range. False with none in range or the copy's cap out.</summary>
+    private bool LaunchLeech(int owner, int slot, int weapon, Weapons.LeechParams p, float x, float y, float range)
+    {
+        int kind = DeployKind(p.Kind, Weapons.LeechDeployable.BehaviourId), copy = owner * 8 + slot, have = 0;
+        foreach (DeployableState l in _deployables.Of(kind))
+            if (l.CopyKey == copy) have++;
+        if (have >= p.Cap) return false;
+        int host = LeechHost(kind, copy, x, y, range);
+        if (host < 0) return false;
+        EnemyState e = _enemies[_enemyIndexById[host]];
+        var d = new DeployableState { Kind = kind, Owner = owner, Slot = slot, Weapon = weapon, X = x, Y = y, Data = p, Life = (int)MathF.Round(p.LifeSeconds * SimConstants.TickRate) };
+        Weapons.LeechDeployable.Jump(ref d, host, e.X, e.Y);
+        _deployables.Add(d);
+        return true;
+    }
+
+    /// <summary>verb/hatch-leeches: leeches of the event's weapon from where the event happened. Returns how many came out.</summary>
+    internal int HatchLeeches(in EffectEvent cause, int count, Weapons.LeechParams p)
+    {
+        if (cause.Source < 0 || cause.Weapon < 0) return 0;
+        int slot = LoadoutSlotOf(cause.Source, cause.Slot, cause.Weapon), n = 0;
+        while (slot >= 0 && n < count && LaunchLeech(cause.Source, slot, cause.Weapon, p, cause.X, cause.Y, p.HopRange)) n++;
+        return n;
+    }
+
     /// <summary>The world as deployable behaviours see it.</summary>
     private sealed class DeployRunner(World world) : Weapons.IDeployableContext
     {
@@ -108,6 +153,44 @@ public sealed partial class World
 
         public void Cloud(in DeployableState d, float x, float y, float radius, float seconds, float damagePerTick, int cap) =>
             world.AddWeaponZone(d.Owner, d.Weapon, x, y, radius, seconds, damagePerTick * world.TierDamage(d.Owner, d.Slot), cap, d.Slot, d.Aimed);
+
+        public void Gather(in DeployableState d, float x, float y, float radius, float distance)
+        {
+            radius *= world.BlastSize(d.Owner);
+            world._events.Add(new SimEvent(SimEventType.Attack, d.Owner, -1, x, y, -radius, d.Weapon, x, y, Flags: SimEventFlags.Gather | (d.Aimed ? SimEventFlags.ByHand : 0)));
+            var pack = new List<(float D2, int Index)>();
+            for (int i = 0; i < world._enemies.Count; i++)
+            {
+                EnemyState e = world._enemies[i];
+                float dx = e.X - x, dy = e.Y - y, d2 = dx * dx + dy * dy, reach = radius + world.EnemyRadius(e);
+                if (!e.Away && d2 <= reach * reach && world._arena.ShotClear(x, y, e.X, e.Y)) pack.Add((d2, i));
+            }
+            pack.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Index.CompareTo(b.Index));
+            // The nearest goes to the middle, the rest around it with room for their bodies: all on one point would push
+            // each other out again at once, further apart than they were.
+            float filled = 0f;
+            foreach ((_, int i) in pack)
+            {
+                world.PullEnemy(i, x, y, distance, SimMath.Sqrt(filled / 0.6f));
+                float r = world.EnemyRadius(world._enemies[i]);
+                filled += r * r;
+            }
+        }
+
+        public bool EnemyAt(int enemyId, out float x, out float y)
+        {
+            bool there = world._enemyIndexById.TryGetValue(enemyId, out int i) && !world._enemies[i].Dead && !world._enemies[i].Away;
+            (x, y) = there ? (world._enemies[i].X, world._enemies[i].Y) : (0f, 0f);
+            return there;
+        }
+
+        public int LeechHost(in DeployableState d, float x, float y, float range) => world.LeechHost(d.Kind, d.CopyKey, x, y, range);
+
+        public void Bite(in DeployableState d, int enemyId, float damageScale)
+        {
+            if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return;
+            world.HitEnemyAt(i, d.Owner, d.Weapon, false, damageScale * world.TierDamage(d.Owner, d.Slot), 0, world._enemies[i].X, world._enemies[i].Y);
+        }
 
         public (float X, float Y) Resolve(float x, float y, float margin) => world._arena.Resolve(x, y, margin);
     }

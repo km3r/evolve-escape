@@ -74,7 +74,7 @@ Fires its auto part all the time (no fallback penalty). Aiming **adds** the aime
 | Thrown / knocked enemies | Gravity Gun throws, Sledge lanes and similar effects **damage the enemies they hit**, credited to the player (it's a player effect, not an enemy attack; `enemies.md`) |
 
 ## Roster and fusion plan to 1.0 (Status: Proposed · 2026-12-29 · Q-210)
-**Batches 1 and 2 are built** (user 2026-12-29: "Build batch 1", "Work on next batch"): 21 base weapons, 19 fusions. Measurements: `docs/balance/2026-12-29-weapon-batch-1.md` and `-2.md`. Batch 3 is a proposal.
+**All three batches are built** (user 2026-12-29: "Build batch 1", "Work on next batch", "Start batch 3"): 24 base weapons and 24 fusions, the 1.0 minimum. Measurements: `docs/balance/2026-12-29-weapon-batch-1.md`, `-2.md` and `-3.md`. The designs still wait for a playtest and the user's approval.
 
 From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). Built and measured one batch at a time; the user approves each batch first. Names are working titles. The rest of the 30-weapon slate below stays for updates after 1.0.
 
@@ -106,14 +106,14 @@ From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). 
 | 2 | **Viper** | Security SMG + Needle Gun | auto | toxic | fans of piercing needles |
 | 3 | **Storm Well** | Eel Lash + Gravity Gun | aimed | shock | pulls a pack into a ball, then lightning runs through it |
 | 3 | **Vacuum** | Gravity Gun + Fumigator | hybrid | toxic | gas trail always; you pull enemies into it |
-| 3 | **Backdraft** | Plasma Cutter + Fumigator | auto | toxic + thermal | the trail you leave catches fire (Combust) |
+| 3 | **Backdraft** | Plasma Cutter + Fumigator | auto | toxic + thermal | the trail you leave blows up behind you (Combust) |
 | 3 | **Parasite** | Leech Swarm + Needle Gun | auto | toxic | what the needles kill hatches leeches |
 | 3 | **Leech Nest** | Leech Swarm + Auto-Turret | auto | — | a planted nest that keeps hatching leeches |
 
 ### Coverage at 24 and 24
 | Check | Result |
 |---|---|
-| Partners | every base weapon has exactly 2 (after batch 2, all but Eel Lash, Plasma Cutter, Auto-Turret and Needle Gun) |
+| Partners | every base weapon has exactly 2 (a test checks it) |
 | Families | firearm 7 · melee 6 · bio 5 · tech 6 |
 | Modes (base) | 14 auto / 10 aimed |
 | Modes (Evolved) | 11 auto / 7 aimed / 6 hybrid (a quarter; guideline: a third or fewer) |

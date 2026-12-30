@@ -91,6 +91,15 @@ public interface IWeaponContext
     /// </summary>
     bool Turret(float leash, int setUpTicks, string? kind, out float x, out float y);
 
+    /// <summary>
+    /// Send a leech (a <c>deploy/leech</c> kind) from (<paramref name="x"/>, <paramref name="y"/>) at the enemy within
+    /// <paramref name="range"/> that carries the fewest of this copy's leeches. False with no enemy, or with its cap out.
+    /// </summary>
+    bool Leech(LeechParams leech, float x, float y, float range);
+
+    /// <summary>A charge on the floor (a <c>deploy/fuse</c> kind) that bursts after <paramref name="ticks"/>, whoever is near.</summary>
+    void Fuse(float x, float y, int ticks, float burstRadius, string? kind = null);
+
     /// <summary>Turn the turret to face a direction (presentation; the shot itself is <see cref="Projectile"/> or <see cref="HitEnemy"/>).</summary>
     void FaceTurret(float dirX, float dirY, string? kind = null);
 
@@ -224,6 +233,10 @@ public sealed record LobParams
     public float CloudSeconds { get; init; } = 3.5f;
     public float CloudDamagePerTick { get; init; } = 4f;
     public int CloudCap { get; init; } = 3;
+    /// <summary>Hand-aimed: where it lands, every enemy within this is dragged toward the middle before the burst (Gravity Gun). 0 = none.</summary>
+    public float GatherRadius { get; init; }
+    /// <summary>The most units it drags one; the push rules hold (elites half, bosses and anchored enemies stay).</summary>
+    public float Gather { get; init; } = 4f;
     /// <summary>
     /// N1 Issue 23: on fallback the target must be in line of sight (the clear-shot test); lob over cover is a hand
     /// effect. False = keep lobbing at the fallback lock after it moves behind cover.
@@ -241,6 +254,8 @@ public sealed class LobDelivery : WeaponDelivery<LobParams>
     protected override void Validate(LobParams p, ParamValidation v)
     {
         if (!v.HasDeployable(p.Kind, LobDeployable.BehaviourId)) v.Error("kind", $"'{p.Kind}' is not a {LobDeployable.BehaviourId} kind (registries/deployables.json)");
+        if (p.GatherRadius is not (>= 0f and <= 10f)) v.Error("gatherRadius", "must be 0-10");
+        if (p.Gather is not (>= 0f and <= 12f)) v.Error("gather", "must be 0-12");
     }
 
     protected override bool Fire(LobParams p, IWeaponContext ctx)
@@ -278,7 +293,8 @@ public sealed class LobDelivery : WeaponDelivery<LobParams>
         else if (!ctx.NearestEnemy(ctx.Range, out _, out tx, out ty)) return false;
         bool core = ctx.ByHand && p.CoreRadius > 0f;
         ctx.Lob(tx, ty, p.Speed, new LobLanding(p.BurstRadius, 1f, core ? p.CoreRadius : 0f, core ? p.CoreExtraStacks : 0,
-                                                 p.CloudRadius, p.CloudSeconds, p.CloudDamagePerTick, p.CloudCap), p.Kind);
+                                                 p.CloudRadius, p.CloudSeconds, p.CloudDamagePerTick, p.CloudCap,
+                                                 ctx.ByHand ? p.GatherRadius : 0f, p.Gather), p.Kind);
         return true;
     }
 }
@@ -506,6 +522,8 @@ public sealed record TurretParams
     public int SetUpTicks { get; init; } = 30;
     /// <summary>0 = it shoots at the nearest enemy; otherwise it zaps this many of the nearest at once (Tesla Tower).</summary>
     public int Arcs { get; init; }
+    /// <summary>Set: it sends leeches instead of shooting (Leech Nest).</summary>
+    public LeechParams? Hatch { get; init; }
     /// <summary>Extra enemies each of its shots passes through.</summary>
     public int Pierce { get; init; }
     /// <summary>The deployable kind it plants: any <c>deploy/turret</c> kind.</summary>
@@ -526,12 +544,14 @@ public sealed class TurretDelivery : WeaponDelivery<TurretParams>
         if (p.SetUpTicks < 0) v.Error("setUpTicks", "must be >= 0");
         if (p.Arcs is < 0 or > 12) v.Error("arcs", "must be 0-12");
         if (p.Pierce < 0) v.Error("pierce", "must be >= 0");
+        p.Hatch?.Check(v, "hatch.");
         if (!v.HasDeployable(p.Kind, TurretDeployable.BehaviourId)) v.Error("kind", $"'{p.Kind}' is not a {TurretDeployable.BehaviourId} kind (registries/deployables.json)");
     }
 
     protected override bool Fire(TurretParams p, IWeaponContext ctx)
     {
         if (!ctx.Turret(p.Leash, p.SetUpTicks, p.Kind, out float x, out float y)) return false;
+        if (p.Hatch != null) return ctx.Leech(p.Hatch, x, y, ctx.Range);
         IReadOnlyList<int> near = ctx.NearestEnemies(x, y, ctx.Range, Math.Max(1, p.Arcs));
         if (near.Count == 0) return false;
         (float ex, float ey) = ctx.EnemyPosition(near[0]);
@@ -545,4 +565,76 @@ public sealed class TurretDelivery : WeaponDelivery<TurretParams>
     }
 
     protected override void Tick(TurretParams p, IWeaponContext ctx) => ctx.Turret(p.Leash, p.SetUpTicks, p.Kind, out _, out _); // plant it, or follow the owner
+}
+
+/// <summary>One leech: how long it lives, how often it bites and how far it jumps (Leech Swarm, Leech Nest, Parasite).</summary>
+public sealed record LeechParams
+{
+    public int BiteTicks { get; init; } = 30;
+    /// <summary>A bite's share of the weapon's damage (Parasite's leeches bite harder than its needles).</summary>
+    public float DamageScale { get; init; } = 1f;
+    public float LifeSeconds { get; init; } = 4f;
+    /// <summary>When its host dies it jumps to another enemy within this, or waits on the floor for one.</summary>
+    public float HopRange { get; init; } = 4f;
+    public float Speed { get; init; } = 12f;
+    /// <summary>The most of them one weapon copy has out.</summary>
+    public int Cap { get; init; } = 8;
+    /// <summary>The deployable kind: any <c>deploy/leech</c> kind.</summary>
+    public string Kind { get; init; } = "deployable/leech";
+
+    internal void Check(ParamValidation v, string at = "")
+    {
+        if (BiteTicks < 6) v.Error(at + "biteTicks", "must be >= 6");
+        if (!(DamageScale > 0f)) v.Error(at + "damageScale", "must be > 0");
+        if (!(LifeSeconds > 0f)) v.Error(at + "lifeSeconds", "must be > 0");
+        if (HopRange < 0f) v.Error(at + "hopRange", "must be >= 0");
+        if (!(Speed > 0f)) v.Error(at + "speed", "must be > 0");
+        if (Cap is < 1 or > 16) v.Error(at + "cap", "must be 1-16");
+        if (!v.HasDeployable(Kind, LeechDeployable.BehaviourId)) v.Error(at + "kind", $"'{Kind}' is not a {LeechDeployable.BehaviourId} kind (registries/deployables.json)");
+    }
+}
+
+/// <summary><c>delivery/leech</c> (Leech Swarm): each shot is a leech that jumps on an enemy in range, bites on its own and moves on when it dies.</summary>
+public sealed class LeechDelivery : WeaponDelivery<LeechParams>
+{
+    public override string Id => "delivery/leech";
+
+    protected override void Validate(LeechParams p, ParamValidation v) => p.Check(v);
+
+    protected override bool Fire(LeechParams p, IWeaponContext ctx) => ctx.Leech(p, ctx.X, ctx.Y, ctx.Range);
+}
+
+public sealed record TrailParams
+{
+    public float Radius { get; init; } = 1.4f;
+    /// <summary>A cloud at the player's feet each shot: how long it stays, its damage per zone tick, and how many one copy keeps.</summary>
+    public float Seconds { get; init; } = 4f;
+    public float DamagePerTick { get; init; } = 4f;
+    public int Cap { get; init; } = 10;
+    /// <summary>Above 0: no cloud but a charge that bursts after this many ticks for the weapon's damage (Backdraft).</summary>
+    public int BurstAfterTicks { get; init; }
+    public string Kind { get; init; } = "deployable/fuse";
+}
+
+/// <summary><c>delivery/trail</c> (Fumigator, Backdraft): leaves something where its owner walks, while an enemy is within its range.</summary>
+public sealed class TrailDelivery : WeaponDelivery<TrailParams>
+{
+    public override string Id => "delivery/trail";
+
+    protected override void Validate(TrailParams p, ParamValidation v)
+    {
+        if (!(p.Radius > 0f)) v.Error("radius", "must be > 0");
+        if (!(p.Seconds > 0f)) v.Error("seconds", "must be > 0");
+        if (p.Cap is < 1 or > 16) v.Error("cap", "must be 1-16");
+        if (p.BurstAfterTicks < 0) v.Error("burstAfterTicks", "must be >= 0");
+        if (p.BurstAfterTicks > 0 && !v.HasDeployable(p.Kind, FuseDeployable.BehaviourId)) v.Error("kind", $"'{p.Kind}' is not a {FuseDeployable.BehaviourId} kind (registries/deployables.json)");
+    }
+
+    protected override bool Fire(TrailParams p, IWeaponContext ctx)
+    {
+        if (!ctx.NearestEnemy(ctx.Range, out _, out _, out _)) return false;
+        if (p.BurstAfterTicks > 0) ctx.Fuse(ctx.X, ctx.Y, p.BurstAfterTicks, p.Radius, p.Kind);
+        else ctx.Zone(ctx.X, ctx.Y, p.Radius, p.Seconds, p.DamagePerTick, p.Cap);
+        return true;
+    }
 }

@@ -1,0 +1,9 @@
+{
+  "id": "recipe/parasite",
+  "parents": [
+    "weapon/leech-swarm",
+    "weapon/needle-gun"
+  ],
+  "result": "weapon/parasite",
+  "notes": "Spec: docs/design/content/evolved/parasite.md (Q-210)."
+}

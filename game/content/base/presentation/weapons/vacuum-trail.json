@@ -1,0 +1,11 @@
+{
+  "id": "weapon/vacuum-trail",
+  "model": "res://art/weapons/evo_vacuum.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "muzzle": "none"
+  },
+  "notes": "Sub-part of vacuum: shares its model."
+}

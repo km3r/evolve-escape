@@ -36,7 +36,7 @@ Measured: `docs/balance/2026-12-29-weapon-batch-1.md`.
 ## Upgrade hooks
 - Scales with damage, melee damage, attack speed. Flat damage bonuses are worth a lot on small, fast hits.
 - Feeds the melee loop (Scar Tissue) faster than any other melee weapon, one target at a time.
-- **Fusion (built):** Auto-Shotgun → Dragon's Breath. A second partner comes in a later batch.
+- **Fusions:** Auto-Shotgun → Dragon's Breath, Fumigator → Backdraft.
 
 ## Co-op
 1–4P: brings burn without aiming, so a Toxic ally gets Combust and a Cryo ally Thermal Shock on whatever it is cutting. Credit goes to the owner.

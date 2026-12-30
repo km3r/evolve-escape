@@ -26,7 +26,7 @@
     }
   },
   "fusesWith": [
-    "weapon/revolver"
+    "weapon/revolver", "weapon/gravity-gun"
   ],
   "price": 17
 }
