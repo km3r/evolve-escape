@@ -2,7 +2,7 @@
   "id": "character/meltdown",
   "display": "Meltdown",
   "role": "role/tank",
-  "rule": "Enemies within 3 m catch fire. Each burning enemy near you gives 1.5 armor (max 9).",
+  "rule": "Enemies within 3 m catch fire. Each burning enemy near you gives 1 armor (max 6).",
   "description": "A walking reactor that never cooled down: get in close and let the room burn.",
   "startingWeapons": [
     "weapon/incinerator"
@@ -53,7 +53,7 @@
     {
       "stat": "stat/armor",
       "op": "flat",
-      "valuePer": 1.5,
+      "valuePer": 1,
       "count": "count/enemies-near",
       "status": "status/burn",
       "max": 6

@@ -19,7 +19,7 @@ Incinerator. More max HP and a little armor. Numbers: `game/content/base/charact
 
 ## Unique rules
 1. **Enemies within 3 m of you catch fire.** Twice a second, a small Thermal hit and 1 Burn. It is a root event, so it can trigger reactions. A ring on the floor shows the reach.
-2. **Each burning enemy near you (6 m) gives 1.5 armor, at most 9.** Whoever set it on fire.
+2. **Each burning enemy near you (6 m) gives 1 armor, at most 6.** (1.5 and 9 until 2026-12-30: alone it won 81% on Hard and on Ascension 3, Baseline 43%. Not measured again yet.) Whoever set it on fire.
 
 Different from Bulwark: Bulwark draws enemies and takes less damage; Meltdown has no Threat and wants to be surrounded.
 

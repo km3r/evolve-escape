@@ -293,15 +293,15 @@ public class PyroToxinTests
         World w = Solo(null, character: "character/meltdown");
         float Armor() => w.PlayerStat(0, C.Stats.Get("stat/armor")).Value;
         Steps(w, 5);
-        float alone = Armor();
+        float alone = Armor(), each = C.Character("character/meltdown").CountModifiers[0].ValuePer;
         int[] near = [.. Enumerable.Range(0, 8).Select(i => w.SpawnEnemy("enemy/snare-vine", 3.5f, i - 4f))];
         w.ApplyStatus(near[3], Burn, 0, 1);
         w.ApplyStatus(near[4], Burn, 0, 1);
         Steps(w, 5);
-        Assert.Equal(alone + 3f, Armor(), 2);
+        Assert.Equal(alone + 2 * each, Armor(), 2);
         foreach (int id in near) w.ApplyStatus(id, Burn, 0, 1);
         Steps(w, 5);
-        Assert.Equal(alone + 9f, Armor(), 2);
+        Assert.Equal(alone + 6 * each, Armor(), 2);
     }
 
     // ---------------------------------------------------------------- load errors

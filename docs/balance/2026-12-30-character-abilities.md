@@ -54,5 +54,5 @@ Four Triages got better: partly the faster revives (82% without them), partly th
 ## Recommended next (user's call)
 | Target | Current | Proposed | Metric that confirms it |
 |---|---|---|---|
-| Meltdown | +25% max HP, up to 9 armor from burning enemies | up to 6 armor (1 per burning enemy) | 55 to 65% alone on Hard and Ascension 3 |
+| Meltdown | +25% max HP, up to 9 armor from burning enemies | **Done 2026-12-30 (user): up to 6 armor**, 1 per burning enemy. Not measured again; do it with the next character sweep | 55 to 65% alone on Hard and Ascension 3 |
 | Sightline | 73% alone on Hard, 57% on Ascension 3 | leave; look again after playtests, bots aim better than people | - |
