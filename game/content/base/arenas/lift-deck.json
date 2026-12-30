@@ -1,9 +1,15 @@
 {
   "id": "arena/lift-deck",
   "display": "Lift Deck",
-  "notes": "docs/design/content/biomes/long-lift.md, build step 1. The corners are cut out round the lift's guide columns (gaps, 5 x 4). The engines come from the objective; the open edge and the girders are step 3.",
+  "notes": "docs/design/content/biomes/long-lift.md. The corners are cut out round the lift's guide columns (gaps, 5 x 4). The engines come from the objective. Open on all sides; two girder strips take turns, clear of every engine layout.",
   "width": 36,
   "depth": 24,
+  "openEdges": [
+    "north",
+    "east",
+    "south",
+    "west"
+  ],
   "obstacles": [
     {
       "x": -15.5,
@@ -208,6 +214,88 @@
           6
         ]
       ]
+    },
+    "clamps": {
+      "points": [
+        [
+          -17,
+          0
+        ],
+        [
+          17,
+          0
+        ],
+        [
+          0,
+          11
+        ],
+        [
+          0,
+          -11
+        ]
+      ]
+    },
+    "hunt": {
+      "points": [
+        [
+          0,
+          9
+        ],
+        [
+          -11,
+          -6.5
+        ],
+        [
+          11,
+          6.5
+        ]
+      ]
+    },
+    "sit": {
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          4.2
+        ],
+        [
+          0,
+          -4.2
+        ]
+      ]
     }
-  }
+  },
+  "features": [
+    {
+      "kind": "feature/girder",
+      "rect": [
+        -7.25,
+        -12,
+        -4.25,
+        12
+      ],
+      "schedule": {
+        "startFrames": 600,
+        "onFrames": 20,
+        "everyFrames": 1440
+      }
+    },
+    {
+      "kind": "feature/girder",
+      "rect": [
+        4.25,
+        -12,
+        7.25,
+        12
+      ],
+      "schedule": {
+        "startFrames": 1320,
+        "onFrames": 20,
+        "everyFrames": 1440
+      }
+    }
+  ]
 }

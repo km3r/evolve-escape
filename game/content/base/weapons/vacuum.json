@@ -1,0 +1,61 @@
+{
+  "id": "weapon/vacuum",
+  "display": "Vacuum",
+  "description": "Leaves gas where you walk. Aimed orbs drag a pack together and gas it on the spot.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/vacuum.md (Q-210). Two-part hybrid: by hand the orb, always the trail (weapon/vacuum-trail).",
+  "tags": [
+    "mode:hybrid",
+    "family:tech",
+    "delivery:area",
+    "element:toxic",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "autoPart": "weapon/vacuum-trail",
+  "stats": {
+    "damage": 23,
+    "attacksPerSecond": 0.9,
+    "range": 10,
+    "procCoefficient": 0.6,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/lob",
+    "params": {
+      "speed": 22,
+      "minRange": 3,
+      "burstRadius": 2.2,
+      "gatherRadius": 5.5,
+      "gather": 5
+    }
+  },
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "cooldownFrames": 40,
+      "cooldownPerWeapon": true,
+      "do": [
+        {
+          "verb": "verb/spawn-zone",
+          "key": "weapon/vacuum",
+          "radius": 2.0,
+          "frames": 210,
+          "damage": 6,
+          "status": "status/corrode",
+          "statusStacks": 1,
+          "proc": 0.2,
+          "cap": 2,
+          "tags": [
+            "family:tech",
+            "delivery:area",
+            "element:toxic"
+          ],
+          "scalesWithWeapon": true
+        }
+      ]
+    }
+  ]
+}

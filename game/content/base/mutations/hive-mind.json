@@ -1,7 +1,7 @@
 {
   "id": "mutation/hive-mind",
   "display": "Hive Mind",
-  "description": "Drones: +40% damage. Small drones attack what you hit by hand.",
+  "description": "Drones and leeches: +40% damage. Small drones attack what you hit by hand.",
   "kind": "implant",
   "strain": "strain:hive",
   "slot": "slot:head",
@@ -30,7 +30,7 @@
     }
   ],
   "mk2": {
-    "description": "Drones: +60% damage. Small drones attack what you hit by hand.",
+    "description": "Drones and leeches: +60% damage. Small drones attack what you hit by hand.",
     "modifiers": [
       {
         "stat": "stat/damage",

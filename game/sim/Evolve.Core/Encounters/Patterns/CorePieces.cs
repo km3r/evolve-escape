@@ -134,6 +134,8 @@ public sealed record RamChargeParams
     public float ProbeRadius { get; init; } = 0.7f;
     /// <summary>A lane shorter than <c>maxLength</c> − this ended at a wall.</summary>
     public float WallTolerance { get; init; } = 0.1f;
+    /// <summary>The lane also ends where the body would stop at something low (an engine, a hole), which shots pass over.</summary>
+    public bool StopsAtLow { get; init; }
 }
 
 /// <summary>
@@ -184,6 +186,7 @@ public sealed class RamChargePiece : PatternPiece<RamChargeParams>, IPatternPiec
         s.F0 = d > 1e-4f ? (px - ctx.X) / d : 1f;
         s.F1 = d > 1e-4f ? (py - ctx.Y) / d : 0f;
         s.F2 = MathF.Max(1f, ctx.RayLength(s.F0, s.F1, p.MaxLength) - ctx.Radius);
+        if (p.StopsAtLow) s.F2 = MathF.Max(1f, ctx.BodyReach(s.F0, s.F1, s.F2));
         s.Tel0 = ctx.BeginTelegraph(TelegraphShape.Line, s.F0, s.F1, s.F2, p.Width, windup);
         s.Links = links;
         s.Stage = Windup;

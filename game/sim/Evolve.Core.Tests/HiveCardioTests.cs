@@ -12,7 +12,7 @@ public class HiveCardioTests
     private const string Vine = "enemy/snare-vine"; // never moves
     private static readonly PlayerCommand[] Idle = new PlayerCommand[SimConstants.MaxPlayers];
     private static ContentSet C => TestContent.Base;
-    private static readonly int Small = C.DeployableIndex("deployable/small-drone"), Turret = C.DeployableIndex("deployable/turret");
+    private static readonly int Small = C.DeployableIndex("deployable/small-drone"), Turret = C.DeployableIndex("deployable/pod-turret");
 
     /// <summary>Players in the middle of an arena with a weapon that never hits anything here.</summary>
     private static World Solo(string? mutation = null, string weapon = "weapon/cryo-mine-layer", string? character = null, int players = 1, bool god = true)

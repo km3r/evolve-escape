@@ -4,6 +4,6 @@
   "tags": ["mode:auto", "family:tech", "delivery:area", "effect:aura", "element:shock", "tier:1"],
   "stats": { "damage": 6, "attacksPerSecond": 2, "range": 3.8, "procCoefficient": 0.35 },
   "delivery": { "use": "delivery/aura", "params": { "arcs": 3 } },
-  "fusesWith": ["weapon/railgun"],
+  "fusesWith": ["weapon/railgun", "weapon/auto-turret"],
   "price": 16
 }

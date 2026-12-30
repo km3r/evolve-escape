@@ -1,0 +1,61 @@
+{
+  "id": "weapon/storm-well",
+  "display": "Storm Well",
+  "description": "A storm in an orb. Hand-aimed, it drags the pack together and leaves lightning in the middle.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/storm-well.md (Q-210). ",
+  "tags": [
+    "mode:aimed",
+    "family:tech",
+    "family:bio",
+    "delivery:area",
+    "element:shock",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 32,
+    "attacksPerSecond": 0.9,
+    "range": 10,
+    "procCoefficient": 0.6,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/lob",
+    "params": {
+      "speed": 22,
+      "minRange": 3,
+      "burstRadius": 2.2,
+      "gatherRadius": 5.5,
+      "gather": 5
+    }
+  },
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "cooldownFrames": 40,
+      "cooldownPerWeapon": true,
+      "do": [
+        {
+          "verb": "verb/spawn-zone",
+          "key": "weapon/storm-well",
+          "radius": 2.0,
+          "frames": 120,
+          "damage": 7,
+          "status": "status/jolt",
+          "statusStacks": 1,
+          "proc": 0.2,
+          "cap": 2,
+          "tags": [
+            "family:tech",
+            "delivery:area",
+            "element:shock"
+          ],
+          "scalesWithWeapon": true
+        }
+      ]
+    }
+  ]
+}

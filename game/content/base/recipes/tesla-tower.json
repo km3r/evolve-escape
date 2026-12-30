@@ -1,0 +1,9 @@
+{
+  "id": "recipe/tesla-tower",
+  "parents": [
+    "weapon/tesla-coil",
+    "weapon/auto-turret"
+  ],
+  "result": "weapon/tesla-tower",
+  "notes": "Spec: docs/design/content/evolved/tesla-tower.md (Q-210)."
+}

@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Evolve.Core.Content;
 using Evolve.Core.Effects;
 using Evolve.Core.Effects.Verbs;
+using Evolve.Core.Encounters;
 using Evolve.Core.Encounters.Patterns;
 
 namespace Evolve.Core.Simulation;
@@ -119,6 +121,42 @@ public sealed partial class World
         public bool BigAttacksTaken => world.BigAttacksTaken(Me.Id);
         public bool InOtherBossLane(float x, float y) => world.InOtherBossLane(Me.Id, x, y);
 
+        public float Hp => Me.Hp;
+        public float MaxHp => Me.MaxHp;
+        public IReadOnlyList<ObjectiveArea> FeaturesOn(string kind) => world.FeatureAreas(kind, warned: false);
+
+        public float BodyReach(float dirX, float dirY, float max)
+        {
+            float r = world.EnemyRadius(Me), pad = r - 0.15f; // it may stand against something already
+            for (float at = 0.25f; at < max + 0.25f; at += 0.25f)
+            {
+                float d = MathF.Min(at, max), x = Me.X + dirX * d, y = Me.Y + dirY * d;
+                if (!world._arena.InBounds(x, y, pad) || world._arena.Blocked(x, y, pad)) return d - 0.25f;
+            }
+            return max;
+        }
+
+        public void MoveToPoint(float x, float y)
+        {
+            if (!world.WideWay(Me.X, Me.Y, x, y, world.EnemyRadius(Me), out float dx, out float dy) && world._flow.Direction(Me.X, Me.Y) is var narrow && narrow != default) (dx, dy) = narrow;
+            MoveDirection(dx, dy, world._content.EnemyList[Me.Def].Stats.MoveSpeed);
+        }
+
+        public float Hurt => Me.MaxHp - Me.Hp + (Me.Pattern?.Shrugged ?? 0f);
+        public bool SittingOut => world._bossGroup != null && world.SitsOut(Me);
+        public bool Away => Me.Under;
+        public bool AloneInFight => world._bossGroup != null && world.AloneInFight(Me);
+        public void SlideTo(float x, float y) => (Me.X, Me.Y) = (x, y);
+        public void Place(float x, float y) => (Me.X, Me.Y, Me.PrevX, Me.PrevY) = (x, y, x, y);
+
+        public bool HookTarget(float range, int maxHeld, out float x, out float y, out bool dashReady) => world.HookTarget(Me, range, maxHeld, out x, out y, out dashReady);
+        public int HookPlayer(int telegraph, float radius, float reelSpeed, int ticks, int immuneTicks) => world.HookPlayer(Me, telegraph, radius, reelSpeed, ticks, immuneTicks);
+        public bool Holds(int slot) => slot >= 0 && world._leash[slot] is PlayerLeash l && l.EnemyId == Me.Id;
+        public void Free(int slot) { if (Holds(slot)) world.EndLeash(slot); }
+        public bool SomeoneLeashed => world.SomeoneLeashed;
+
+        public void PlayCue(string id, float value) => world.RaiseCue(world._content.CueIndex(id), -1, Me.Id, Me.X, Me.Y, value);
+
         public bool TelegraphAlive(int telegraph) => telegraph >= 0 && world.TelegraphIndex(telegraph) >= 0;
 
         public (float X, float Y) Facing
@@ -182,11 +220,12 @@ public sealed partial class World
         public int DamageArea(float x, float y, in AreaHit area) => throw PlayerOnly();
         public int SeekHits(int count, float radius, float share, string? statusId, int stacks) => throw PlayerOnly();
         public int ExtraShots(int count, float spreadDegrees, float share) => throw PlayerOnly();
+        public int HatchLeeches(int count, Weapons.LeechParams leech) => throw PlayerOnly();
         public int DetonateDeployables(float radius, bool onlyArmed) => throw PlayerOnly();
         public void SpawnZone(float x, float y, in ZoneSpawn zone) => throw PlayerOnly();
         public int PlayerCurrency(int slot) => 0;
         public void GrantCurrency(int slot, int amount) => throw PlayerOnly();
-        public bool BounceHit(float range, float share) => throw PlayerOnly();
+        public bool BounceHit(float range, float share, int jumps = 1, float drag = 0f) => throw PlayerOnly();
         public void BuffPlayer(int slot, string key, ModifierDef modifier, int frames, int maxStacks, float radius = 0f) => throw PlayerOnly();
     }
 }

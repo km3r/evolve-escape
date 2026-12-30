@@ -27,6 +27,7 @@ public static class BotInput
             float best = float.MaxValue, ex = 0f, ey = 0f;
             foreach (EnemyState e in enemies)
             {
+                if (e.Under && world.InBossGroup(e.Id)) continue; // a part of a boss that is over the side
                 if (World.ShellShut(e)) continue; // a closed shell (the Lockdown AI's core) can't be hurt
                 float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
                 if (d2 < best)
@@ -36,7 +37,7 @@ public static class BotInput
                     ey = e.Y;
                 }
             }
-            bool last = BotLink.LastOne(world, px, py, ref best, ref ex, ref ey); // a linked fight's window: finish the boss that's left
+            bool last = BotLink.LastOne(world, px, py, ref best, ref ex, ref ey) || BotLink.Part(world, px, py, ref best, ref ex, ref ey); // a linked fight's window: finish the boss that's left
             bool guard = !last && BotGuard.AtTheEngine(world, px, py, ref best, ref ex, ref ey); // someone is cutting the engine
             if (best == float.MaxValue)
             {
@@ -68,14 +69,17 @@ public static class BotInput
             }
             else if (d < range * prof.StandoffNear) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
+            if (range < 4f && !guard && !last && BotGuard.ToTheRail(world, px, py, d) is (float rx, float ry) && (rx != 0f || ry != 0f)) commands[p] = new PlayerCommand(rx, ry, aimX, aimY, 0u);
             HoldZone(world, p, px, py, commands);
             (float enemyAimX, float enemyAimY) = (commands[p].AimX, commands[p].AimY);
             PushObjectives(world, p, px, py, range, commands);
             AimAtObjective(world, p, px, py, commands);
+            BotGuard.AtADockedBoss(world, p, px, py, range, commands);
             if (prof.IsPerfect)
             {
                 GoRevive(world, p, px, py, commands);
                 DodgeBeams(world, p, px, py, commands, prof);
+                BotLink.OffTheLeash(world, p, commands, prof);
                 commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
                 continue;
             }
@@ -85,6 +89,7 @@ public static class BotInput
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
             commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
             if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
+            BotLink.OffTheLeash(world, p, commands, prof);
             commands[p] = BotFloor.StayDry(world, p, commands[p], prof);
         }
     }
@@ -191,6 +196,7 @@ public static class BotInput
             float hw = world.Arena.HalfWidth, hd = world.Arena.HalfDepth;
             if (hw > 4f) score += MathF.Max(0f, MathF.Abs(fx) - (hw - 3f)) * 0.3f;
             if (hd > 4f) score += MathF.Max(0f, MathF.Abs(fy) - (hd - 3f)) * 0.3f;
+            score += BotGuard.OffTheRing(world, px, py, fx, fy);
             if (score < bestScore) { bestScore = score; bx = dx; by = dy; }
         }
         return (bx, by);
@@ -334,7 +340,7 @@ public static class BotInput
         IReadOnlyList<Encounters.ObjectiveZone> zones = world.ObjectiveZones;
         if (zones.Count == 0) return;
         var open = new List<Encounters.ObjectiveZone>();
-        foreach (Encounters.ObjectiveZone z in zones) if (z.Goal) open.Add(z);
+        foreach (Encounters.ObjectiveZone z in zones) if (z.Goal && BotGuard.GoesToRestart(world, px, py, z.X, z.Y)) open.Add(z);
         if (open.Count == 0) return;
         Encounters.ObjectiveZone zone = open[p % open.Count];
         float dx = zone.X - px, dy = zone.Y - py, d = SimMath.Sqrt(dx * dx + dy * dy);

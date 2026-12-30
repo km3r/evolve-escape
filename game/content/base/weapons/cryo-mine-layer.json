@@ -5,6 +5,6 @@
   "tags": ["mode:auto", "family:tech", "delivery:deployable", "element:cryo", "tier:1"],
   "stats": { "damage": 14, "attacksPerSecond": 0.7, "range": 7, "procCoefficient": 0.8, "statusStacks": 2 },
   "delivery": { "use": "delivery/mine", "params": { "armTicks": 30, "triggerRadius": 0.8, "burstRadius": 1.6, "cap": 4 } },
-  "fusesWith": ["weapon/flare-pistol"],
+  "fusesWith": ["weapon/flare-pistol", "weapon/frost-harpoon"],
   "price": 15
 }

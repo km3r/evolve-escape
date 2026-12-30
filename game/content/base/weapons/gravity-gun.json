@@ -1,0 +1,34 @@
+{
+  "id": "weapon/gravity-gun",
+  "display": "Gravity Gun",
+  "short": "Gravity",
+  "description": "Lobs a crushing orb. Hand-aimed, it drags the whole pack into one ball first.",
+  "notes": "Spec: docs/design/content/weapons/gravity-gun.md (Q-210). The drag needs the hand (Q-165 b).",
+  "tags": [
+    "mode:aimed",
+    "family:tech",
+    "delivery:area",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 15,
+    "attacksPerSecond": 0.75,
+    "range": 9,
+    "procCoefficient": 0.5
+  },
+  "delivery": {
+    "use": "delivery/lob",
+    "params": {
+      "speed": 22,
+      "minRange": 3,
+      "burstRadius": 1.8,
+      "gatherRadius": 4,
+      "gather": 4
+    }
+  },
+  "fusesWith": [
+    "weapon/eel-lash",
+    "weapon/fumigator"
+  ],
+  "price": 18
+}

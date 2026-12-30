@@ -7,7 +7,7 @@ Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
 | Kind / strain | serum · `strain:hive` |
 | Tags | `mutation:serum` `strain:hive` `delivery:summon` |
 | Exclusive | none |
-| Card text | +1 small drone. Everything but drones: -8% damage. |
+| Card text | +1 small drone. Everything but drones and leeches: -8% damage. |
 
 ## Rules
 **Trade-off**, unlocked for 25 research. A lasting drone; everything that is not a drone or turret loses damage. Numbers: `game/content/base/mutations/brood-serum.json`; measured in `docs/balance/2026-12-29-hive-cardio.md`.

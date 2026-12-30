@@ -1,0 +1,57 @@
+{
+  "id": "weapon/whaler",
+  "display": "Whaler",
+  "description": "A harpoon that skips to 3 more enemies when hand-aimed and drags them together. Held: +2 armor, melee hits heal you for 1% of damage.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/whaler.md (Q-210). ",
+  "tags": [
+    "mode:aimed",
+    "family:firearm",
+    "family:melee",
+    "delivery:projectile",
+    "element:cryo",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 88,
+    "attacksPerSecond": 1.1,
+    "range": 12,
+    "procCoefficient": 0.9,
+    "projectileSpeed": 26,
+    "statusStacks": 2
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "do": [
+        {
+          "verb": "verb/bounce-hit",
+          "range": 6.5,
+          "damageShare": 0.6,
+          "jumps": 3,
+          "drag": 5
+        }
+      ]
+    }
+  ]
+}

@@ -159,6 +159,9 @@ public interface IEffectContext
     /// the event (Cryoflare Beacon). Returns how many burst.</summary>
     int DetonateDeployables(float radius, bool onlyArmed);
 
+    /// <summary>Leeches of the event's weapon, out of the spot where the event happened (Parasite). Returns how many found a host.</summary>
+    int HatchLeeches(int count, Weapons.LeechParams leech);
+
     /// <summary>A friendly zone owned by the event's player (Frost Treads). Zones with one key share a tick timer and a cap.</summary>
     void SpawnZone(float x, float y, in ZoneSpawn zone);
 
@@ -169,7 +172,7 @@ public interface IEffectContext
     void GrantCurrency(int slot, int amount);
 
     /// <summary>A follow-up hit on the nearest other enemy near the event's target, for a share of the event's damage (Ricochet Rounds).</summary>
-    bool BounceHit(float range, float share);
+    bool BounceHit(float range, float share, int jumps = 1, float drag = 0f);
 
     /// <summary>Heal a player who is up, never past max HP (<c>verb/heal</c>). Returns the HP gained.</summary>
     float HealPlayer(int slot, float amount) => 0f;
@@ -373,6 +376,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddVerb(new Verbs.SeekHitsVerb());
         registry.AddVerb(new Verbs.ExtraShotsVerb());
         registry.AddVerb(new Verbs.DetonateDeployablesVerb());
+        registry.AddVerb(new Verbs.HatchLeechesVerb());
         registry.AddVerb(new Verbs.BuffVerb());
         registry.AddVerb(new Verbs.GrantCurrencyVerb());
         registry.AddVerb(new Verbs.HealVerb());
@@ -391,6 +395,10 @@ public sealed class CorePlugins : IPluginModule
         registry.AddPiece(new Encounters.Patterns.LobVolleyPiece());
         registry.AddPiece(new Encounters.Patterns.SinkAreasPiece());
         registry.AddPiece(new Encounters.Patterns.AreaSpawnPiece());
+        registry.AddPiece(new Encounters.Patterns.DockPiece());
+        registry.AddPiece(new Encounters.Patterns.WithdrawPiece());
+        registry.AddPiece(new Encounters.Patterns.HookPiece());
+        registry.AddDirectorPiece(new Encounters.Patterns.PlaceFeaturesPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.PhaseFeaturesPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.FeatureDeckPiece());
         registry.AddDirectorPiece(new Encounters.Patterns.RevivePathDoorsPiece());
@@ -432,10 +440,13 @@ public sealed class CorePlugins : IPluginModule
         registry.AddBehaviour(new Enemies.FlankBehaviour());
         registry.AddBehaviour(new Enemies.BurrowBehaviour());
         registry.AddBehaviour(new Enemies.SnareBehaviour());
+        registry.AddBehaviour(new Encounters.Patterns.RailBehaviour());
         registry.AddBehaviour(new Enemies.BroodBehaviour());
         registry.AddBehaviour(new Enemies.HealTetherBehaviour());
         registry.AddBehaviour(new Enemies.SplitOnDeathBehaviour());
         registry.AddBehaviour(new Enemies.SeekObjectiveBehaviour());
+        registry.AddBehaviour(new Enemies.LiftDragBehaviour());
+        registry.AddBehaviour(new Enemies.SitOnSpotBehaviour());
         registry.AddBreakAction(new Runs.ReadyAction());
         registry.AddBreakAction(new Runs.VoteAction());
         registry.AddBreakAction(new Runs.PickAction());
@@ -466,11 +477,17 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDelivery(new Weapons.AuraDelivery());
         registry.AddDelivery(new Weapons.SummonDelivery());
         registry.AddDelivery(new Weapons.MineDelivery());
+        registry.AddDelivery(new Weapons.TurretDelivery());
+        registry.AddDelivery(new Weapons.LeechDelivery());
+        registry.AddDelivery(new Weapons.TrailDelivery());
         registry.AddDeployable(new Weapons.LobDeployable());
         registry.AddDeployable(new Weapons.MineDeployable());
         registry.AddDeployable(new Weapons.DroneDeployable());
-        registry.AddDeployable(new Weapons.GuardDroneDeployable());
         registry.AddDeployable(new Weapons.TurretDeployable());
+        registry.AddDeployable(new Weapons.LeechDeployable());
+        registry.AddDeployable(new Weapons.FuseDeployable());
+        registry.AddDeployable(new Weapons.GuardDroneDeployable());
+        registry.AddDeployable(new Weapons.PodTurretDeployable());
         registry.AddMechanic(new Characters.HeatGauge());
         registry.AddChallenge(new Profile.BossKillWithBuildChallenge());
         registry.AddChallenge(new Profile.BossKillWithWeaponsChallenge());

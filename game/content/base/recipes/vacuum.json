@@ -1,0 +1,9 @@
+{
+  "id": "recipe/vacuum",
+  "parents": [
+    "weapon/gravity-gun",
+    "weapon/fumigator"
+  ],
+  "result": "weapon/vacuum",
+  "notes": "Spec: docs/design/content/evolved/vacuum.md (Q-210)."
+}

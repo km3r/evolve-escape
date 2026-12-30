@@ -1,0 +1,12 @@
+{
+  "id": "feature/bay-engine",
+  "display": "Spare engine",
+  "notes": "docs/design/content/bosses/foreman.md: an engine in the Foreman's bay. No HP and no meter: a place it sits down at. Solid to feet, never to shots. Placed by the boss's director (piece/place-features).",
+  "blocksBodies": true,
+  "blocksFlow": true,
+  "warningFrames": 60,
+  "onSolid": {
+    "pushOut": true,
+    "damage": 0
+  }
+}

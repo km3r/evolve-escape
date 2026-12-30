@@ -97,13 +97,17 @@ public sealed record BotProfile
         Id = "skilled", BeamDodgeChance = 1f, TelegraphDodgeChance = 0.95f, ReactionTicks = 8, RetreatBelowHp = 0.3f, KiteRadius = 5.5f, BulletDodgeChance = 0.9f,
     };
 
+    /// <summary>An average player who fights up close when most of their weapons are melee, and meets the crowd at an open edge.</summary>
+    public static readonly BotProfile Brawler = HumanNormal with { Id = "brawler", BrawlShare = 0.5f, DashChance = 0.3f, HandAimShare = 0.7f };
+
     public static BotProfile ByName(string name) => name switch
     {
         "perfect" => Perfect,
         "human-normal" or "human" => HumanNormal,
         "novice" => Novice,
         "skilled" => Skilled,
-        _ => throw new ArgumentException($"unknown bot profile '{name}' (perfect, skilled, human-normal, novice)"),
+        "brawler" => Brawler,
+        _ => throw new ArgumentException($"unknown bot profile '{name}' (perfect, skilled, human-normal, novice, brawler)"),
     };
 
     /// <summary>A copy with some knobs changed ("HandAimShare=0.5,KiteRadius=3"): for fitting the profile from the runner.</summary>

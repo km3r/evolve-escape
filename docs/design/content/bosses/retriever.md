@@ -138,3 +138,22 @@ Shared boss phases, hidden boss parts, hook (a leash that damage can break), one
 - **Tone and text** of the ending.
 
 ## Review notes
+- **2026-12-29, build step 6: the fight and the ending are in the game** (last slot of the biome; PLAYTEST, "Biome 3: the Retriever" and "The whole run: three biomes"). Three phases, both claws, the head, the hook, one bar, daylight in the last phase, both ending screens. The models are stand-ins made from primitives, not reviewed. **The two prototype questions above were skipped**: the user asked for the boss, so it was built whole. They still need a person: do you walk to the claw after a slam, and does the free player help without being told? For the owner to accept or change:
+  - **HP: claws 16,500, head 42,000, × 1 / 3.1 / 4.6 / 7.0** (spec 14,000 and 32,000, × 1 / 1.6 / 2.3 / 3.0): with the spec's team numbers it lasted about 55 s.
+  - **Grips and head moved in**: grips at x ±16.6, y 5.5 / 0 / −5.5 (spec ±18.4, 7 / 0 / −7), head on a line at y 7 (spec 11). At the spec's places the claws were cut off at 16:10 and the head sat behind the boss bar. Their arms reach in from the lift's edge.
+  - **The hook does draw you in, slowly**: it starts as long as the distance it caught you at and shortens by 3 u/s, down to 5 u. The spec says both "pulls nobody" and "5 u from the claw"; from 15 u away it can't be both. You can always walk inside it.
+  - Alone, the claw waits up to 90 f for your dash to be ready, then doesn't throw. No Lamp while you are on the hook or for 60 f after it.
+  - **Adds stop at 10% of the whole fight's HP** (spec: while two parts are left with under 20%). Simpler to see on one bar.
+  - The claws hold still for 2 s at the start, so nobody is hit while the title shows.
+  - Not built: everyone walking out of the doors in the arena itself. The ending screen shows the team walking into the car park instead.
+  - **Time runs out: (a), survived, not escaped** ("SO CLOSE"), as recommended. Still the user's call (Q-196).
+  - **Bots, average player** (48 runs each, builds from two whole biomes with the best-damage picks; target 120–150 s):
+
+    | | 1P | 2P | 3P | 4P |
+    |---|---|---|---|---|
+    | Won | 27 of 36 | 41 of 45 | 45 of 48 | 44 of 45 |
+    | Median length | 99 s | 104 s | 118 s | 100 s |
+    | Health bars lost each | 1.35 | 1.02 | 0.95 | 0.74 |
+    | Hooks landed, broken by damage | 0.5, 50% | 0.7, 70% | 1.1, 44% | 1.1, 44% |
+
+    Random picks: 128 / 140 / 127 / 123 s, 91 of 96 won. Freed by damage is above the "1 in 3" the spec asks for, but hooks rarely land on bots: they step off the line. Expect more from people.

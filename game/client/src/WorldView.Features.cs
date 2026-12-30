@@ -14,6 +14,7 @@ namespace Evolve.Client;
 /// <item><c>renderer/wall-segment</c>: a laser fence between steel posts on every blocking rect (WorldView.FeatureWalls.cs).</item>
 /// <item><c>renderer/stripes</c>: an electrified striped floor on a feature's ground zone (WorldView.FeatureStripes.cs).</item>
 /// <item><c>renderer/spores</c>, <c>renderer/pit</c>: Biome 2's timed floor hazards (WorldView.FeatureHazards.cs).</item>
+/// <item><c>renderer/girder</c>: the Long Lift's passing beam (WorldView.Edges.cs).</item>
 /// <item><c>renderer/volume</c>: a tinted area with a hard edge, warned areas outlined (drawn by the HUD, <see cref="Ui.WaveHud"/>).</item>
 /// </list>
 /// </summary>
@@ -29,7 +30,10 @@ public static class FeatureRenderers
     /// <summary>A lift engine (WorldView.Engine.cs): drawn from <see cref="World.Guarded"/>, the feature is only its body.</summary>
     public const string Engine = "renderer/engine";
 
-    public static readonly string[] All = [WallSegment, Stripes, Volume, Zone, Spores, Pit, Engine];
+    /// <summary>A beam that slams along a strip (WorldView.Edges.cs); the warning's stripes are the attack telegraph.</summary>
+    public const string Girder = "renderer/girder";
+
+    public static readonly string[] All = [WallSegment, Stripes, Volume, Zone, Spores, Pit, Engine, Girder];
 
     /// <summary>The default look for a kind with no presentation entry, by what it does.</summary>
     public static string Default(FeatureKindDef kind) =>

@@ -1,0 +1,9 @@
+{
+  "id": "recipe/sunlance",
+  "parents": [
+    "weapon/railgun",
+    "weapon/flare-pistol"
+  ],
+  "result": "weapon/sunlance",
+  "notes": "Spec: docs/design/content/evolved/sunlance.md (Q-210)."
+}

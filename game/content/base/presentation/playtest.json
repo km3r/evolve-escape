@@ -106,13 +106,13 @@
       "minutes": 10,
       "summary": "Pick one each. The first shop opens at once with 150 to spend.",
       "try": [
-        "The Gambler: find the bargains (▼ is cheaper than normal, ▲ dearer) and lock one",
-        "Twin, 2P+: fight side by side, then split up. A line on the floor shows who is linked",
-        "Breaker: chain kills. Each one makes you faster for 4 seconds"
+        "The Gambler: every wave starts with a random bonus, shown by your panel. In the shop, ▼ is cheaper than normal, ▲ dearer",
+        "Twin, 2P+: stay linked (the line on the floor) and let one of you take too many hits. Once a wave the link breaks and saves them",
+        "Breaker: chain kills. Each one makes you faster and tougher for 4 seconds"
       ],
       "watch": [
-        "Do you look at the prices, or buy what you wanted anyway?",
-        "Do you feel the Twin's link, or only see the line?",
+        "Do you play differently because of the Gambler's bonus?",
+        "Did you notice the Twin's save, and did it change where you stand?",
         "Is Breaker fun up close, or just painful?"
       ],
       "launch": {
@@ -160,7 +160,7 @@
       "minutes": 8,
       "summary": "Pick Medic Specimen. You start with two Cardio pieces: dashing heals, and you slowly recover HP.",
       "try": [
-        "Run through the coins after a fight and watch the health bars",
+        "Run through the coins: every 8th one sends out a heal, with a ring as far as it reaches",
         "Take a third Cardio card at the first break, then get hit below 30% HP",
         "2P+: stay close to the player who is losing HP"
       ],
@@ -188,7 +188,7 @@
       "minutes": 8,
       "summary": "Pick Meltdown. You start with two Pyro pieces: the trail of fire and +20% damage to burning enemies.",
       "try": [
-        "Walk into a crowd: everything inside the ring burns",
+        "Walk into a crowd: everything inside the ring burns, and each burning enemy near you gives you armor",
         "Take a third Pyro card at the first break: burning enemies now explode",
         "2P+: a teammate with a Shock or Toxic weapon stands behind you for reactions"
       ],
@@ -216,13 +216,13 @@
       "minutes": 8,
       "summary": "Pick Carrier. You start with two Toxin pieces: your first hit corrodes, and Toxic hits add 1 more Corrode.",
       "try": [
-        "Kill a weak enemy next to a strong one and watch the Corrode jump",
+        "Corrode a pack, then kill one: it bursts, and hurts and corrodes everything around it",
         "Take a third Toxin card at the first break: corroded enemies leave acid pools",
         "2P+: let a teammate shoot what you corroded"
       ],
       "watch": [
-        "Can you tell that the Corrode jumped?",
-        "Does the damage feel too low before it spreads?",
+        "Can you follow the bursts, or are they noise?",
+        "Does it feel strong enough for a character that needs Corrode?",
         "Do the acid pools look like something that hurts you?"
       ],
       "launch": {
@@ -264,19 +264,600 @@
       }
     },
     {
-      "id": "playtest/lift-test",
-      "title": "Biome 3: guard the engine",
+      "id": "playtest/new-weapons-3",
+      "title": "Leeches, gravity, gas",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone starts with the three weapons of the third batch. The Gravity Gun is aimed; the leeches and the gas work by themselves.",
+      "try": [
+        "Gravity Gun: throw it into the middle of a pack",
+        "Fumigator: run a loop and let them chase you through the gas",
+        "Fuse the Gravity Gun with the Fumigator once both are tier 2"
+      ],
+      "watch": [
+        "Do you notice the leeches healing you?",
+        "Does the gas make you move differently?"
+      ],
+      "questions": [
+        {
+          "id": "batch3-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Leech Swarm",
+            "Gravity Gun",
+            "Fumigator",
+            "None"
+          ]
+        },
+        {
+          "id": "gravity-feel",
+          "text": "The Gravity Gun's pull felt…",
+          "options": [
+            "Weird",
+            "Fine",
+            "Great"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give weapon gravity-gun all",
+          "give weapon leech-swarm all",
+          "give weapon fumigator all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-3a",
+      "title": "Gravity and gas fusions",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Storm Well, Vacuum and Backdraft, from the break before wave 5. Storm Well and Vacuum are aimed by hand.",
+      "try": [
+        "Storm Well: pull a pack together and watch the lightning",
+        "Vacuum: pull them out of the way you want to run",
+        "Backdraft: keep moving and let the trail blow up behind you"
+      ],
+      "watch": [
+        "Can you see your own trail among the others'?",
+        "Storm Well or Vacuum: is the choice clear?"
+      ],
+      "questions": [
+        {
+          "id": "fusion3a-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Storm Well",
+            "Vacuum",
+            "Backdraft",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion3a-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon storm-well all",
+          "give weapon vacuum all",
+          "give weapon backdraft all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-3b",
+      "title": "Leech fusions and the Viper",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Parasite, Leech Nest and Viper, from the break before wave 5. All three work by themselves: just move.",
+      "try": [
+        "Parasite: finish off small enemies and see the leeches hatch",
+        "Leech Nest: pick a spot worth holding"
+      ],
+      "watch": [
+        "Which weapon did the work?",
+        "Did the healing change how you played?"
+      ],
+      "questions": [
+        {
+          "id": "fusion3b-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Parasite",
+            "Leech Nest",
+            "Viper",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion3b-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon parasite all",
+          "give weapon leech-nest all",
+          "give weapon viper all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-weapons-2",
+      "title": "Harpoon, turret, needles",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone starts with the three weapons of the second batch. The Frost Harpoon is aimed; the turret and the needles work by themselves.",
+      "try": [
+        "Aim the Frost Harpoon at something far off and yank it to you",
+        "Yank an enemy that is winding up an attack",
+        "Fight around the turret, then walk away and let it follow",
+        "Fuse the Needle Gun with a Security SMG once both are tier 2: that makes the Viper"
+      ],
+      "watch": [
+        "Is the yank fun, or does it bring trouble?",
+        "Did you ever choose where the turret stands?"
+      ],
+      "questions": [
+        {
+          "id": "batch2-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Frost Harpoon",
+            "Auto-Turret",
+            "Needle Gun",
+            "None"
+          ]
+        },
+        {
+          "id": "harpoon-feel",
+          "text": "The harpoon's yank felt…",
+          "options": [
+            "Weird",
+            "Fine",
+            "Great"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give weapon frost-harpoon all",
+          "give weapon auto-turret all",
+          "give weapon needle-gun all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-2",
+      "title": "Harpoon and turret fusions",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Whaler, Trapline and Tesla Tower, from the break before wave 5. Whaler and Trapline are aimed by hand.",
+      "try": [
+        "Whaler: hit one enemy and watch the pack slam together",
+        "Trapline: let the mines pile up, then yank enemies over them",
+        "Tesla Tower: pick a spot worth holding"
+      ],
+      "watch": [
+        "Which one would you build a run around?",
+        "With four players, can you follow who pulled what?"
+      ],
+      "questions": [
+        {
+          "id": "fusion2-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Whaler",
+            "Trapline",
+            "Tesla Tower",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion2-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon whaler all",
+          "give weapon trapline all",
+          "give weapon tesla-tower all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-weapons",
+      "title": "Revolver, whip, cutter",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone starts with the three weapons of the first batch. The Revolver and Eel Lash are aimed; the Cutter works by itself.",
+      "try": [
+        "Aim the Eel Lash with the right stick and sweep it through a pack",
+        "Aim the Revolver: does the round bounce where you hoped?",
+        "Stand next to something big and let the Cutter work",
+        "Fuse Revolver + Eel Lash in the shop once both are tier 2"
+      ],
+      "watch": [
+        "Do the three feel different from what you already had?",
+        "Does aiming feel worth it next to letting go of the stick?"
+      ],
+      "questions": [
+        {
+          "id": "new-weapon-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Revolver",
+            "Eel Lash",
+            "Plasma Cutter",
+            "None"
+          ]
+        },
+        {
+          "id": "eel-feel",
+          "text": "The Eel Lash's whip felt…",
+          "options": [
+            "Weird",
+            "Fine",
+            "Great"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "give weapon revolver all",
+          "give weapon eel-lash all",
+          "give weapon plasma-cutter all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-aimed",
+      "title": "First fusions you aim",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Sunlance, Permafrost Mortar and Stormshot, from the break before wave 5. All three are aimed by hand.",
+      "try": [
+        "Sunlance: line enemies up and burn the whole row",
+        "Permafrost: freeze a pack, then keep it in the acid",
+        "Stormshot: hit one enemy and watch the lightning jump"
+      ],
+      "watch": [
+        "Which one would you build a run around?",
+        "Can you tell your fire, ice and lightning apart in a crowd?"
+      ],
+      "questions": [
+        {
+          "id": "fusion-aimed-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Sunlance",
+            "Permafrost Mortar",
+            "Stormshot",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion-aimed-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon sunlance all",
+          "give weapon permafrost-mortar all",
+          "give weapon stormshot all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/new-fusions-auto",
+      "title": "First automatic fusions",
+      "players": "1–4",
+      "minutes": 8,
+      "summary": "Everyone holds Arc Saw, Crop Duster and Dragon's Breath, from the break before wave 5. Just move: they do the rest.",
+      "try": [
+        "Arc Saw: walk through a pack and watch the lightning",
+        "Crop Duster: keep the fight inside its clouds",
+        "Dragon's Breath: let them come close"
+      ],
+      "watch": [
+        "Did moving around feel like enough to do?",
+        "Which weapon did the work?"
+      ],
+      "questions": [
+        {
+          "id": "fusion-auto-best",
+          "text": "The best of the three was…",
+          "options": [
+            "Arc Saw",
+            "Crop Duster",
+            "Dragon's Breath",
+            "None"
+          ]
+        },
+        {
+          "id": "fusion-auto-power",
+          "text": "They felt…",
+          "options": [
+            "Weak",
+            "Right",
+            "Too strong"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "run goto 5",
+          "give weapon arc-saw all",
+          "give weapon crop-duster all",
+          "give weapon dragons-breath all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/three-biomes",
+      "title": "The whole run: three biomes",
+      "players": "1–4",
+      "minutes": 35,
+      "summary": "Start to finish: Containment, Overgrown Labs, the Long Lift, the last boss and the ending.",
+      "try": [
+        "Play it as a normal run",
+        "See how each biome's bosses compare"
+      ],
+      "watch": [
+        "Where did you die, or where did it get easy?",
+        "Does the end feel like an end?"
+      ],
+      "questions": [
+        {
+          "id": "full-run-length",
+          "text": "The whole run was…",
+          "options": [
+            "Too long",
+            "A bit long",
+            "Right",
+            "Too short"
+          ]
+        },
+        {
+          "id": "last-biome-hard",
+          "text": "Next to the second biome, the third was…",
+          "options": [
+            "Easier",
+            "The same",
+            "Harder"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/three-biomes",
+        "unlocks": "all"
+      }
+    },
+    {
+      "id": "playtest/retriever",
+      "title": "Biome 3: the Retriever",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Straight to the last boss, two claws and a head that hold the lift, and the ending after it.",
+      "try": [
+        "After a slam the claw lies still: go and hit it",
+        "Hooked? Dash. Or let a teammate hit the claw",
+        "Dash through the lamp, then hit the open shutter",
+        "Break the last three in any order"
+      ],
+      "watch": [
+        "Did you walk to the claw after a slam?",
+        "2+ players: did anyone help a hooked friend without being told?",
+        "Could you say what hit you?"
+      ],
+      "questions": [
+        {
+          "id": "retriever-hook",
+          "text": "Being hooked was…",
+          "options": [
+            "Annoying",
+            "Fine",
+            "Exciting"
+          ]
+        },
+        {
+          "id": "retriever-busy",
+          "text": "With all three parts at once I…",
+          "options": [
+            "Lost track",
+            "Mostly coped",
+            "Knew what to do"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 4",
+          "give weapon napalm-lance all 4",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all",
+          "give item surgical-steel all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item ballistics-chip all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation overclock-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation overclock-serum all",
+          "give mutation adrenal-serum all",
+          "run goto 7"
+        ]
+      }
+    },
+    {
+      "id": "playtest/foreman",
+      "title": "Biome 3: the Foreman",
       "players": "1–4",
       "minutes": 4,
-      "summary": "A first look at The Long Lift: three short waves from a fresh start. Keep the lift's engine running to the top.",
+      "summary": "Straight to the new mini-boss, a repair crane that sits down on the engines, with a build strong enough to fight it.",
       "try": [
-        "Hit a Cutter to pull it off the engine and onto you",
-        "Read the lamps on the engine: they are its health",
-        "If it stops, stand beside it"
+        "When it sits down on an engine, run at it and unload: it falls off dazed",
+        "2+ players: stand at an engine and it picks another one",
+        "Let it finish once, and dodge the ring",
+        "At the end, bait its charges into a bollard"
+      ],
+      "watch": [
+        "Did you run towards it when it sat down?",
+        "Which attack hit you without you seeing why?"
+      ],
+      "questions": [
+        {
+          "id": "foreman-sit",
+          "text": "When it sat down, I…",
+          "options": [
+            "Backed off",
+            "Kept shooting from where I was",
+            "Ran at it"
+          ]
+        },
+        {
+          "id": "foreman-length",
+          "text": "The fight was…",
+          "options": [
+            "Too short",
+            "About right",
+            "Too long"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 4",
+          "give weapon napalm-lance all 4",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all",
+          "give item surgical-steel all",
+          "give item surgical-steel all",
+          "give item ballistics-chip all",
+          "give item ballistics-chip all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation overclock-serum all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item targeting-chip all",
+          "give item riot-vest all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation focus-serum all",
+          "give mutation hypertrophy-serum all",
+          "run goto 4"
+        ]
+      }
+    },
+    {
+      "id": "playtest/lift-test",
+      "title": "Biome 3: the climb",
+      "players": "1–4",
+      "minutes": 14,
+      "summary": "The whole Long Lift: five waves, two votes, both bosses and the ending, with the kind of build a good run brings there.",
+      "try": [
+        "Hit a Cutter: it leaves the engine and comes for you",
+        "Shove the Ballast off its spot: it holds the lift back",
+        "Vote for something else each time you play",
+        "If an engine stops, stand beside it"
       ],
       "watch": [
         "Is guarding the engine fun, or a chore?",
-        "Did you fight around it, or away from it?"
+        "Which wave would you skip, and which would you play again?"
       ],
       "questions": [
         {
@@ -289,18 +870,98 @@
           ]
         },
         {
-          "id": "engine-health",
-          "text": "The engine stopped…",
+          "id": "climb-hard",
+          "text": "The climb was…",
           "options": [
-            "Never",
-            "Just enough",
-            "Too often"
+            "Too easy",
+            "About right",
+            "Too hard"
           ]
         }
       ],
       "launch": {
         "run": "run/lift-test",
-        "unlocks": "all"
+        "unlocks": "all",
+        "console": [
+          "give weapon railgun all 4",
+          "give weapon gunship-drone all 2",
+          "give weapon napalm-lance all 2",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all"
+        ]
+      }
+    },
+    {
+      "id": "playtest/lift-edge",
+      "title": "Biome 3: over the edge",
+      "players": "1–4",
+      "minutes": 9,
+      "summary": "The same climb with a hammer, a shield and a ram. The lift has no walls: push enemies over the rail and they're gone.",
+      "try": [
+        "Meet them at the lit side and swing outward",
+        "Push at the cut corners too",
+        "Lure a crowd under the striped girder"
+      ],
+      "watch": [
+        "Did you go to the rail on your own?",
+        "Did the girder ever feel unfair?"
+      ],
+      "questions": [
+        {
+          "id": "edge-fun",
+          "text": "Pushing them off was…",
+          "options": [
+            "I never did",
+            "Fine",
+            "The best part"
+          ]
+        },
+        {
+          "id": "girder",
+          "text": "The girder was…",
+          "options": [
+            "Annoying",
+            "Fine",
+            "Useful"
+          ]
+        }
+      ],
+      "launch": {
+        "run": "run/lift-test",
+        "unlocks": "all",
+        "console": [
+          "give weapon sledge all 4",
+          "give weapon riot-shield all 4",
+          "give weapon siege-ram all 2",
+          "give item black-budget all",
+          "give item black-budget all",
+          "give item riot-vest all",
+          "give item riot-vest all",
+          "give item ballistics-chip all",
+          "give item surgical-steel all",
+          "give item blood-pump all",
+          "give mutation adrenal-serum all",
+          "give mutation overclock-serum all",
+          "give mutation hypertrophy-serum all",
+          "give mutation focus-serum all",
+          "give mutation reactive-plating all",
+          "give mutation spring-tendons all",
+          "give mutation targeting-eye all",
+          "give currency 150 all"
+        ]
       }
     },
     {

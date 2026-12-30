@@ -101,6 +101,7 @@ public sealed partial class World
         _objSpawnScale = 1f;
         _guarded.Clear();
         _guardFlow = null;
+        ClearSpots();
         Array.Clear(_exited);
         _features.Clear(); // every arena feature goes (static ones are placed again after the arena is set)
         ApplyWalls();
@@ -178,6 +179,8 @@ public sealed partial class World
 
         public void ShowZone(float x, float y, float radius, float fill, bool goal = true) => w._objZones.Add(new ObjectiveZone(x, y, radius, fill, goal));
 
+        public void OfferSpot(float x, float y) => w._spots.Add((x, y));
+
         public (float HalfWidth, float HalfDepth) ArenaHalf => (w._arena.HalfWidth, w._arena.HalfDepth);
 
         public void SetFeatures(string kind, IReadOnlyList<ObjectiveArea> on, IReadOnlyList<ObjectiveArea> warning, FeatureWith with = default) =>
@@ -241,6 +244,7 @@ public sealed partial class World
         public void LinkBosses(BossLinkParams link) => w.LinkBosses(link);
         public BossLinkState TickBossLink() => w.TickBossGroup();
         public int Tick => w.Tick;
+        public float Drag => w.ObjectiveDrag;
         public IReadOnlyList<GuardedState> Guarded => w._guarded;
         public void PlaceGuarded(GuardedState state) => w._guarded.Add(state);
         public void SetGuarded(int index, GuardedState state) => w._guarded[index] = state;

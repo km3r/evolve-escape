@@ -133,6 +133,13 @@
         "y": -1,
         "d": 2.6
       }
-    ]
+    ],
+    "lastLight": {
+      "ambient": "#F2E3C8",
+      "ambientEnergy": 0.78,
+      "sun": "#FFD9A0",
+      "sunEnergy": 1.55,
+      "background": "#0D0D0C"
+    }
   }
 }

@@ -1,0 +1,37 @@
+{
+  "id": "weapon/stormshot",
+  "display": "Stormshot",
+  "description": "A heavy shock round. Hand-aimed hits bounce to 3 more enemies.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/stormshot.md (Q-210). The jumps are a chain: each starts from the last enemy hit and deals 60% of the shot.",
+  "tags": [
+    "mode:aimed",
+    "family:firearm",
+    "delivery:projectile",
+    "element:shock",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 145,
+    "attacksPerSecond": 1.2,
+    "range": 13,
+    "procCoefficient": 0.9,
+    "projectileSpeed": 30
+  },
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "do": [
+        {
+          "verb": "verb/bounce-hit",
+          "range": 5.5,
+          "damageShare": 0.6,
+          "jumps": 3
+        }
+      ]
+    }
+  ]
+}

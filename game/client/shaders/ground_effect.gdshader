@@ -24,6 +24,7 @@ uniform int style = 0;
 uniform float strike = 0.0;
 uniform float ending = 0.0;
 uniform float fade = 0.0;
+uniform float strength = 1.0; // friendly only: a trail's clouds overlap, so each is fainter
 uniform float core_half = 0.37;
 uniform bool reduce_flash = false;
 
@@ -129,7 +130,7 @@ void fragment() {
 		float soft = 1.0 - smoothstep(edge - 0.35 * scale, edge, d);
 		float swirl = 0.85 + 0.15 * sin(length(p) * 3.0 - TIME * 1.2 + a * 2.0);
 		ALBEDO = tint;
-		ALPHA = clamp(soft * 0.35 * swirl, 0.0, 0.35);
+		ALPHA = clamp(soft * 0.35 * swirl, 0.0, 0.35) * strength;
 		if (ALPHA <= 0.001) discard;
 	}
 }

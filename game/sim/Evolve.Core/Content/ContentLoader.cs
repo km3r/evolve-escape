@@ -1066,6 +1066,8 @@ public static partial class ContentLoader
             if (o.X - o.Width / 2f < -hw || o.X + o.Width / 2f > hw || o.Y - o.Depth / 2f < -hd || o.Y + o.Depth / 2f > hd)
                 report.Error(file, $"obstacles[{i}]", "must lie inside the arena");
         }
+        foreach (string edge in a.OpenEdges)
+            if (Array.IndexOf(Simulation.ArenaLayout.Sides, edge) < 0) report.Error(file, "openEdges", $"unknown side '{edge}' ({string.Join(", ", Simulation.ArenaLayout.Sides)})");
         if (a.PlayerSpawns.Length == 0) report.Error(file, "playerSpawns", "needs at least one spawn point");
         Simulation.ArenaLayout layout = Simulation.ArenaLayout.From(a);
         for (int i = 0; i < a.PlayerSpawns.Length; i++)

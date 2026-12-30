@@ -3,7 +3,11 @@ using System;
 namespace Evolve.Core.Simulation;
 
 /// <summary>A player on an enemy's leash (Snare Vine): who holds it, how far they may go, and the tick it ends.</summary>
-public readonly record struct PlayerLeash(int EnemyId, float Radius, int Until);
+public readonly record struct PlayerLeash(int EnemyId, float Radius, int Until, float Reel = PlayerLeash.Fast)
+{
+    /// <summary>How fast it draws in from further out than its radius (units per tick), unless it says otherwise.</summary>
+    public const float Fast = 0.19f;
+}
 
 /// <summary>
 /// Leashes (snare-vine.md, Q-192): the only enemy effect on where a player can go. A leashed player walks, aims and shoots
@@ -12,9 +16,6 @@ public readonly record struct PlayerLeash(int EnemyId, float Radius, int Until);
 /// </summary>
 public sealed partial class World
 {
-    /// <summary>How fast a leash reels someone in from further out than its radius (units per tick).</summary>
-    private const float LeashReel = 0.19f;
-
     private readonly PlayerLeash?[] _leash = new PlayerLeash?[SimConstants.MaxPlayers];
     private readonly int[] _leashImmuneUntil = new int[SimConstants.MaxPlayers];
     /// <summary>The attack-token key the leash keeps until it ends, so nothing in the same group pins that player too.</summary>
@@ -26,9 +27,9 @@ public sealed partial class World
 
     internal void SetHpForTest(int slot, float hp) => _hp[slot] = hp;
 
-    private void StartLeash(int slot, int enemyId, float radius, int ticks, int immuneTicks, int token)
+    private void StartLeash(int slot, int enemyId, float radius, int ticks, int immuneTicks, int token, float reel = PlayerLeash.Fast)
     {
-        _leash[slot] = new PlayerLeash(enemyId, radius, Tick + ticks);
+        _leash[slot] = new PlayerLeash(enemyId, radius, Tick + ticks, reel);
         _leashToken[slot] = token;
         _leashImmuneAfter[slot] = immuneTicks;
     }
@@ -61,7 +62,7 @@ public sealed partial class World
         }
         float ex = _enemies[i].X, ey = _enemies[i].Y;
         float now = SimMath.Sqrt((_x[p] - ex) * (_x[p] - ex) + (_y[p] - ey) * (_y[p] - ey));
-        float reach = MathF.Max(l.Radius, now - LeashReel);
+        float reach = MathF.Max(l.Radius, now - l.Reel);
         float dx = x - ex, dy = y - ey, d = SimMath.Sqrt(dx * dx + dy * dy);
         return d <= reach || d < 1e-4f ? (x, y) : (ex + dx / d * reach, ey + dy / d * reach);
     }
@@ -82,6 +83,51 @@ public sealed partial class World
         return false;
     }
 
+    /// <summary>Someone is on a leash, or can't be caught again yet.</summary>
+    private bool SomeoneLeashed
+    {
+        get
+        {
+            for (int p = 0; p < SimConstants.MaxPlayers; p++) if (_active[p] && !_out[p] && (_leash[p] != null || Tick < _leashImmuneUntil[p])) return true;
+            return false;
+        }
+    }
+
+    /// <summary>The nearest player a hook may be thrown at: up, not on a leash or just freed, not reviving, not in another part's lane.</summary>
+    private bool HookTarget(in EnemyState e, float range, int maxHeld, out float x, out float y, out bool dashReady)
+    {
+        (x, y, dashReady) = (0f, 0f, false);
+        int held = 0;
+        float best = range * range;
+        bool any = false;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p] || _exited[p]) continue;
+            if (_leash[p] != null) { held++; continue; }
+            if (Tick < _leashImmuneUntil[p] || _reviverOf[p] >= 0 || InOtherBossLane(e.Id, _x[p], _y[p])) continue;
+            float dx = _x[p] - e.X, dy = _y[p] - e.Y, d2 = dx * dx + dy * dy;
+            if (d2 >= best) continue;
+            (best, x, y, dashReady, any) = (d2, _x[p], _y[p], _dashCooldown[p] == 0, true);
+        }
+        return any && held < maxHeld;
+    }
+
+    private int HookPlayer(in EnemyState e, int telegraph, float radius, float reelSpeed, int ticks, int immuneTicks)
+    {
+        int i = TelegraphIndex(telegraph), caught = -1;
+        if (i < 0 || Tick < _telegraphs[i].ImpactTick) return -1;
+        float best = float.MaxValue;
+        for (int p = 0; p < SimConstants.MaxPlayers; p++)
+        {
+            if (!_active[p] || _out[p] || _exited[p] || _leash[p] != null || Tick < _leashImmuneUntil[p]) continue;
+            if (_iframes[p] > 0 || _dashLeft[p] > 0 || Tick < _invulnUntil[p] || !_telegraphs[i].Contains(_x[p], _y[p], PlayerRadius)) continue;
+            float dx = _x[p] - e.X, dy = _y[p] - e.Y, d2 = dx * dx + dy * dy;
+            if (d2 < best) (best, caught) = (d2, p);
+        }
+        if (caught >= 0) StartLeash(caught, e.Id, radius, ticks, immuneTicks, -1, reelSpeed * SimConstants.TickSeconds);
+        return caught;
+    }
+
     private void MixLeashHash(ref ulong h)
     {
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
@@ -91,6 +137,7 @@ public sealed partial class World
                 StateHash.Mix(ref h, l.EnemyId);
                 StateHash.Mix(ref h, l.Radius);
                 StateHash.Mix(ref h, l.Until);
+                if (l.Reel != PlayerLeash.Fast) StateHash.Mix(ref h, l.Reel);
                 StateHash.Mix(ref h, _leashToken[p]);
                 StateHash.Mix(ref h, _leashImmuneAfter[p]);
             }

@@ -55,6 +55,8 @@ internal sealed class PatternState
 
     /// <summary>The next gap lasts at least this (a linked fight's death: the rest finish what they're doing, then pause).</summary>
     public int OwedGap;
+    /// <summary>Damage it shrugged off at the end of a fight's stage (<see cref="IPatternContext.Hurt"/>).</summary>
+    public float Shrugged;
 
     public bool InFlight => Attack >= 0 || OnEnter;
 
@@ -112,6 +114,7 @@ internal sealed class PatternState
         StateHash.Mix(ref h, DamageTaken);
         StateHash.Mix(ref h, DamageTakenFrames);
         if (OwedGap != 0) StateHash.Mix(ref h, OwedGap); // linked fights only
+        if (Shrugged != 0f) StateHash.Mix(ref h, Shrugged);
         Director?.MixInto(ref h);
     }
 }
@@ -146,6 +149,13 @@ internal static class PatternRunner
         TickAsync(p, s, ctx);
         if (s.InFlight)
         {
+            Continue(p, s, ctx, ph);
+            return;
+        }
+        if (p.Leave >= 0 && (ctx.SittingOut || ctx.Away))
+        {
+            (s.Attack, s.Entry, s.Last, s.Streak, s.Gap) = (p.Leave, -1, p.Leave, 1, 0);
+            Push(s, p.AttackLists[p.Leave], 0);
             Continue(p, s, ctx, ph);
             return;
         }
@@ -274,6 +284,9 @@ internal static class PatternRunner
         Content.PatternConditionDef d = c.Def;
         if (d.PhaseAtLeast is int pa && phase < pa) return false;
         if (d.PlayersUpAtLeast is int up && ctx.PlayersUp < up) return false;
+        if (d.PlayersUpAtMost is int most && ctx.PlayersUp > most) return false;
+        if (d.Leashed is bool leashed && ctx.SomeoneLeashed != leashed) return false;
+        if (d.Alone is bool alone && ctx.AloneInFight != alone) return false;
         if (c.Pending >= 0 && (s.Pending & (1 << c.Pending)) == 0) return false;
         if (d.ClearShot is bool cs && ctx.ClearShot(tx, ty) != cs) return false;
         if (d.InRange is float r && !(td <= r)) return false;

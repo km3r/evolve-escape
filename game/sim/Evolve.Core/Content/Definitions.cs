@@ -208,6 +208,8 @@ public sealed record BossDef
     /// list order at the objective's place in the tick (the Lockdown AI's terminals, doors, sync and vents).
     /// </summary>
     public JsonElement Director { get; init; }
+    /// <summary>The attack it uses to get out of the way and come back when its fight wants that (<c>link.stages</c>; <c>piece/withdraw</c>).</summary>
+    public string? Leave { get; init; }
     /// <summary>The gap an interrupted attack leaves at least (frames; default 30, the Warden's coded value).</summary>
     public int? InterruptGapFrames { get; init; }
     /// <summary>The channels this boss uses (<c>registries/channels.json</c>), up to <c>encounters.maxChannels</c>.</summary>
@@ -270,6 +272,11 @@ public sealed record PatternConditionDef
     public float? OutOfRange { get; init; }
     public int? PhaseAtLeast { get; init; }
     public int? PlayersUpAtLeast { get; init; }
+    public int? PlayersUpAtMost { get; init; }
+    /// <summary>Someone is on a leash, or was just freed (true), or nobody is (false).</summary>
+    public bool? Leashed { get; init; }
+    /// <summary>In a fight with several parts: every other one is dead or out of the way (true), or not (false).</summary>
+    public bool? Alone { get; init; }
     /// <summary>A latched runner event, e.g. <c>channel-closed:channel/shell</c>; consumed when the attack starts.</summary>
     public string? Pending { get; init; }
 }
@@ -1472,6 +1479,8 @@ public sealed record WaveDef
     public required string Type { get; init; }
     public JsonElement Params { get; init; }
     public required WaveSpawnsDef Spawns { get; init; }
+    /// <summary>What to do, when the wave type's own line doesn't fit ("Break every clamp" instead of "Shut every vent"). Null = the type's.</summary>
+    public string? HudGoal { get; init; }
     /// <summary>The wave fails (the run goes on) if it is still running after this long.</summary>
     public float HardLimitSeconds { get; init; } = 180f;
     /// <summary>Untimed waves (M3 Issue 4): past this, spawns ramp (progression.json <c>softLimit</c>). Null = none.</summary>
@@ -1957,8 +1966,18 @@ public sealed record BiomeDef
     public required BiomeSlotDef[] Slots { get; init; }
     /// <summary>What everyone gets on arriving from another biome (after its boss); null = the usual wave-end heal only.</summary>
     public BiomeArrivalDef? Arrival { get; init; }
+    /// <summary>What a run that ends with this biome's last wave shows before its results: by how it ended (<c>cleared</c>, <c>survived</c>).</summary>
+    public Dictionary<string, EndingDef> Ending { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>One ending: a title, a line or two, and what the sign on the wall says.</summary>
+public sealed record EndingDef
+{
+    public required string Title { get; init; }
+    public required string Text { get; init; }
+    public string Sign { get; init; } = "";
 }
 
 /// <summary>The reward for getting to a biome (Q-188): paid at the end of the previous biome's last wave.</summary>
@@ -2045,13 +2064,13 @@ public sealed record DeployableKindDef
 {
     /// <summary><c>deployable/&lt;name&gt;</c>.</summary>
     public required string Id { get; init; }
-    /// <summary>The behaviour plug-in (<c>deploy/lob</c>, <c>deploy/mine</c>, <c>deploy/drone</c>, or an add-on's).</summary>
+    /// <summary>The behaviour plug-in (<c>deploy/lob</c>, <c>deploy/mine</c>, <c>deploy/drone</c>, <c>deploy/turret</c>, or an add-on's).</summary>
     public required string Use { get; init; }
-    /// <summary>The client's renderer key (<c>lob</c>, <c>mine</c>, <c>drone</c>); an unknown key draws a plain marker.</summary>
+    /// <summary>The client's renderer key (<c>lob</c>, <c>mine</c>, <c>drone</c>, <c>turret</c>); an unknown key draws a plain marker.</summary>
     public required string Presentation { get; init; }
     /// <summary>It expires (no effect) after this long; 0 = until it lands, triggers or the wave ends.</summary>
     public float LifetimeSeconds { get; init; }
-    /// <summary>The gun of a small drone or turret that belongs to a player, not a weapon (<c>deploy/guard-drone</c>, <c>deploy/turret</c>).</summary>
+    /// <summary>The gun of a small drone or turret that belongs to a player, not a weapon (<c>deploy/guard-drone</c>, <c>deploy/pod-turret</c>).</summary>
     public DroneDef? Drone { get; init; }
 
     /// <summary>The kinds a pack set with no <c>deployables.json</c> gets (the frozen M6 fixture pack predates it).</summary>
@@ -2114,6 +2133,10 @@ public sealed record ArenaDef
     public Dictionary<string, ArenaLayoutDef> Layouts { get; init; } = [];
     /// <summary>Static arena features (ADR-0004 §5): placed at every wave start, on for the whole wave.</summary>
     public ArenaFeatureDef[] Features { get; init; } = [];
+    /// <summary>Sides with no wall (<c>north</c>, <c>east</c>, <c>south</c>, <c>west</c>): an enemy pushed past one falls and is gone, paid in
+    /// full to whoever pushed it. In such an arena the obstacles that look like a <c>gap</c> are open too. Walking never sends
+    /// anyone over, and players are always stopped.</summary>
+    public string[] OpenEdges { get; init; } = [];
     public bool Override { get; init; }
     public string? Notes { get; init; }
 }
@@ -2217,6 +2240,8 @@ public sealed record FeatureHurtsDef
 {
     public float? DamagePerTick { get; init; }
     public float? MaxHpSharePerSecond { get; init; }
+    /// <summary>With <see cref="DamagePerTick"/> and <c>hurtsEnemies</c>: enemies take this many times as much (a girder has to matter to them).</summary>
+    public float EnemyMultiplier { get; init; } = 1f;
     /// <summary>The damage kind; only <c>zone</c> today (ignores dash i-frames).</summary>
     public string Kind { get; init; } = "zone";
 }

@@ -1,0 +1,29 @@
+{
+  "id": "weapon/tesla-tower",
+  "display": "Tesla Tower",
+  "description": "Plants a tower that zaps the 5 enemies nearest to it.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/tesla-tower.md (Q-210). ",
+  "tags": [
+    "mode:auto",
+    "family:tech",
+    "delivery:deployable",
+    "delivery:area",
+    "element:shock",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 48,
+    "attacksPerSecond": 2.2,
+    "range": 6,
+    "procCoefficient": 0.4
+  },
+  "delivery": {
+    "use": "delivery/turret",
+    "params": {
+      "leash": 8,
+      "setUpTicks": 30,
+      "arcs": 5
+    }
+  }
+}

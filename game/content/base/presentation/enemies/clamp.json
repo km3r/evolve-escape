@@ -1,0 +1,8 @@
+{
+  "id": "enemy/clamp",
+  "model": "res://art/enemies/enm_clamp.glb",
+  "scale": 0.444,
+  "yOffset": 0,
+  "spawnCharge": 30,
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/clamp-kit.json), 2026-12-29; a placeholder, not rigged, not reviewed by the user yet."
+}

@@ -1,0 +1,28 @@
+{
+  "id": "weapon/dragons-breath",
+  "display": "Dragon's Breath",
+  "description": "Short-range fire blasts that hit a whole pack.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/dragons-breath.md (Q-210). ",
+  "tags": [
+    "mode:auto",
+    "family:firearm",
+    "delivery:area",
+    "element:thermal",
+    "effect:pierce",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 72,
+    "attacksPerSecond": 1.4,
+    "range": 6,
+    "procCoefficient": 0.8
+  },
+  "delivery": {
+    "use": "delivery/cone",
+    "params": {
+      "halfAngleDegrees": 28,
+      "targets": 5
+    }
+  }
+}

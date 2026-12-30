@@ -132,6 +132,7 @@ public sealed partial class WorldView
     public Presentation Presentation { get; }
 
     private readonly Mesh?[] _enemyModel;
+    private readonly int _pushedOver;
     private readonly Mesh?[] _weaponModel;
     private Mesh _weaponGreybox = null!;
     private readonly Mesh?[] _playerGreybox = new Mesh?[SimConstants.MaxPlayers];
@@ -187,6 +188,7 @@ public sealed partial class WorldView
         Presentation = presentation ?? Presentation.Load(ContentPaths.ContentRoot(), hero: cinematic); // the launch hands over one whose models are ready
         Feedback.Numbers = !cinematic;
         _enemyModel = new Mesh?[content.EnemyList.Count];
+        _pushedOver = content.CueIndex(Evolve.Core.Content.EngineCues.PushedOver);
         for (int d = 0; d < _enemyModel.Length; d++) _enemyModel[d] = Wanted(content.EnemyList[d].Id) ? Presentation.MeshFor(content.EnemyList[d].Id) : null;
         _weaponModel = new Mesh?[content.WeaponList.Count];
         for (int w = 0; w < _weaponModel.Length; w++) _weaponModel[w] = Wanted(content.WeaponList[w].Id) ? Presentation.MeshFor(content.WeaponList[w].Id) : null;
@@ -369,6 +371,8 @@ public sealed partial class WorldView
         RenderZones(world); // the plain zones and renderer/stripes features
         RenderWallSegments(world); // renderer/wall-segment features (the force-field doors)
         RenderFloorHazards(world); // renderer/spores and renderer/pit features (Biome 2)
+        RenderGirders(world); // renderer/girder: the beam the lift passes
+        RenderFallers(); // enemies pushed over an open edge
         RenderEngines(world); // renderer/engine: the lift engines of an Ascend wave
         RenderAttackSources(world); // rig-driver/attack-sources: where a boss's attacks come from (G1)
         if (!Cinematic) RenderTelegraphs(world);
@@ -437,6 +441,15 @@ public sealed partial class WorldView
                 node = _zoneNodes[z.Id] = z.Radius > 0f
                     ? AddGroundEffect(z.X, z.Y, z.Radius, z.Radius, z.Hostile, tint, rectangle: false)
                     : AddGroundEffect(z.X, z.Y, z.HalfWidth, z.HalfDepth, z.Hostile, tint, rectangle: true);
+                // A trail is many clouds on top of each other: each one fainter, so enemies and warnings stay readable.
+                // Someone standing still piles them on one spot: each new one there fainter still.
+                if (z.Weapon >= 0 && _content.WeaponDelivery(z.Weapon).Params is Evolve.Core.Weapons.TrailParams)
+                {
+                    int under = 1;
+                    foreach (ZoneState o in w.Zones)
+                        if (o.Id < z.Id && o.Owner == z.Owner && o.Weapon == z.Weapon && MathF.Abs(o.X - z.X) + MathF.Abs(o.Y - z.Y) < 0.6f) under++;
+                    ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("strength", 0.5f / under);
+                }
                 if (_stripeZones.TryGetValue(z.Id, out int kind))
                 {
                     ((ShaderMaterial)node.MaterialOverride).SetShaderParameter("style", 1);
@@ -655,7 +668,8 @@ public sealed partial class WorldView
             if (e.Type == SimEventType.Attack)
             {
                 Color core = e.Weapon >= 0 ? Core(e.Owner, e.Weapon) : Colors.White;
-                if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
+                if ((e.Flags & SimEventFlags.Gather) != 0) DrawWell(e, core);
+                else if (e.Amount < 0f) AddFlash(e.X, e.Y, -e.Amount, core, 0.25); // a burst ring
                 else AddAttackStreak(w, e, core); // beam, bolt or bar in the weapon's look; a cone as its wedge (G6)
                 continue;
             }
@@ -669,6 +683,7 @@ public sealed partial class WorldView
                 HealedMote(e);
                 continue;
             }
+            if (e.Type == SimEventType.Cue && _pushedOver >= 0 && e.Flags == _pushedOver) { AddFaller(w, e); continue; }
             if (e.Type == SimEventType.AimState && e.Owner >= 0)
             {
                 if (Cinematic) continue; // nobody is aiming by hand
@@ -1336,10 +1351,12 @@ public sealed partial class WorldView
         PresentationEntry? kitEntry = layout.Id != null && Presentation.Entry(layout.Id)?.Kit is string kid && Presentation.Entry(kid) is { Pieces: not null } ke ? ke : null;
         if (kitEntry != null)
         {
+            _stageDressing = Presentation.Entry(layout.Id!)?.Dressing;
             StageLighting(Presentation.Entry(layout.Id!)?.Dressing?.Light ?? kitEntry.Light);
             BuildKit(layout, kitEntry);
             return;
         }
+        _stageDressing = null;
         StageLighting(null);
 
         // Ground: L* 15-35, low saturation (style guide §3, layer 6), with a faint 1 u grid for scale.
@@ -2093,6 +2110,7 @@ public sealed partial class WorldView
         {
             ref readonly EnemyState e = ref enemies[i];
             float cx = Lerp(e.PrevX, e.X, a), cy = Lerp(e.PrevY, e.Y, a);
+            Slide(w, e, ref cx, ref cy); // a shove or a yank reads as movement, not a jump
             float stopPhase = -1f;
             // Hit-stop: only this enemy's visuals hold their pose for a few frames; the sim keeps going.
             if (Feedback.HitStop.IsStopped(e.Id, w.Tick))
@@ -2119,7 +2137,7 @@ public sealed partial class WorldView
             {
                 // A model enemy draws as its own node (few on screen: the Brute in M1); the crowd instance is hidden.
                 // Creatures (M6 enemy movement) walk, turn and pose themselves.
-                if (!e.Under && !PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
+                if ((!e.Under || LimbGoing(e)) && !PlaceCreature(w, e, cx, cy, sc)) PlaceModelEnemy(e, cx, cy, fx, fz, sc);
                 sc = 0f;
             }
             if (e.Under) sc = 0f; // underground: only its dirt trail shows (WorldView.Overgrown.cs)
@@ -2141,6 +2159,7 @@ public sealed partial class WorldView
         _modelUsed.Clear();
         EndCreatureFrame();
         EndPartsFrame();
+        EndLimbsFrame();
         EndVentFrame();
         RenderProps(w);
         RenderEliteRings(w, a);

@@ -1,0 +1,30 @@
+{
+  "id": "enemy/retriever-claw",
+  "model": "res://art/bosses/bos_retriever-claw.glb",
+  "scale": 0.2353,
+  "yOffset": 0,
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/boss/retriever-kit.json), 2026-12-29; built at game size: scale = 0.4 / the sim radius. A stand-in, not reviewed by the user yet. Its arm comes over the lift's side; it climbs in and out there, rears up for the slam and lies with its fingers spread after it.",
+  "rig": {
+    "drivers": [
+      {
+        "use": "rig-driver/limb",
+        "nodes": [
+          "finger_0",
+          "finger_1",
+          "finger_2"
+        ],
+        "from": "channel/jammed",
+        "params": {
+          "open": 34,
+          "lift": 2.1,
+          "arm": 0.85,
+          "slump": 10,
+          "sink": 0.3,
+          "reach": 18,
+          "blowWidth": 2,
+          "hitFlash": 0.35
+        }
+      }
+    ]
+  }
+}

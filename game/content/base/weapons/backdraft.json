@@ -1,0 +1,50 @@
+{
+  "id": "weapon/backdraft",
+  "display": "Backdraft",
+  "description": "Leaves a trail of gas that blows up behind you. Held: +2 armor, melee hits heal you for 1% of damage.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/backdraft.md (Q-210). The gas is weapon/backdraft (Toxic), the charges in it weapon/backdraft-fire (Thermal): Combust by itself.",
+  "tags": [
+    "mode:auto",
+    "family:melee",
+    "family:tech",
+    "delivery:area",
+    "element:toxic",
+    "element:thermal",
+    "tier:evolved"
+  ],
+  "hitElement": "element:toxic",
+  "inShop": false,
+  "autoPart": "weapon/backdraft-fire",
+  "stats": {
+    "damage": 20,
+    "attacksPerSecond": 2.5,
+    "range": 9,
+    "procCoefficient": 0.2
+  },
+  "delivery": {
+    "use": "delivery/trail",
+    "params": {
+      "radius": 2.2,
+      "seconds": 4.5,
+      "damagePerTick": 20,
+      "cap": 8
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ]
+}

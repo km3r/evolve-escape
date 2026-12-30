@@ -1,0 +1,13 @@
+{
+  "id": "weapon/arc-saw-bolt",
+  "model": "res://art/weapons/evo_arc-saw.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "bolt",
+    "streakWidth": 1.2,
+    "muzzle": "none"
+  },
+  "notes": "Sub-part of arc-saw: shares its model."
+}

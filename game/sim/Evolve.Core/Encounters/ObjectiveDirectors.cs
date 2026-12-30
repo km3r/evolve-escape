@@ -66,6 +66,8 @@ public interface IObjectiveWorld
     int PlayersInside(float x, float y, float radius);
     /// <summary>Show a zone this tick (the HUD draws it). <paramref name="goal"/>: bots should head there.</summary>
     void ShowZone(float x, float y, float radius, float fill, bool goal = true);
+    /// <summary>A spot for this tick that an enemy may sit down on (<c>behaviour/sit-on-spot</c>). Default: nobody does.</summary>
+    void OfferSpot(float x, float y) { }
     /// <summary>The arena's half extents (units).</summary>
     (float HalfWidth, float HalfDepth) ArenaHalf { get; }
     /// <summary>
@@ -117,6 +119,8 @@ public interface IObjectiveWorld
     // ---- things the team protects (Ascend's engines, World.Guarded.cs)
     int Tick => ElapsedTicks;
     System.Collections.Generic.IReadOnlyList<GuardedState> Guarded => [];
+    /// <summary>What hooked enemies take off this wave's progress together (0 = nothing).</summary>
+    float Drag => 0f;
     void PlaceGuarded(GuardedState state) { }
     void SetGuarded(int index, GuardedState state) { }
     /// <summary>Throw every enemy within <paramref name="radius"/> of a point back from it.</summary>
@@ -261,8 +265,9 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
             if (k > 0 && s.Meters[i] < 1f)
                 s.Meters[i] = MathF.Min(1f, s.Meters[i] + perTick * (p.BaseShare + (1f - p.BaseShare) * Math.Min(k, a) / a));
             w.ShowZone(x, y, r, s.Meters[i], goal: s.Meters[i] < 1f);
+            if (s.Meters[i] < 1f) w.OfferSpot(x, y);
         }
-    
+
         WeightVents((HoldParams)parameters, w);
     }
     /// <summary>Spawns favour the vent nearest each unfilled zone (pressure where the team must go).</summary>
@@ -618,7 +623,7 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
             if (p.Partners[i].At.Inline is { Length: not 2 }) v.Error($"partners[{i}].at", "[x, y]");
         }
         if (p.Partners.Length > 0 != (p.Link != null)) v.Error("link", "partners and link go together");
-        p.Link?.Validate(v);
+        p.Link?.Validate(v, p.Partners.Length + 1);
     }
 
     public void Tick(object parameters, ref ObjectiveState s, IObjectiveWorld w)
@@ -650,6 +655,7 @@ public sealed class BossObjective : ObjectiveType<BossWaveParams>, IObjectiveDir
         }
         s.Charge /= p.Partners.Length + 1;
         BossLinkState link = w.TickBossLink();
+        if (link.Calm) w.LimitAlive(0); // nothing more comes near the end
         (s.Counter, s.NextTick, s.Spawned) = (link.Alive, link.WindowLeft, link.Enraged ? 2 : 1);
     }
 

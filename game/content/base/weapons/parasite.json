@@ -1,0 +1,62 @@
+{
+  "id": "weapon/parasite",
+  "display": "Parasite",
+  "description": "Piercing needles. What they kill hatches 2 leeches. Held: needles and leeches heal you for 1% of their damage.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/parasite.md (Q-210). ",
+  "tags": [
+    "mode:auto",
+    "family:firearm",
+    "family:bio",
+    "delivery:projectile",
+    "delivery:summon",
+    "element:toxic",
+    "effect:pierce",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 4.8,
+    "attacksPerSecond": 8,
+    "range": 9.5,
+    "procCoefficient": 0.35,
+    "projectileSpeed": 26,
+    "statusEvery": 2
+  },
+  "delivery": {
+    "use": "delivery/projectile",
+    "params": {
+      "pierce": 2
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:bio",
+          "delivery:summon"
+        ]
+      }
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "do": [
+        {
+          "verb": "verb/hatch-leeches",
+          "count": 2,
+          "leech": {
+            "biteTicks": 30,
+            "damageScale": 2,
+            "lifeSeconds": 3,
+            "hopRange": 5,
+            "cap": 5
+          }
+        }
+      ]
+    }
+  ]
+}

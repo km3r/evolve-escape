@@ -153,7 +153,7 @@ public class StateCoverageTests
         // content / setup / config (fixed for the run)
         "<Setup>k__BackingField",
         "_content",
-        "_cueBossPhase", "_cueCoverBroke", "_cuePulse", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
+        "_cueBossPhase", "_cueCoverBroke", "_cuePulse", "_cuePushedOver", "_cueSatDown", // engine cue indexes into ContentSet.Cues (N1 Issue 5)
         "_countedArmor", // as _countedCurrency, for armor
         "_countedNear", // as _countedCurrency, for corroded enemies nearby
         "_countedCurrency", // the wallet the count modifiers (_countMods, hashed) were last computed for; derived from _currency and the items
@@ -169,6 +169,7 @@ public class StateCoverageTests
         "_eliteTags",
         "_bossThresholds",
         "_guardFlow", // rebuilt from _guarded and the walls every few ticks
+        "_spots", "_spotFieldsFor", "_spotFields", "_heavyFloor", "_heavyFloorFor", "_wideWay", "_wideWayFor", // offered again by the objective every tick from its hashed state; who has which is on the enemy
         "_bossGroupNames", // display names for the HUD, set with _bossGroup
         "_slots",
         "_scaling", // RunScaling: difficulty × player count, resolved from the setup and content (and _tuning, which is hashed)

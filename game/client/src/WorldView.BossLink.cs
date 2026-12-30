@@ -28,10 +28,12 @@ public sealed partial class WorldView
         BossLinkView? link = _link = w.BossLink;
         _bossCordMat ??= new StandardMaterial3D { AlbedoColor = BossCordColor, Roughness = 1f };
         var up = new List<Vector3>();
-        if (link != null)
+        RenderStages(w, link);
+        if (link is { Stage: null })
             foreach (int id in link.Members)
                 if (w.FindEnemy(id) is EnemyState e) up.Add(new Vector3(e.X, 1.2f, -e.Y));
-        if (link != null && up.Count >= 2)
+        if (link is { Stage: not null }) _cordWhole = false; // parts of one machine: no cord
+        else if (link != null && up.Count >= 2)
         {
             for (int i = 1; i < up.Count; i++) Cord(up[i - 1], up[i], 0f, ref n);
             (_cordFrom, _cordTo, _cordWhole) = (up[0], up[1], true);

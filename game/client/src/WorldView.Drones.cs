@@ -59,7 +59,7 @@ public sealed partial class WorldView
 
     private const float DroneHeight = 1.35f;
 
-    private void PlaceTurret(World w, MeshInstance3D node, in DeployableState d, float a)
+    private void PlacePodTurret(World w, MeshInstance3D node, in DeployableState d, float a)
     {
         node.Mesh = null;
         if (node.GetChildCount() == 0)

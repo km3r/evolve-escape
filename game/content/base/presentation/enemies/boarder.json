@@ -1,0 +1,23 @@
+{
+  "id": "enemy/boarder",
+  "model": "res://art/enemies/enm_boarder.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "creature": {
+    "face": "target",
+    "turn": 7,
+    "lean": 8,
+    "accelLean": 6,
+    "stiffness": 9,
+    "damping": 0.5,
+    "bob": 0.05,
+    "roll": 7,
+    "breathe": 0.02,
+    "flinch": 8,
+    "poses": [
+      { "shape": "Circle", "stage": "windup", "crouch": 0.14, "lean": -14 },
+      { "shape": "Circle", "stage": "recover", "recover": 0.9, "crouch": 0.18, "lean": 20 }
+    ]
+  },
+  "notes": "Built from primitives by tools/assetgen/blender/kit.py (spec art-src/enemy-mid/boarder-kit.json), 2026-12-29; a placeholder, not rigged, not reviewed by the user yet."
+}

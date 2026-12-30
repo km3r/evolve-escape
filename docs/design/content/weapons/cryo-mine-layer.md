@@ -43,6 +43,7 @@ A coolant-mine dispenser that seeds the path of incoming enemies, so the pack th
 **Owner stats and heat (§5.6):** bursts resolve through the owner's **live** stats at hit time; tag filters match this weapon's tags. Each mine **placed** is an Overclocked attack cycle (builds heat, no placements during a vent); bursts, including cap detonations, add none.
 
 ## Upgrade hooks
+- **Recipe (Q-210, batch 2):** Frost Harpoon + Cryo Mine Layer → **Trapline**.
 - **Recipe:** Flare Pistol + Cryo Mine Layer (draft, progression.md).
 - Scales with tech damage, Damage %, attack speed (cooldown), area stats (burst radius), Cryo and `strain:cryo` (freeze +30% duration at 2; frozen take +25% at 3, vulnerability pool).
 - Cryo Failure adds +1 chill stack per application (3 per burst) and +30% freeze.

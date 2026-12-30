@@ -1,7 +1,7 @@
 {
   "id": "mutation/royal-serum",
   "display": "Royal Serum",
-  "description": "Drones and turrets: +25% damage.",
+  "description": "Drones, leeches and small turrets: +25% damage.",
   "glyph": "serum-royal",
   "kind": "serum",
   "strain": "strain:hive",

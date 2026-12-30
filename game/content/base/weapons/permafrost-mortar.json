@@ -1,0 +1,64 @@
+{
+  "id": "weapon/permafrost-mortar",
+  "display": "Permafrost Mortar",
+  "short": "Permafrost",
+  "description": "Lobs a freezing bomb. Hand-aimed throws leave acid where they land.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/permafrost-mortar.md (Q-210). The burst is Cryo, the acid Toxic, so it sets off Frostbite alone. One pool per throw, 3 per owner; the pool needs a hit.",
+  "tags": [
+    "mode:aimed",
+    "family:firearm",
+    "family:bio",
+    "delivery:area",
+    "element:toxic",
+    "element:cryo",
+    "tier:evolved"
+  ],
+  "hitElement": "element:cryo",
+  "inShop": false,
+  "stats": {
+    "damage": 80,
+    "attacksPerSecond": 0.9,
+    "range": 9.5,
+    "procCoefficient": 0.5,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/lob",
+    "params": {
+      "speed": 14,
+      "minRange": 3,
+      "burstRadius": 2.6,
+      "coreRadius": 1.0,
+      "coreExtraStacks": 1
+    }
+  },
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "aimed": true
+      },
+      "cooldownFrames": 40,
+      "cooldownPerWeapon": true,
+      "do": [
+        {
+          "verb": "verb/spawn-zone",
+          "key": "weapon/permafrost-mortar",
+          "radius": 2.2,
+          "frames": 240,
+          "damage": 14,
+          "status": "status/corrode",
+          "statusStacks": 1,
+          "proc": 0.2,
+          "cap": 3,
+          "tags": [
+            "family:bio",
+            "delivery:area",
+            "element:toxic"
+          ],
+          "scalesWithWeapon": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "recipe/permafrost-mortar",
+  "parents": [
+    "weapon/acid-sprayer",
+    "weapon/cryo-grenade"
+  ],
+  "result": "weapon/permafrost-mortar",
+  "notes": "Spec: docs/design/content/evolved/permafrost-mortar.md (Q-210)."
+}

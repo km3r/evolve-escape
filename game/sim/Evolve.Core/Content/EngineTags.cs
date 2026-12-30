@@ -76,6 +76,17 @@ public static class EngineCues
     /// <summary>Ascend (long-lift.md): an engine stops / starts again, amount = its index; the lift passes a landing, amount = the side. Not in <see cref="All"/>: only packs with an Ascend wave need them.</summary>
     public const string EngineStopped = "cue/engine-stopped", EngineStarted = "cue/engine-started", LandingPassed = "cue/landing-passed";
 
+    /// <summary>An enemy was pushed over an open edge. Owner = who pushed it (-1 = nobody), subject = the enemy, position = where it went over, amount = its type (index into the enemy list). Not in <see cref="All"/>: only packs with open edges need it.</summary>
+    public const string PushedOver = "cue/pushed-over";
+    /// <summary>A heavy enemy sat down on an objective's spot (Ballast).</summary>
+    public const string SatDown = "cue/sat-down";
+    /// <summary>A docked boss took enough damage and fell off.</summary>
+    public const string KnockedOff = "cue/knocked-off";
+    /// <summary>A part of a staged fight reached its phase's end first and leaves until the others have too.</summary>
+    public const string PartOut = "cue/part-out";
+    /// <summary>A hook caught a player; the damage of the team broke it.</summary>
+    public const string Hooked = "cue/hooked", HookBroken = "cue/hook-broken";
+
     public static readonly string[] All = [BossPhase, CoverBroke, PlayerPulse];
 }
 
@@ -116,4 +127,11 @@ public static class EngineFeatures
         },
         _ => throw new ArgumentException($"'{id}' is not an engine feature", nameof(id)),
     };
+}
+
+/// <summary>Boss channels the code itself reads (<c>registries/channels.json</c>).</summary>
+public static class EngineChannels
+{
+    /// <summary>A docked boss winds itself up (0-1; 0 = it isn't sitting).</summary>
+    public const string Winding = "channel/winding", Shaken = "channel/shaken";
 }

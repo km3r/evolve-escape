@@ -450,6 +450,9 @@ static int RunBots(string[] args)
         return 2;
     }
 
+    // --by-wave: one row per wave (length, health lost, downs, how guarding went); --god-until <biome>: nobody is hurt before that biome.
+    var probe = Array.IndexOf(args, "--by-wave") >= 0 || Opt(args, "--god-until") != null ? new WaveProbe(Opt(args, "--god-until")) : null;
+    if (probe != null) o = o with { Observer = probe.Watch };
     var runWatch = System.Diagnostics.Stopwatch.StartNew();
     BotRunSummary summary;
     try { summary = BotRunner.Run(content, o); }
@@ -470,6 +473,13 @@ static int RunBots(string[] args)
     {
         // One "seed hash" line per run, for diffing a sweep before and after a refactor (a pure move must not change any).
         foreach (BotRunResult r in summary.Runs) Console.WriteLine($"{r.Seed} {(r.Crashed ? "crash" : r.FinalHash)}");
+        return summary.ExitCode;
+    }
+    if (probe != null)
+    {
+        Console.WriteLine(probe.ToMarkdown());
+        foreach (string problem in summary.Problems) Console.WriteLine($"- PROBLEM: {problem}");
+        if (Array.IndexOf(args, "--loadouts") >= 0) foreach (BotRunResult r in summary.Runs) Console.WriteLine($"{r.Seed} {r.Outcome} L{r.AvgLevel:0} {r.Mutations}m {r.Loadout}");
         return summary.ExitCode;
     }
     string md = summary.ToMarkdown();

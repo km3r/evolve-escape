@@ -1,0 +1,20 @@
+{
+  "id": "weapon/whaler",
+  "model": "res://art/weapons/evo_whaler.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "shard",
+    "shotLength": 1.8,
+    "shotWidth": 1.2,
+    "trailLength": 1.8,
+    "trailWidth": 0.9,
+    "streak": "harpoon",
+    "streakWidth": 1.2,
+    "muzzle": "ring",
+    "muzzleSize": 1.3,
+    "aim": "laser"
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-29; not reviewed by the user yet."
+}

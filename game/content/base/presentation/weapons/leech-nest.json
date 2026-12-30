@@ -1,0 +1,11 @@
+{
+  "id": "weapon/leech-nest",
+  "model": "res://art/weapons/evo_leech-nest.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "muzzle": "none"
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-29; not reviewed by the user yet."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "recipe/whaler",
+  "parents": [
+    "weapon/revolver",
+    "weapon/frost-harpoon"
+  ],
+  "result": "weapon/whaler",
+  "notes": "Spec: docs/design/content/evolved/whaler.md (Q-210)."
+}

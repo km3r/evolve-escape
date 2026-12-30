@@ -183,6 +183,7 @@ public sealed partial class WorldView
             {
                 case "flame": case "spray": FeedStream(e.Owner, fired, e, !idle); return;
                 case "swing": StartSwing(e.Owner, fired, e, core, !idle); return;
+                case "whip": StartWhip(e.Owner, fired, e, core, !idle); return;
             }
         if (e.Amount > 0f) { AddWedge(e.X, e.Y, e.DX, e.DY, e.Amount, edge, 0.12, muzzle); return; }
         float width = 0.12f * look.StreakWidth * (idle ? AimCues.FallbackStreakWidth : 1f);
@@ -193,12 +194,39 @@ public sealed partial class WorldView
                 AddRibbon(e.X, e.Y, e.DX, e.DY, edge, width * 2.4f, 0.16, muzzle, 0f, 0.35f);
                 AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(Colors.White, 0.7f), width * 0.7f, 0.12, muzzle, 0f, 1f);
                 break;
+            case "burn":
+                BurnBeam(e, core, width, muzzle, idle);
+                break;
+            case "harpoon":
+                ThrowHarpoon(e, core, look.StreakWidth * (idle ? 0.7f : 1f), muzzle);
+                break;
             case "bolt":
                 AddRibbon(e.X, e.Y, e.DX, e.DY, edge.Lerp(Colors.White, 0.25f), width, 0.12, muzzle, 0.22f, 1f);
                 break;
             default:
                 AddStreak(e.X, e.Y, e.DX, e.DY, edge, width, 0.12, muzzle);
                 break;
+        }
+    }
+
+    /// <summary>
+    /// A beam of fire (Sunlance): it keeps its element's own colour (the aim line already says whose it is), and flames lick
+    /// up along the line for a moment after it.
+    /// </summary>
+    private void BurnBeam(in SimEvent e, Color core, float width, Vector3? muzzle, bool idle)
+    {
+        int first = _streaks.Count;
+        AddRibbon(e.X, e.Y, e.DX, e.DY, core, width * 2.6f, 0.26, muzzle, 0f, idle ? 0.3f : 0.75f);
+        AddRibbon(e.X, e.Y, e.DX, e.DY, core.Lerp(new Color(1f, 0.93f, 0.7f), 0.8f), width * 0.9f, 0.2, muzzle, 0f, 1f);
+        for (int i = first; i < _streaks.Count; i++) _streaks[i].Material.BlendMode = BaseMaterial3D.BlendModeEnum.Add;
+        Vector3 from = muzzle ?? new Vector3(e.X, 0.6f, -e.Y), to = new(e.DX, 0.6f, -e.DY), along = to - from;
+        float len = along.Length();
+        if (idle || len < 0.05f) return;
+        int n = Math.Clamp((int)(len * 3.2f), 4, 48);
+        for (int k = 0; k < n; k++)
+        {
+            Vector3 at = from + along * ((k + PuffRand(0f, 1f)) / n);
+            AddPuff(new Puff { Kind = PuffKind.Flame, Start = at, Dir = new Basis(Vector3.Up, PuffRand(-3f, 3f)) * Vector3.Forward, Dist = PuffRand(0.05f, 0.35f), Rise = PuffRand(0.2f, 0.7f), Born = _time + PuffRand(0f, 0.07f), Life = PuffRand(0.3f, 0.55f), From = PuffRand(0.35f, 0.55f), To = PuffRand(0.5f, 0.95f), Tint = core, Alpha = 0.85f });
         }
     }
 
@@ -284,7 +312,7 @@ public sealed partial class WorldView
 
     // ---- Aim indicators -------------------------------------------------------------------------------------------
 
-    private Mesh _aimChevron = null!, _aimLaser = null!, _aimArc = null!, _aimRing = null!;
+    private Mesh _aimChevron = null!, _aimLaser = null!, _aimArc = null!, _aimRing = null!, _aimRingWide = null!;
     private readonly Dictionary<int, Mesh> _aimCones = [];
     private readonly MeshInstance3D?[] _aimRings = new MeshInstance3D?[SimConstants.MaxPlayers];
 
@@ -331,6 +359,7 @@ public sealed partial class WorldView
         }
         _aimArc = st.Commit();
         _aimRing = new TorusMesh { InnerRadius = 0.9f, OuterRadius = 1f, Rings = 32, RingSegments = 3 };
+        _aimRingWide = new TorusMesh { InnerRadius = 0.985f, OuterRadius = 1f, Rings = 48, RingSegments = 3 }; // a gathering lob's reach: a thin line
     }
 
     /// <summary>A unit-length cone fan (−Z forward) for a half-angle in whole degrees.</summary>
@@ -409,8 +438,9 @@ public sealed partial class WorldView
                     ring = _aimRings[p] = new MeshInstance3D { Mesh = _aimRing, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
                     _root.AddChild(ring);
                 }
-                float radius = MathF.Max(0.5f, MathF.Max(lob.BurstRadius, lob.CloudRadius));
+                float radius = MathF.Max(0.5f, MathF.Max(lob.GatherRadius, MathF.Max(lob.BurstRadius, lob.CloudRadius)));
                 ring.Visible = true;
+                ring.Mesh = lob.GatherRadius > 0f ? _aimRingWide : _aimRing;
                 ring.MaterialOverride = _aimBright[p];
                 ring.Position = feet + d * dist;
                 ring.Scale = new Vector3(radius, 1f, radius);
@@ -456,13 +486,16 @@ public sealed partial class WorldView
         {
             ["lob"] = PlaceLob,
             ["mine"] = PlaceMineDeployable,
+            ["turret"] = PlaceTurret,
+            ["leech"] = PlaceLeech,
+            ["fuse"] = PlaceFuse,
             ["drone"] = (World w, MeshInstance3D node, in DeployableState d, float a) =>
             {
                 node.Visible = w.IsActive(d.Owner) && !w.IsOut(d.Owner);
                 PlaceDrone(w, node, d.CopyKey, d.X, d.Y); // its weapon's model (G9: it was a plain box)
             },
             ["small-drone"] = PlaceSmallDrone,
-            ["turret"] = PlaceTurret,
+            ["pod-turret"] = PlacePodTurret,
         };
         return _deployRenderers.TryGetValue(key, out DeployRenderer? r) ? r : PlaceDeployableMarker;
     }
@@ -500,12 +533,12 @@ public sealed partial class WorldView
 
     // ---- Drones ---------------------------------------------------------------------------------------------------
 
-    /// <summary>True when this loadout slot has a drone out: the drone is the weapon, so the orbiting copy is not drawn.</summary>
+    /// <summary>True when this loadout slot has a drone or a turret out: that is the weapon, so the orbiting copy is not drawn.</summary>
     private bool IsDroneSlot(World w, int p, int i)
     {
         IReadOnlyList<DeployableKind> kinds = _content.DeployableKinds;
         for (int k = 0; k < kinds.Count; k++)
-            if (kinds[k].Def.Presentation == "drone" && w.Deployables.HasCopy(k, p, i)) return true;
+            if (kinds[k].Def.Presentation is "drone" or "turret" && w.Deployables.HasCopy(k, p, i)) return true;
         return false;
     }
 

@@ -1,0 +1,38 @@
+{
+  "id": "enemy/hook-drone",
+  "display": "Hook Drone",
+  "notes": "Spec: docs/design/content/enemies/hook-drone.md (Draft). Hangs at the rail it came in over and slows the lift with a cable. Never attacks. A push of 0.5 u or more, a freeze or a stun tears the cable off for 3 s.",
+  "tags": [],
+  "threatCost": 4,
+  "stats": {
+    "hp": 40,
+    "moveSpeed": 4,
+    "radius": 0.5,
+    "contactDamage": 0
+  },
+  "maxAlive": [
+    2,
+    3,
+    3,
+    4
+  ],
+  "behaviours": [
+    {
+      "use": "behaviour/hover-edge",
+      "params": {
+        "inset": 1.5,
+        "speed": 4,
+        "stay": true,
+        "stayAlong": 0.6
+      }
+    },
+    {
+      "use": "behaviour/lift-drag",
+      "params": {
+        "share": 0.15,
+        "hookTicks": 60,
+        "rehookTicks": 180
+      }
+    }
+  ]
+}

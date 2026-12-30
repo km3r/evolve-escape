@@ -1,0 +1,52 @@
+{
+  "id": "weapon/trapline",
+  "display": "Trapline",
+  "description": "Lays mines by itself. Aimed harpoons yank enemies onto them. Held: +2 armor, melee hits heal you for 1% of damage.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/trapline.md (Q-210). Two-part hybrid: by hand the harpoon, always the mines (weapon/trapline-mines).",
+  "tags": [
+    "mode:hybrid",
+    "family:melee",
+    "family:tech",
+    "delivery:strike",
+    "delivery:deployable",
+    "element:cryo",
+    "effect:pierce",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "autoPart": "weapon/trapline-mines",
+  "stats": {
+    "damage": 50,
+    "attacksPerSecond": 1.0,
+    "range": 9,
+    "procCoefficient": 0.8,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/beam",
+    "params": {
+      "width": 0.7,
+      "chargedPierce": 4,
+      "unchargedPierce": 0,
+      "pull": 6,
+      "pullTo": 1.9
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ]
+}

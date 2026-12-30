@@ -1,0 +1,14 @@
+{
+  "id": "weapon/frost-harpoon",
+  "model": "res://art/weapons/wpn_frost-harpoon.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "harpoon",
+    "streakWidth": 1.0,
+    "muzzle": "none",
+    "aim": "laser"
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json), 2026-12-29; not reviewed by the user yet."
+}

@@ -4,9 +4,12 @@
     { "id": "deployable/lob", "use": "deploy/lob", "presentation": "lob" },
     { "id": "deployable/mine", "use": "deploy/mine", "presentation": "mine" },
     { "id": "deployable/drone", "use": "deploy/drone", "presentation": "drone" },
+    { "id": "deployable/turret", "use": "deploy/turret", "presentation": "turret" },
+    { "id": "deployable/leech", "use": "deploy/leech", "presentation": "leech" },
+    { "id": "deployable/fuse", "use": "deploy/fuse", "presentation": "fuse" },
     { "id": "deployable/small-drone", "use": "deploy/guard-drone", "presentation": "small-drone",
       "drone": { "damage": 4, "perLevel": 0.5, "frames": 36, "range": 7, "proc": 0.25, "max": 6, "orbit": 1.4, "speed": 10, "tags": ["family:tech", "delivery:summon"] } },
-    { "id": "deployable/turret", "use": "deploy/turret", "presentation": "turret",
+    { "id": "deployable/pod-turret", "use": "deploy/pod-turret", "presentation": "pod-turret",
       "drone": { "damage": 7, "perLevel": 0.7, "frames": 24, "range": 7, "proc": 0.25, "max": 3, "tags": ["family:tech", "delivery:summon"] } }
   ]
 }

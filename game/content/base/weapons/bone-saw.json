@@ -9,6 +9,6 @@
     { "stat": "stat/armor", "op": "flat", "value": 2 },
     { "stat": "stat/lifesteal", "op": "flat", "value": 0.01, "filter": { "all": ["family:melee"] } }
   ],
-  "fusesWith": ["weapon/spore-pod"],
+  "fusesWith": ["weapon/spore-pod", "weapon/cattle-prod"],
   "price": 12
 }

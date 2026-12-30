@@ -1,0 +1,15 @@
+{
+  "id": "weapon/needle-gun",
+  "model": "res://art/weapons/wpn_needle-gun.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "dart",
+    "trailLength": 0.9,
+    "trailWidth": 0.45,
+    "muzzle": "burst",
+    "muzzleSize": 0.6
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json), 2026-12-29; not reviewed by the user yet."
+}

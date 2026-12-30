@@ -1,0 +1,15 @@
+{
+  "id": "weapon/sunlance",
+  "model": "res://art/weapons/evo_sunlance.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "streak": "burn",
+    "streakWidth": 2.4,
+    "muzzle": "ring",
+    "muzzleSize": 2.0,
+    "aim": "laser"
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-29; not reviewed by the user yet."
+}

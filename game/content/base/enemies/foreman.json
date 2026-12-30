@@ -1,0 +1,371 @@
+{
+  "id": "enemy/foreman",
+  "display": "The Foreman",
+  "epithet": "repair crane",
+  "openingWord": "DAZED",
+  "notes": "Biome 3 mini-boss: docs/design/content/bosses/foreman.md. A repair crane that sits down on the lift's engines and winds itself up; enough damage knocks it off, dazed. Phases 100/65/30%: sit, rounds with scrap, and one engine worn as armour (no more sitting; charges that overheat it).",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 90,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 45,
+  "stats": {
+    "hp": 26000,
+    "armor": 4,
+    "moveSpeed": 2.4,
+    "radius": 1.6,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1,
+      2.5,
+      3.8,
+      5.4
+    ],
+    "channels": [
+      "channel/vuln",
+      "channel/jammed",
+      "channel/winding",
+      "channel/shaken",
+      "channel/sits-missed"
+    ],
+    "director": [
+      {
+        "use": "piece/place-features",
+        "params": {
+          "feature": "feature/bay-engine",
+          "solo": {
+            "layout": "engines-solo"
+          },
+          "team": {
+            "layout": "engines-team"
+          },
+          "four": {
+            "layout": "engines-four"
+          },
+          "width": 5,
+          "depth": 3.6,
+          "removeInPhase": 2,
+          "removeFrames": 120
+        }
+      }
+    ],
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "armor": 4,
+        "onEnter": [
+          {
+            "wait": {
+              "frames": 150,
+              "move": "idle"
+            }
+          },
+          {
+            "ref": "sit"
+          }
+        ],
+        "idle": {
+          "use": "behaviour/chase",
+          "params": {
+            "wide": true
+          }
+        },
+        "gapFrames": 45,
+        "pick": "priority",
+        "attacks": [
+          {
+            "attack": "sit",
+            "everySeconds": {
+              "byRun": [
+                14,
+                12,
+                12,
+                12
+              ]
+            }
+          },
+          {
+            "attack": "swing",
+            "if": {
+              "inRange": 4.5
+            },
+            "maxStreak": 2
+          }
+        ]
+      },
+      {
+        "fromHp": 0.65,
+        "armor": 4,
+        "idle": {
+          "use": "behaviour/chase",
+          "params": {
+            "wide": true
+          }
+        },
+        "gapFrames": 36,
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "sit",
+            "everySeconds": {
+              "byRun": [
+                10,
+                9,
+                9,
+                9
+              ]
+            }
+          },
+          {
+            "attack": "swing",
+            "weight": 3,
+            "if": {
+              "inRange": 4.5
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "scrap",
+            "weight": 2,
+            "maxStreak": 2
+          }
+        ]
+      },
+      {
+        "fromHp": 0.3,
+        "armor": 8,
+        "idle": {
+          "use": "behaviour/chase",
+          "params": {
+            "wide": true
+          }
+        },
+        "gapFrames": 36,
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "charge",
+            "weight": 4,
+            "maxStreak": 1
+          },
+          {
+            "attack": "swing",
+            "weight": 3,
+            "if": {
+              "inRange": 4.5
+            },
+            "maxStreak": 2
+          },
+          {
+            "attack": "scrap",
+            "weight": 2,
+            "maxStreak": 2
+          }
+        ]
+      }
+    ],
+    "attacks": {
+      "sit": {
+        "notes": "Down on an engine until enough damage knocks it off. Nobody did: it winds up and lets go, one ring over the bay.",
+        "steps": [
+          {
+            "ref": "sit"
+          }
+        ]
+      },
+      "swing": {
+        "steps": [
+          {
+            "telegraph": {
+              "shape": "circle",
+              "aim": "self",
+              "length": 3.2,
+              "windupFrames": 36,
+              "strike": {
+                "mode": "once",
+                "damage": 18
+              }
+            }
+          },
+          {
+            "wait": {
+              "frames": {
+                "byRun": [
+                  54,
+                  45,
+                  45,
+                  40
+                ]
+              },
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "scrap": {
+        "steps": [
+          {
+            "use": "piece/lob-volley",
+            "params": {
+              "count": {
+                "byUp": [
+                  1,
+                  2,
+                  2,
+                  3
+                ]
+              },
+              "windupFrames": 30,
+              "flightFrames": 48,
+              "radius": 1.5,
+              "damage": 14,
+              "poolFrames": 0,
+              "poolDamage": 0
+            }
+          },
+          {
+            "wait": {
+              "frames": 40,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "charge": {
+        "notes": "Wearing the engine: two charges in a row (one alone), into a wall or a bollard, then it overheats.",
+        "steps": [
+          {
+            "use": "piece/ram-charge",
+            "params": {
+              "target": "target/not-last",
+              "chainTarget": "target/spread",
+              "windupFrames": 45,
+              "chainWindupFrames": 36,
+              "links": {
+                "byRun": [
+                  1,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              "speed": 16,
+              "width": 2.4,
+              "maxLength": 30,
+              "damage": 28,
+              "breaksCover": false,
+              "stopsAtLow": true
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/vuln",
+                "value": 0.35,
+                "frames": 90
+              },
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 90
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 90,
+              "move": "hold"
+            }
+          }
+        ]
+      }
+    },
+    "fragments": {
+      "sit": [
+        {
+          "use": "piece/dock",
+          "params": {
+            "feature": "feature/bay-engine",
+            "holdRadius": 3,
+            "windupFrames": 45,
+            "width": 2.4,
+            "speed": 14,
+            "damage": 24,
+            "walkFrames": 180,
+            "sitFrames": 480,
+            "knockShare": {
+              "byRun": [
+                0.065,
+                0.07,
+                0.075,
+                0.075
+              ]
+            },
+            "easeAfter": 2,
+            "easedShare": 0.5,
+            "memory": "channel/sits-missed",
+            "timeChannel": "channel/winding",
+            "damageChannel": "channel/shaken"
+          },
+          "on": {
+            "knocked": [
+              {
+                "do": [
+                  {
+                    "verb": "verb/set-channel",
+                    "channel": "channel/vuln",
+                    "value": 0.25,
+                    "frames": 120
+                  },
+                  {
+                    "verb": "verb/set-channel",
+                    "channel": "channel/jammed",
+                    "value": 1,
+                    "frames": 120
+                  }
+                ]
+              },
+              {
+                "wait": {
+                  "frames": 120,
+                  "move": "hold"
+                }
+              }
+            ],
+            "timeout": [
+              {
+                "telegraph": {
+                  "shape": "circle",
+                  "aim": "self",
+                  "length": 12,
+                  "windupFrames": 60,
+                  "strike": {
+                    "mode": "ring",
+                    "start": 1.6,
+                    "speed": 9,
+                    "max": 12,
+                    "band": 1,
+                    "damage": 18
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

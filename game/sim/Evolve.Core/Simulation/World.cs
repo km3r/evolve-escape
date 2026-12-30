@@ -60,6 +60,13 @@ public struct EnemyState
     /// <summary>The enemy it is tied to (Mender), or -1, and whether the cord heals yet (false = still charging).</summary>
     public int Cord;
     public bool CordOn;
+    /// <summary>A cable to a point on the floor (Hook Drone): out at all, where it lands, and the share it takes off the objective's
+    /// progress (0 = still on its way).</summary>
+    public bool Hooked;
+    public float HookX, HookY, Drag;
+    /// <summary>The objective's spot it has taken (Ballast), whether it sits there, and the share it takes off the objective's progress.</summary>
+    public bool HasSpot, Sits;
+    public float SpotX, SpotY, Weight;
     /// <summary>The tick something last healed it, and how much that tick (healing doesn't add up). The client shows it.</summary>
     public int HealTick;
     internal float HealedNow;
@@ -289,6 +296,8 @@ public sealed partial class World
         _cueBossPhase = content.CueIndex(EngineCues.BossPhase);
         _cueCoverBroke = content.CueIndex(EngineCues.CoverBroke);
         _cuePulse = content.CueIndex(EngineCues.PlayerPulse);
+        _cuePushedOver = content.CueIndex(EngineCues.PushedOver);
+        _cueSatDown = content.CueIndex(EngineCues.SatDown);
         Setup = setup;
         _spawner = new WaveSpawner(this);
         if (setup.PlayerCount < 1 || setup.PlayerCount > SimConstants.MaxPlayers)
@@ -1737,7 +1746,7 @@ public sealed partial class World
                     ref EnemyState e = ref enemies[i];
                     if (e.Dead || IsObjectiveTarget(e) || Immune(e) || _content.EnemyList[e.Def].Boss != null) continue;
                     if (!ZoneTickDue(z, 16 + e.Id, z.Contains(e.X, e.Y, 0f))) continue;
-                    e.Hp -= z.Damage;
+                    e.Hp -= z.Damage * (z.EnemyScale > 0f ? z.EnemyScale : 1f);
                     if (e.Hp > 0f) continue;
                     e.Dead = true;
                     EnvironmentDeath(e, i);
@@ -2004,7 +2013,9 @@ public sealed partial class World
                     }
 
             float step = speed * SimConstants.TickSeconds;
-            (e.X, e.Y) = _arena.Resolve(e.X + mx * step + sx, e.Y + my * step + sy, EnemyRadius(e));
+            float nx = e.X + mx * step + sx, ny = e.Y + my * step + sy;
+            if (_enemyRunner.ClaimFly && _arena.InBounds(nx, ny, EnemyRadius(e)) && _arena.ShotClear(e.X, e.Y, nx, ny)) (e.X, e.Y) = (nx, ny); // a leap lands on open floor: nothing low is in its way
+            else (e.X, e.Y) = _arena.Resolve(nx, ny, EnemyRadius(e));
         }
     }
 
@@ -2522,15 +2533,15 @@ public sealed partial class World
         /// <summary>The firing slot's tier on the shared damage curve (M2 Issue 10).</summary>
         private float TierScale => world.TierDamage(Owner, _slot);
 
-        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0)
+        public float HitEnemy(int enemyId, float damageScale = 1f, int extraStatusStacks = 0, float fromX = float.NaN, float fromY = float.NaN)
         {
             if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return 0f;
             EnemyState e = world._enemies[i];
-            world._events.Add(new SimEvent(SimEventType.Attack, Owner, enemyId, X, Y, 0f, Weapon, e.X, e.Y));
+            world._events.Add(new SimEvent(SimEventType.Attack, Owner, enemyId, float.IsNaN(fromX) ? X : fromX, float.IsNaN(fromY) ? Y : fromY, 0f, Weapon, e.X, e.Y));
             return world.HitEnemyAt(i, Owner, Weapon, ByHand, damageScale * TierScale, extraStatusStacks, e.X, e.Y);
         }
 
-        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f)
+        public int HitLine(float dirX, float dirY, float length, float width, int maxTargets, float damageScale = 1f, float pull = 0f, float pullTo = 0f)
         {
             float reach = length;
             // Stop at the first wall along the line.
@@ -2552,6 +2563,7 @@ public sealed partial class World
             float endAlong = n > 0 && n == maxTargets ? hits[n - 1].Along : reach;
             world._events.Add(new SimEvent(SimEventType.Attack, Owner, -1, X, Y, 0f, Weapon, X + dirX * endAlong, Y + dirY * endAlong, Flags: ByHand ? SimEventFlags.ByHand : 0));
             for (int k = 0; k < n; k++) world.HitEnemyAt(hits[k].Index, Owner, Weapon, ByHand, damageScale * TierScale, 0, world._enemies[hits[k].Index].X, world._enemies[hits[k].Index].Y, Extra);
+            for (int k = 0; k < n && pull > 0f; k++) world.PullEnemy(hits[k].Index, X, Y, pull, pullTo);
             return n;
         }
 
@@ -2577,7 +2589,8 @@ public sealed partial class World
             for (int k = 0; k < n && knockback > 0f; k++)
             {
                 ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[hits[k].Index];
-                if (!e.Dead) world.PushEnemy(ref e, e.X - dirX, e.Y - dirY, knockback); // everyone the same way: a lane
+                if (!e.Dead) world.PushEnemy(ref e, e.X - dirX, e.Y - dirY, knockback, Owner, Weapon); // everyone the same way: a lane
+                else world.KnockedOver(e, e.X - dirX, e.Y - dirY, knockback, Owner);
             }
             return n;
         }
@@ -2586,7 +2599,8 @@ public sealed partial class World
         {
             if (!world._enemyIndexById.TryGetValue(enemyId, out int i)) return;
             ref EnemyState e = ref CollectionsMarshal.AsSpan(world._enemies)[i];
-            if (!e.Dead) world.PushEnemy(ref e, X, Y, distance);
+            if (!e.Dead) world.PushEnemy(ref e, X, Y, distance, Owner, Weapon);
+            else world.KnockedOver(e, X, Y, distance, Owner);
         }
 
         public int HitCircle(float x, float y, float radius, float damageScale = 1f, float coreRadius = 0f, int coreExtraStacks = 0)
@@ -2640,6 +2654,40 @@ public sealed partial class World
             at = d <= step ? (tx, ty) : (at.X + dx / d * step, at.Y + dy / d * step);
             world._deployables.Upsert(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = at.X, Y = at.Y });
             return at;
+        }
+
+        public bool Turret(float leash, int setUpTicks, string? kind, out float x, out float y)
+        {
+            int k = world.DeployKind(kind, Weapons.TurretDeployable.BehaviourId);
+            int found = world._deployables.FindCopy(k, Owner * 8 + _slot);
+            if (found >= 0)
+            {
+                DeployableState d = world._deployables.Bucket(k)[found];
+                float dx = d.X - X, dy = d.Y - Y;
+                (x, y) = (d.X, d.Y);
+                if (d.Weapon == Weapon && dx * dx + dy * dy <= leash * leash) return d.ArmTicks <= 0;
+            }
+            float side = _slot * 2.4f; // beside its owner, each slot on its own side: two turrets never share a spot
+            (x, y) = world._arena.Resolve(X + SimMath.Cos(side) * 0.8f, Y + SimMath.Sin(side) * 0.8f, 0.4f);
+            world._deployables.Upsert(new DeployableState { Kind = k, Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, ArmTicks = setUpTicks, Duration = setUpTicks });
+            return setUpTicks <= 0;
+        }
+
+        public bool Leech(Weapons.LeechParams leech, float x, float y, float range) => world.LaunchLeech(Owner, _slot, Weapon, leech, x, y, range);
+
+        public void Fuse(float x, float y, int ticks, float burstRadius, string? kind = null) => world._deployables.Add(new DeployableState
+        {
+            Kind = world.DeployKind(kind, Weapons.FuseDeployable.BehaviourId), Owner = Owner, Weapon = Weapon, Slot = _slot, X = x, Y = y, Duration = ticks, BurstRadius = burstRadius, Aimed = ByHand,
+        });
+
+        public void FaceTurret(float dirX, float dirY, string? kind = null)
+        {
+            int k = world.DeployKind(kind, Weapons.TurretDeployable.BehaviourId), found = world._deployables.FindCopy(k, Owner * 8 + _slot);
+            if (found < 0) return;
+            List<DeployableState> bucket = world._deployables.Bucket(k);
+            DeployableState d = bucket[found];
+            (d.FromX, d.FromY) = (dirX, dirY);
+            bucket[found] = d;
         }
 
         public void Marker(float x, float y) => world._markers.Add((Owner, Weapon, x, y));
@@ -2757,7 +2805,7 @@ public sealed partial class World
         _events.Add(new SimEvent(SimEventType.Kill, -1, e.Id, e.X, e.Y, 0f, -1));
     }
 
-    private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause)
+    private void Kill(ref EnemyState e, int credit, int weapon, in EffectEvent cause, bool fell = false)
     {
         if (e.Dead) return;
         if (IsObjectiveTarget(e)) { ShutObjective(ref e); return; } // follow-ups, zones, DoTs: still no credit
@@ -2765,7 +2813,7 @@ public sealed partial class World
         bool frozenAtDeath = FrozenOrFrosted(e); // Shard Spine: frozen when the killing damage resolved
         e.Dead = true;
         // Death effects from behaviours (a Bloater's burst), before the enemy leaves the list.
-        if (e.Behaviour != null && _enemyIndexById.TryGetValue(e.Id, out int index))
+        if (!fell && e.Behaviour != null && _enemyIndexById.TryGetValue(e.Id, out int index))
         {
             IReadOnlyList<Enemies.CompiledBehaviour> behaviours = _content.EnemyBehaviours(e.Def);
             for (int b = 0; b < behaviours.Count; b++)
@@ -2774,7 +2822,7 @@ public sealed partial class World
                 behaviours[b].Behaviour.OnKilled(behaviours[b].Params, ref e.Behaviour[b], _enemyRunner);
             }
         }
-        if (e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
+        if (!fell && e.Elite >= 0 && _content.EliteTraits[e.Elite].DeathBurst is EliteDeathBurstDef burst) EliteDeathBurst(e, burst);
         _events.Add(new SimEvent(SimEventType.Kill, credit, e.Id, e.X, e.Y, 0f, weapon));
         if (ProcLog.Enabled) // M5 Issue 4: who got the kill (reactions, DoTs and summons credit their owner, out or not)
             ProcLog.Add(Tick, cause.Depth, Fmt($"kill enemy#{e.Id} → credit {(credit >= 0 ? PlayerName(credit) : "none")}{(IsOutSafe(credit) ? " (out)" : "")} · via {(cause.Trigger.Length > 0 ? cause.Trigger : cause.ProcCoefficient == 0f ? "DoT" : "hit")}"));
@@ -2833,6 +2881,7 @@ public sealed partial class World
         // wipe check (a core rule, never an objective's); then the hard limit. Ties go to the players.
         TickShareHurts(); // last tick's gas (share-hurting features), before the director moves it
         _objZones.Clear();
+        _spots.Clear();
         if (wave.Objective is IObjectiveDirector director) director.Tick(wave.ObjectiveParams, ref _objState, _objWorld); // M3: Hunt, Hold …
         var ctx = new ObjectiveContext(_waveTicks, _waveKills, _waveSpawned, _enemies.Count, up, Setup.PlayerCount, _objState, MarkedAlive, _scaling, BossDirectorStatus(up));
         _waveResult = wave.Objective.Evaluate(wave.ObjectiveParams, ctx);
@@ -2976,6 +3025,8 @@ public sealed partial class World
             if (e.HitBy != 0) StateHash.Mix(ref h, 1000 + e.HitBy);
             if (e.Parent != 0) StateHash.Mix(ref h, e.Parent);
             if (e.Cord >= 0) { StateHash.Mix(ref h, e.Cord); StateHash.Mix(ref h, e.CordOn ? 1 : 0); }
+            if (e.Hooked) { StateHash.Mix(ref h, e.HookX); StateHash.Mix(ref h, e.HookY); StateHash.Mix(ref h, e.Drag); }
+            if (e.HasSpot) { StateHash.Mix(ref h, e.SpotX); StateHash.Mix(ref h, e.SpotY); StateHash.Mix(ref h, e.Weight); StateHash.Mix(ref h, e.Sits ? 1 : 0); }
             if (e.RegenSeen != 0f) { StateHash.Mix(ref h, e.RegenSeen); StateHash.Mix(ref h, e.RegenWait); }
             e.Pattern?.MixInto(ref h); // patterned bosses only, so the legacy hashes stay the same
             if (e.Behaviour != null)
@@ -3117,6 +3168,7 @@ public sealed partial class World
         e.Under = false;
         e.Cord = -1;
         e.CordOn = false;
+        (e.Hooked, e.Drag) = (false, 0f);
     }
 
     private void RemoveTelegraph(int id)
@@ -3187,6 +3239,7 @@ public sealed partial class World
             _behaviour = behaviour;
             _slot = slot;
             Claim = MoveClaim.None;
+            ClaimFly = false;
         }
 
         public void SetBehaviour(Enemies.IEnemyBehaviour behaviour, int slot)
@@ -3317,6 +3370,8 @@ public sealed partial class World
         }
 
         public bool ClaimDash { get; private set; }
+        public bool ClaimFly { get; private set; }
+        public void FlyOver() => ClaimFly = true;
 
         public void MoveDirection(float dx, float dy, float speed, bool dash = false)
         {
@@ -3412,7 +3467,7 @@ public sealed partial class World
             DelayedBurstAt(x, y, radius, flightTicks, damage, kind);
             int id = world._telegraphs[^1].Id;
             SetTelegraphFlight(id, Me.X, Me.Y, int.MaxValue);
-            world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage), Me.Id));
+            if (poolTicks > 0) world._pendingPools.Add((id, poolRadius, poolTicks, world._scaling.EnemyDamage(poolDamage), Me.Id));
         }
 
         public int TelegraphTicksLeft(int telegraph)
@@ -3803,7 +3858,7 @@ public sealed partial class World
             if (slot >= 0 && slot < SimConstants.MaxPlayers && _world._active[slot]) _world.AddCurrency(slot, amount);
         }
 
-        public bool BounceHit(float range, float share) => _world.BounceHit(_current, range, share);
+        public bool BounceHit(float range, float share, int jumps = 1, float drag = 0f) => _world.BounceHit(_current, range, share, jumps, drag);
 
         public float HealPlayer(int slot, float amount) => _world.HealPlayer(slot, amount);
 
@@ -3838,6 +3893,7 @@ public sealed partial class World
 
         public int ExtraShots(int count, float spreadDegrees, float share) => _world.ExtraShots(_current, count, spreadDegrees, share);
 
+        public int HatchLeeches(int count, Weapons.LeechParams leech) => _world.HatchLeeches(_current, count, leech);
         public int DetonateDeployables(float radius, bool onlyArmed) => _world.DetonateDeployables(_current, radius, onlyArmed);
 
         public int SeekHits(int count, float radius, float share, string? statusId, int stacks) =>

@@ -35,7 +35,7 @@ public partial class Main
         ["labs-hold"] = (["run goto 5"], 180, false), // Biome 2 ("labs-" scenes play run/labs): hatching nodes, menders, the sinking floor
         ["labs-escape"] = (["run goto 6"], 0, false),
         ["labs-boss"] = (["run goto 7"], 0, true), // Specimen Zero
-        ["lift-ascend"] = (["run goto 2"], 120, true), // Biome 3 (run/lift-test): the dressed deck, the shaft and three engines
+        ["lift-ascend"] = (["run goto 1"], 120, false), // Biome 3 (run/lift-test): the dressed deck, the shaft and three engines
         ["break"] = (["run goto 6", "wave win"], 0, false), // the break's PICKS tab (11 picks waiting each)
         ["break-shop"] = (["run goto 6", "wave win"], 0, false), // every panel on its SHOP tab
         ["break-loadout"] = (["run goto 6", "wave win"], 0, false), // every panel on its LOADOUT tab

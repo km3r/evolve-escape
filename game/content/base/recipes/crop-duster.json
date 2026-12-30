@@ -1,0 +1,9 @@
+{
+  "id": "recipe/crop-duster",
+  "parents": [
+    "weapon/attack-drone",
+    "weapon/spore-pod"
+  ],
+  "result": "weapon/crop-duster",
+  "notes": "Spec: docs/design/content/evolved/crop-duster.md (Q-210)."
+}

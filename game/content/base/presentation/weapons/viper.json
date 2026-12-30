@@ -1,0 +1,16 @@
+{
+  "id": "weapon/viper",
+  "model": "res://art/weapons/evo_viper.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "dart",
+    "shotLength": 1.2,
+    "trailLength": 1.0,
+    "trailWidth": 0.5,
+    "muzzle": "cone",
+    "muzzleSize": 0.8
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/evolved-kit.json), 2026-12-29; not reviewed by the user yet."
+}

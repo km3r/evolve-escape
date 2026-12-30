@@ -1,0 +1,5 @@
+{
+  "id": "feature/girder",
+  "renderer": "renderer/girder",
+  "notes": "Biome 3: the attack telegraph's stripes fill the strip, a beam's shadow gathers on it, then the beam slams down and swings away (WorldView.Edges.cs). Not reviewed by the user yet."
+}

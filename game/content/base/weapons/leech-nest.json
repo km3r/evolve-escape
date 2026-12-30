@@ -1,0 +1,47 @@
+{
+  "id": "weapon/leech-nest",
+  "display": "Leech Nest",
+  "description": "Plants a nest that keeps hatching leeches. Held: they heal you for 1% of their damage.",
+  "notes": "Evolved. Spec: docs/design/content/evolved/leech-nest.md (Q-210). ",
+  "tags": [
+    "mode:auto",
+    "family:bio",
+    "family:tech",
+    "delivery:deployable",
+    "delivery:summon",
+    "tier:evolved"
+  ],
+  "inShop": false,
+  "stats": {
+    "damage": 6.5,
+    "attacksPerSecond": 1.8,
+    "range": 8,
+    "procCoefficient": 0.4
+  },
+  "delivery": {
+    "use": "delivery/turret",
+    "params": {
+      "leash": 8,
+      "setUpTicks": 30,
+      "hatch": {
+        "biteTicks": 30,
+        "lifeSeconds": 5,
+        "hopRange": 5,
+        "cap": 7
+      }
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:bio",
+          "delivery:summon"
+        ]
+      }
+    }
+  ]
+}

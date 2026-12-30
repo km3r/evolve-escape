@@ -41,6 +41,7 @@ A guard's sidearm you pried loose: a steady, chattering stream that keeps the ne
 **Element status:** none native. If filled, the element's status is implicit (`interactions.md` §4.3): data `statusStacks` 1, `statusEvery` 1. Proc coefficient > 0 gates it, doesn't scale it.
 
 ## Upgrade hooks
+- **Recipe (Q-210, batch 2):** Security SMG + Needle Gun → **Viper**.
 - Scales with: Damage %, firearm damage, attack speed, range, crit, and **flat damage** (big relative gain on a 4-damage hit; watch it).
 - Catches mutations on `mode:auto`, `family:firearm`, `delivery:projectile` (e.g. firearm pierce +1).
 - Element-less, so Cryo Failure, Thermal Core and element serums fill it (`progression.md` §3.3).

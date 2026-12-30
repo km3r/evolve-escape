@@ -4,6 +4,12 @@
   "notes": "docs/design/content/biomes/long-lift.md, W4 Hold: two deck sections fall at 8 and 20 s and leave a bridge down the middle. Not a box: two corners are already gone (8 x 5), the other two are cut out for the guide columns.",
   "width": 36,
   "depth": 24,
+  "openEdges": [
+    "north",
+    "east",
+    "south",
+    "west"
+  ],
   "obstacles": [
     {
       "x": -14,

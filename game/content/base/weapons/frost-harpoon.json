@@ -1,0 +1,54 @@
+{
+  "id": "weapon/frost-harpoon",
+  "display": "Frost Harpoon",
+  "short": "Harpoon",
+  "description": "Spears a line of enemies. Hand-aimed hits yank them to you, chilled. Held: +2 armor, melee hits heal you for 1% of damage.",
+  "notes": "Spec: docs/design/content/weapons/frost-harpoon.md (Q-210). The pull needs the hand (Q-165 b); it stops 1.9 u from you.",
+  "tags": [
+    "mode:aimed",
+    "family:melee",
+    "delivery:strike",
+    "element:cryo",
+    "effect:pierce",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 24,
+    "attacksPerSecond": 1.0,
+    "range": 8,
+    "procCoefficient": 0.8,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/beam",
+    "params": {
+      "width": 0.6,
+      "chargedPierce": 2,
+      "unchargedPierce": 0,
+      "pull": 4,
+      "pullTo": 1.9
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ],
+  "fusesWith": [
+    "weapon/revolver",
+    "weapon/cryo-mine-layer"
+  ],
+  "price": 18
+}

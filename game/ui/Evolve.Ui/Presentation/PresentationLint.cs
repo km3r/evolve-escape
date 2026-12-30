@@ -10,10 +10,10 @@ namespace Evolve.Ui;
 public static class PresentationStyles
 {
     public static readonly string[] Muzzle = ["burst", "cone", "ring", "star", "none"];
-    public static readonly string[] Streak = ["bar", "beam", "bolt"];
+    public static readonly string[] Streak = ["bar", "beam", "bolt", "burn", "harpoon"];
     public static readonly string[] Aim = ["chevron", "laser", "cone", "lob"];
-    /// <summary>How a cone attack looks (WorldView.Looks.cs, .Streams.cs, .Swing.cs).</summary>
-    public static readonly string[] Cone = ["wedge", "flame", "spray", "swing"];
+    /// <summary>How a cone attack looks (WorldView.Looks.cs, .Streams.cs, .Swing.cs, .Whip.cs).</summary>
+    public static readonly string[] Cone = ["wedge", "flame", "spray", "swing", "whip"];
     /// <summary>Impact spark shapes (WorldView.Sparks.cs; interactions.md §16.3).</summary>
     public static readonly string[] Spark = ["tongues", "shard", "fork", "splat"];
 }
@@ -33,7 +33,7 @@ public static class PresentationStyles
 public static class PresentationLint
 {
     /// <summary>The client's part-rig drivers (ADR-0004 §6, <c>rig-driver/…</c>; game/client/src/WorldView.Rig.cs, WorldView.AttackSources.cs).</summary>
-    public static readonly string[] RigDrivers = ["rig-driver/hinge", "rig-driver/gait", "rig-driver/poses", "rig-driver/attack-sources"];
+    public static readonly string[] RigDrivers = ["rig-driver/hinge", "rig-driver/gait", "rig-driver/poses", "rig-driver/dock", "rig-driver/limb", "rig-driver/attack-sources"];
 
     /// <summary>Kinds whose content draws as a model, the presentation folder each lives in, and the field that holds it.</summary>
     private static readonly (string Prefix, string Folder)[] Modelled =

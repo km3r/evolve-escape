@@ -11,5 +11,5 @@
     "procCoefficient": 0.6
   },
   "price": 12,
-  "fusesWith": ["weapon/attack-drone"]
+  "fusesWith": ["weapon/attack-drone", "weapon/needle-gun"]
 }

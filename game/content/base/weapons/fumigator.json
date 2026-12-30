@@ -1,0 +1,33 @@
+{
+  "id": "weapon/fumigator",
+  "display": "Fumigator",
+  "description": "Leaves a trail of gas where you walk while enemies are near.",
+  "notes": "Spec: docs/design/content/weapons/fumigator.md (Q-210). All its clouds share one tick timer per enemy: standing still adds nothing.",
+  "tags": [
+    "mode:auto",
+    "family:tech",
+    "delivery:area",
+    "element:toxic",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 7,
+    "attacksPerSecond": 2.5,
+    "range": 9,
+    "procCoefficient": 0.2
+  },
+  "delivery": {
+    "use": "delivery/trail",
+    "params": {
+      "radius": 1.7,
+      "seconds": 5,
+      "damagePerTick": 7,
+      "cap": 10
+    }
+  },
+  "fusesWith": [
+    "weapon/gravity-gun",
+    "weapon/plasma-cutter"
+  ],
+  "price": 14
+}

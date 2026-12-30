@@ -31,7 +31,7 @@
     }
   },
   "fusesWith": [
-    "weapon/incinerator"
+    "weapon/incinerator", "weapon/cryo-grenade"
   ],
   "price": 15,
   "fallback": {

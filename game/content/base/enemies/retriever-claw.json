@@ -1,0 +1,288 @@
+{
+  "id": "enemy/retriever-claw",
+  "display": "Claw",
+  "epithet": "it brings subjects back",
+  "openingWord": "DOWN",
+  "notes": "Biome 3 boss, one of two claws (docs/design/content/bosses/retriever.md). It grips the lift's side, slams a lane and lies still; hooks a player; goes over the side for another grip. The fight's stages (wave/retriever params.link) say when it is in.",
+  "tags": [
+    "enemy:boss"
+  ],
+  "threatCost": 0,
+  "xp": 50,
+  "rewardByPlayers": [
+    1,
+    1.4,
+    1.75,
+    2.1
+  ],
+  "currency": 25,
+  "stats": {
+    "hp": 16500,
+    "armor": 4,
+    "moveSpeed": 0,
+    "radius": 1.7,
+    "contactDamage": 8,
+    "solid": true
+  },
+  "boss": {
+    "breatherTicks": 120,
+    "hpByPlayers": [
+      1,
+      3.1,
+      4.6,
+      7.0
+    ],
+    "leave": "swap",
+    "channels": [
+      "channel/vuln",
+      "channel/jammed"
+    ],
+    "phases": [
+      {
+        "fromHp": 1.0,
+        "armor": 4,
+        "gapFrames": 50,
+        "idle": "hold",
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "swap",
+            "everySeconds": 14
+          },
+          {
+            "attack": "scrape",
+            "weight": 3,
+            "if": {
+              "inRange": 5.5,
+              "alone": true
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "slam",
+            "weight": 3
+          }
+        ],
+        "onEnter": [
+          {
+            "wait": {
+              "frames": 120,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      {
+        "fromHp": 0.6,
+        "armor": 4,
+        "gapFrames": 60,
+        "idle": "hold",
+        "pick": "priority",
+        "attacks": [
+          {
+            "attack": "hook",
+            "everySeconds": {
+              "byRun": [
+                12,
+                10,
+                9,
+                8
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "fromHp": 0.35,
+        "armor": 4,
+        "gapFrames": 50,
+        "idle": "hold",
+        "pick": "weighted",
+        "attacks": [
+          {
+            "attack": "swap",
+            "everySeconds": 14
+          },
+          {
+            "attack": "hook",
+            "everySeconds": {
+              "byRun": [
+                12,
+                10,
+                9,
+                8
+              ]
+            }
+          },
+          {
+            "attack": "scrape",
+            "weight": 2,
+            "if": {
+              "inRange": 5.5
+            },
+            "maxStreak": 1
+          },
+          {
+            "attack": "slam",
+            "weight": 3
+          }
+        ]
+      }
+    ],
+    "attacks": {
+      "swap": {
+        "notes": "Over the side, then up at another grip on the same side. Also how it leaves and comes back between stages.",
+        "steps": [
+          {
+            "use": "piece/withdraw",
+            "params": {
+              "spots": {
+                "layout": "grips"
+              },
+              "reach": 16,
+              "goneFrames": 60,
+              "windupFrames": 60,
+              "radius": 2,
+              "damage": 15
+            }
+          }
+        ]
+      },
+      "slam": {
+        "big": true,
+        "notes": "The arm comes down along a lane and lies there: the moment to hit it.",
+        "steps": [
+          {
+            "telegraph": {
+              "shape": "line",
+              "aim": "target",
+              "length": 18,
+              "width": 3,
+              "windupFrames": 45,
+              "strike": {
+                "mode": "once",
+                "damage": 28
+              }
+            }
+          },
+          {
+            "do": [
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/vuln",
+                "value": 0.25,
+                "frames": 90
+              },
+              {
+                "verb": "verb/set-channel",
+                "channel": "channel/jammed",
+                "value": 1,
+                "frames": 90
+              }
+            ]
+          },
+          {
+            "wait": {
+              "frames": 90,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "scrape": {
+        "steps": [
+          {
+            "telegraph": {
+              "shape": "circle",
+              "aim": "self",
+              "length": 4.5,
+              "windupFrames": 40,
+              "strike": {
+                "mode": "once",
+                "damage": 18
+              }
+            }
+          },
+          {
+            "wait": {
+              "frames": 45,
+              "move": "hold"
+            }
+          }
+        ]
+      },
+      "hook": {
+        "notes": "A leash, not a pull. A dash always ends it; damage to the claw from anyone does too, and makes it stumble.",
+        "steps": [
+          {
+            "use": "piece/hook",
+            "params": {
+              "windupFrames": 45,
+              "width": 1,
+              "length": 16,
+              "radius": 5,
+              "reelSpeed": 3,
+              "holdFrames": 150,
+              "breakShare": 0.04,
+              "maxHeld": {
+                "byRun": [
+                  1,
+                  1,
+                  1,
+                  2
+                ]
+              },
+              "immuneFrames": 60,
+              "waitFrames": 90
+            },
+            "on": {
+              "broken": [
+                {
+                  "do": [
+                    {
+                      "verb": "verb/set-channel",
+                      "channel": "channel/vuln",
+                      "value": 0.25,
+                      "frames": 60
+                    },
+                    {
+                      "verb": "verb/set-channel",
+                      "channel": "channel/jammed",
+                      "value": 1,
+                      "frames": 60
+                    }
+                  ]
+                },
+                {
+                  "wait": {
+                    "frames": 60,
+                    "move": "hold"
+                  }
+                }
+              ],
+              "escaped": [
+                {
+                  "wait": {
+                    "frames": 40,
+                    "move": "hold"
+                  }
+                }
+              ],
+              "missed": [
+                {
+                  "wait": {
+                    "frames": 40,
+                    "move": "hold"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resist": {
+    "displace": "immune"
+  }
+}

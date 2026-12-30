@@ -1,0 +1,30 @@
+{
+  "id": "weapon/backdraft-fire",
+  "display": "Backdraft fire",
+  "notes": "Auto part of weapon/backdraft: the charges in the gas.",
+  "tags": [
+    "mode:auto",
+    "family:melee",
+    "family:tech",
+    "delivery:area",
+    "element:toxic",
+    "element:thermal",
+    "tier:evolved"
+  ],
+  "hitElement": "element:thermal",
+  "part": true,
+  "inShop": false,
+  "stats": {
+    "damage": 150,
+    "attacksPerSecond": 2.5,
+    "range": 9,
+    "procCoefficient": 0.5
+  },
+  "delivery": {
+    "use": "delivery/trail",
+    "params": {
+      "radius": 3.3,
+      "burstAfterTicks": 80
+    }
+  }
+}

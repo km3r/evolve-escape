@@ -39,7 +39,7 @@ public static class BreakSections
     public static string Describe(ContentSet content, ModifierDef m)
     {
         StatDef stat = content.Stats.Get(m.Stat);
-        return (stat.Format == StatFormat.Percent ? FormatBonus(stat, m.Value) : "+" + Format(stat, m.Value)) + " " + stat.Display;
+        return (m.Value < 0f ? "−" : "+") + Format(stat, MathF.Abs(m.Value)) + " " + stat.Display;
     }
 
     /// <summary>"+8% Attack speed  (II)": the stat's own format (percent stats are fractions in data).</summary>

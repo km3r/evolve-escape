@@ -1,0 +1,17 @@
+{
+  "id": "weapon/revolver",
+  "model": "res://art/weapons/wpn_revolver.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "shot": "slug",
+    "trailLength": 1.6,
+    "streakWidth": 1.8,
+    "trailWidth": 1.1,
+    "muzzle": "star",
+    "muzzleSize": 1.5,
+    "aim": "laser"
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json), 2026-12-29; not reviewed by the user yet."
+}

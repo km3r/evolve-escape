@@ -100,6 +100,38 @@ public interface IPatternContext : IEnemyContext
     bool ReviveIn(ObjectiveArea area) => false;
     /// <summary>An enemy of this type (or its marker) is in the area.</summary>
     bool EnemyIn(string enemyId, ObjectiveArea area) => false;
+    // What docking asks (DockPieces.cs).
+    float Hp => 0f;
+    float MaxHp => 1f;
+    /// <summary>The areas of a feature kind that are on.</summary>
+    IReadOnlyList<ObjectiveArea> FeaturesOn(string kind) => [];
+    /// <summary>How far the body gets in a straight line before a wall, a solid feature or the arena's side stops it.</summary>
+    float BodyReach(float dirX, float dirY, float max) => max;
+    void PlayCue(string id, float value) { }
+    // What parts of one fight ask (GripPieces.cs, link.stages).
+    /// <summary>All the damage it ever took, what it shrugged off at a phase's end included.</summary>
+    float Hurt => MaxHp - Hp;
+    /// <summary>The fight keeps it out of the way now.</summary>
+    bool SittingOut => false;
+    /// <summary>It is where nothing reaches it (<see cref="IEnemyContext.SetUnderground"/>).</summary>
+    bool Away => false;
+    /// <summary>Every other part of the fight is out of the way or dead.</summary>
+    bool AloneInFight => false;
+    /// <summary>Be somewhere else at once (only while nobody can see it).</summary>
+    void Place(float x, float y) { }
+    /// <summary>The nearest player in range who may be hooked; false if there is none, or <paramref name="maxHeld"/> are already.</summary>
+    bool HookTarget(float range, int maxHeld, out float x, out float y, out bool dashReady)
+    {
+        (x, y, dashReady) = (0f, 0f, false);
+        return false;
+    }
+    /// <summary>Put the nearest player in a telegraph on a leash; their slot, or -1.</summary>
+    int HookPlayer(int telegraph, float radius, float reelSpeed, int ticks, int immuneTicks) => -1;
+    /// <summary>This enemy still has that player on its leash.</summary>
+    bool Holds(int slot) => false;
+    void Free(int slot) { }
+    /// <summary>Someone is on a leash, or was just freed from one.</summary>
+    bool SomeoneLeashed => false;
     /// <summary>Another boss's lane or sweep covers the spot, warned or live.</summary>
     bool InOtherBossLane(float x, float y) => false;
 }

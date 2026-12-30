@@ -1,0 +1,33 @@
+{
+  "id": "weapon/trapline-mines",
+  "display": "Trapline mines",
+  "notes": "Auto part of weapon/trapline: about a T4 Cryo Mine Layer, between you and the nearest enemy, cap 4.",
+  "tags": [
+    "mode:hybrid",
+    "family:melee",
+    "family:tech",
+    "delivery:strike",
+    "delivery:deployable",
+    "element:cryo",
+    "effect:pierce",
+    "tier:evolved"
+  ],
+  "part": true,
+  "inShop": false,
+  "stats": {
+    "damage": 34,
+    "attacksPerSecond": 0.8,
+    "range": 8,
+    "procCoefficient": 0.8,
+    "statusStacks": 2
+  },
+  "delivery": {
+    "use": "delivery/mine",
+    "params": {
+      "armTicks": 30,
+      "triggerRadius": 0.9,
+      "burstRadius": 1.9,
+      "cap": 4
+    }
+  }
+}

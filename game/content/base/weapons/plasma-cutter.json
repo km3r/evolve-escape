@@ -1,0 +1,47 @@
+{
+  "id": "weapon/plasma-cutter",
+  "display": "Plasma Cutter",
+  "short": "Cutter",
+  "description": "Very fast cuts on the nearest enemy, stacking burn. Held: +2 armor, melee hits heal you for 1% of damage.",
+  "notes": "Spec: docs/design/content/weapons/plasma-cutter.md (Q-210). One target, short reach, five cuts a second.",
+  "tags": [
+    "mode:auto",
+    "family:melee",
+    "delivery:strike",
+    "element:thermal",
+    "tier:1"
+  ],
+  "stats": {
+    "damage": 8,
+    "attacksPerSecond": 5,
+    "range": 3,
+    "procCoefficient": 0.4
+  },
+  "delivery": {
+    "use": "delivery/strike",
+    "params": {
+      "targets": 1
+    }
+  },
+  "whileHeld": [
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    },
+    {
+      "stat": "stat/lifesteal",
+      "op": "flat",
+      "value": 0.01,
+      "filter": {
+        "all": [
+          "family:melee"
+        ]
+      }
+    }
+  ],
+  "fusesWith": [
+    "weapon/auto-shotgun", "weapon/fumigator"
+  ],
+  "price": 14
+}

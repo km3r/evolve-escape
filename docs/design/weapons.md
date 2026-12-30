@@ -1,6 +1,6 @@
 # Weapons
 
-Status: Draft (section "Plain shot vs hand shot": **Approved** (user, 2026-12-04)) · Owner: combat-designer · Last updated: 2026-12-04
+Status: Draft (section "Plain shot vs hand shot": **Approved** (user, 2026-12-04)) · Owner: combat-designer · Last updated: 2026-12-29
 
 Units and frame conventions: `combat-and-controls.md`. Numbers are proposals; real values go in data (ADR-0003).
 
@@ -72,6 +72,52 @@ Fires its auto part all the time (no fallback penalty). Aiming **adds** the aime
 | Fallback volley (M3 C10) | weapon data `fallback.volley` (default 1) and `fallback.volleyGapTicks` (default 6): on fallback, `mode:aimed` weapons with volley 2 fire pairs 6 f apart at the same average rate. Slice: Flare Pistol, Incinerator, Acid Sprayer = 2. Rule: a weapon whose fallback interval is ≤ 90 f gets 2; slower ones stay 1 (a 4 s gap reads as broken) |
 | Aim-state changes mid-cycle (G08) | the remaining cooldown rescales by the rate ratio (fallback → by hand × 0.45, back ÷ 0.45); if grace ends mid-charge the charge is lost and an uncharged fallback shot follows (`combat-and-controls.md`) |
 | Thrown / knocked enemies | Gravity Gun throws, Sledge lanes and similar effects **damage the enemies they hit**, credited to the player (it's a player effect, not an enemy attack; `enemies.md`) |
+
+## Roster and fusion plan to 1.0 (Status: Proposed · 2026-12-29 · Q-210)
+**All three batches are built** (user 2026-12-29: "Build batch 1", "Work on next batch", "Start batch 3"): 24 base weapons and 24 fusions, the 1.0 minimum. Measurements: `docs/balance/2026-12-29-weapon-batch-1.md`, `-2.md` and `-3.md`. The designs still wait for a playtest and the user's approval.
+
+From 15 base weapons and 9 recipes to the 1.0 minimum of 24 and 24 (Q-160 (b)). Built and measured one batch at a time; the user approves each batch first. Names are working titles. The rest of the 30-weapon slate below stays for updates after 1.0.
+
+### New base weapons (9)
+| Batch | Weapon | `mode:` | `family:` | `element:` | What it does | New mechanic |
+|---|---|---|---|---|---|---|
+| 1 | **Revolver** | aimed | firearm | — | one heavy shot; by hand it ricochets to a second enemy | none (`verb/bounce-hit`) |
+| 1 | **Eel Lash** | aimed | bio | shock | a long, wide whip crack; jolt chains through the pack | none (`delivery/cone`) |
+| 1 | **Plasma Cutter** | auto | melee | thermal | very fast cuts on the nearest enemy that stack burn | none (`delivery/strike`) |
+| 2 | **Frost Harpoon** | aimed | melee | cryo | spears a line of enemies and yanks them to you, chilled (merges the slate's Harpoon and Cryo Lance) | pull |
+| 2 | **Auto-Turret** | auto | tech | — | plants a gun that holds a spot, and follows once you've moved on | placed gun |
+| 2 | **Needle Gun** | auto | firearm | toxic | fast needles that pass through and weaken | none |
+| 3 | **Leech Swarm** | auto | bio | — | leeches jump on enemies and feed you health | latching summon |
+| 3 | **Gravity Gun** | aimed | tech | — | drags a pack into one ball at the aim point | pull to a point |
+| 3 | **Fumigator** | auto | tech | toxic | leaves a gas trail where you walk (replaces the slate's Rust Drone, a third drone) | trail |
+
+### New recipes (15)
+| Batch | Evolved | Parents | `mode:` | `element:` | What it does |
+|---|---|---|---|---|---|
+| 1 | **Sunlance** | Railgun + Flare Pistol | aimed | thermal | a beam that burns and marks everyone on the line |
+| 1 | **Permafrost Mortar** | Acid Sprayer + Cryo Grenade | aimed | toxic + cryo | a lobbed bomb that chills, then leaves acid: Frostbite by itself |
+| 1 | **Arc Saw** | Bone Saw + Cattle Prod | auto | shock | circling saws that chain lightning into the pack, and throw it a little further |
+| 1 | **Crop Duster** | Attack Drone + Spore Pod | auto | toxic | a drone that drops spore clouds on the crowd |
+| 1 | **Dragon's Breath** | Auto-Shotgun + Plasma Cutter | auto | thermal | short-range fire blasts |
+| 1 | **Stormshot** | Revolver + Eel Lash | aimed | shock | one heavy round that bounces and chains lightning |
+| 2 | **Whaler** | Revolver + Frost Harpoon | aimed | cryo | the harpoon skips between enemies and drags them together |
+| 2 | **Trapline** | Frost Harpoon + Cryo Mine Layer | hybrid | cryo | mines lay themselves; you yank enemies onto them |
+| 2 | **Tesla Tower** | Tesla Coil + Auto-Turret | auto | shock | a planted tower that zaps everything near it |
+| 2 | **Viper** | Security SMG + Needle Gun | auto | toxic | fans of piercing needles |
+| 3 | **Storm Well** | Eel Lash + Gravity Gun | aimed | shock | pulls a pack into a ball, then lightning runs through it |
+| 3 | **Vacuum** | Gravity Gun + Fumigator | hybrid | toxic | gas trail always; you pull enemies into it |
+| 3 | **Backdraft** | Plasma Cutter + Fumigator | auto | toxic + thermal | the trail you leave blows up behind you (Combust) |
+| 3 | **Parasite** | Leech Swarm + Needle Gun | auto | toxic | what the needles kill hatches leeches |
+| 3 | **Leech Nest** | Leech Swarm + Auto-Turret | auto | — | a planted nest that keeps hatching leeches |
+
+### Coverage at 24 and 24
+| Check | Result |
+|---|---|
+| Partners | every base weapon has exactly 2 (a test checks it) |
+| Families | firearm 7 · melee 6 · bio 5 · tech 6 |
+| Modes (base) | 14 auto / 10 aimed |
+| Modes (Evolved) | 11 auto / 7 aimed / 6 hybrid (a quarter; guideline: a third or fewer) |
+| Elements (base) | thermal 3 · cryo 3 · shock 3 · toxic 4 · none 11; each has an auto and an aimed weapon and at least 3 families. Today thermal has no auto and shock has no aimed weapon; batch 1 fixes both |
 
 ## Element coverage rule (applied to the ~30 slate)
 **Each element has ≥1 auto and ≥1 aimed weapon, across ≥3 families.** The slate below has 16 elemental and 14 neutral weapons. The neutral ones are where element serums fill an element (fill-empty rule, `progression.md`).

@@ -1,0 +1,11 @@
+{
+  "id": "weapon/leech-swarm",
+  "model": "res://art/weapons/wpn_leech-swarm.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "yawDegrees": -90,
+  "look": {
+    "muzzle": "none"
+  },
+  "notes": "Stand-in built from primitives by tools/assetgen/blender/kit.py (spec art-src/weapon/weapons-kit.json), 2026-12-29; not reviewed by the user yet."
+}

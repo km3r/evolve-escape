@@ -65,5 +65,21 @@ First proposal: open up Carrier and Swarm Host. The user: "some forced builds is
 
 Breaker's best build is the strongest hunted so far. The "before" was measured without its base armor. For the big balance pass, not tuned here.
 
+## With `main` merged in (24 base weapons, Biome 3)
+120 runs a cell, same method. Error about ±9 points (solo).
+
+| Character | Solo | Team of 3 |
+|---|---|---|
+| Baseline | 4.7 · 32% | 6.1 · 61% |
+| Meltdown | 5.6 · 48% | 6.2 · 65% |
+| Carrier | 5.7 · 46% | 6.2 · 61% |
+| Medic Specimen | 4.8 · 36% | 6.4 · 74% |
+| The Gambler | 4.7 · 34% | 5.8 · 47% |
+| Twin | 5.3 · 46% | 6.6 · 76% |
+| Swarm Host | 4.2 · 36% | 6.3 · 74% |
+| Breaker | 5.9 · 60% | 6.4 · 77% |
+
+Breaker gained most: 6 basic melee weapons instead of 4. For the big balance pass.
+
 ## Not covered
 Biomes 2 and 3, Hard, and people playing.
