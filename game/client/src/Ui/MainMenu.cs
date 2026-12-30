@@ -17,7 +17,7 @@ public enum MenuAction { None, Play, Playtest, Quit, Back, Resume }
 
 /// <summary>
 /// The title and main menu (ui-ux.md §18, Proposed): a "Press any button" title at launch (Q-104: that device joins
-/// select as P1), then PLAY · PLAYTEST (temporary) · HELP (topics from help.json + content) · SETTINGS (global, live,
+/// select as P1), then PLAY · SCENARIOS (temporary) · HELP (topics from help.json + content) · SETTINGS (global, live,
 /// saved in the profile) · QUIT (hold A, or press twice). One shared focus with no owner (Q-105): every connected device
 /// drives it, read keyboard first then pads by index, and the first press in a frame wins. Glyphs follow the device used
 /// last; the mouse takes focus only after it moves.
@@ -28,7 +28,7 @@ public sealed partial class MainMenu
     /// The pages are screens on a router (design-system §9, N1 Issue 21): <c>screen/title</c>, <c>screen/menu</c>,
     /// <c>screen/help</c>, <c>screen/playtest</c>, <c>screen/settings</c>, <c>screen/lab</c>, <c>screen/codex</c>, each painted by the plug-in
     /// registered under its ID in <see cref="_pages"/>. The list's items are rows in <c>presentation/menu.json</c>, whose
-    /// IDs say what choosing them does: LAB after PLAY when the Lab has a host (M4, §20.5, <c>cond/lab-host</c>); PLAYTEST
+    /// IDs say what choosing them does: LAB after PLAY when the Lab has a host (M4, §20.5, <c>cond/lab-host</c>); SCENARIOS
     /// only while playtest.json has scenarios (dropping the file removes it, §18.10, <c>cond/playtest-scenarios</c>).
     /// </summary>
     private string[] Shown => [.. UiHost.MenuRows.Shown(UiHost.Registry.RowConditions, _rowView.Set(RowConds.LabHost, Lab != null).Set(RowConds.CodexHost, Codex != null).Set(RowConds.PlaytestScenarios, Playtest.Scenarios.Length > 0)).Select(r => r.Id)];
@@ -668,12 +668,12 @@ public sealed partial class MainMenu
             Run("down");
         }
         Check(pagesSeen == Enumerable.Range(0, Topics.Count).Sum(t => ShownTopic(t).Pages.Count));
-        Run("B up A"); // home (focus HELP), up, PLAYTEST
+        Run("B up A"); // home (focus HELP), up, SCENARIOS
         Check(_page == ScreenIds.Playtest);
         int entries = 0;
         for (int i = 0; i < PlaytestEntries; i++) { if (_ptRow == i && PlaytestLines(i) > 0) entries++; Run("down"); }
         Check(entries == PlaytestEntries);
-        Run("B down down A"); // home (focus PLAYTEST), down down, SETTINGS
+        Run("B down down A"); // home (focus SCENARIOS), down down, SETTINGS
         Check(_page == ScreenIds.Settings);
         string before = string.Join(",", _settings.ToDictionary().OrderBy(k => k.Key).Select(k => k.Value));
         Run(string.Join(' ', Enumerable.Repeat("left down", Rows.Count + 1)));
@@ -708,7 +708,7 @@ public sealed partial class MainMenu
 
     // ================================================================== drawing (§18.3, 1280×800, 3% inset x 38–1242)
 
-    private bool Kb => _last is { Kind: DeviceKind.KeyboardMouse } || (_last == null && !_devices.Any(d => d.Kind == DeviceKind.Pad));
+    private bool Kb => _last is { Kind: DeviceKind.KeyboardMouse } || (_last == null && (!_devices.Any(d => d.Kind == DeviceKind.Pad) || _devices.Any(d => d.Kind == DeviceKind.KeyboardMouse) && Ui.LastUsed is { Kind: DeviceKind.KeyboardMouse }));
 
     /// <summary>The frame every page shares (mockups §0.1): the inset, the title row's top, the hint bar's bottom.</summary>
     private const float X0 = 38, X1 = 1242, Top = 24, Bottom = 776, HelpEnd = 728;
@@ -808,7 +808,7 @@ public sealed partial class MainMenu
             if (def.Hold && on) HoldButton(c, r, def.Label, _hold, _tapAt > 0, irreversible: false, focus: true, Kb);
             else ListRow(c, r, def.Label, focus: on);
             float cx = r.End.X - S3, cy = r.Position.Y + (rh - ChipH) / 2;
-            if (def.Badge.Length > 0) { cx -= ChipWidth(def.Badge); Chip(c, new Vector2(cx, cy), ChipKind.Status, def.Badge); cx -= S1; } // e.g. PLAYTEST's TEMP
+            if (def.Badge.Length > 0) { cx -= ChipWidth(def.Badge); Chip(c, new Vector2(cx, cy), ChipKind.Status, def.Badge); cx -= S1; } // e.g. SCENARIOS's TEMP
             if (i == ScreenIds.Lab) LabItemBadges(c, cx, cy);
         }
         RowDef focused = Row(_focus);

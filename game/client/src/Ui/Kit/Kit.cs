@@ -180,9 +180,9 @@ public static partial class Kit
     /// A player's panel (design-system §7): owner frame and line, shape + "Pn" + name in the header, and the state shown
     /// with a glyph or words, never colour alone. Returns the body rectangle under the header.
     /// <paramref name="header"/>: a taller header than <see cref="FrameHeader"/> (the 1P break); <paramref name="words"/>:
-    /// what the Disconnected / Out body says in place of its default (a paused build, a slot that left).
+    /// what the Empty / Disconnected / Out body says in place of its default (nothing free to join, a paused build, a slot that left). <paramref name="reserve"/>: room at the header's right end for something of the caller's.
     /// </summary>
-    public static Rect2 PlayerFrame(CanvasItem c, Rect2 r, int slot, FrameState state, string name, double time, bool keyboard = false, float header = 0f, string? words = null)
+    public static Rect2 PlayerFrame(CanvasItem c, Rect2 r, int slot, FrameState state, string name, double time, bool keyboard = false, float header = 0f, string? words = null, float reserve = 0f)
     {
         Color pc = Ui.PlayerColor(slot);
         bool dim = state is FrameState.Out or FrameState.Disconnected or FrameState.Empty;
@@ -211,7 +211,7 @@ public static partial class Kit
         if (right.Length > 0 && x + rw + S3 > r.End.X - S3) { right = ""; rw = IconMin; } // tight: the check alone
         float rx = r.End.X - S3 - rw;
         // Reflow (§3.1): the full name, else its first word, else none (never "…"): Pn and the shape still say who.
-        float room = rx - x - S2;
+        float room = rx - x - S2 - reserve;
         string shown = state == FrameState.Empty ? "" : Ui.Fits(name, TLabel, room) ? name : name.Split(' ')[0] is string first && Ui.Fits(first, TLabel, room) ? first : "";
         if (shown.Length > 0) Ui.TextMid(c, new Vector2(x, r.Position.Y), hh, shown, TLabel, dim ? Ui.Txt2 : Ui.Txt, null, room);
         if (glyph.Length > 0)
@@ -222,6 +222,9 @@ public static partial class Kit
         var body = new Rect2(r.Position + new Vector2(S3, hh + S2), new Vector2(r.Size.X - 2 * S3, r.Size.Y - hh - S2 - S2));
         switch (state)
         {
+            case FrameState.Empty when words != null:
+                TextBlock(c, new Rect2(body.Position + new Vector2(0, S2), new Vector2(body.Size.X, Line(TBody) * 2)), words, TBody, Ui.Txt2);
+                break;
             case FrameState.Empty:
             {
                 float bx = body.Position.X;

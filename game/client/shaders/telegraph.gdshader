@@ -1,14 +1,16 @@
 // Enemy telegraphs vs attacks (docs/art/vfx-language.md, C11 2026-11-13: "an outline on the floor warns; solid white-hot
 // light hurts"). Soft since playtest 2026-12-26 ("a bit more natural, not the harsh outline"): no drawn lines. The warning
 // is heat gathering in the floor: a glow that is brightest along the true edge, frays a little inward and never crosses it,
-// a faint dark scorch under that glow so it holds on light floors and in greyscale, and embers filling in as it charges. Always drawn on top. The quad's local +Z (UV.y up) is the telegraph's forward direction.
+// a faint dark scorch under that glow so it holds on light floors and in greyscale, and embers filling in as it charges. It lies on the floor: bodies and props stand on
+// it and hide what is behind them (user 2026-12-30: "feels like another layer instead of on the floor"); it still draws
+// over every other floor effect (render priority). A line's ends are round, not cut square. The quad's local +Z (UV.y up) is the telegraph's forward direction.
 //   shape 0 = line: quad t_length x t_width, starting at the quad's back edge
 //   shape 1 = circle, 2 = arc (half-angle `t_width`), 3 = fan (`count` rays over +-`t_width`): quad 2R x 2R around the origin
 //   mode 0 = warning (a glowing edge, a faint fill that firms up toward impact behind a soft front; the last frames
 //            brighten the EDGE only), 1 = active (the hit is happening: solid white-hot core), 2 = strike (the hit just
 //            landed: white flash fading to hostile; circles: a shock ring running out), 3 = fizzle (cancelled before impact: a grey edge fading out).
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform int shape = 0;
 uniform int mode = 0;
@@ -53,6 +55,14 @@ float sweep_arrows(float rel, float r, float reach_r) {
 	return smoothstep(0.0, 0.22, tip) * smoothstep(0.0, 0.22, back);
 }
 
+// Towards the camera by this much (metres): low floor relief (vent rims, plates) never cuts into it, a body still does. The
+// camera is orthographic, so this moves nothing on screen.
+const float LIFT = 0.12;
+
+void vertex() {
+	VERTEX += normalize((inverse(MODEL_MATRIX) * vec4(INV_VIEW_MATRIX[2].xyz, 0.0)).xyz) * LIFT;
+}
+
 const vec3 C_HOSTILE = vec3(1.0, 0.176, 0.333);
 const vec3 C_HOT = vec3(1.0, 0.88, 0.9);
 const vec3 C_RIM = vec3(0.10, 0.04, 0.063);
@@ -74,8 +84,9 @@ void fragment() {
 	float start = 0.0;  // sweep: on a beam's start edge (0..1)
 	if (shape == 0) {
 		vec2 p = vec2((UV.x - 0.5) * t_width, UV.y * t_length);
-		vec2 q = abs(p - vec2(0.0, t_length * 0.5)) - vec2(t_width * 0.5, t_length * 0.5);
-		d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+		float round_ = min(min(t_width, t_length) * 0.5, 0.6); // round ends; a wide band only softens its corners
+		vec2 q = abs(p - vec2(0.0, t_length * 0.5)) - vec2(t_width * 0.5, t_length * 0.5) + round_;
+		d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - round_;
 		along = p.y;
 		reach = progress * t_length;
 		across = abs(p.x) / max(0.001, t_width * 0.5);

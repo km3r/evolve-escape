@@ -52,17 +52,17 @@
           {
             "icon": "check",
             "heading": "Pulse after each wave",
-            "text": "Each player answers two taps on their own pad: how hard, how fun. B skips. Turn it off in PLAYTEST › TUNING."
+            "text": "Each player answers two taps on their own pad: how hard, how fun. B skips. Turn it off in SCENARIOS › TUNING."
           },
           {
             "icon": "chain",
             "heading": "Stats and tuning",
-            "text": "F4 shows live stats (DPS, damage by weapon, what hurts you). F6 opens live tuning (enemy HP, damage, spawns) mid-run. Start-of-run tuning is in PLAYTEST › TUNING."
+            "text": "F4 shows live stats (DPS, damage by weapon, what hurts you). F6 opens live tuning (enemy HP, damage, spawns) mid-run. Start-of-run tuning is in SCENARIOS › TUNING."
           },
           {
             "icon": "coin",
             "heading": "Where it goes",
-            "text": "Every run is kept: replay, stats and a report (report.html) in the session folder. PLAYTEST › TUNING shows the folder. Send the folder, or run /playtest-debrief on it."
+            "text": "Every run is kept: replay, stats and a report (report.html) in the session folder. SCENARIOS › TUNING shows the folder. Send the folder, or run /playtest-debrief on it."
           }
         ]
       },
@@ -106,7 +106,7 @@
       "minutes": 10,
       "summary": "Every character can start with a second weapon; Baseline with any. Then a Normal run where everyone holds the four new items.",
       "try": [
-        "At select: LB / RB (Q / E) changes the starting weapon under your portrait. Try Baseline",
+        "At select: LB or RB (Q or E, or a click on the weapon) opens the starting weapons. Try Baseline",
         "Autopilot: hold automatic guns, let go of the right stick, then aim: they hit softer while you do",
         "Patient Zero: kill a burning or chilled enemy inside a pack and watch the others catch it",
         "Crash Cart: every 10th kill heals whoever is hurt most, and they hit harder for 5 s"

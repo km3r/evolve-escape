@@ -1,7 +1,7 @@
 {
   "id": "run/three-biomes",
   "display": "The whole run",
-  "notes": "All three biomes, to the last boss and the ending. In PLAYTEST, not in the menu yet.",
+  "notes": "All three biomes, to the last boss and the ending. In SCENARIOS, not in the menu yet.",
   "biomes": [
     "biome/containment",
     "biome/overgrown-labs",

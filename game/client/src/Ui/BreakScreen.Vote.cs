@@ -176,6 +176,7 @@ public sealed partial class BreakScreen
             bool looked = Enumerable.Range(0, SimConstants.MaxPlayers).Any(p => w.IsActive(p) && _boardFocus[p] == i);
             var r = new Rect2(cx + i * (cw + gap), y0 - (looked ? 8 : 0), cw, y1 - y0);
             Ui.Box(c, r, looked ? Ui.Card.Lightened(0.05f) : Ui.Card, solo && looked ? Ui.Focus : Ui.CardLine, solo && looked ? FocusW : Hair, RMd);
+            _mouse.Spot(r, BranchSpot + i);
             BranchCard(c, w, vs, valid[i], new Rect2(r.Position + new Vector2(S4, S4), r.Size - new Vector2(2 * S4, 2 * S4)), goalH);
             // The votes band: a pip per voter in slot order, then who leads.
             float bh = MathF.Max(48, Line(TMin) + 24);

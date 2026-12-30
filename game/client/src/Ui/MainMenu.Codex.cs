@@ -311,6 +311,7 @@ public sealed partial class MainMenu
     private void CodexPicture(UiCanvas c, string id, Rect2 r, bool live)
     {
         ContentSet content = Codex!.Rules.Content;
+        float high = MathF.Min(r.Size.Y, r.Size.X / BuildModels.WeaponAspect); // a weapon's or kit piece's picture
         void Fit(Texture2D? t)
         {
             if (t == null) return;
@@ -324,11 +325,11 @@ public sealed partial class MainMenu
             Ui.Draw(c, glyph, r.GetCenter() - new Vector2(s, s) / 2, s, Ui.Txt);
         }
         if (content.HasCharacter(id)) { if (MayMake(id)) SelectScreen.Figure(c, content, content.Character(id), r, false); }
-        else if (content.HasEnemy(id)) { if (MayMake(id)) Fit(live ? Portraits.Get(id) : Portraits.Still(id)); }
+        else if (content.HasEnemy(id)) { if (MayMake(id)) Fit(live ? Portraits.Get(id, c, MathF.Min(r.Size.X, r.Size.Y)) : Portraits.Still(id, c, MathF.Min(r.Size.X, r.Size.Y))); }
         else if (content.HasWeapon(id))
         {
             if (!MayMake(id)) return;
-            if (BuildModels.Weapon(id, alone: true) is Texture2D t) Fit(t);
+            if (BuildModels.Weapon(id, c, high, alone: true) is Texture2D t) Fit(t);
             else Icon(Ui.ModeIcon(content.Weapon(id).Tags));
         }
         else if (content.HasMutation(id))
@@ -336,7 +337,7 @@ public sealed partial class MainMenu
             MutationDef m = content.Mutation(id);
             if (m.Kind == MutationKind.Serum) { Icon(Ui.PictureOf(m)); return; }
             if (!MayMake(id)) return;
-            if (BuildModels.Weapon(BuildModels.KitPiece(m.Strain, m.Slot ?? ""), alone: true) is Texture2D t) Fit(t);
+            if (BuildModels.Weapon(BuildModels.KitPiece(m.Strain, m.Slot ?? ""), c, high, alone: true) is Texture2D t) Fit(t);
             else Icon(G.Implant);
         }
         else if (content.HasItem(id)) Icon(Ui.PictureOf(content.Item(id)));

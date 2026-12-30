@@ -170,10 +170,13 @@ public sealed partial class BreakScreen
         if (focus) Ui.Frame(c, r, Ui.Focus, FocusW, RSm);
         Ui.TextMid(c, new Vector2(r.Position.X + S2 * 2 + IconMin, r.Position.Y), r.Size.Y, Ui.First(room, TMin, Ui.Bold, [.. q.Text.Select(t => t + more), q.Text[^1]]), TMin, Ui.Txt, Ui.Bold, room);
         float x = r.End.X - aw, mid = r.Position.Y + (r.Size.Y - IconMin) / 2;
+        if (!focus) Spot(kb, r, BannerSpot); // the first click shows Yes and No
         foreach ((string key, string word) in acts)
         {
+            float from = x;
             if (key.Length > 0) x += Ui.Button(c, new Vector2(x, mid), key, kb, (int)IconMin) + S1;
             x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, word, TMin, Ui.Txt) + S2;
+            if (key.Length > 0) Tap(kb, from, x - S2, r.Position.Y, r.Size.Y, key);
         }
         TimeLeft(c, r, q.ExpiresAt, q.TotalTicks, w);
     }
@@ -225,6 +228,7 @@ public sealed partial class BreakScreen
                     string cancel = Ui.IsKeyboard(DeviceOf(p)) ? "Cancel" : "Ⓧ Cancel";
                     float room = r.Size.X - 3 * S3 - Ui.Width(cancel, TLabel, Ui.Bold);
                     ListRow(c, r, Ui.First(room, TLabel, Ui.Bold, OutgoingText(w, it.Index)), cancel, On(cur, it));
+                    Tap(Ui.IsKeyboard(DeviceOf(p)), r.End.X - 2 * S3 - Ui.Width(cancel, TLabel, Ui.Bold), r.End.X - 4, r.Position.Y, r.Size.Y, "X");
                     int expires = it.Index < 0 ? w.PendingPool?.ExpiresAt ?? w.Tick : FindTrade(w, it.Index)?.ExpiresAt ?? w.Tick;
                     TimeLeft(c, r, expires, w.Content.Shop.Exchange.RequestSeconds * SimConstants.TickRate, w);
                     break;
@@ -350,6 +354,10 @@ public sealed partial class BreakScreen
         for (int i = 0; i < rows.Length; i++, y += sh + S2)
         {
             (string label, string[] value) = StepperText(w, p, s, rows[i]);
+            // Its words, then a half of the value for each arrow.
+            Spot(kb, new Rect2(x, y, wd / 2, sh), StepSpot + i * 3 + 1);
+            Spot(kb, new Rect2(x + wd / 2, y, wd / 4, sh), StepSpot + i * 3);
+            Spot(kb, new Rect2(x + wd * 0.75f, y, wd / 4, sh), StepSpot + i * 3 + 2);
             Stepper(c, new Rect2(x, y, wd, sh), label, value.FirstOrDefault(v => Ui.FitsAt(v, Ui.Scaled(TLabel), wd * 0.5f - 44, Ui.Bold)) ?? value[^1], i == s.ComposeRow ? StepperState.Focus : StepperState.Normal);
         }
         (string[] cost, string[] consent, bool blocked) = ComposerText(w, p, s);
@@ -405,26 +413,6 @@ public sealed partial class BreakScreen
                 if (g.Blocked is string no) return ([Cap(no)], [], true);
                 return ([$"Tax ◎{g.Tax} · ◎{Money(money)} → ◎{Money(money - g.Amount)}"], [$"{PlayerMark(to)} has to say yes · gets ◎{g.Receives}"], false);
         }
-    }
-
-    // ================================================================== the revive charge
-
-    /// <summary>1–2P: the team revive-charge button's words: the price (your share), who has said yes, or why it can't be bought.</summary>
-    private static (string Text, bool Off) ChargeText(World w, int p)
-    {
-        if (w.PendingChargeBuy is ChargePurchase b)
-        {
-            int payers = 0, yes = 0;
-            for (int q = 0; q < SimConstants.MaxPlayers; q++)
-                if (b.Shares[q] >= 0) { payers++; if ((b.ConfirmedMask & (1 << q)) != 0) yes++; }
-            return ($"+1 revive · {yes}/{payers} yes", false);
-        }
-        ChargeOffer o = w.ChargeOfferNow;
-        if (o.Blocked is string why) return ($"{(w.Setup.PlayerCount == 1 ? "+1 second wind" : "+1 revive")} · {(w.Setup.PlayerCount == 1 && why.Contains("afford", StringComparison.Ordinal) ? $"◎{o.Price}" : why)}", true);
-        if (w.Setup.PlayerCount == 1) return ($"+1 second wind ◎{o.Price}", false);
-        int mine = o.Shares.Length > p && o.Shares[p] >= 0 ? o.Shares[p] : o.Price;
-        bool even = o.Shares.Where(x => x >= 0).Distinct().Count() == 1; // the split follows what each of you has
-        return (even ? $"+1 revive ◎{mine} each" : $"+1 revive · you ◎{mine}", false);
     }
 
     /// <summary>Outcome toasts in the involved panels (ui-ux §22.3 "Outcomes"), from this tick's trade events.</summary>

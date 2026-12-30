@@ -62,6 +62,13 @@ public sealed class BuildSheet
         return e.StepX != 0 || e.StepY != 0 ? Move(e.StepX, e.StepX != 0 ? 0 : e.StepY) : false;
     }
 
+    /// <summary>The mouse points here (design pixels): the thing under it gets the focus.</summary>
+    public void Point(Vector2 at)
+    {
+        foreach ((string key, Rect2 r) in _spots)
+            if (r.HasPoint(at) && key != _focus && !_next.Contains(key)) { (_focus, _lines, _moved) = (key, 0, true); return; }
+    }
+
     /// <summary>The previous or next page (no wrap); the focus goes to the first thing on it.</summary>
     public bool Page(int d)
     {

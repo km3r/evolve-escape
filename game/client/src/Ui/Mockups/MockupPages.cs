@@ -36,7 +36,7 @@ public sealed partial class MockupPages
         // §1 Title and main menu
         Page("mockup/title", "TITLE", TitlePage, Sub("title: wordmark + press any button", One)),
         Page("mockup/menu", "MAIN MENU", MenuPage, Sub("home · P = devices connected (1 and 4) · C6 (a) empty right area", OneFour)),
-        Page("mockup/menu-playtest", "PLAYTEST (dev only)", PlaytestPage, Sub("PLAYTEST list + TRY / WATCH FOR (light, kit port)", One)),
+        Page("mockup/menu-playtest", "SCENARIOS (dev only)", PlaytestPage, Sub("SCENARIOS list + TRY / WATCH FOR (light, kit port)", One)),
         // §2 Character select
         Page("mockup/select", "CHARACTER SELECT", SelectPage, Sub("join, pick, ready · 4P mixed states", OneFour), Sub(":2 launch-size roster (20 tiles × 96 px)", OneFour)),
         // §3 In-wave HUD

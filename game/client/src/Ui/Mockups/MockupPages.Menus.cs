@@ -57,7 +57,7 @@ public sealed partial class MockupPages
         var wm = new Rect2(80, 136, 420, Big ? 92 : 108);
         Rect2 inner = Gap(c, wm, "token type.wordmark");
         Ui.TextMid(c, inner.Position, inner.Size.Y, D.S("menu.wordmark"), TDisplay, Ui.Txt, Ui.Bold, inner.Size.X);
-        // Rows: PLAY (focus) · LAB (🔓 2 + NEW) · PLAYTEST (TEMP) · HELP · SETTINGS · QUIT.
+        // Rows: PLAY (focus) · LAB (🔓 2 + NEW) · SCENARIOS (TEMP) · HELP · SETTINGS · QUIT.
         float rh = MathF.Max(52, Line(TLabel) + 20), pitch = rh + 8, ry = Big ? 300 : 328;
         List<string> rows = D.Strs("menu.rows");
         for (int i = 0; i < rows.Count; i++)
@@ -72,7 +72,7 @@ public sealed partial class MockupPages
                 cx -= ChipWidth("2", G.Unlock) + S1;
                 Chip(c, new Vector2(cx, r.Position.Y + (rh - ChipH) / 2), ChipKind.Count, "2", G.Unlock);
             }
-            else if (rows[i] == "PLAYTEST")
+            else if (rows[i] == "SCENARIOS")
             {
                 cx -= ChipWidth("TEMP");
                 Chip(c, new Vector2(cx, r.Position.Y + (rh - ChipH) / 2), ChipKind.Status, "TEMP");
@@ -88,8 +88,8 @@ public sealed partial class MockupPages
     private void PlaytestPage(UiCanvas c, int sub, int n)
     {
         Grid(c);
-        float top = TitleRow(c, "PLAYTEST", "temporary · dev builds only");
-        float hTitle = Ui.Width("PLAYTEST", TTitle, Ui.Bold);
+        float top = TitleRow(c, "SCENARIOS", "temporary · dev builds only");
+        float hTitle = Ui.Width("SCENARIOS", TTitle, Ui.Bold);
         Chip(c, new Vector2(X0 + hTitle + S3, Top + (MathF.Max(48, Line(TTitle)) - ChipH) / 2), ChipKind.Status, "TEMP");
         List<string> rows = D.Strs("menu.playtest.rows");
         float rh = MathF.Max(44, Line(TLabel) + 12), pitch = rh + 6;

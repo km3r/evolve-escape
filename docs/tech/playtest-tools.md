@@ -4,7 +4,7 @@ Status: Draft
 Owner: tech-architect (data and tuning: balance-analyst; scenarios and surveys: qa-lead)
 Last updated: 2026-12-11
 
-Temporary tooling for test builds: logging, live feedback, scenarios, tuning and stats. Remove the in-game parts (PLAYTEST menu, NOTE item, F-keys) before anything public. The sim pieces (content patches, `tune`, telemetry) can stay: bots and balance work use them.
+Temporary tooling for test builds: logging, live feedback, scenarios, tuning and stats. Remove the in-game parts (SCENARIOS menu, NOTE item, F-keys) before anything public. The sim pieces (content patches, `tune`, telemetry) can stay: bots and balance work use them.
 
 ## What a tester gets
 
@@ -13,13 +13,13 @@ Temporary tooling for test builds: logging, live feedback, scenarios, tuning and
 | Session log | On by default for joined play | One folder per launch: `session.json`, `log.jsonl`, `run-NN.replay.json` + `run-NN.telemetry.json` per run (never overwritten), `shots/`, `bugs/`, `report.md`, `report.html` |
 | Note card | **F2** anywhere; pad: **Start › NOTE** | Tags (from `playtest.json` `noteTags`), a −2…+2 rating, typed text, a screenshot from just before the card, the wave / clock / HP / build / enemies / tuning. A **Bug** tag also saves a replay snapshot to `bugs/`. The game holds while it's up. |
 | Quick mark | **View** (pad) or **F1** in a wave | A timestamped marker + screenshot, no pause ("something happened here") |
-| Pulse | After each wave, every player on their own pad | `playtest.json` `pulse` questions (default: difficulty 5-point, fun 1–5). B skips. Mode: always / scenarios only / off (PLAYTEST › TUNING & TOOLS) |
+| Pulse | After each wave, every player on their own pad | `playtest.json` `pulse` questions (default: difficulty 5-point, fun 1–5). B skips. Mode: always / scenarios only / off (SCENARIOS › TUNING & TOOLS) |
 | Scenario questions | When a scenario's run ends (results) | The scenario's `questions` |
 | Live stats | **F4** | Per player: DPS (5 s and average), damage by mode (hand, fallback, auto, status, reaction), top weapons, this wave's damage and lowest HP, downs, close calls, what hurt them, aim-state time |
 | Live tuning | **F6** (keyboard, then arrows or any pad) | The run's difficulty knobs, mid-run, as `tune` console lines (recorded) |
-| Start-of-run tuning | PLAYTEST › TUNING & TOOLS | Knobs from `presentation/tuning.json`, applied to the next runs; shown as `TUNED` in the HUD |
+| Start-of-run tuning | SCENARIOS › TUNING & TOOLS | Knobs from `presentation/tuning.json`, applied to the next runs; shown as `TUNED` in the HUD |
 
-The session root is `%APPDATA%/Godot/app_userdata/Evolve/playtests/` (PLAYTEST › TUNING & TOOLS › Open the playtest folder). Send the session folder, or run `/playtest-debrief` on it.
+The session root is `%APPDATA%/Godot/app_userdata/Evolve/playtests/` (SCENARIOS › TUNING & TOOLS › Open the playtest folder). Send the session folder, or run `/playtest-debrief` on it.
 
 ## Report
 

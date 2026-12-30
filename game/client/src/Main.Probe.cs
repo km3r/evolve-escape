@@ -136,6 +136,58 @@ public partial class Main
         foreach (string b in mouseBad.Take(30)) GD.Print("        " + b);
         fitOk &= mouseBad.Count == 0;
 
+        // The break, the Exchange and the vote by mouse alone: P1 on the keyboard, everyone else on a controller.
+        {
+            var bad = new List<string>();
+            int steps = 0;
+            for (int n = 1; n <= 4; n++)
+                foreach (string part in n == 1 ? new[] { "break", "vote" } : ["break", "vote", "trade"])
+                {
+                    var s = new RunSession(content, new WorldSetup { Seed = 1, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = part == "break" ? "run/test-3" : "run/biome-1" });
+                    string[] lines = part switch
+                    {
+                        "break" => ["give weapon railgun 1 2", "give weapon tesla-coil 1 2", "give weapon flare-pistol 1 1", "level", "wave win"],
+                        "vote" => ["god all on", "wave win"],
+                        _ => ["run goto 5", "wave win", "branch force 3", "run goto 6", "wave win"],
+                    };
+                    foreach (string line in lines) s.Console(line);
+                    if (part == "vote")
+                    {
+                        for (int p = 0; p < n; p++) s.Act(new Evolve.Core.Runs.BreakCommand(p, "action/ready"));
+                        s.Step(new PlayerCommand[SimConstants.MaxPlayers]);
+                        s.Console("wave win"); // the break before Choice 1
+                    }
+                    for (int p = 1; p <= n; p++) s.Console($"give currency 400 {p}");
+                    var screen = new Ui.BreakScreen(this) { OpenDelay = 0, DeviceOf = p => p == 0 ? DeviceId.KeyboardMouse : DeviceId.Pad(p) };
+                    foreach (bool _ in part switch { "break" => Ui.RunMouseCheck.Break(screen, s, bad), "vote" => Ui.RunMouseCheck.Vote(screen, s, bad), _ => Ui.RunMouseCheck.Trade(screen, s, bad) }) { steps++; yield return true; yield return true; }
+                    screen.Close();
+                }
+            GD.Print($"{(bad.Count == 0 ? "PASS" : "FAIL")}  ui: the break, trade and vote by mouse at 1-4P: {steps} steps, {bad.Count} problems");
+            foreach (string b in bad) GD.Print("        " + b);
+            fitOk &= bad.Count == 0;
+        }
+
+        // Pause, its confirm card, BUILDS and the results by mouse alone, as a solo keyboard player.
+        {
+            var bad = new List<string>();
+            int steps = 0;
+            var s = new RunSession(content, new WorldSetup { PlayerCount = 1, PlayerWeapons = [content.Defaults.Weapon], Run = "run/test-3" });
+            foreach (string line in new[] { "give weapon railgun 1 2", "give mutation hydra-gland 1", "wave win" }) s.Console(line);
+            var pause = new Ui.PauseMenu(this);
+            var builds = new Ui.BuildsPage(this) { DeviceOf = _ => DeviceId.KeyboardMouse };
+            foreach (bool _ in Ui.RunMouseCheck.Pause(pause, s.World, bad).Concat(Ui.RunMouseCheck.Builds(builds, s.World, bad))) { steps++; yield return true; yield return true; }
+            s.Act(new Evolve.Core.Runs.BreakCommand(0, "action/ready"));
+            s.Step(new PlayerCommand[SimConstants.MaxPlayers]);
+            s.Console("wave lose");
+            var res = new Ui.ResultsScreen(this) { DeviceOf = _ => DeviceId.KeyboardMouse };
+            res.Open(s.World);
+            foreach (bool _ in Ui.RunMouseCheck.Results(res, s.World, bad)) { steps++; yield return true; yield return true; }
+            res.Close();
+            GD.Print($"{(bad.Count == 0 ? "PASS" : "FAIL")}  ui: pause, builds and results by mouse: {steps} steps, {bad.Count} problems");
+            foreach (string b in bad) GD.Print("        " + b);
+            fitOk &= bad.Count == 0;
+        }
+
         // N1 Issue 21: the gallery passes the ui-matrix fit pass (every component state, 1–4P, 100/115/130%) at the Deck's
         // 16:10 and at 16:9; the full matrix (4K, 720p, 21:9 and 4:3 smoke, colour sheets) is game/tools/ui-matrix.ps1.
         var gallery = new FitTally();
@@ -232,6 +284,22 @@ public partial class Main
             }
         }
 
+        // The starting weapons: the picker open on the first and the last one of every subject that has a choice.
+        for (int n = 1; n <= 4; n += 3)
+            for (int k = 0; k < content.CharacterList.Count; k++)
+                foreach (bool last in new[] { false, true })
+                {
+                    int count = n, kk = k;
+                    bool end = last;
+                    Ui.SelectScreen? sel = null;
+                    yield return new Shot($"select {n}P weapons {k}{(last ? " last" : "")}", () =>
+                    {
+                        sel = new Ui.SelectScreen(this, content, new SlotRouter(), full);
+                        for (int i = 0; i < count; i++) { sel.Join(DeviceId.Pad(90 + i)); for (int m = 0; m < kk; m++) sel.State.Move(i, +1); if (end) sel.State.StepStart(i, -1); sel.Script(i, "RB"); }
+                        for (int f = 0; f < 60; f++) sel.Update(1.0 / 60.0, []);
+                    }, () => sel?.Close());
+                }
+
         // The break at 1–4P (two seeds, so different shop cards): every section, then the build sheet.
         for (int k = 0; k < 8; k++)
         {
@@ -260,8 +328,7 @@ public partial class Main
                 int m = modal;
                 yield return new Shot($"break {n}P seed {k + 1} {(m == 0 ? "shop details" : "craft preview")}", () => { screen.ProbeModal(s.World, m); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); });
             }
-            if (n >= 3) // a quarter's shop explains one thing at a time: every offer, then its buttons
-                for (int at = 0; at < 5; at++)
+            for (int at = 0; at < 5; at++) // the shop's box explains one thing at a time: every offer, then its buttons
                 {
                     (int row, int col) = at < 4 ? (0, at) : (1, 0);
                     yield return new Shot($"break {n}P seed {k + 1} shop {row}.{col}", () => { screen.ProbeShop(row, col); screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c)); });
@@ -269,8 +336,8 @@ public partial class Main
             screen.ProbeHide();
         }
 
-        // The special shop at 3–4P: five offers and the team's revive, then with that revive asked for (a banner in the other panels), Tips on.
-        for (int n = 3; n <= 4; n++)
+        // The special shop: five offers and the team's revive, then with that revive asked for (a banner in the other panels), Tips on.
+        for (int n = 1; n <= 4; n++)
         {
             var s = new RunSession(content, new WorldSetup { Seed = (ulong)n, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/biome-1" });
             foreach (string line in new[] { "god all on", "run goto 5", "wave win", "branch force 2", "run goto 6", "give weapon cryo-grenade all 2", "give weapon sledge all 2", "wave win", "give currency 400 all" }) s.Console(line);
@@ -278,7 +345,7 @@ public partial class Main
             var screen = new Ui.BreakScreen(this) { OpenDelay = 0, Tips = TipTexts, TipsOn = _ => true };
             void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
             Step();
-            foreach (bool asked in new[] { false, true })
+            foreach (bool asked in n > 1 ? new[] { false, true } : [false])
                 for (int at = 0; at < 7; at++)
                 {
                     (int row, int col) = at < 5 ? (0, at) : (1, at - 5);
@@ -293,9 +360,9 @@ public partial class Main
             screen.ProbeHide();
         }
 
-        // PICKS at 3–4P, Tips on: every card and the reroll button, through enough rerolls to see most cards. A stat pick, then a
+        // PICKS, Tips on: every card and the reroll button, through enough rerolls to see most cards. A stat pick, then a
         // mutation with free slots, then one with every slot full (swaps, sets won and lost), then with the others READY (the banner).
-        for (int n = 3; n <= 4; n++)
+        for (int n = 1; n <= 4; n++)
             foreach (string stage in new[] { "stat", "mutation", "swap", "banner" })
             {
                 int count = n;
@@ -326,8 +393,8 @@ public partial class Main
                 screen.ProbeHide();
             }
 
-        // A bonus item pick at 3–4P (no reroll, so no bottom row): the starting picks go first.
-        for (int n = 3; n <= 4; n++)
+        // A bonus item pick (no reroll, so no bottom row): the starting picks go first.
+        for (int n = 1; n <= 4; n++)
         {
             var s = new RunSession(content, new WorldSetup { Seed = (ulong)n, PlayerCount = n, PlayerWeapons = Enumerable.Repeat(content.Defaults.Weapon, n).ToArray(), Run = "run/biome-1" });
             foreach (string line in new[] { "god all on", "run goto 5", "wave win", "branch force 1", "run goto 6", "wave win" }) s.Console(line);
@@ -399,7 +466,7 @@ public partial class Main
             void Step() => screen.Update(s.World, 1.0 / 60.0, _ => default, c => s.Act(c));
             Step();
             yield return new Shot($"prep {n}P", () => { screen.ProbeState(0, false); Step(); });
-            for (int at = 0; at < 3 && n >= 3; at++)
+            for (int at = 0; at < 3; at++)
             {
                 int col = at;
                 yield return new Shot($"prep {n}P card {col}", () => { screen.ProbePicks(0, col); Step(); });

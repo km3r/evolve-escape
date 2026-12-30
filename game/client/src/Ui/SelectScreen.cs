@@ -22,7 +22,7 @@ namespace Evolve.Client.Ui;
 /// </summary>
 public sealed class SelectScreen
 {
-    private enum Sheet { None, Details, Controls }
+    private enum Sheet { None, Details, Controls, Weapon }
     private const float LeaveSeconds = 0.6f;
 
     private readonly CanvasLayer _layer;
@@ -33,6 +33,7 @@ public sealed class SelectScreen
     private readonly Evolve.Core.Profile.ProfileData _profile;
     private readonly MenuEdges[] _edges = [new(), new(), new(), new()];
     private readonly Dictionary<DeviceId, MenuEdges> _free = new();
+    private bool _freePad; // a controller nobody plays on
     private readonly DeviceId?[] _devices = new DeviceId?[SimConstants.MaxPlayers];
     private readonly Sheet[] _modal = new Sheet[SimConstants.MaxPlayers];
     private readonly int[] _page = new int[SimConstants.MaxPlayers];
@@ -74,13 +75,17 @@ public sealed class SelectScreen
     /// <summary>Run setup › Main menu was held, or the last joined player left (ui-ux §6.5, §18.1): the client closes select and opens the main menu.</summary>
     public bool MainMenuChosen { get; private set; }
 
-    /// <summary>A line under the title, e.g. "PLAYTEST · Warden Unit" for a playtest scenario (ui-ux §18.10).</summary>
+    /// <summary>A line under the title, e.g. "SCENARIO · Warden Unit" for a scenario (ui-ux §18.10).</summary>
     public string? Banner { get; set; }
 
     /// <summary>Keyboard suppressed (debug console open): the keyboard player's keys don't count (R19).</summary>
     public bool KeyboardSuppressed { get; set; }
 
-    public void Close() => _layer.QueueFree();
+    public void Close()
+    {
+        BuildModels.Release(); // the weapon pictures
+        _layer.QueueFree();
+    }
 
     /// <summary>Join a device as the next player (agents: virtual pads for screenshots; the client: a real A / Enter).</summary>
     public int Join(DeviceId device)
@@ -107,9 +112,11 @@ public sealed class SelectScreen
         _time += delta;
         Reconcile();
         // Free devices: A / Enter joins (B, X, Y, Start do nothing for an unjoined device).
+        _freePad = false;
         foreach (DeviceId d in devices)
         {
             if (_router.SlotOf(d) >= 0) continue;
+            _freePad |= d.Kind == DeviceKind.Pad;
             if (!_free.TryGetValue(d, out MenuEdges? e)) _free[d] = e = new MenuEdges();
             e.Update(MenuButtons.Read(d, KeyboardSuppressed), (float)delta);
             if (e.Pressed(Btn.A)) Join(d);
@@ -171,8 +178,16 @@ public sealed class SelectScreen
         bool free = _modal[slot] == Sheet.None && _setupBy != slot && !_state.IsReady(slot);
         if (tile >= 0 && free && (moved || click) && _state.Cursor(slot) != tile)
             for (int k = 0; k < _state.Entries && _state.Cursor(slot) != tile; k++) _state.Move(slot, _state.Cursor(slot) < tile ? +1 : -1);
+        if (_modal[slot] == Sheet.Weapon)
+        {
+            int at = _weaponTiles.FindIndex(t => t.Rect.HasPoint(m));
+            if (at >= 0 && (moved || click)) PickStart(slot, _weaponTiles[at].Index);
+            if (click || rclick) _modal[slot] = Sheet.None; // on a weapon that's the choice; anywhere else it closes
+            return;
+        }
         if (click && tile >= 0) _edges[slot].Inject(Btn.A);
-        else if (click && free && _startRow[slot] is { Size.X: > 0 } row && row.HasPoint(m)) _edges[slot].Inject(m.X < row.GetCenter().X ? Btn.LB : Btn.RB);
+        else if (click && free && _startRow[slot].HasPoint(m) && _state.StartOptions(slot).Count > 1) _modal[slot] = Sheet.Weapon;
+        else if (click && free && _tipsAt[slot].HasPoint(m)) _edges[slot].Inject(Btn.View);
         else if (rclick && (tile >= 0 || ColumnRect(slot).HasPoint(m))) _edges[slot].Inject(Btn.X);
     }
 
@@ -259,6 +274,15 @@ public sealed class SelectScreen
             if (field == FieldMenu && e.HeldFor(Btn.A) >= MenuEdges.HoldSeconds) MainMenuChosen = true;
             return false;
         }
+        if (_modal[s] == Sheet.Weapon)
+        {
+            int at = _state.StartIndex(s), n = _state.StartOptions(s).Count, cols = WeaponCols(n), down = at + e.StepY * cols;
+            if (e.Pressed(Btn.A) || e.Pressed(Btn.B) || n < 2) _modal[s] = Sheet.None;
+            else if (e.Pressed(Btn.LB) || e.StepX < 0) PickStart(s, Math.Max(0, at - 1));
+            else if (e.Pressed(Btn.RB) || e.StepX > 0) PickStart(s, Math.Min(n - 1, at + 1));
+            else if (e.StepY != 0 && (down >= 0 && down < n || e.StepY > 0 && at / cols < (n - 1) / cols)) PickStart(s, Math.Min(down, n - 1));
+            return false;
+        }
         if (_modal[s] != Sheet.None)
         {
             if (e.Pressed(Btn.B) || (e.Pressed(Btn.Y) && _modal[s] == Sheet.Details) || (e.Pressed(Btn.X) && _modal[s] == Sheet.Controls)) _modal[s] = Sheet.None;
@@ -281,8 +305,7 @@ public sealed class SelectScreen
                 for (int k = 0; k < row && _state.Cursor(s) != to; k++) _state.Move(s, e.StepY);
         }
         // The start (piece 5 of the 2026-12-29 review): only while browsing; sheets and run setup use LB/RB for their own pages.
-        if (e.Pressed(Btn.LB)) _state.StepStart(s, -1);
-        else if (e.Pressed(Btn.RB)) _state.StepStart(s, +1);
+        if ((e.Pressed(Btn.LB) || e.Pressed(Btn.RB)) && !_state.IsReady(s) && _state.StartOptions(s).Count > 1) _modal[s] = Sheet.Weapon;
         if (e.Pressed(Btn.Y)) { _modal[s] = Sheet.Details; _page[s] = 0; }
         else if (e.Pressed(Btn.X)) { _modal[s] = Sheet.Controls; _page[s] = 0; }
         else if (e.Pressed(Btn.View)) SetTips(_devices[s], !TipsOn(_devices[s])); // round 3: this player's break tips
@@ -545,7 +568,11 @@ public sealed class SelectScreen
         bool kb = Ui.IsKeyboard(_devices[s]);
         if (!_state.IsJoined(s)) { FreeColumn(c, r, s); return; }
         bool ready = _state.IsReady(s);
-        Rect2 body = PlayerFrame(c, r, s, ready ? FrameState.Ready : EveryoneElseReady(s) ? FrameState.Nudged : FrameState.Active, DeviceName(_devices[s]), _time, kb);
+        // The player's break tips, on or off, in the header's free end with its own button.
+        float tipsW = ready ? 0 : Ui.ButtonWidth("View", kb, (int)IconMin) + S1 + Ui.Width("Tips", TMin) + S1 + IconMin;
+        Rect2 body = PlayerFrame(c, r, s, ready ? FrameState.Ready : EveryoneElseReady(s) ? FrameState.Nudged : FrameState.Active, DeviceName(_devices[s]), _time, kb, reserve: tipsW);
+        _tipsAt[s] = ready ? default : new Rect2(r.End.X - S3 - tipsW, r.Position.Y, tipsW, FrameHeader);
+        if (!ready) TipsToggle(c, _tipsAt[s], TipsOn(_devices[s]), kb);
         // Leave ring: holding B fills a ring round the header shape (release cancels).
         float hold = !ready ? _edges[s].HeldFor(Btn.B) / LeaveSeconds : 0f;
         if (hold > 0f) c.DrawArc(r.Position + new Vector2(S3 + IconMin / 2, FrameHeader / 2), IconMin * 0.72f, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * MathF.Min(1f, hold), 24, Ui.Txt, FocusW, true);
@@ -553,15 +580,21 @@ public sealed class SelectScreen
         CharacterDef? ch = _state.Shown(s);
         bool locked = ch != null && _state.IsLocked(ch);
         HintBar(c, new Rect2(x, hintTop, w, HintH), Hints(s, locked), kb);
+        _startRow[s] = default;
+        if (_modal[s] == Sheet.Weapon && ch != null)
+        {
+            WeaponPicker(c, s, ch, new Rect2(x, y, w, hintTop - S1 - y));
+            return;
+        }
         if (_modal[s] != Sheet.None)
         {
             SheetDraw(c, s, new Rect2(r.Position.X + S1, y - S1, r.Size.X - 2 * S1, hintTop - y), ch, kb);
             return;
         }
 
-        // Portrait, with the name, role and starting weapon beside it.
-        bool choice = _state.StartOptions(s).Count > 1; // its own row under the portrait, which makes room for it
-        float ps = MathF.Min(choice ? 84 : 112, (hintTop - y) * 0.34f), rx = x + ps + S2, rw = w - ps - S2, ty = y;
+        // Portrait with the name and role beside it, then the starting weapon: the same places for every subject, locked or
+        // not, so nothing jumps while browsing (user 2026-12-30).
+        float ps = MathF.Min(96, (hintTop - y) * 0.3f), rx = x + ps + S2, rw = w - ps - S2, ty = y;
         var portrait = new Rect2(x, y, ps, ps);
         Ui.Box(c, portrait, locked ? Ui.SlotBg : Ui.Tile, Ui.LineIdle, Hair, RSm);
         if (ch == null) Ui.TextMid(c, portrait.Position, ps, "?", TDisplay, Ui.Txt2, Ui.Bold, ps, HorizontalAlignment.Center);
@@ -571,24 +604,17 @@ public sealed class SelectScreen
         if (ch != null)
         {
             Chip(c, new Vector2(rx, ty), ChipKind.Family, RoleWord(ch), maxW: rw);
-            ty += ChipH + S1;
-            if (!choice) WeaponLine(c, ch, StartWeapon(s, ch), new Vector2(rx, ty), rw);
         }
         y += ps + S2;
-        _startRow[s] = default;
-        if (ch != null && choice)
+        if (ch != null)
         {
             _startRow[s] = new Rect2(x, y, w, StartRowH);
-            StartRow(c, ch, s, _startRow[s], ready, kb);
-            y += StartRowH + S2;
+            StartRow(c, ch, s, _startRow[s], ready || locked, kb);
         }
+        y += StartRowH + S2;
 
-        // From the hints up: what it leans to, the Tips row. The room between belongs to the stats and the rule.
-        float leansY = HasStrains ? hintTop - S1 - lh : hintTop, tipsH = StepperH, tipsY = leansY - S1 - tipsH, end = tipsY - S1;
-        bool tips = TipsOn(_devices[s]);
-        var tr = new Rect2(x, tipsY, w, tipsH);
-        Stepper(c, tr, "Tips", tips ? "ON" : "OFF", StepperState.Normal);
-        Ui.Button(c, new Vector2(x + S3 + Ui.Width("Tips", TLabel) + S2, tipsY + (tipsH - IconCard) / 2), "View", kb); // the row's own button: no room for it in the hints
+        // Above the hints: what it leans to. The room between belongs to the stats and the rule.
+        float leansY = HasStrains ? hintTop - S1 - lh : hintTop, end = leansY - S1;
         if (ch == null) { TextBlock(c, new Rect2(x, y, w, end - y), "A random unlocked subject, shown to the team at once.", TMin, Ui.Txt); return; }
         if (HasStrains) LeansLine(c, ch, new Vector2(x, leansY), w);
         if (locked) { Unlock(c, ch, s, new Rect2(x, y, w, end - y)); return; }
@@ -607,8 +633,10 @@ public sealed class SelectScreen
     {
         if (s == Enumerable.Range(0, SimConstants.MaxPlayers).First(x => !_state.IsJoined(x)))
         {
-            Rect2 body = PlayerFrame(c, r, s, FrameState.Empty, "", _time);
-            if (!_devices.Any(d => d is { Kind: DeviceKind.KeyboardMouse }))
+            // The button of what is free to join: a pad's, else the keyboard's; nothing free, what to do about it.
+            bool pad = _freePad, keys = !_devices.Any(d => d is { Kind: DeviceKind.KeyboardMouse });
+            Rect2 body = PlayerFrame(c, r, s, FrameState.Empty, "", _time, !pad, words: pad || keys ? null : "Connect a controller to join");
+            if (pad && keys)
                 TextBlock(c, new Rect2(body.Position.X, body.Position.Y + S2 + Line(TBody) + S1, body.Size.X, Line(TMin) * 2), "keyboard: Enter or click", TMin, Ui.Txt2);
             return;
         }
@@ -620,48 +648,116 @@ public sealed class SelectScreen
 
     private (string, string)[] Hints(int s, bool locked) =>
         _setupBy == s ? [("LB", ""), ("RB", "Field"), ("B", "Done")]
+        : _modal[s] == Sheet.Weapon ? [("A", "Choose"), ("LB", ""), ("RB", "Next")]
         : _modal[s] != Sheet.None ? [("B", "Close"), ("LB", ""), ("RB", "Page")]
         : _state.IsReady(s) ? [("B", "Not ready"), ("Y", "Info")]
         : locked ? [("Y", "How to unlock"), ("X", "Ctrl")]
         : [("A", "Ready"), ("Y", "Info"), ("X", "Ctrl")];
 
-    /// <summary>Where each column drew its start row last (the mouse clicks its halves).</summary>
-    private readonly Rect2[] _startRow = new Rect2[SimConstants.MaxPlayers];
-    private static float StartRowH => MathF.Max(34, Line(TMin) + S2);
+    /// <summary>Where each column drew its starting weapon and its tips switch last (for the mouse).</summary>
+    private readonly Rect2[] _startRow = new Rect2[SimConstants.MaxPlayers], _tipsAt = new Rect2[SimConstants.MaxPlayers];
+    /// <summary>The keyboard player's open weapon picker: each weapon's place (for the mouse).</summary>
+    private readonly List<(Rect2 Rect, int Index)> _weaponTiles = [];
+    private static float StartRowH => 2 * Line(TMin) + S2;
+    /// <summary>The weapon picker's columns: a few weapons get large pictures.</summary>
+    private static int WeaponCols(int of) => of <= 4 ? 2 : 4;
+
+    /// <summary>The slot starts with this one of its options.</summary>
+    private void PickStart(int s, int index)
+    {
+        for (int k = _state.StartOptions(s).Count; k > 0 && _state.StartIndex(s) != index; k--) _state.StepStart(s, Math.Sign(index - _state.StartIndex(s)));
+    }
+
+    /// <summary>"C Tips ✓": this player's help lines in the break, on or off.</summary>
+    private static void TipsToggle(CanvasItem c, Rect2 r, bool on, bool kb)
+    {
+        float x = r.Position.X, mid = r.Position.Y + (r.Size.Y - IconMin) / 2;
+        x += Ui.Button(c, new Vector2(x, mid), "View", kb, (int)IconMin) + S1;
+        x += Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, "Tips", TMin, on ? Ui.Txt : Ui.Txt2) + S1;
+        if (on) Ui.Draw(c, G.Check, new Vector2(x, mid), IconMin, Ui.Txt);
+        else Ui.Frame(c, new Rect2(x, mid, IconMin, IconMin).Grow(-3), Ui.Txt2, 1.5f, 2);
+    }
+
+    /// <summary>
+    /// Every weapon this subject can start with, as pictures, over its column; under them the one you're on: its name, how
+    /// it fires and what it does. Rows that don't fit turn over with the selection.
+    /// </summary>
+    private void WeaponPicker(CanvasItem c, int s, CharacterDef ch, Rect2 r)
+    {
+        IReadOnlyList<string> all = _state.StartOptions(s);
+        int at = _state.StartIndex(s);
+        float lh = Line(TMin), y = r.Position.Y + Caps(c, r.Position, "Weapon", r.Size.X) + S1, say = Line(TLabel) + 3.4f * lh; // two lines of what it does
+        string count = $"{at + 1}/{all.Count}";
+        Ui.Text(c, new Vector2(r.End.X - Ui.Width(count, TMin), r.Position.Y), count, TMin, Ui.Txt2);
+        int cols = WeaponCols(all.Count);
+        float tw = (r.Size.X - (cols - 1) * S1) / cols, th = tw / BuildModels.WeaponAspect;
+        int rows = Math.Max(1, (int)((r.End.Y - say - y) / (th + S1))), page = rows * cols, first = at / page * page, pages = (all.Count + page - 1) / page;
+        if (pages > 1) PageDots(c, new Vector2(r.End.X - Ui.Width(count, TMin) - S2 - pages * 16, r.Position.Y + (lh - 12) / 2), at / page, pages);
+        bool mouse = Ui.IsKeyboard(_devices[s]);
+        if (mouse) _weaponTiles.Clear();
+        for (int i = first; i < Math.Min(all.Count, first + page); i++)
+        {
+            var t = new Rect2(r.Position.X + (i - first) % cols * (tw + S1), y + (i - first) / cols * (th + S1), tw, th);
+            if (mouse) _weaponTiles.Add((t, i));
+            Ui.Box(c, t, Ui.Tile, i == at ? Ui.Focus : Ui.LineIdle, i == at ? FocusW : Hair, RSm);
+            WeaponDef wd = _content.Weapon(all[i]);
+            float ph = th - 6;
+            if (BuildModels.WeaponSoon(wd.Id, c, ph) is Texture2D pic) c.DrawTextureRect(pic, new Rect2(t.GetCenter() - new Vector2(ph * BuildModels.WeaponAspect, ph) / 2, new Vector2(ph * BuildModels.WeaponAspect, ph)), false);
+            else if (!BuildModels.HasWeapon(wd.Id)) Ui.Draw(c, Ui.ModeIcon(wd.Tags), t.GetCenter() - new Vector2(IconMin, IconMin) / 2, IconMin, Ui.Txt2);
+        }
+        WeaponDef on = _content.Weapon(all[at]);
+        y = r.End.Y - say;
+        Ui.Text(c, new Vector2(r.Position.X, y), Ui.First(r.Size.X, TLabel, Ui.Bold, on.Display, on.ShortDisplay), TLabel, Ui.Txt, Ui.Bold, r.Size.X);
+        y += Line(TLabel);
+        ModeLine(c, ch, on, new Vector2(r.Position.X, y));
+        y += lh;
+        string does = on.Description.Length > 0 ? on.Description : Ui.WeaponStats(_content, on);
+        Ui.Block b = Ui.Layout(does, TMin, r.Size.X, r.End.Y - y);
+        for (int cut = does.Length; !b.Fits && (cut = does.LastIndexOf(". ", Math.Max(0, cut - 1), StringComparison.Ordinal)) > 0;) b = Ui.Layout(does[..(cut + 1)], TMin, r.Size.X, r.End.Y - y);
+        if (!b.Fits) b = Ui.Layout(Ui.WeaponStats(_content, on), TMin, r.Size.X, r.End.Y - y);
+        if (b.Fits) Ui.Draw(c, new Vector2(r.Position.X, y), b, Ui.Txt2, r.Size.X);
+    }
+
+    /// <summary>How a weapon fires, and its element (hollow when the subject gives it). Returns the width.</summary>
+    private static float ModeLine(CanvasItem c, CharacterDef ch, WeaponDef wd, Vector2 at)
+    {
+        string? own = wd.Tags.FirstOrDefault(t => t.StartsWith("element:", StringComparison.Ordinal)), elem = own ?? ch.ElementFill;
+        float gy = at.Y + (Line(TMin) - IconMin) / 2, x = at.X;
+        Ui.Draw(c, Ui.ModeIcon(wd.Tags), new Vector2(x, gy), IconMin, Ui.Txt2);
+        x += IconMin + S1;
+        x += Ui.Text(c, new Vector2(x, at.Y), Ui.ModeWord(wd.Tags) is var m ? m[..1] + m[1..].ToLowerInvariant() : "", TMin, Ui.Txt2) + S2;
+        if (elem != null) { Ui.Element(c, elem, new Vector2(x, gy), IconMin, own == null); x += IconMin; }
+        return x - at.X;
+    }
 
     /// <summary>The weapon the slot starts with now.</summary>
     private string StartWeapon(int s, CharacterDef ch) => _state.StartOptions(s) is { Count: > 0 } o ? o[_state.StartIndex(s)] : ch.StartingWeapons.FirstOrDefault() ?? "";
 
-    /// <summary>A start that can be chosen: the weapon between LB and RB, and which one of how many. Once ready it only names the weapon.</summary>
-    private void StartRow(CanvasItem c, CharacterDef ch, int s, Rect2 r, bool ready, bool kb)
+    /// <summary>
+    /// The starting weapon: its picture, name and how it fires. With others to choose from, LB or RB opens them all
+    /// (<see cref="WeaponPicker"/>); <paramref name="still"/>: it only says what it is (ready, or a locked subject).
+    /// </summary>
+    private void StartRow(CanvasItem c, CharacterDef ch, int s, Rect2 r, bool still, bool kb)
     {
-        Ui.Box(c, r, Ui.ButtonBg, Ui.LineIdle, Hair, RMd);
-        float left = r.Position.X + S2, right = r.End.X - S2, mid = r.Position.Y + (r.Size.Y - Line(TMin)) / 2;
-        if (!ready)
-        {
-            float by = r.Position.Y + (r.Size.Y - IconCard) / 2, rbW = Ui.ButtonWidth("RB", kb, 26);
-            left += Ui.Button(c, new Vector2(left, by), "LB", kb) + S1;
-            right -= rbW;
-            Ui.Button(c, new Vector2(right, by), "RB", kb);
-            right -= S1;
-        }
-        string count = $"{_state.StartIndex(s) + 1}/{_state.StartOptions(s).Count}";
-        float cw = Ui.Width(count, TMin);
-        Ui.Text(c, new Vector2(right - cw, mid), count, TMin, Ui.Txt2);
-        WeaponLine(c, ch, StartWeapon(s, ch), new Vector2(left, mid), right - cw - S1 - left, Ui.Txt);
-    }
-
-    /// <summary>The starting weapon: mode badge, the longest of its names that fits, its element (hollow when the subject gives it).</summary>
-    private void WeaponLine(CanvasItem c, CharacterDef ch, string id, Vector2 at, float w, Color? color = null)
-    {
+        string id = StartWeapon(s, ch);
         if (!_content.HasWeapon(id)) return;
         WeaponDef wd = _content.Weapon(id);
-        string? own = wd.Tags.FirstOrDefault(t => t.StartsWith("element:", StringComparison.Ordinal)), elem = own ?? ch.ElementFill;
-        float gy = at.Y + (Line(TMin) - IconMin) / 2, room = w - IconMin - S1 - (elem != null ? IconMin + S1 : 0);
-        Ui.Draw(c, Ui.ModeIcon(wd.Tags), new Vector2(at.X, gy), IconMin, Ui.Txt2);
-        string name = Ui.First(room, TMin, null, wd.Display, wd.Short ?? wd.Display, wd.Display.Split(' ')[^1]);
-        float x = at.X + IconMin + S1 + Ui.Text(c, new Vector2(at.X + IconMin + S1, at.Y), name, TMin, color ?? Ui.Txt2, null, room) + S1;
-        if (elem != null) Ui.Element(c, elem, new Vector2(x, gy), IconMin, own == null);
+        int of = _state.StartOptions(s).Count;
+        bool choice = of > 1 && !still;
+        Ui.Box(c, r, choice ? Ui.ButtonBg : Ui.Tile, Ui.LineIdle, Hair, RMd);
+        float ph = r.Size.Y - S1, x = r.Position.X + S1, right = r.End.X - S2, lh = Line(TMin), top = r.Position.Y + S1;
+        if (BuildModels.WeaponSoon(id, c, ph) is Texture2D pic) c.DrawTextureRect(pic, new Rect2(x, r.Position.Y + (r.Size.Y - ph) / 2, ph * BuildModels.WeaponAspect, ph), false);
+        x += ph * BuildModels.WeaponAspect + S2;
+        string name = Ui.First(right - x, TMin, Ui.Bold, wd.Display, wd.ShortDisplay, wd.Display.Split(' ')[^1]);
+        Ui.Text(c, new Vector2(x, top), name, TMin, _state.Shown(s) is CharacterDef on && _state.IsLocked(on) ? Ui.Txt2 : Ui.Txt, Ui.Bold, right - x);
+        float used = ModeLine(c, ch, wd, new Vector2(x, top + lh));
+        if (!choice) return;
+        // Its buttons and how many there are, as much of that as the line has room for.
+        float lb = Ui.ButtonWidth("LB", kb, (int)IconMin), rb = Ui.ButtonWidth("RB", kb, (int)IconMin), keys = lb + 2 + rb, by = top + lh + (lh - IconMin) / 2, room = right - x - used - S2;
+        string count = $"{_state.StartIndex(s) + 1}/{of}" is var words && Ui.Width(words, TMin) + S1 + keys <= room ? words : "";
+        Ui.Button(c, new Vector2(right - keys, by), "LB", kb, (int)IconMin);
+        Ui.Button(c, new Vector2(right - rb, by), "RB", kb, (int)IconMin);
+        if (count.Length > 0) Ui.Text(c, new Vector2(right - keys - S1 - Ui.Width(count, TMin), top + lh), count, TMin, Ui.Txt2);
     }
 
     /// <summary>A locked subject (§20.3): how it unlocks, the goal and how far along it is. Research unlocks are bought in the Lab (Q-118).</summary>
@@ -825,7 +921,8 @@ public sealed class SelectScreen
     internal static void Figure(CanvasItem c, ContentSet content, CharacterDef ch, Rect2 r, bool locked, Color? ring = null)
     {
         // Q-123 (a): the live in-game model when the character has one; this drawn stand-in otherwise.
-        if (Portraits.Get(ch.Id) is Texture2D live)
+        float side = Mathf.Min(r.Size.X, r.Size.Y) * 0.96f;
+        if (Portraits.Get(ch.Id, c, side) is Texture2D live)
         {
             float lcx = r.GetCenter().X, lby = r.End.Y, ls = r.Size.Y / 120f;
             if (ring is Color lrc)
@@ -834,7 +931,6 @@ public sealed class SelectScreen
                 for (int i = 0; i < 25; i++) lp[i] = new Vector2(lcx + MathF.Cos(i * Mathf.Tau / 24) * 38 * ls, lby - 3 * ls + MathF.Sin(i * Mathf.Tau / 24) * 8 * ls);
                 c.DrawPolyline(lp, lrc, 3, true);
             }
-            float side = Mathf.Min(r.Size.X, r.Size.Y) * 0.86f; // head room: the column puts a status line right above
             var dst = new Rect2(lcx - side / 2, lby - side, side, side);
             c.DrawTextureRect(live, dst, false, locked ? Theme.C(UiTokens.PortraitLocked) : Ui.White); // locked: a dark silhouette
             return;

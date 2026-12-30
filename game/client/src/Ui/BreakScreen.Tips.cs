@@ -57,26 +57,28 @@ public sealed partial class BreakScreen
     {
         bool first = !_p[p].Moved && !_p[p].ExplainUsed;
         if (l.Small && first || _p[p].Section == 2) return; // 3–4P: the shared line names Explain; BUILD's box has its own tip
+        if (!first && _p[p].Section is 0 or 1) return; // so do the shop's and picks'
         if (!first && !TipsOn(p)) return;
         string? key = first ? "explain" : TipKey(w, p, cur);
         if (key is null || !Tips.TryGetValue(key, out string? text) || text.Length == 0) return;
         // A weapon whose element a mutation gave: name the source, which is what the striped hex stands for (review U7).
         if (key == "element" && cur is { Kind: Kind.Tile } ti && ti.Index < w.WeaponCount(p) && w.FillSourceOf(p, w.WeaponAt(p, ti.Index).Weapon) != null)
             text = $"Striped hex: {ElementSource(w, p, w.WeaponAt(p, ti.Index).Weapon)}";
+        text = Ui.ForDevice(text, Ui.IsKeyboard(DeviceOf(p)));
         float h = Line(TMin), room = l.Section.Size.X - IconMin - S2;
-        if (Free(w, p, l, cur) < h || !Ui.Fits(text, TMin, room)) return;
+        if (Free(w, p, l) < h || !Ui.Fits(text, TMin, room)) return;
         var at = new Vector2(l.Section.Position.X, l.Section.End.Y - h);
         Mark(c, at + new Vector2(0, (h - IconMin) / 2), "?");
         Ui.TextMid(c, at + new Vector2(IconMin + S2, 0), h, text, TMin, Ui.ChainBlue, null, room);
     }
 
     /// <summary>The height left at the bottom of this section, under what it draws.</summary>
-    private float Free(World w, int p, Lay l, Item? cur)
+    private float Free(World w, int p, Lay l)
     {
         int section = _p[p].Section;
-        if (section == 0 && !l.Small && cur is { Kind: Kind.PickCard } ci && w.CurrentOffer(p) is { Kind: PickKind.Mutation })
-            return l.Section.End.Y - PickInfoFor(w, p, l, ci.Index, false).Box.End.Y; // the tallest it can be
-        if (section is 0 or 1) return l.Small ? 0 : l.Section.End.Y - l.FocusY - Line(TBody) * 3 - S2;
+        if (section == 1 && l.Roomy) return l.Section.End.Y - ShopPageFor(w, p, l).Held.End.Y;
+        if (section == 0 && l.Roomy && w.CurrentOffer(p) is PickOffer of) return l.Section.End.Y - PickPageFor(w, l, of).Foot.End.Y;
+        if (section is 0 or 1) return 0;
         List<Item> items = Items(w, p, section, l);
         return l.Section.End.Y - items.Where(i => i.Kind != Kind.Ready).Select(i => i.Rect.End.Y).DefaultIfEmpty(l.Section.Position.Y + 90).Max();
     }
@@ -85,15 +87,13 @@ public sealed partial class BreakScreen
     /// Explain: the panel dims and each region gets a numbered badge, with a legend of what each number is. Only the
     /// player holding View sees it; the other panels are untouched.
     /// </summary>
-    private static void Explain(CanvasItem c, World w, int p, Lay l, Panel s)
+    private static void Explain(CanvasItem c, World w, int p, Lay l, Panel s, bool kb)
     {
         c.DrawRect(l.Frame, Ui.Dim with { A = 0.62f });
         string[] body = s.Section switch
         {
-            0 when l.Small => ["One pick per level. The box says what the one you're on does", "The box explains what you're on"],
-            0 => [$"Cards: one pick per level. Stat picks and {(w.HasMutations ? "mutations" : "free items")} take turns", "Cards: one pick per level"],
-            1 when l.Small => ["What's for sale. The box says what the one you're on does", "The box explains what you're on"],
-            1 => ["Cards: buy with your coins. The line under them says what changes", "Cards: buy with your coins"],
+            0 => ["One pick per level. The box says what the one you're on does", "The box explains what you're on"],
+            1 => ["What's for sale. The box says what the one you're on does", "The box explains what you're on"],
             2 => ["Your body and weapons. The box says what the one you're on does", "The box explains what you're on"],
             ReadySection => ["What's left to do. The wave starts when everyone is ready", "What's left to do"],
             _ => ["Trade coins or weapons with a teammate", "Trade with a teammate"],
@@ -101,27 +101,26 @@ public sealed partial class BreakScreen
         var rows = new List<(Vector2 At, string[] Text)>();
         if (!w.IsPrepBreak) rows.Add((l.Tabs.Position, ["Sections: LB and RB. The number is how many things wait there", "Sections: LB and RB to switch"]));
         rows.Add((l.Section.Position, body));
-        if (l.Small && s.Section == 1) rows.Add((ShopPageFor(l).Foot.Position, ["New offers, and your own weapons: outlined when an offer goes into one", "New offers, and your own weapons"]));
-        if (l.Small && s.Section == 0 && w.CurrentOffer(p) is PickOffer o && CanReroll(w, o))
+        if (s.Section == 1) rows.Add((ShopPageFor(w, p, l).Foot.Position, ["New offers, and your own weapons: outlined when an offer goes into one", "New offers, and your own weapons"]));
+        if (s.Section == 0 && w.CurrentOffer(p) is PickOffer o && CanReroll(w, o))
             rows.Add((PickPageFor(w, l, o).Foot.Position, o.Kind == PickKind.Mutation ? ["New cards, your body slots, and your strains: the bars count toward a set bonus", "New cards, body slots, strains"] : ["New cards"]));
-        if (l.Kind == StripKind.Weapons) rows.Add((l.Strip.Position, w.HasSerums ? ["Your weapons. Hex = element, striped = a mutation gave it", "Your weapons. Hex = element"] : ["Your weapons. Hex = element"]));
-        if (l.Kind == StripKind.Body) rows.Add((l.Strip.Position, ["Your body slots, then your strains: the bars count toward a set bonus", "Body slots, then strains"]));
+        if (l.Weapons) rows.Add((l.Strip.Position, w.HasSerums ? ["Your weapons. Hex = element, striped = a mutation gave it", "Your weapons. Hex = element"] : ["Your weapons. Hex = element"]));
         if (!l.Small) rows.Add((l.Hints.Position, ["Buttons for what you're on", "Buttons"]));
         rows.Add((new Vector2(l.Ready.Position.X - IconMin - 2, l.Ready.Position.Y), w.IsPrepBreak ? ["READY when you're done: ↑ from the top row"] : ["Coins, and READY: RB past the last tab, or ↑ from the top row", "Coins and READY"]));
         float lh = Line(TMin) + S1, wd = MathF.Min(l.Section.Size.X - IconMin - S1, 860), tw = wd - 2 * S3 - IconMin - S2;
-        float bh = (rows.Count + 1) * lh + 2 * S2, room = l.Hints.Position.Y - S1 - (l.Kind == StripKind.None ? 0 : l.Strip.Size.Y + S2) - l.Section.Position.Y;
+        float bh = (rows.Count + 1) * lh + 2 * S2, room = l.Hints.Position.Y - S1 - (l.Weapons ? l.Strip.Size.Y + S2 : 0) - l.Section.Position.Y;
         bool title = bh <= room;
         if (!title) bh -= lh;
         var box = new Rect2(l.Section.Position.X + IconMin + S1, l.Section.Position.Y + (l.Large ? 40 : 0), wd, bh);
         Ui.Box(c, box, Ui.Surface0, Ui.ChainBlue, FrameW, RLg);
         float y = box.Position.Y + S2;
-        if (title) { Ui.Text(c, new Vector2(box.Position.X + S3, y), Ui.First(wd - 2 * S3, TMin, Ui.Bold, "EXPLAIN · let go of View to go back", "EXPLAIN"), TMin, Ui.Txt2, Ui.Bold, wd - 2 * S3); y += lh; }
+        if (title) { Ui.Text(c, new Vector2(box.Position.X + S3, y), Ui.First(wd - 2 * S3, TMin, Ui.Bold, Ui.ForDevice("EXPLAIN · let go of View to go back", kb), "EXPLAIN"), TMin, Ui.Txt2, Ui.Bold, wd - 2 * S3); y += lh; }
         for (int i = 0; i < rows.Count; i++, y += lh)
         {
             string n = (i + 1).ToString(CultureInfo.InvariantCulture);
             Mark(c, rows[i].At, n);
             Mark(c, new Vector2(box.Position.X + S3, y + (lh - IconMin) / 2), n);
-            Ui.TextMid(c, new Vector2(box.Position.X + S3 + IconMin + S2, y), lh, Ui.First(tw, TMin, null, rows[i].Text), TMin, Ui.Txt, null, tw);
+            Ui.TextMid(c, new Vector2(box.Position.X + S3 + IconMin + S2, y), lh, Ui.First(tw, TMin, null, [.. rows[i].Text.Select(t => Ui.ForDevice(t, kb))]), TMin, Ui.Txt, null, tw);
         }
     }
 

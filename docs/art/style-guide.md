@@ -1,6 +1,6 @@
 # Style guide
 
-Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-21
+Status: Approved (user, 2026-12-11) · Owner: art-director · Last updated: 2026-12-30
 
 > **Revision 2026-12-21 (N1 Issue 18; the user's notes in [`reviews/2026-12-21-enemies-r1.md`](reviews/2026-12-21-enemies-r1.md)):** four-legged leg names (Lunger) and a machine rig row (Sentry) in §14; mini-bosses and bosses up to 8 flat colours (Warden) in §18 #6 and §0; §18 #11 follows §14.
 
@@ -384,3 +384,5 @@ One gate per `.glb`, icon or class. **Fail** blocks the asset; **warn** shows on
 - **2026-11-04 (main session, user feedback on the toon pass):** the user asked for (1) the Brute's weapon in its hand, (2) a simpler Railgun that reads when zoomed out, (3) a Bulwark face closer to the rest of the style, and (4) a slightly thicker outline. Done in code and data: outline width 0.035 → **0.05 u** (world units, constant at any model scale; `outline.gdshader`, `enemy_outline.gdshader`, presentation `outline` default), Brute regenerated gripping its club, Bulwark with a dot-eyes face, Railgun rebriefed as "very simple chunky". art-director: please reflect the width in §2 (it currently says ~2 px screen-space) and the Brute's held club vs the "club arm" wording in §0.
 - **2026-12-25 (main session, Lunger and Guard v2; proposed for §14):** the creature grammar has no joint names, and these two rigs have knees, elbows and feet. They stay inside it: the last digit is the joint and, for four legs, the first is front (0) or hind (1): `leg_L00`–`leg_L03` = left front thigh, shin, foot, toe. The Guard has one pair, so `leg_L0`–`leg_L3`, `arm_L0`–`arm_L2`; plain `arm` is the rifle he holds. The Lunger's `root` is its hips, `body` its ribcage, `spine` its neck and `head_L/R` its ears. Clearer joint names (`leg_FL_shin`) would need the §14 pattern extended.
 - **2026-12-27 (main session, Q-199; for the owner to fold into §13):** Biome 3 is an abandoned warehouse, not the Core. The new palette row and the floor values are in [`warehouse-look.md`](warehouse-look.md); the Core row stays only as a Biome 4 candidate.
+- **2026-12-30 (main session, user: attack indicators "feel like another layer instead of on the floor"; for the owner to fold into §4 and the telegraph render rule):** telegraphs are depth-tested now: they lie on the floor, and bodies and props cover them. This replaces "telegraph edges draw over characters" and `depth_test_disabled`.
+- **2026-12-30 (main session, user: characters "too pixelated and jagged" in BUILD):** generated models get `tools/assetgen/scripts/clean_paint.py` after the palette snap. It smooths ragged colour borders with palette colours only, so lint #6 still holds.

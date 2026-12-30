@@ -1,7 +1,7 @@
 {
   "id": "run/lift-test",
   "display": "The Long Lift only (test)",
-  "notes": "Testing only: starts in Biome 3 and plays all of it (docs/design/content/biomes/long-lift.md). PLAYTEST hands out a late build first.",
+  "notes": "Testing only: starts in Biome 3 and plays all of it (docs/design/content/biomes/long-lift.md). SCENARIOS hands out a late build first.",
   "biomes": [
     "biome/long-lift"
   ],

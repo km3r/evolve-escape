@@ -8,7 +8,7 @@ using Godot;
 namespace Evolve.Client.Ui;
 
 /// <summary>
-/// PLAYTEST (ui-ux §18.10; temporary, remove before anything public): the guide plus premade scenarios from
+/// SCENARIOS (ui-ux §18.10; temporary, remove before anything public): the guide plus premade scenarios from
 /// playtest.json. A launches one: select as usual, then the run starts with the scenario's setup.
 /// </summary>
 public sealed partial class MainMenu
@@ -113,8 +113,8 @@ public sealed partial class MainMenu
 
     private void PaintPlaytest(UiCanvas c)
     {
-        Ui.Text(c, new Vector2(38, 24), "PLAYTEST", 36, Ui.Txt, Ui.Bold);
-        float tx = 38 + Ui.Width("PLAYTEST", 36, Ui.Bold) + 16, tw = Ui.Width("TEMPORARY · test builds", 22) + 20;
+        Ui.Text(c, new Vector2(38, 24), "SCENARIOS", 36, Ui.Txt, Ui.Bold);
+        float tx = 38 + Ui.Width("SCENARIOS", 36, Ui.Bold) + 16, tw = Ui.Width("TEMPORARY · test builds", 22) + 20;
         Ui.Box(c, new Rect2(tx, 30, tw, 32), Colors.Transparent, Ui.Rule, 1, 4);
         Ui.TextMid(c, new Vector2(tx, 30), 32, "TEMPORARY · test builds", 22, Ui.Txt2, null, tw, HorizontalAlignment.Center);
         c.DrawLine(new Vector2(38, 88), new Vector2(1242, 88), Ui.Rule, 1);

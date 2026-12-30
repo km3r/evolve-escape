@@ -23,10 +23,12 @@ public sealed class DisconnectOverlay
     private readonly Dictionary<DeviceId, MenuEdges> _free = new();
     private readonly Dictionary<DeviceId, MenuEdges> _joined = new();
     private bool _canLeave;
+    private bool _keyLeaves, _freeKeys; // only the keyboard can hold X, or take over
     private int _players = 1;
     private float _leaveHold;
     private int[] _dropped = [];
     private bool _anyFree;
+    private readonly MenuMouse _mouse = new();
     private double _resumeLeft, _toastUntil, _time;
     private string _toast = "";
 
@@ -34,7 +36,7 @@ public sealed class DisconnectOverlay
     {
         _layer = new CanvasLayer { Layer = 6, Visible = false };
         parent.AddChild(_layer);
-        _canvas = new UiCanvas(Paint);
+        _canvas = new UiCanvas(c => _mouse.Paint(() => Paint(c)));
         _layer.AddChild(_canvas);
     }
 
@@ -50,6 +52,7 @@ public sealed class DisconnectOverlay
         _dropped = router.DroppedSlots().Where(s => world == null || !world.HasLeft(s)).ToArray(); // a player who left isn't waited on
         _canLeave = false;
         _leaveHold = 0f;
+        _mouse.Update(_canvas, _dropped.Length > 0 && !keyboardSuppressed, delta);
         if (_dropped.Length > 0 && world != null && leave != null && world.Setup.PlayerCount > 1)
         {
             // Continue without (§19.5): a joined, connected player still in holds X.
@@ -57,9 +60,12 @@ public sealed class DisconnectOverlay
             {
                 if (!world.IsActive(s) || world.HasLeft(s) || Array.IndexOf(_dropped, s) >= 0) continue;
                 if (router.DeviceInSlot(s) is not DeviceId d) continue;
+                _keyLeaves = d.Kind == DeviceKind.KeyboardMouse && (_keyLeaves || !_canLeave);
                 _canLeave = true;
                 if (!_joined.TryGetValue(d, out MenuEdges? je)) _joined[d] = je = new MenuEdges();
-                je.Update(MenuButtons.Read(d, keyboardSuppressed), (float)delta);
+                MenuButtons held = MenuButtons.Read(d, keyboardSuppressed);
+                if (d.Kind == DeviceKind.KeyboardMouse && !held.Suppressed) _mouse.Press(ref held);
+                je.Update(held, (float)delta);
                 _leaveHold = MathF.Max(_leaveHold, MathF.Min(1f, je.HeldFor(Btn.X) / 0.5f));
                 if (je.HeldFor(Btn.X) < 0.5f) continue;
                 foreach (int gone in _dropped)
@@ -75,10 +81,11 @@ public sealed class DisconnectOverlay
         if (_dropped.Length > 0)
         {
             // A free device's A takes over the lowest dropped slot.
-            _anyFree = false;
+            _anyFree = _freeKeys = false;
             foreach (DeviceId d in devices)
             {
                 if (router.SlotOf(d) >= 0) continue;
+                _freeKeys = d.Kind == DeviceKind.KeyboardMouse && (_freeKeys || !_anyFree); // only the keyboard is free
                 _anyFree = true;
                 if (!_free.TryGetValue(d, out MenuEdges? e)) _free[d] = e = new MenuEdges();
                 e.Update(MenuButtons.Read(d, keyboardSuppressed), (float)delta);
@@ -131,7 +138,7 @@ public sealed class DisconnectOverlay
         const float x = 322, w = 636, band = 12;
         float lh = Line(TBody), hold = MathF.Max(56, HoldH), pad = 32;
         string title = one ? $"P{first + 1}'S CONTROLLER DISCONNECTED" : $"{_dropped.Length} CONTROLLERS DISCONNECTED";
-        List<string> body = Ui.Wrap(_anyFree ? $"Reconnect it, or press A on any free controller to take over P{first + 1}." : "Plug it back in to continue. All timers are stopped.", TBody, w);
+        List<string> body = Ui.Wrap(_anyFree ? _freeKeys ? $"Reconnect it, or press Enter on the keyboard to take over P{first + 1}." : $"Reconnect it, or press A on any free controller to take over P{first + 1}." : "Plug it back in to continue. All timers are stopped.", TBody, w);
         float need = pad + 44 + S4 + (one ? 0 : _dropped.Length * (lh + S1) + S2) + body.Count * lh + (_canLeave ? S5 + Line(TMin) + S1 + hold : 0) + S5;
         float h = MathF.Max(336, need);
         var card = new Rect2(290, (Ui.H - h) / 2, 700, h);
@@ -166,12 +173,13 @@ public sealed class DisconnectOverlay
     /// <summary>The kit's HoldButton, held with X (any connected player, so no focus frame).</summary>
     private void HoldX(CanvasItem c, Rect2 r, string label)
     {
+        _mouse.Key(r, "hold X");
         Ui.Box(c, r, Ui.ButtonBg, _leaveHold > 0 ? Ui.Focus : Ui.LineIdle, _leaveHold > 0 ? FocusW : Hair, RMd);
         Hazard(c, new Rect2(r.Position + new Vector2(FocusW, FocusW), new Vector2(r.Size.X - 2 * FocusW, 8)));
         if (_leaveHold > 0) c.DrawRect(new Rect2(r.Position + new Vector2(FocusW, r.Size.Y - 8), new Vector2((r.Size.X - 2 * FocusW) * _leaveHold, 5)), Ui.Txt);
         float x = r.Position.X + S3, y = r.Position.Y + 8, h = r.Size.Y - 8;
         x += Ui.TextMid(c, new Vector2(x, y), h, "hold", TMin, Ui.Txt2) + S1;
-        x += Ui.Button(c, new Vector2(x, y + (h - 26) / 2), "X", false) + S2;
+        x += Ui.Button(c, new Vector2(x, y + (h - 26) / 2), "X", _keyLeaves) + S2;
         Ui.TextMid(c, new Vector2(x, y), h, label, TLabel, Ui.Txt, Ui.Bold, r.End.X - S3 - x);
     }
 
