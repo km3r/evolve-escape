@@ -379,6 +379,7 @@ public sealed partial class World
         PayBiomeArrival();
         ClearSecondWinds();
         RaiseWaveEndEffects(); // step 5: on-wave-end effects (Lockbox interest)
+        SnapshotCurrency();
         _phase = _waveIndex + 1 < _slots.Count ? RunPhase.Break : RunPhase.Won;
         if (_phase == RunPhase.Won) _runEndTick = Tick;
         if (_phase == RunPhase.Break)

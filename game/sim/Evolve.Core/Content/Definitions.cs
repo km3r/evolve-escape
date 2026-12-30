@@ -378,6 +378,8 @@ public enum StatRole
     DroneFocus,
     /// <summary>&gt; 0: the player's small drones take the element of their first weapon that has one (Hive 3).</summary>
     DroneElement,
+    /// <summary>Added to a character link's share, half of it to the share they get alone (Twin's Synced Cortex).</summary>
+    LinkShare,
 }
 
 /// <summary><c>registries/stats.json</c>.</summary>
@@ -650,6 +652,8 @@ public sealed record CharacterDef
     public ModifierDef[] Modifiers { get; init; } = [];
     /// <summary>Tags this character can't hold: any weapon carrying one is refused (interactions.md §5.2).</summary>
     public string[] CannotUse { get; init; } = [];
+    /// <summary>Weapon tags of which a weapon needs at least one to be held (Breaker: <c>family:melee</c>); empty = no such rule.</summary>
+    public string[] OnlyUse { get; init; } = [];
     /// <summary>A character mechanic plug-in (<c>mechanic/…</c>) with its parameters (M1 Issue 19).</summary>
     public CharacterMechanicDef? Mechanic { get; init; }
     /// <summary>Element fill (progression.md §3.3): element-less weapons of this player get this element tag (M1 Issue 20).</summary>
@@ -662,10 +666,31 @@ public sealed record CharacterDef
     public string[] StrainLean { get; init; } = [];
     /// <summary>A character aura (M4, Triage): same shape and tick as a mutation's <c>aura</c>; off while the holder is out.</summary>
     public PlayerAuraDef? Aura { get; init; }
+    /// <summary>A link to the nearest ally that shares base stats both ways (Twin, Q-220).</summary>
+    public PlayerLinkDef? Link { get; init; }
+    /// <summary>Shop cards cost up to this share more or less than normal, rolled per card (The Gambler, Q-220). 0 = normal prices.</summary>
+    public float PriceSwing { get; init; }
     /// <summary>How a profile gets it (meta-unlocks.md §2, M4 Issue 6); null = it starts unlocked.</summary>
     public UnlockDef? Unlock { get; init; }
     public bool Override { get; init; }
     public string? Notes { get; init; }
+}
+
+/// <summary>A character's link: the holder and the nearest ally in range get a share of each other's base stats.</summary>
+public sealed record PlayerLinkDef
+{
+    public required float Radius { get; init; }
+    /// <summary>Share of the other's base stats each of the two gets.</summary>
+    public required float Share { get; init; }
+    /// <summary>Share of their own base stats the holder gets while linked to nobody.</summary>
+    public float Self { get; init; }
+    public required LinkStatDef[] Stats { get; init; }
+}
+
+public sealed record LinkStatDef
+{
+    public required string Stat { get; init; }
+    public ModifierOp Op { get; init; } = ModifierOp.Flat;
 }
 
 public sealed record CharacterMechanicDef

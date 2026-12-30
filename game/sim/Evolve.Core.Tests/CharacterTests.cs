@@ -142,7 +142,7 @@ public class CharacterTests
         Assert.False(w.AddWeapon(0, "weapon/gun"));
         DebugResult give = DebugConsole.Execute(w, "give weapon gun");
         Assert.False(give.Ok);
-        Assert.Contains("can't use family:firearm", give.Output);
+        Assert.Contains("can't use firearm weapons", give.Output);
         Assert.Throws<ArgumentException>(() => new World(r.Content!, new WorldSetup { PlayerCount = 1, PlayerCharacters = ["character/monk"], PlayerWeapons = ["weapon/gun"] }));
 
         using var bad = new TempContent().Pack("p", new()

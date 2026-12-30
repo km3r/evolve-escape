@@ -159,6 +159,18 @@ public class SelectStateTests
     }
 
     [Fact]
+    public void Everyone_who_joins_starts_on_a_character_they_can_play()
+    {
+        SelectState few = New("character/bulwark"), fresh = New();
+        for (int p = 0; p < 4; p++)
+        {
+            Assert.Equal("character/bulwark", few.Shown(few.Join())!.Id);
+            Assert.False(fresh.IsLocked(fresh.Shown(fresh.Join())!));
+        }
+        Assert.Equal(4, Enumerable.Range(0, 4).Select(fresh.Cursor).Distinct().Count());
+    }
+
+    [Fact]
     public void Countdown_StartsWhenAllReady_AndAnyChangeCancelsIt()
     {
         SelectState s = New();

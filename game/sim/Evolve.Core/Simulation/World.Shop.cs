@@ -8,8 +8,9 @@ namespace Evolve.Core.Simulation;
 
 public enum ShopOfferKind { Weapon, Item }
 
-/// <summary>One shop card: a weapon at a tier, or an item, at a price; locked cards survive rerolls and the next break.</summary>
-public readonly record struct ShopOffer(ShopOfferKind Kind, string Id, int Tier, int Price, bool Locked);
+/// <summary>One shop card: a weapon at a tier, or an item, at a price; locked cards survive rerolls and the next break.
+/// <paramref name="Normal"/>: what it would cost anyone else, when this player's prices swing (The Gambler); 0 = the price is the normal one.</summary>
+public readonly record struct ShopOffer(ShopOfferKind Kind, string Id, int Tier, int Price, bool Locked, int Normal = 0);
 
 /// <summary>
 /// The between-wave shop (M2 Issue 8; core-loop.md, economy-m2.md §2–3): per-player stock on the player's own RNG
@@ -208,6 +209,17 @@ public sealed partial class World
     /// break-start shops with nothing on-build ends in one that has a card (<c>pity</c>).
     /// </summary>
     private void RollShop(int slot, bool breakStart = true)
+    {
+        RollShopCards(slot, breakStart);
+        if (Character(slot)?.PriceSwing is not (> 0f and var swing)) return;
+        // The Gambler: every new card gets its own price; a locked one keeps the price it was locked at.
+        ref Pcg32 rng = ref Rng.Player(slot);
+        for (int i = 0; i < OfferCount; i++)
+            if (_shop[slot][i] is ShopOffer { Locked: false } o)
+                _shop[slot][i] = o with { Normal = o.Price, Price = Math.Max(1, (int)MathF.Round(o.Price * (1f + swing * (2f * rng.NextFloat() - 1f)))) };
+    }
+
+    private void RollShopCards(int slot, bool breakStart)
     {
         ShopRulesDef rules = ShopRules;
         for (int i = OfferCount; i < _shop[slot].Length; i++) _shop[slot][i] = null; // cards past this break's count (a Special shop's 5th) go
@@ -447,6 +459,7 @@ public sealed partial class World
                 StateHash.Mix(ref h, s.Id);
                 StateHash.Mix(ref h, s.Tier);
                 StateHash.Mix(ref h, s.Price);
+                if (s.Normal > 0) StateHash.Mix(ref h, s.Normal);
                 StateHash.Mix(ref h, s.Locked);
             }
         }

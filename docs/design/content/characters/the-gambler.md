@@ -1,0 +1,47 @@
+# Character: The Gambler
+
+Status: Proposed · Owner: systems-designer · Last updated: 2026-12-29
+
+## Pitch
+Every shop is a table, and it always sits down.
+
+## Identity
+| Field | Value |
+|---|---|
+| Archetype | `role/balanced` |
+| Playstyle push | hunt the bargain, skip the rip-off |
+| Tags favored | `stat/luck`; no strain lean |
+| Difficulty to play | medium |
+| Unlock condition | challenge **High Roller**: end a wave holding 150 currency (about three waves without shopping when solo) |
+
+## Starting kit
+Tesla Coil. Luck +20. (The plan said Auto-Shotgun, but that weapon is itself an unlock, and a starting weapon must be available from the start.) Numbers: `game/content/base/characters/the-gambler.json`.
+
+## Unique rules
+1. **Every shop card costs up to 30% more or less than normal**, rolled per card. A reroll rolls the price too. ▼ or ▲ stands where the coin is, and the box says the normal price.
+2. **A locked card keeps the price it was locked at.**
+
+Selling, rerolling, fusing and the team revive cost the normal amount.
+
+## Growth
+Luck brings better tiers and rarer cards; cheap cards let it buy more of them. Exclusive implant: **Jackpot Gland** (Head).
+
+## Co-op role
+| Players | Notes |
+|---|---|
+| 1 | As described |
+| 2–4 | Only its own shop swings. In a pool, the team pays the swung price |
+| Out | The shop is the same |
+
+Camera: none.
+
+## Visual / audio identity
+A lab coat turned inside out, one pocket full of tokens. Stand-in until the design is approved (Q-164: full art round).
+
+## Worst combo
+Rerolling for −30% cards. Limits: each reroll costs more, and the average price is the normal one.
+
+## Open / TBD
+- TBD (user): do you look at the prices, or buy what you wanted anyway?
+
+## Review notes

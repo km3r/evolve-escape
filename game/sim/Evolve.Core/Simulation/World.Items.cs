@@ -117,6 +117,7 @@ public sealed partial class World
             if (_countedCurrency[p] >= 0 && _countedCurrency[p] != _currency[p] || _countedArmor[p] >= 0 && _countedArmor[p] != CountSources[ArmorHeld](this, p)
                 || _countedNear[p] >= 0 && _countedNear[p] != NearKey(p)) RefreshCountModifiers(p);
         TickDrones(); // the drones stat may just have changed
+        TickLinks();
     }
 
     /// <summary>An item's shop price for this player this wave: inflation, then its rise per copy owned.</summary>

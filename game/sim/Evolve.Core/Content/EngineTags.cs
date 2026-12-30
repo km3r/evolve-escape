@@ -61,6 +61,8 @@ public static class EngineCues
     public const string BossAlone = "cue/boss-alone";
     /// <summary>The window ran out: the rest are enraged. Subject = each boss left, amount = how many.</summary>
     public const string BossEnraged = "cue/boss-enraged";
+    /// <summary>A kill paid out extra currency (Jackpot Gland). Position = the enemy, amount = how much. Raised by content; the client shows the amount.</summary>
+    public const string Jackpot = "cue/jackpot";
 
     /// <summary>A pulse, shockwave or zap from a player's implant, serum, set bonus or item. Position = its centre (or the enemy zapped), subject = its status index or -1, amount = its radius.</summary>
     public const string PlayerPulse = "cue/player-pulse";

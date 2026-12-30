@@ -196,8 +196,15 @@ public sealed partial class BreakScreen
         {
             case Kind.ShopCard when it.Index < w.ShopOffers(p).Length && w.ShopOffers(p)[it.Index] is ShopOffer o:
             {
-                if (o.Kind == ShopOfferKind.Weapon) return WeaponContent(w, p, o.Id, o.Tier, -1, o.Price, it.Index);
+                string[] usual = NormalPrice(o);
+                if (o.Kind == ShopOfferKind.Weapon)
+                {
+                    ModalText weapon = WeaponContent(w, p, o.Id, o.Tier, -1, o.Price, it.Index);
+                    if (usual.Length > 0) weapon.Lines.Insert(0, new(usual[0], tx));
+                    return weapon;
+                }
                 ItemDef item = w.Content.Item(o.Id);
+                if (usual.Length > 0) lines.Add(new(usual[0], tx));
                 lines.Add(new(item.Description, tx));
                 lines.Add(new(item.Unique ? "Unique" : "Stacks", t2));
                 Changes(w.PreviewStats(p, item.Modifiers));

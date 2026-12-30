@@ -22,7 +22,7 @@
     {"stat": "stat/move-speed", "values": [0.03, 0.05, 0.08]},
     {"stat": "stat/dash-cooldown", "values": [0.05, 0.08, 0.12]},
     {"stat": "stat/freeze-duration", "values": [0.08, 0.12, 0.18], "lean": ["character/cryo-failure"]},
-    {"stat": "stat/luck", "values": [5, 10, 15]},
+    {"stat": "stat/luck", "values": [5, 10, 15], "lean": ["character/the-gambler"]},
     {"stat": "stat/pickup-range", "values": [0.15, 0.25, 0.4]},
     {"stat": "stat/support-power", "values": [0.08, 0.12, 0.18]},
     {"stat": "stat/threat", "values": [0.15, 0.25, 0.4], "lean": ["character/bulwark"]}

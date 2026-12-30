@@ -1,0 +1,48 @@
+{
+  "id": "character/breaker",
+  "display": "Breaker",
+  "role": "role/damage",
+  "rule": "Only melee weapons. Each kill makes you 4% faster for 4 s (max 6 times).",
+  "description": "Doors, walls, guards. It has never needed a trigger.",
+  "startingWeapons": [
+    "weapon/sledge"
+  ],
+  "onlyUse": [
+    "family:melee"
+  ],
+  "modifiers": [
+    {
+      "stat": "stat/melee-damage",
+      "op": "flat",
+      "value": 0.4
+    },
+    {
+      "stat": "stat/armor",
+      "op": "flat",
+      "value": 2
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "do": [
+        {
+          "verb": "verb/buff",
+          "stat": "stat/move-speed",
+          "value": 0.04,
+          "frames": 240,
+          "maxStacks": 6,
+          "key": "character/breaker"
+        }
+      ]
+    }
+  ],
+  "strainLean": [
+    "strain:myo"
+  ],
+  "unlock": {
+    "type": "challenge",
+    "challenge": "challenge/bare-hands"
+  },
+  "notes": "Q-220 batch 3. Spec: docs/design/content/characters/breaker.md (Proposed)."
+}

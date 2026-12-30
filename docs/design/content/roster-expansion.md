@@ -12,6 +12,8 @@ The plan for reaching the 1.0 minimum (Q-160 (b)) for characters and mutations. 
 | Implants (incl. one exclusive per new character) | 21 | 31 | 41 | 44 | ~22, plus one per strain and slot (32 kit pieces) |
 | Items | 45 | 45 | 45 | 45 | 35 |
 
+**Batch 3 is built too (2026-12-29, user: "Start batch three")**: `docs/balance/2026-12-29-gambler-twin-breaker.md`.
+
 ## Rules used
 - Every strain gets one implant per body slot that anyone can take, and three serums: an element or theme serum, a booster and a trade-off.
 - Slots keep their job (`implant-expansion.md`): Head = what you hit, Arms = how you hit, Torso = staying alive, Legs = moving.
@@ -82,7 +84,7 @@ The older draft bonus "healing past full becomes a shield" needs player shields 
 | 1 | **Carrier** | control | When a corroded enemy dies, its Corrode jumps to 2 more. Less damage. | infect one, watch the wave rot | corroded enemies are weaker for everyone | Acid Sprayer · Toxin | challenge: beat the Warden Unit with the Toxin 2-set |
 | 2 | **Medic Specimen** | support | Picking up currency heals you and allies near you. | a pickup route is a healing route (half strength on yourself) | collects for the team | Security SMG · Cardio | **starter** |
 | 2 | **Swarm Host** | control | No firearms. Hatches a drone every 2 levels (max 6). | grows its own army | bodies on every side of the arena | Attack Drone · Hive | research 120 |
-| 3 | **The Gambler** | balanced | More luck. Shop prices swing up to 30% either way. | every shop is a hunt for the bargain | the same; prices are per player | Auto-Shotgun · none | challenge: end a break with 150 currency |
+| 3 | **The Gambler** | balanced | More luck. Shop prices swing up to 30% either way. | every shop is a hunt for the bargain | the same; prices are per player | Tesla Coil · none (Auto-Shotgun is itself an unlock) | challenge: end a wave holding 150 currency |
 | 3 | **Twin** | support | You and your nearest ally share 10% of your base stats. | 5% of your own | stay close and both get stronger | Security SMG · Neural | research 100 |
 | 3 | **Breaker** | damage | Melee only, +40% melee damage. Kills make you faster. | chains from kill to kill | clears what the tank gathers | Sledge · Myo | challenge: beat the Warden Unit with only melee weapons |
 
@@ -117,7 +119,9 @@ No new ones: the pool is already 10 over the target, and Pyro and Toxin need non
 | Drones that don't belong to a weapon | all of Hive, Swarm Host | built as a deployable kind with a gun, no core-loop change |
 | A trigger for picking up currency | Medic Specimen | built: `trigger:on-pickup` |
 
-**Weapon gaps (for the weapons session):** both Thermal weapons are aimed by hand, so there is **no automatic Thermal weapon** for Pyro. Hive has only the Attack Drone. No weapon heals, for Cardio.
+| Prices per player, a link between players, "only these weapons" | The Gambler, Twin, Breaker | built: three small fields on characters |
+
+**Weapon gaps (for the weapons session):** Breaker can make only one fusion (Siege Ram): the other melee fusions need a partner that is not melee. both Thermal weapons are aimed by hand, so there is **no automatic Thermal weapon** for Pyro. Hive has only the Attack Drone. No weapon heals, for Cardio.
 
 ## Worst combos to test in batch 1
 Pyro 3 chain explosions in dense 4P waves · Carrier + Toxin 3 + Contagion Grips (corrode everywhere) · Antivenom Sac on a tank (`playerDrCap` 0.65) · Volatile Serum stacked with Neural 3 · Combust from Pyro + Toxin together · Cauterizer healing in swarms.

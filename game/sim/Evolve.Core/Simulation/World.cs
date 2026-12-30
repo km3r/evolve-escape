@@ -493,9 +493,12 @@ public sealed partial class World
     /// </summary>
     public string? WhyCannotHold(int slot, string weaponId)
     {
-        if (Character(slot) is not CharacterDef c || c.CannotUse.Length == 0) return null;
-        foreach (string tag in _content.Weapon(weaponId).Tags)
-            if (Array.IndexOf(c.CannotUse, tag) >= 0) return $"{c.Display} can't use {tag} weapons ({weaponId})";
+        if (Character(slot) is not CharacterDef c || c.CannotUse.Length + c.OnlyUse.Length == 0) return null;
+        static string Word(string tag) => tag[(tag.IndexOf(':') + 1)..];
+        string[] tags = _content.Weapon(weaponId).Tags;
+        foreach (string tag in tags)
+            if (Array.IndexOf(c.CannotUse, tag) >= 0) return $"{c.Display} can't use {Word(tag)} weapons";
+        if (c.OnlyUse.Length > 0 && !Array.Exists(tags, t => Array.IndexOf(c.OnlyUse, t) >= 0)) return $"{c.Display} uses only {Word(c.OnlyUse[0])} weapons";
         return null;
     }
 

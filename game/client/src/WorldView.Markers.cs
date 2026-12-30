@@ -115,11 +115,11 @@ public sealed partial class WorldView
         }
     }
 
-    private void Mote(Vector3 start, Color c0, float delay)
+    private void Mote(Vector3 start, Color c0, float delay, string text = "+")
     {
         var label = new Label3D
         {
-            Text = "+", FontSize = 64, PixelSize = 0.013f, OutlineSize = 10, OutlineModulate = new Color(0.1f, 0.16f, 0.15f, 0f),
+            Text = text, FontSize = 64, PixelSize = 0.013f, OutlineSize = 10, OutlineModulate = new Color(0.1f, 0.16f, 0.15f, 0f),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, Shaded = false, Modulate = c0 with { A = 0f }, Position = start,
         };
         AddFx(label, 0.75, (_, t) =>

@@ -18,6 +18,10 @@
       "description": "A pulse, shockwave or zap from a player's implant, serum, set bonus or item. Position: its centre, or the enemy zapped. Subject: its status index, or -1. Value: its radius."
     },
     {
+      "id": "cue/jackpot",
+      "description": "A kill paid out extra currency (The Gambler's Jackpot Gland). Position: the enemy. Value: how much."
+    },
+    {
       "id": "cue/engine-stopped",
       "description": "Ascend: a lift engine ran out of HP and stopped. Position: the engine. Value: its index."
     },

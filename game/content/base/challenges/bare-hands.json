@@ -1,0 +1,13 @@
+{
+  "id": "challenge/bare-hands",
+  "display": "Bare Hands",
+  "description": "Defeat the Warden Unit while a player holds only melee weapons.",
+  "use": "challenge/boss-kill-with-weapons",
+  "params": {
+    "boss": "wave/warden-unit",
+    "tag": "family:melee"
+  },
+  "order": 5,
+  "progressText": "{current}/{target}",
+  "notes": "Q-220. Unlocks Breaker; Wrecking Knuckles comes with it."
+}

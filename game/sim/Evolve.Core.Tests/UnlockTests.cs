@@ -15,10 +15,10 @@ public class UnlockTests
 
     private static readonly string[] Locked =
     [
-        "character/carrier", "character/meltdown", // Q-220; their exclusives follow them
-        "character/sightline", "character/swarm-host", "character/triage", // M4 Issue 12 (Q-114); their exclusives follow them
+        "character/breaker", "character/carrier", "character/meltdown", // Q-220; their exclusives follow them
+        "character/sightline", "character/swarm-host", "character/the-gambler", "character/triage", "character/twin", // M4 Issue 12 (Q-114); their exclusives follow them
         "item/minimalist-kit", "item/ricochet-rounds", "mutation/accelerant-serum", "mutation/brood-serum", "mutation/carapace-nest", "mutation/core-breach", "mutation/donor-serum", "mutation/hypertrophy-serum", "mutation/hypothermic-serum",
-        "mutation/incubator", "mutation/mutagen-serum", "mutation/overclock-serum", "mutation/reflex-serum", "mutation/spotter-lens", "mutation/stim-injectors", "weapon/auto-shotgun",
+        "mutation/incubator", "mutation/jackpot-gland", "mutation/mutagen-serum", "mutation/overclock-serum", "mutation/reflex-serum", "mutation/spotter-lens", "mutation/stim-injectors", "mutation/synced-cortex", "mutation/wrecking-knuckles", "weapon/auto-shotgun",
     ];
 
     private static string[] Fresh => UnlockRules.Available(C, []);
@@ -36,8 +36,9 @@ public class UnlockTests
     public void TheSpecTable_IsInData()
     {
         Assert.Equal(Locked, LockedIn(Fresh).Order(StringComparer.Ordinal));
-        Assert.All(C.CharacterList.Where(ch => ch.Id is not ("character/triage" or "character/sightline" or "character/meltdown" or "character/carrier" or "character/swarm-host")), ch => Assert.True(C.StartsUnlocked(ch.Id))); // Q-114: the 4 current characters start
+        Assert.All(C.CharacterList.Where(ch => ch.Id is not ("character/triage" or "character/sightline" or "character/meltdown" or "character/carrier" or "character/swarm-host" or "character/the-gambler" or "character/twin" or "character/breaker")), ch => Assert.True(C.StartsUnlocked(ch.Id))); // Q-114: the 4 current characters start
         Assert.Equal(80, C.UnlockOf("character/triage")!.Cost);
+        Assert.Equal((100, "challenge/bare-hands", "challenge/high-roller"), (C.UnlockOf("character/twin")!.Cost, C.UnlockOf("character/breaker")!.Challenge, C.UnlockOf("character/the-gambler")!.Challenge));
         Assert.Equal("challenge/steady-hand", C.UnlockOf("character/sightline")!.Challenge);
         Assert.Equal((80, "challenge/outbreak"), (C.UnlockOf("character/meltdown")!.Cost, C.UnlockOf("character/carrier")!.Challenge));
         Assert.True(C.StartsUnlocked("mutation/stim-injectors") && C.StartsUnlocked("mutation/spotter-lens")); // own rule start; follow the character

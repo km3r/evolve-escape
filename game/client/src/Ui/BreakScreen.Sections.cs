@@ -363,12 +363,12 @@ public sealed partial class BreakScreen
         if (o.Kind == ShopOfferKind.Item)
         {
             ItemDef item = w.Content.Item(o.Id);
-            return Card(c, r, CardKind.Item, st, item.Display, o.Price, detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money, picture: Ui.PictureOf(item));
+            return Card(c, r, CardKind.Item, st, item.Display, o.Price, detail: WithTradeOff(item.Description), detailShort: item.Short, need: o.Price - money, picture: Ui.PictureOf(item), normal: o.Normal);
         }
         WeaponDef wd = w.Content.Weapon(o.Id);
         string? elem = wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal));
         CardKind kind = wd.Tags.Contains(EngineTags.ModeHybrid) ? CardKind.Hybrid : wd.Tags.Contains(EngineTags.ModeAimed) ? CardKind.Aimed : CardKind.Auto;
-        return Card(c, r, kind, st, wd.Display, o.Price, ShopRibbon(w, p, o, index, r.Size.X < 240), shortName: wd.ShortDisplay, element: elem, need: o.Price - money, tier: o.Tier);
+        return Card(c, r, kind, st, wd.Display, o.Price, ShopRibbon(w, p, o, index, r.Size.X < 240), shortName: wd.ShortDisplay, element: elem, need: o.Price - money, tier: o.Tier, normal: o.Normal);
     }
 
     /// <summary>

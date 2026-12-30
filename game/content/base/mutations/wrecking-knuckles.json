@@ -1,0 +1,72 @@
+{
+  "id": "mutation/wrecking-knuckles",
+  "display": "Wrecking Knuckles",
+  "description": "Every 5th melee hit slams the ground around the target.",
+  "kind": "implant",
+  "strain": "strain:myo",
+  "slot": "slot:arms",
+  "exclusive": "character/breaker",
+  "needs": [
+    {
+      "all": [
+        "family:melee"
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "on": "trigger:on-hit",
+      "if": {
+        "everyNth": 5,
+        "source": {
+          "all": [
+            "family:melee"
+          ]
+        }
+      },
+      "do": [
+        {
+          "verb": "verb/area-damage",
+          "radius": 2.5,
+          "damage": 20,
+          "perLevel": 2,
+          "knockback": 1.0,
+          "tags": [
+            "delivery:area",
+            "family:melee"
+          ]
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "Every 5th melee hit slams the ground hard around the target.",
+    "effects": [
+      {
+        "on": "trigger:on-hit",
+        "if": {
+          "everyNth": 5,
+          "source": {
+            "all": [
+              "family:melee"
+            ]
+          }
+        },
+        "do": [
+          {
+            "verb": "verb/area-damage",
+            "radius": 2.9,
+            "damage": 24,
+            "perLevel": 2,
+            "knockback": 1.0,
+            "tags": [
+              "delivery:area",
+              "family:melee"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 batch 3 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/wrecking-knuckles.md. Numbers: docs/balance/2026-12-29-gambler-twin-breaker.md."
+}

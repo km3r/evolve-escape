@@ -100,6 +100,32 @@
   },
   "scenarios": [
     {
+      "id": "playtest/gambler-twin-breaker",
+      "title": "The Gambler, Twin and Breaker",
+      "players": "1–4",
+      "minutes": 10,
+      "summary": "Pick one each. The first shop opens at once with 150 to spend.",
+      "try": [
+        "The Gambler: find the bargains (▼ is cheaper than normal, ▲ dearer) and lock one",
+        "Twin, 2P+: fight side by side, then split up. A line on the floor shows who is linked",
+        "Breaker: chain kills. Each one makes you faster for 4 seconds"
+      ],
+      "watch": [
+        "Do you look at the prices, or buy what you wanted anyway?",
+        "Do you feel the Twin's link, or only see the line?",
+        "Is Breaker fun up close, or just painful?"
+      ],
+      "launch": {
+        "run": "run/biome-1",
+        "unlocks": "all",
+        "console": [
+          "wave win",
+          "give currency 150 all",
+          "give xp 80 all"
+        ]
+      }
+    },
+    {
       "id": "playtest/swarm-host-hive",
       "title": "Swarm Host and Hive",
       "players": "1–4",

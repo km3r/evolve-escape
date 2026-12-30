@@ -45,6 +45,10 @@ public sealed record PlayerBuild(int Slot, string? Character, bool Up, IReadOnly
     /// same sim state that grants the bonus (G09, G20), so a challenge's text and its check can't drift. Sorted.
     /// </summary>
     public string[] ActiveSets { get; init; } = [];
+    /// <summary>Unspent currency when the wave had ended and paid its bonuses (0 for a lost run's last wave).</summary>
+    public int Currency { get; init; }
+    /// <summary>The tags every weapon they held has (<c>family:melee</c> = melee only). Sorted.</summary>
+    public string[] SharedWeaponTags { get; init; } = [];
 }
 
 public sealed record WeaponRecord(string Id, int Tier);

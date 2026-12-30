@@ -1,0 +1,38 @@
+{
+  "id": "character/twin",
+  "display": "Twin",
+  "role": "role/support",
+  "rule": "You and your nearest ally get 10% of each other's HP, damage, attack speed and move speed. Alone: 5% of your own.",
+  "description": "Half of an experiment. The other half is whoever stands next to it.",
+  "startingWeapons": [
+    "weapon/security-smg"
+  ],
+  "link": {
+    "radius": 8,
+    "share": 0.1,
+    "self": 0.05,
+    "stats": [
+      {
+        "stat": "stat/max-hp"
+      },
+      {
+        "stat": "stat/damage",
+        "op": "increased"
+      },
+      {
+        "stat": "stat/attack-speed"
+      },
+      {
+        "stat": "stat/move-speed"
+      }
+    ]
+  },
+  "strainLean": [
+    "strain:neural"
+  ],
+  "unlock": {
+    "type": "research",
+    "cost": 100
+  },
+  "notes": "Q-220 batch 3. Spec: docs/design/content/characters/twin.md (Proposed)."
+}

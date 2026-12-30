@@ -30,9 +30,20 @@ public sealed partial class World
                 foreach (Content.SetBonusDef set in st.Sets)
                     if (_activeSets[p].Contains($"{st.Id}#{set.Count}")) sets.Add($"{st.Tag}#{set.Count}");
             sets.Sort(StringComparer.Ordinal);
-            players.Add(new PlayerBuild(p, CharacterIdAt(p), !_out[p], strains, weapons) { ActiveSets = [.. sets] });
+            players.Add(new PlayerBuild(p, CharacterIdAt(p), !_out[p], strains, weapons) 
+            {
+                ActiveSets = [.. sets],
+                SharedWeaponTags = weapons.Length == 0 ? [] : [.. weapons.Select(x => (IEnumerable<string>)_content.Weapon(x.Id).Tags).Aggregate((a, b) => a.Intersect(b)).Order(StringComparer.Ordinal)],
+            });
         }
         _slotBuilds[index] = [.. players];
+    }
+
+    /// <summary>What each player holds once the wave's bonuses are paid: the number the break opens with.</summary>
+    private void SnapshotCurrency()
+    {
+        if (_waveIndex < _slotBuilds.Length && _slotBuilds[_waveIndex] is PlayerBuild[] builds)
+            _slotBuilds[_waveIndex] = [.. builds.Select(b => b with { Currency = _currency[b.Slot] })];
     }
 
     private string? CharacterIdAt(int p) => _character[p] >= 0 ? _content.CharacterList[_character[p]].Id : null;

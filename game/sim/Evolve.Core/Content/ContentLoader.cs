@@ -567,7 +567,15 @@ public static partial class ContentLoader
         }
         // Last, so the keys of every other effect stay what they were.
         var characterEffects = new Dictionary<string, CompiledEffect[]>();
-        foreach (CharacterDef c in characters.Values) ValidateCountModifiers(c.CountModifiers, characterFiles[c.Id], stats, report);
+        foreach (CharacterDef c in characters.Values)
+        {
+            ValidateCountModifiers(c.CountModifiers, characterFiles[c.Id], stats, report);
+            if (c.PriceSwing is < 0f or > 0.9f) report.Error(characterFiles[c.Id], "priceSwing", "must be 0-0.9");
+            if (c.Link is not PlayerLinkDef link) continue;
+            if (!(link.Radius > 0f) || link.Share is < 0f or > 1f || link.Self is < 0f or > 1f) report.Error(characterFiles[c.Id], "link", "needs radius > 0, share and self 0-1");
+            foreach (LinkStatDef s in link.Stats)
+                if (!stats.Contains(s.Stat)) report.Error(characterFiles[c.Id], "link.stats", $"unknown stat '{s.Stat}'");
+        }
         foreach (CharacterDef c in characters.Values)
             if (c.Effects.Length > 0) characterEffects[c.Id] = CompileEffects(c.Effects, c.Id, characterFiles[c.Id], effectCtx, ref nextEffectKey);
         foreach (CharacterDef c in characters.Values)
@@ -1548,10 +1556,13 @@ public static partial class ContentLoader
         ValidateModifiers(c.Modifiers, "modifiers", file, tags, stats, report);
         if (c.Aura is PlayerAuraDef aura) ValidateAura(aura, file, stats, report);
         CheckFilterTags(c.CannotUse, "cannotUse", file, tags, report);
+        CheckFilterTags(c.OnlyUse, "onlyUse", file, tags, report);
         for (int i = 0; i < c.StartingWeapons.Length; i++)
         {
             string id = c.StartingWeapons[i];
             if (!weapons.TryGetValue(id, out WeaponDef? w)) report.Error(file, $"startingWeapons[{i}]", $"unknown weapon '{id}'");
+            else if (c.OnlyUse.Length > 0 && !w.Tags.Any(c.OnlyUse.Contains))
+                report.Error(file, $"startingWeapons[{i}]", $"'{c.StartingWeapons[i]}' has none of the tags in onlyUse");
             else if (w.Tags.FirstOrDefault(c.CannotUse.Contains) is string banned)
                 report.Error(file, $"startingWeapons[{i}]", $"'{id}' carries '{banned}', which this character can't use");
         }

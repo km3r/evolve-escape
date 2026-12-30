@@ -115,6 +115,70 @@ public sealed class BossKillWithBuildChallenge : IChallengeLogic
     }
 }
 
+public sealed record BossKillWithWeaponsParams
+{
+    public required string Boss { get; init; }
+    /// <summary>A tag every weapon of one player must have (<c>family:melee</c>).</summary>
+    public required string Tag { get; init; }
+}
+
+/// <summary><c>challenge/boss-kill-with-weapons</c> (Q-220, Breaker): the boss fell while some player held only weapons with one tag. State <c>{"best": 0|1}</c>.</summary>
+public sealed class BossKillWithWeaponsChallenge : IChallengeLogic
+{
+    public string Id => "challenge/boss-kill-with-weapons";
+    public Type ParamsType => typeof(BossKillWithWeaponsParams);
+
+    public void Validate(object parameters, ParamValidation v)
+    {
+        var p = (BossKillWithWeaponsParams)parameters;
+        if (string.IsNullOrEmpty(p.Boss) || !p.Boss.StartsWith("wave/", StringComparison.Ordinal) || !v.HasId(p.Boss)) v.Error("boss", $"'{p.Boss}' is not a loaded wave");
+        if (!v.HasTag(p.Tag)) v.Error("tag", $"'{p.Tag}' is not a registered tag");
+    }
+
+    public ChallengeEvaluation Evaluate(RunResult result, JsonObject? state, object parameters)
+    {
+        var p = (BossKillWithWeaponsParams)parameters;
+        PlayerBuild? who = result.Slots.Where(s => s.Result == SlotResult.Cleared && s.Wave == p.Boss).SelectMany(s => s.Players)
+            .FirstOrDefault(b => b.SharedWeaponTags.Contains(p.Tag, StringComparer.Ordinal));
+        return new ChallengeEvaluation(new JsonObject { ["best"] = who != null ? 1 : HoldCurrencyChallenge.Best(state) }, who != null, who?.Slot ?? -1);
+    }
+
+    public ChallengeProgress Progress(JsonObject? state, object parameters) => new(Math.Min(1, HoldCurrencyChallenge.Best(state)), 1);
+}
+
+public sealed record HoldCurrencyParams
+{
+    public required int Amount { get; init; }
+}
+
+/// <summary><c>challenge/hold-currency</c> (Q-220, The Gambler): some player ended a cleared wave with this much unspent. State <c>{"best": n}</c>.</summary>
+public sealed class HoldCurrencyChallenge : IChallengeLogic
+{
+    public string Id => "challenge/hold-currency";
+    public Type ParamsType => typeof(HoldCurrencyParams);
+
+    internal static int Best(JsonObject? state) => state?["best"] is JsonValue v && v.TryGetValue(out int n) ? Math.Max(0, n) : 0;
+
+    public void Validate(object parameters, ParamValidation v)
+    {
+        if (((HoldCurrencyParams)parameters).Amount < 1) v.Error("amount", "must be >= 1");
+    }
+
+    public ChallengeEvaluation Evaluate(RunResult result, JsonObject? state, object parameters)
+    {
+        int amount = ((HoldCurrencyParams)parameters).Amount;
+        PlayerBuild? most = result.Slots.Where(s => s.Result == SlotResult.Cleared).SelectMany(s => s.Players).MaxBy(b => b.Currency);
+        bool done = most != null && most.Currency >= amount;
+        return new ChallengeEvaluation(new JsonObject { ["best"] = Math.Max(Best(state), most?.Currency ?? 0) }, done, done ? most!.Slot : -1);
+    }
+
+    public ChallengeProgress Progress(JsonObject? state, object parameters)
+    {
+        int amount = ((HoldCurrencyParams)parameters).Amount;
+        return new ChallengeProgress(Math.Min(Best(state), amount), amount);
+    }
+}
+
 /// <summary>A challenge's state as the UI shows it (select's unlock box, the Lab, results; ui-ux §20.3–§20.5).</summary>
 /// <param name="Attempted">The plug-in has evaluated at least one run (else "Not attempted yet").</param>
 /// <param name="Evaluable">False when its plug-in is missing (not evaluated; progress kept).</param>

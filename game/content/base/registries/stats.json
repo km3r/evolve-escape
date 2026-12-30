@@ -34,6 +34,7 @@
     { "id": "stat/drones", "display": "Small drones", "format": "flat", "default": 0, "min": 0, "max": 6, "group": "offense", "order": 29, "role": "drones" },
     { "id": "stat/drone-focus", "display": "Drones follow aim", "format": "flat", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "droneFocus" },
     { "id": "stat/drone-element", "display": "Drones take element", "format": "flat", "default": 0, "min": 0, "max": 1, "group": "offense", "order": 29, "role": "droneElement" },
+    { "id": "stat/link-share", "display": "Link share", "format": "percent", "default": 0, "min": 0, "max": 0.5, "group": "utility", "order": 34, "role": "linkShare" },
     { "id": "stat/range", "display": "Range", "format": "percent", "default": 0, "min": -0.5, "max": 3, "group": "offense", "order": 28, "role": "range" },
 
     { "id": "stat/move-speed", "display": "Move speed", "format": "percent", "default": 0, "min": -0.5, "max": 1, "group": "utility", "order": 30, "role": "moveSpeed" },

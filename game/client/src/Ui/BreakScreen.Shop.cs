@@ -194,7 +194,12 @@ public sealed partial class BreakScreen
         }
         Ui.TextMid(c, new Vector2(px, foot), line, price, num, poor ? Ui.Txt2 : Ui.Txt, Ui.Bold);
         // Five offers and a three-digit price: the number does without its coin.
-        if (px - S1 - IconMin >= r.Position.X + pad + left + 2) Ui.Draw(c, poor ? G.Ban : G.Coin, new Vector2(px - S1 - IconMin, foot + (line - IconMin) / 2), IconMin, Ui.Txt2);
+        if (px - S1 - IconMin >= r.Position.X + pad + left + 2) 
+        {
+            var mark = new Vector2(px - S1 - IconMin, foot + (line - IconMin) / 2);
+            if (poor) Ui.Draw(c, G.Ban, mark, IconMin, Ui.Txt2);
+            else PriceMark(c, mark, o.Price, o.Normal, Ui.Txt2, Ui.Txt);
+        }
     }
 
     /// <summary>The fit probe: every panel's quarter shop with the focus on this row and column (the offers, then the buttons).</summary>
@@ -262,6 +267,9 @@ public sealed partial class BreakScreen
         Ui.TextMid(c, new Vector2(ax, foot), line, Ui.First(end - ax, TMin, Ui.Bold, act.Words), TMin, act.Blue ? Ui.ChainBlue : act.Can ? Ui.Txt : Ui.Txt2, Ui.Bold, end - ax);
     }
 
+    /// <summary>What a card with a swung price would cost anyone else (The Gambler); nothing for a normal price.</summary>
+    private static string[] NormalPrice(ShopOffer o) => o.Normal == 0 || o.Normal == o.Price ? [] : [$"◎{o.Price}, normally ◎{o.Normal}", $"normally ◎{o.Normal}"];
+
     private static string LockWords(ShopOffer o) => o.Locked ? "Unlock" : "Lock";
 
     private static Act NeedMore(World w, int p, int price) => new([$"Need ◎{price - w.Currency(p)} more"], Can: false);
@@ -282,7 +290,7 @@ public sealed partial class BreakScreen
     {
         ItemDef item = w.Content.Item(o.Id);
         int have = w.Items(p).Count(x => x == o.Id);
-        SayBox(c, p, box, item.Display, have > 0 ? $"you have {have}" : "", OnlyStats(item) ? Changes(w.PreviewStats(p, item.Modifiers)) : item.Description, o.Price > w.Currency(p) ? NeedMore(w, p, o.Price) : new(["Buy"]), LockWords(o), kb, TipKey(w, p, cur), brief: item.Short);
+        SayBox(c, p, box, item.Display, have > 0 ? $"you have {have}" : "", OnlyStats(item) ? Changes(w.PreviewStats(p, item.Modifiers)) : item.Description, o.Price > w.Currency(p) ? NeedMore(w, p, o.Price) : new(["Buy"]), LockWords(o), kb, TipKey(w, p, cur), [new(NormalPrice(o), Keep: true)], brief: item.Short);
     }
 
     private void WeaponOfferBox(CanvasItem c, World w, int p, Rect2 box, ShopOffer o, Item cur, bool kb)
@@ -311,7 +319,7 @@ public sealed partial class BreakScreen
         else if (feed >= 0) more = [$"Feeds your {change[0]}"];
         else if (later >= 0) more = [$"Fuses with your {mine(later)} at T{w.Content.Shop.FusionMinTier}", $"Fuses with your {mine(later)}"];
         else if (pv.BestSameMode.Length > 0) more = [$"vs your {pv.BestSameMode}: ≈ {pv.BestSameModeDps:0} DPS"];
-        SayBox(c, p, box, $"{wd.Display} T{o.Tier}", right, WeaponWords(w, wd), act, LockWords(o), kb, TipKey(w, p, cur), [new(more, Keep: true)], mark: wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal)));
+        SayBox(c, p, box, $"{wd.Display} T{o.Tier}", right, WeaponWords(w, wd), act, LockWords(o), kb, TipKey(w, p, cur), [new(more, Keep: true), new(NormalPrice(o))], mark: wd.Tags.FirstOrDefault(x => x.StartsWith("element:", StringComparison.Ordinal)));
     }
 
     private void ReviveBox(CanvasItem c, World w, int p, Rect2 box, bool kb)

@@ -77,6 +77,8 @@ public class ContractTests
         ["delivery/mine"] = "{\"cap\":4}",
         ["mechanic/heat-gauge"] = "{\"heatPerWeaponSecond\":0.05,\"ventTicks\":42}",
         ["challenge/boss-kill-with-build"] = "{\"boss\":\"wave/a\",\"set\":\"test-a#2\"}",
+        ["challenge/boss-kill-with-weapons"] = "{\"boss\":\"wave/a\",\"tag\":\"family:melee\"}",
+        ["challenge/hold-currency"] = "{\"amount\":10}",
     };
 
     private static PluginRegistry All => AddonContent.Plugins();

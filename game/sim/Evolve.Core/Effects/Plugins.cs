@@ -473,5 +473,7 @@ public sealed class CorePlugins : IPluginModule
         registry.AddDeployable(new Weapons.TurretDeployable());
         registry.AddMechanic(new Characters.HeatGauge());
         registry.AddChallenge(new Profile.BossKillWithBuildChallenge());
+        registry.AddChallenge(new Profile.BossKillWithWeaponsChallenge());
+        registry.AddChallenge(new Profile.HoldCurrencyChallenge());
     }
 }

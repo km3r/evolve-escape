@@ -1,0 +1,23 @@
+{
+  "id": "character/the-gambler",
+  "display": "The Gambler",
+  "role": "role/balanced",
+  "rule": "Every shop card costs up to 30% more or less than normal.",
+  "description": "It escaped on a coin toss and never stopped tossing. Good luck, strange prices.",
+  "startingWeapons": [
+    "weapon/tesla-coil"
+  ],
+  "modifiers": [
+    {
+      "stat": "stat/luck",
+      "op": "flat",
+      "value": 20
+    }
+  ],
+  "priceSwing": 0.3,
+  "unlock": {
+    "type": "challenge",
+    "challenge": "challenge/high-roller"
+  },
+  "notes": "Q-220 batch 3. Spec: docs/design/content/characters/the-gambler.md (Proposed)."
+}

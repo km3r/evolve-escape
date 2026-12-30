@@ -256,7 +256,8 @@
       "startLevel": 1.15
     },
     {"id": "hive", "stage": "mid", "character": "character/swarm-host", "weapons": ["weapon/attack-drone@2", "weapon/tesla-coil@1", "weapon/cattle-prod@1", "weapon/cryo-mine-layer@1"], "mutations": ["mutation/royal-serum", "mutation/pheromone-serum", "mutation/brood-serum"], "currency": 60, "startLevel": 1.15},
-    {"id": "cardio", "stage": "mid", "character": "character/medic-specimen", "weapons": ["weapon/security-smg@2", "weapon/auto-shotgun@1", "weapon/railgun@1", "weapon/bone-saw@1"], "mutations": ["mutation/plasma-serum", "mutation/vigor-serum", "mutation/donor-serum"], "currency": 60, "startLevel": 1.15}
+    {"id": "cardio", "stage": "mid", "character": "character/medic-specimen", "weapons": ["weapon/security-smg@2", "weapon/auto-shotgun@1", "weapon/railgun@1", "weapon/bone-saw@1"], "mutations": ["mutation/plasma-serum", "mutation/vigor-serum", "mutation/donor-serum"], "currency": 60, "startLevel": 1.15},
+    {"id": "brawler", "stage": "mid", "character": "character/breaker", "weapons": ["weapon/sledge@2", "weapon/cattle-prod@1", "weapon/bone-saw@1", "weapon/riot-shield@1"], "mutations": ["mutation/adrenal-serum", "mutation/hypertrophy-serum", "mutation/adrenal-serum"], "currency": 60, "startLevel": 1.15}
   ],
   "styles": [
     {

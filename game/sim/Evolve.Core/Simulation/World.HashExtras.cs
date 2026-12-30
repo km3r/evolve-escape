@@ -29,6 +29,11 @@ public sealed partial class World
             StateHash.Mix(ref h, _countMods[p].Count);
             if (_stolen[p] > 0f) StateHash.Mix(ref h, _stolen[p]);
             StateHash.Mix(ref h, _auraMods[p].Count);
+            if (Character(p)?.Link != null || _linkMods[p].Count > 0) // Q-220; runs without a link keep their hash
+            {
+                StateHash.Mix(ref h, _linkedTo[p]);
+                foreach (Content.ModifierDef m in _linkMods[p]) StateHash.Mix(ref h, m.Value);
+            }
             StateHash.Mix(ref h, _fills[p].Count);
         }
         StateHash.Mix(ref h, _deployables.NextId); // was the mine counter: only kinds that use IDs (mines) advance it

@@ -1,0 +1,51 @@
+{
+  "id": "mutation/jackpot-gland",
+  "display": "Jackpot Gland",
+  "description": "4% of your kills pay 5 extra currency.",
+  "kind": "implant",
+  "strain": "strain:neural",
+  "slot": "slot:head",
+  "exclusive": "character/the-gambler",
+  "effects": [
+    {
+      "on": "trigger:on-kill",
+      "if": {
+        "chance": 0.04
+      },
+      "do": [
+        {
+          "verb": "verb/grant-currency",
+          "flat": 5
+        },
+        {
+          "verb": "verb/play-cue",
+          "cue": "cue/jackpot",
+          "value": 5
+        }
+      ]
+    }
+  ],
+  "mk2": {
+    "description": "4% of your kills pay 9 extra currency.",
+    "effects": [
+      {
+        "on": "trigger:on-kill",
+        "if": {
+          "chance": 0.04
+        },
+        "do": [
+          {
+            "verb": "verb/grant-currency",
+            "flat": 9
+          },
+          {
+            "verb": "verb/play-cue",
+            "cue": "cue/jackpot",
+            "value": 9
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Q-220 batch 3 (docs/design/content/roster-expansion.md); spec docs/design/content/mutations/jackpot-gland.md. Numbers: docs/balance/2026-12-29-gambler-twin-breaker.md."
+}

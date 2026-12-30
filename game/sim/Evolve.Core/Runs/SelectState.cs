@@ -92,7 +92,8 @@ public sealed class SelectState
         _joined[slot] = true;
         _ready[slot] = false;
         _pick[slot] = null;
-        _cursor[slot] = Math.Min(slot, Roster.Count - 1);
+        int[] playable = [.. Enumerable.Range(0, Roster.Count).Where(i => !IsLocked(Roster[i]))]; // never start on a locked one
+        _cursor[slot] = playable[slot % playable.Length];
         Cancel($"P{slot + 1} joined");
         return slot;
     }

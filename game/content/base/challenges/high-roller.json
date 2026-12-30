@@ -1,0 +1,12 @@
+{
+  "id": "challenge/high-roller",
+  "display": "High Roller",
+  "description": "End a wave holding 150 currency.",
+  "use": "challenge/hold-currency",
+  "params": {
+    "amount": 150
+  },
+  "order": 4,
+  "progressText": "Best: {current}/{target}",
+  "notes": "Q-220. Unlocks The Gambler; Jackpot Gland comes with it."
+}

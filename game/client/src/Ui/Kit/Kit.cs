@@ -302,8 +302,17 @@ public static partial class Kit
     /// row, never its word. <paramref name="strain"/>: a mutation's strain (tag and name), its mark in the same place, with the name where the row has room. <paramref name="need"/>: how much money is missing (the chip's number; the price when not given).
     /// Returns whether the card shows all of <paramref name="detail"/>.
     /// </summary>
+    /// <summary>What stands before a price: the coin, or ▼/▲ when this player's price is below or above the normal one (The Gambler).</summary>
+    public static void PriceMark(CanvasItem c, Vector2 at, int price, int normal, Color coin, Color arrow)
+    {
+        if (normal == 0 || normal == price) { Ui.Draw(c, G.Coin, at, IconMin, coin); return; }
+        float up = price > normal ? 1 : -1, half = IconMin * 0.36f;
+        Vector2 mid = at + new Vector2(IconMin, IconMin) / 2;
+        c.DrawColoredPolygon([mid + new Vector2(-half, half * 0.8f * up), mid + new Vector2(half, half * 0.8f * up), mid - new Vector2(0, half * up)], arrow);
+    }
+
     public static bool Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
-        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0, int detailLines = 3, (string Tag, string Name)? strain = null, string? picture = null)
+        string? value = null, string? detail = null, string? detailShort = null, string? element = null, int need = -1, int tier = 0, int detailLines = 3, (string Tag, string Name)? strain = null, string? picture = null, int normal = 0)
     {
         bool dim = state.HasFlag(CardState.Dimmed), focus = state.HasFlag(CardState.Focus);
         // Shorter than its parts (a 3–4P quadrant card, N1 Issue 22): the bottom row then holds the ribbon and the price side by side.
@@ -396,7 +405,9 @@ public static partial class Kit
             float pw = Ui.Width(p, num, Ui.Bold);
             Ui.Text(c, new Vector2(right - pw, py), p, num, poor ? tx2 : tx, Ui.Bold);
             // No row for the "need" chip on a full-height card: ⊘ takes the coin's place by the grey price.
-            Ui.Draw(c, poor && !said && !compact ? G.Ban : G.Coin, new Vector2(right - pw - IconMin - S1, py + (Line(num) - IconMin) / 2), IconMin, poor && !said && !compact ? tx : tx2);
+            var coin = new Vector2(right - pw - IconMin - S1, py + (Line(num) - IconMin) / 2);
+            if (poor && !said && !compact) Ui.Draw(c, G.Ban, coin, IconMin, tx);
+            else PriceMark(c, coin, price, normal, tx2, tx);
             right -= pw + IconMin + S1;
         }
         string kindRow = "";
