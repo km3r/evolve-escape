@@ -61,12 +61,15 @@ public partial class Main
         var trims = new SortedSet<string>(StringComparer.Ordinal);
         int shots = 0, drawn = 0;
         float[] scales = [.. GS.TextScales.Select(v => int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) / 100f)];
+        // --probe-only <text> with --probe-shots <dir>: just the screen states with that in their name, each saved as a picture (agents).
+        string? only = Arg(OS.GetCmdlineUserArgs(), "--probe-only"), pictures = Arg(OS.GetCmdlineUserArgs(), "--probe-shots");
         foreach (float scale in scales)
         {
             Ui.Ui.TextScale = scale;
             int before = issues.Count;
             foreach (Shot shot in Shots(content))
             {
+                if (only != null && !shot.Name.Contains(only, StringComparison.OrdinalIgnoreCase)) continue;
                 Ui.Ui.Probe = probe;
                 shot.Show();
                 probe.Clear();
@@ -77,6 +80,11 @@ public partial class Main
                 issues.AddRange(probe.Issues($"{scale * 100:0}% {shot.Name}"));
                 if (shot.Must is string must && !probe.Shows(must)) issues.Add($"{scale * 100:0}% {shot.Name}: nothing says '{must}'");
                 foreach (string t in probe.Trimmed()) trims.Add($"{scale * 100:0}% {shot.Name}: '{t}'");
+                if (pictures != null && only != null)
+                {
+                    DirAccess.MakeDirRecursiveAbsolute(pictures);
+                    GetViewport().GetTexture().GetImage().SavePng($"{pictures}/{scale * 100:0}-{string.Join('-', shot.Name.ToLowerInvariant().Split([' ', '.', ','], StringSplitOptions.RemoveEmptyEntries))}.png");
+                }
                 Ui.Ui.Probe = null;
                 shot.Hide?.Invoke();
             }
@@ -94,6 +102,7 @@ public partial class Main
         foreach (string t in trims.Take(60)) GD.Print("        " + t);
         if (trims.Count > 60) GD.Print($"        … {trims.Count - 60} more");
         fitOk &= trimOk;
+        if (only != null) { _probeExit = fitOk ? 0 : 1; yield break; }
 
         // The main menu by mouse alone (N2): every click lands on what the last frame drew.
         var mouseProfile = new ProfileData { ResearchData = 500 };
@@ -450,6 +459,12 @@ public partial class Main
             var done = new ChallengeOutcome("challenge/steady-hand", "Steady Hand", true, n - 1, ["character/sightline"],
                 [UnlockRules.UnlockLine(content, "character/sightline")], new(1, 2), new(2, 2), "2/2");
             res.Research = new Ui.ResearchView(applied with { Challenges = [done], OpenedStep = content.Difficulties[^1] }, 64, 64 + applied.Research, true, false, LabRules.Next(content, applied.Profile));
+            foreach (DifficultyDef opened in content.Difficulties.Skip(1))
+                yield return new Shot($"results {n}P opens {opened.Display}", () =>
+                {
+                    res.Research = new Ui.ResearchView(applied with { Challenges = [done], OpenedStep = opened }, 64, 64 + applied.Research, true, false, LabRules.Next(content, applied.Profile));
+                    res.ProbeState(card: false, research: false, details: false, step: true);
+                });
             yield return new Shot($"results {n}P card", () => res.ProbeState(card: true, research: false, details: false));
             yield return new Shot($"results {n}P", () => res.ProbeState(card: false, research: false, details: false));
             yield return new Shot($"results {n}P research", () => res.ProbeState(card: false, research: true, details: false));

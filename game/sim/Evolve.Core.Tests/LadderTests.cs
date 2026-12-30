@@ -161,4 +161,28 @@ public class LadderTests
     {
         Assert.All(C.Difficulties, d => Assert.True(RunScaling.Resolve(C, 1, d.Id).EnemyDamage(10f) < RunScaling.Resolve(C, 2, d.Id).EnemyDamage(10f), d.Id));
     }
+
+    [Fact]
+    public void Every_step_says_what_it_brings_and_names_its_new_enemies()
+    {
+        foreach (DifficultyDef d in TestContent.Base.Difficulties)
+        {
+            Assert.InRange(d.Brings.Length, 2, 4);
+            string words = string.Join(" ", d.Brings.Select(n => n.Title + " " + n.Text));
+            foreach (EnemyDef e in TestContent.Base.EnemyList)
+                if (e.Variant is { } v && v.Share.Keys.OrderBy(k => TestContent.Base.Difficulty(k)!.Order).First() == d.Id)
+                    Assert.True(words.Contains(e.Display, StringComparison.Ordinal), $"{d.Display} doesn't name {e.Display}");
+        }
+    }
+
+    [Fact]
+    public void Later_lists_the_closed_systems_and_Beside_stops_at_the_ends()
+    {
+        ContentSet c = TestContent.Base;
+        Assert.Equal(["Serums", "Implants", "Fusion"], LadderRules.Later(c, c.Difficulties[0]));
+        Assert.Empty(LadderRules.Later(c, c.Difficulties[^1]));
+        Assert.Null(LadderRules.Beside(c, c.Difficulties[0], -1));
+        Assert.Equal(c.Difficulties[1], LadderRules.Beside(c, c.Difficulties[0], +1));
+        Assert.Null(LadderRules.Beside(c, c.Difficulties[^1], +1));
+    }
 }

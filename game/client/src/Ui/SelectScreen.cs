@@ -113,7 +113,9 @@ public sealed class SelectScreen
             if (!_free.TryGetValue(d, out MenuEdges? e)) _free[d] = e = new MenuEdges();
             e.Update(MenuButtons.Read(d, KeyboardSuppressed), (float)delta);
             if (e.Pressed(Btn.A)) Join(d);
+            else if (_state.Players == 0 && (e.Pressed(Btn.B) || e.Pressed(Btn.Start) && Ui.IsKeyboard(d))) MainMenuChosen = true; // nobody is in: B (or Esc) is the way back
         }
+        if (MainMenuChosen) return false;
         MouseInput();
         for (int s = 0; s < SimConstants.MaxPlayers; s++)
         {
@@ -290,6 +292,7 @@ public sealed class SelectScreen
             else if (_state.Confirm(s) is { Ok: false } r) Toast(r.Reason == "Locked" ? $"Locked · {Key(s, "Y")} for how to unlock" : r.Reason ?? "");
         }
         else if (e.Pressed(Btn.B) && _state.IsReady(s)) _state.Back(s);
+        else if (e.Pressed(Btn.B) && _state.Players == 1) MainMenuChosen = true; // alone there is nobody to keep the screen for
         else if (!_state.IsReady(s) && e.HeldFor(Btn.B) >= LeaveSeconds)
         {
             if (_devices[s] is DeviceId d) _router.Leave(d); // compacts the router's slots too
@@ -356,8 +359,8 @@ public sealed class SelectScreen
             float x0 = (X0 + X1 - (inRow * wide + (inRow - 1) * gap)) / 2;
             tiles[i] = new Rect2(x0 + i % perRow * (wide + gap), y + i / perRow * (tile + gap), wide, tile);
         }
-        float end = tiles[^1].End.Y, band = _setupBy >= 0 ? S1 + StepperH + S1 + Line(TMin) + 2 * S1 : Line(TMin) + S4; // run setup needs its fields and a help line: the columns give way while it's open
-        return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + band + (_setupBy >= 0 ? S1 : 0)));
+        float end = tiles[^1].End.Y, band = Line(TMin) + S4;
+        return new Places(th, rule, tile, tiles, end + S3, MathF.Max(320, end + S3 + band));
     }
 
     private Rect2 ColumnRect(int s)
@@ -372,17 +375,29 @@ public sealed class SelectScreen
         using var text = Ui.TextFor(_state.Players); // Q-182: 130% shows as 115% at 3–4P
         Backdrop(c, new Vector2(Ui.W, Ui.H));
         Places at = Layout();
-        TopStrip(c, at);
+        if (_setupBy < 0) TopStrip(c, at); // run setup takes the title's place, so nothing else moves
         Roster(c, at);
         for (int s = 0; s < SimConstants.MaxPlayers; s++) Column(c, s);
         if (_setupBy >= 0) RunSetup(c, at);
+        if (_setupBy >= 0 && _state.Launching) Ui.TextMid(c, new Vector2(X0, at.BandY), Line(TMin), $"Starting on {_state.Difficulty} in {MathF.Ceiling(_state.Countdown):0}", TMin, Ui.Txt, Ui.Bold, X1 - X0, HorizontalAlignment.Center); // run setup covers the bar that says it
         else if (Banner != null) Ui.TextMid(c, new Vector2(X0, at.BandY), Line(TMin), Banner, TMin, Ui.Txt2, Ui.Bold, X1 - X0, HorizontalAlignment.Center);
+        if (_setupBy < 0) WayOut(c, at);
         if (_time < _toastUntil)
         {
-            // Under the roster; over the title while run setup has that band.
             float w = MathF.Min(Ui.Width(_toast, TBody) + 2 * S3, X1 - X0);
-            Kit.Kit.Toast(c, _setupBy >= 0 ? new Rect2(X0, Top + (at.TitleH - ToastH) / 2, MathF.Max(w, 360), ToastH) : new Rect2((Ui.W - w) / 2, at.ColumnY - ToastH - S1, w, ToastH), _toast);
+            Kit.Kit.Toast(c, new Rect2((Ui.W - w) / 2, at.ColumnY - ToastH - S1, w, ToastH), _toast); // under the roster
         }
+    }
+
+    /// <summary>Under the roster, at the right: how to get out of here, in words (B alone, hold B with others in).</summary>
+    private void WayOut(CanvasItem c, Places at)
+    {
+        int first = Array.FindIndex(_devices, d => d != null);
+        bool kb = first >= 0 ? Ui.IsKeyboard(_devices[first]) : Input.GetConnectedJoypads().Count == 0, team = _state.Players > 1;
+        if (_state.Players == 1 && first >= 0 && _state.IsReady(first)) return; // B un-readies first
+        string label = team ? "hold to leave" : "Main menu";
+        float w = Ui.ButtonWidth("B", kb, (int)IconMin) + S1 + Ui.Width(label, TMin);
+        HintBar(c, new Rect2(X1 - w - S1, at.BandY, w + S1, Line(TMin)), [("B", label)], kb);
     }
 
     /// <summary>Title · who's ready, then the countdown that names the run and the difficulty (Q-090) · the run bar.</summary>
@@ -422,7 +437,8 @@ public sealed class SelectScreen
     {
         List<string> fields = SetupFields();
         string on = fields[Math.Min(_setupField, fields.Count - 1)];
-        var box = new Rect2(X0 - S2, at.BandY, X1 - X0 + 2 * S2, at.ColumnY - S1 - at.BandY);
+        float low = at.Tiles[0].Position.Y - S2, high = MathF.Max(S1, low - (3 * S1 + StepperH + Line(TMin) + S1));
+        var box = new Rect2(X0 - S2, high, X1 - X0 + 2 * S2, low - high); // over the title row, above the characters
         Ui.Box(c, box, Ui.ModalBg with { A = 1f }, Ui.PlayerColor(_setupBy), FrameW, RMd);
         float helpH = Line(TMin) * Ui.MinPx / Ui.Scaled(TMin), h = box.Size.Y - S1 - S1 - helpH - S1, y = box.Position.Y + S1 + 2, x = X0;
         const float menuW = 244;

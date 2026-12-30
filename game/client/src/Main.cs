@@ -1731,6 +1731,24 @@ public partial class Main : Node3D
             bool runOk = stuck == content.Difficulties[0].Id && runSelect.State.DifficultyId == content.Difficulties[1].Id && !early && runSelect.State.Countdown > 1.9f;
             GD.Print($"{(runOk ? "PASS" : "FAIL")}  ui: the ladder in run setup: new profile stays on {stuck}, one win reaches {runSelect.State.DifficultyId}, countdown {runSelect.State.Countdown:0.0} s");
             runSelect.Close();
+            // The way back to the menu: B for a player alone; with two in, a tap does nothing (a hold leaves).
+            var backSelect = new Ui.SelectScreen(this, content, new SlotRouter());
+            backSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            backSelect.Join(Evolve.Core.Input.DeviceId.Pad(91));
+            backSelect.Script(0, "B");
+            for (int f = 0; f < 60; f++) backSelect.Update(1.0 / 60.0, []);
+            bool stayed = !backSelect.MainMenuChosen && backSelect.State.Players == 2;
+            backSelect.Close();
+            var soloSelect = new Ui.SelectScreen(this, content, new SlotRouter());
+            soloSelect.Join(Evolve.Core.Input.DeviceId.Pad(90));
+            soloSelect.Script(0, "A wait:0.2 B wait:0.2");
+            for (int f = 0; f < 60; f++) soloSelect.Update(1.0 / 60.0, []);
+            bool unready = !soloSelect.MainMenuChosen && !soloSelect.State.IsReady(0);
+            soloSelect.Script(0, "B");
+            for (int f = 0; f < 60 && !soloSelect.MainMenuChosen; f++) soloSelect.Update(1.0 / 60.0, []);
+            bool backOk = stayed && unready && soloSelect.MainMenuChosen;
+            GD.Print($"{(backOk ? "PASS" : "FAIL")}  ui: back to the menu from select: B un-readies ({unready}), then leaves ({soloSelect.MainMenuChosen}); with two in it stays ({stayed})");
+            soloSelect.Close();
             // Select by mouse (ui-ux §6.6, BUG-0009): a click joins the keyboard/mouse, hover moves its bracket, a click on a tile readies.
             var mouseRouter = new SlotRouter();
             var mouseSelect = new Ui.SelectScreen(this, content, mouseRouter);

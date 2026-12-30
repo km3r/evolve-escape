@@ -96,6 +96,8 @@ public sealed partial class ResultsScreen
     private ResearchView? _research;
     /// <summary>The NEW UNLOCK card is up (ui-ux §20.4): the first A or B from any player only closes it.</summary>
     private bool _cardOpen;
+    /// <summary>The step of the ladder this run opened has its own window, before the card for anything else (Q-230).</summary>
+    private bool _stepOpen;
 
     /// <summary>
     /// The run's research and challenges (set once the profile has applied the run; null until then). A challenge that
@@ -108,8 +110,9 @@ public sealed partial class ResultsScreen
         {
             _research = value;
             string[] unlocked = value == null ? [] : [.. value.Applied.NewUnlocks];
-            _cardOpen = unlocked.Length > 0 || value?.Applied.OpenedStep != null;
-            if (_w != null && unlocked.Any(_w.Content.HasCharacter)) _focus = 1;
+            _stepOpen = value?.Applied.OpenedStep != null;
+            _cardOpen = unlocked.Length > 0 || _stepOpen;
+            if (_stepOpen || _w != null && unlocked.Any(_w.Content.HasCharacter)) _focus = 1; // Retry would play the same step with the same characters
         }
     }
 
@@ -216,8 +219,6 @@ public sealed partial class ResultsScreen
     {
         var list = new List<(string, string, string, string)>();
         if (_research is not ResearchView r) return list;
-        if (r.Applied.OpenedStep is DifficultyDef step) // the ladder first (Q-230)
-            list.Add((step.Id, $"{step.Display} is open", step.NewHere.Length > 0 ? $"New there: {step.NewHere}" : "The next step", "Pick it in run setup, in character select"));
         foreach (Evolve.Core.Profile.ChallengeOutcome o in r.Applied.Challenges.Where(o => o.Unlocked.Length > 0))
         {
             string by = (o.Slot >= 0 ? $"completed by {Shapes[o.Slot]} P{o.Slot + 1}" : "completed") + $" · {o.Display}";
@@ -234,6 +235,7 @@ public sealed partial class ResultsScreen
         var all = new Rect2(-3000, -3000, Ui.W + 6000, Ui.H + 6000);
         c.DrawRect(all, Ui.ScrimModal);
         Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H)); // the screen under the card is out of play (text-fit probe)
+        if (_stepOpen && _research?.Applied.OpenedStep is DifficultyDef opened) { StepWindow(c, w.Content, opened); return; }
         var entries = CardEntries(w);
         CharacterDef? subject = entries.Select(e => w.Content.CharacterList.FirstOrDefault(x => x.Id == e.Id)).FirstOrDefault(x => x != null);
         float hintH = HintH, text = 600 - 2 * S4 - (subject != null ? 128 + S4 : 0), need = 0;
@@ -259,6 +261,22 @@ public sealed partial class ResultsScreen
         HintBar(c, new Rect2(b.Position.X, b.End.Y - hintH, b.Size.X, hintH), [("A", "OK")], Ui.IsKeyboard(DeviceOf(0)));
     }
 
+    /// <summary>A new step of the ladder: what it brings, and where to pick it.</summary>
+    private void StepWindow(UiCanvas c, ContentSet content, DifficultyDef d)
+    {
+        const float wide = 720;
+        string intro = Evolve.Core.Profile.LadderRules.Beside(content, d, -1) is DifficultyDef beaten ? $"You beat {beaten.Display}. New on {d.Display}:" : "";
+        float head = Line(TLabel) + S2 + S3 + S2, foot = HintH + S3, most = Ui.H - 48 - head - foot;
+        float need = StepCard.Need(content, d, wide - 2 * S4, most, intro, StepWhere), h = head + need + foot;
+        var r = new Rect2((Ui.W - wide) / 2, (Ui.H - h) / 2, wide, h);
+        Rect2 b = Modal(c, r, $"{d.Display.ToUpperInvariant()} UNLOCKED", 0, 1, true);
+        Ticks(c, r);
+        StepCard.Draw(c, content, d, new Rect2(b.Position, new Vector2(b.Size.X, need)), intro, StepWhere);
+        HintBar(c, new Rect2(b.Position.X, b.End.Y - HintH, b.Size.X, HintH), [("A", "OK")], Ui.IsKeyboard(DeviceOf(0)));
+    }
+
+    private const string StepWhere = "Pick it in Run setup, on character select.";
+
     /// <summary>The run was abandoned from the pause menu: the header says so (pause-menu §7, Q-132). Main resets it per run.</summary>
     public bool Abandoned { get; set; }
 
@@ -266,7 +284,7 @@ public sealed partial class ResultsScreen
     {
         _w = w;
         Research = null; // the caller sets it once the profile has applied the run
-        _cardOpen = false;
+        (_cardOpen, _stepOpen) = (false, false);
         OpenEnding(w);
         _layer.Visible = true;
         _openedAt = _time;
@@ -283,11 +301,11 @@ public sealed partial class ResultsScreen
     public void Close() => _layer.Visible = false;
 
     /// <summary>Text-fit probe (self-test): past the input guard, with the NEW UNLOCK card, the research lines or the builds (on a page) up.</summary>
-    internal void ProbeState(bool card, bool research, bool details, int page = 0)
+    internal void ProbeState(bool card, bool research, bool details, int page = 0, bool step = false)
     {
         _openedAt = _time - 2 * Guard;
         _ending = null;
-        _cardOpen = card;
+        (_cardOpen, _stepOpen) = (card || step, step);
         for (int p = 0; p < SimConstants.MaxPlayers; p++) { _researchModal[p] = research; _details[p] = details; _sheets[p].Reset(); for (int i = 0; i < page; i++) _sheets[p].Page(+1); }
         _canvas.QueueRedraw();
     }
@@ -327,7 +345,11 @@ public sealed partial class ResultsScreen
             if (_time - _openedAt < Guard) continue; // mashing from the fight can't skip the screen
             if (_cardOpen)
             {
-                if (IsConnected(p) && (e.Pressed(Btn.A) || e.Pressed(Btn.B))) { _cardOpen = false; cardClosed = true; }
+                if (IsConnected(p) && (e.Pressed(Btn.A) || e.Pressed(Btn.B)) && !cardClosed)
+                {
+                    cardClosed = true;
+                    (_cardOpen, _stepOpen) = (_stepOpen && CardEntries(w).Count > 0, false); // the step first, then what else is new
+                }
                 continue; // the exits are inert under the card
             }
             if (cardClosed) continue; // the press that closed the card is swallowed for everyone this frame
@@ -377,6 +399,7 @@ public sealed partial class ResultsScreen
     {
         var lines = new List<string> { Outcome(w), string.Join(" ", Track(w).Select(t => t.Text)), NextLine(), NewUnlockLine() };
         lines.AddRange(ChallengeHighlights(w.Setup.PlayerCount).Select(o => ChallengeLine(o, w.Setup.PlayerCount)));
+        if (_stepOpen && _research?.Applied.OpenedStep is DifficultyDef d) lines.AddRange(d.Brings.SelectMany(n => new[] { n.Title, n.Text }));
         if (_cardOpen) lines.AddRange(CardEntries(w).SelectMany(e => new[] { e.Name, e.By, e.Where }));
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (w.IsActive(p)) lines.AddRange(Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.Content.WeaponList[w.WeaponAt(p, i).Weapon].ShortDisplay));

@@ -95,6 +95,7 @@ dotnet build game/client/Evolve.Client.csproj                                 # 
 & $godot --path game/client -- --fake-pads 2 --select-keys "1:A" --select-keys "2:A" --pause-at 9:2 --screenshot p.png --screenshot-at 10 --quit   # the pause menu, opened by P2 at 9 s (log: "pause: game held at tick N"); 9:2:abandon / :restart opens a confirm card, :abandon-now / :restart-now confirms it (use --profile <scratch>); :builds / :wave / :help / :settings open that page; :tips shows the card with its "tips off" help line. --fake-hitch <s> / --fake-focus-out <s> test the auto-pause
 & $godot --path game/client -- --content <dir>                                # use another content folder (e.g. a broken copy)
 & $godot --path game/client -- --replay <file>                                # watch a replay (verified first)
+& $godot --path game/client --resolution 1280x800 -- --selftest --probe-only "opens Normal" --probe-shots <dir>   # pictures of single screen states (names: client/src/Main.Probe.cs) at 100/115/130% text, no run needed
 pwsh game/tools/export.ps1                                                    # export + copy content + exported self-test
 pwsh game/tools/export.ps1 -Platform Linux                                    # Linux x86_64 to game/build/linux; self-test in WSL (-Distro, default Ubuntu-24.04); needs Godot's Linux templates
 pwsh game/tools/determinism.ps1 [-Distro Ubuntu-24.04 -Seeds 4]              # Windows vs Linux hashes (self-contained linux-x64 runner, no .NET in WSL); exit 0 same, 1 drift, 2 no distro (prints manual steps)
