@@ -19,5 +19,5 @@
     "stance": 1.2,
     "turn": 9
   },
-  "notes": "Q-220 (2026-12-29), in review: modelled from clean solids (art-src/character/meltdown/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
+  "notes": "Q-220, accepted by the user 2026-12-29: modelled from clean solids (art-src/character/meltdown/sculpt.json, recipe character-sculpt) after the concept the user picked. Shared biped + clips."
 }

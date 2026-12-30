@@ -35,7 +35,7 @@ Cardio 2 and Plasma Serum cover the quiet moments. Exclusive implant: **Stim Dri
 Camera: none.
 
 ## Visual / audio identity
-A white padded coat that flares like a bell, a thick wine-coloured scarf, one big round disc on the forehead like an old head mirror. Never a red cross. Model in the game, waiting for the user's art verdict; brief: `art-src/character/medic-specimen/brief.json`.
+A white padded coat that flares like a bell, a thick wine-coloured scarf, one big round disc on the forehead like an old head mirror. Never a red cross. Model accepted by the user (2026-12-29); brief: `art-src/character/medic-specimen/brief.json`.
 
 ## Worst combo
 Donor Serum ×3 and Magnet Glove in a dense wave. Limits: one heal per pickup, and pickups follow kills.

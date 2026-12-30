@@ -36,7 +36,7 @@ Luck brings better tiers and rarer cards; cheap cards let it buy more of them. E
 Camera: none.
 
 ## Visual / audio identity
-A stolen cream lab coat worn wide open, teal inside, and a hat of three stacked tokens. Model in the game, waiting for the user's art verdict; brief: `art-src/character/the-gambler/brief.json`.
+A stolen cream lab coat worn wide open, teal inside, and a hat of three stacked tokens. Model accepted by the user (2026-12-29); brief: `art-src/character/the-gambler/brief.json`.
 
 ## Worst combo
 Rerolling for −30% cards. Limits: each reroll costs more, and the average price is the normal one.

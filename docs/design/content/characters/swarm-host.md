@@ -36,7 +36,7 @@ Weak for the first waves, strong once level 6 or so is reached. Exclusive implan
 Camera: none.
 
 ## Visual / audio identity
-Hunched under a lump of five round honey-ochre cells, dark brown suit, big black eyes. No hexagons. Model in the game, waiting for the user's art verdict; brief: `art-src/character/swarm-host/brief.json`.
+Hunched under a lump of five round honey-ochre cells, dark brown suit, big black eyes. No hexagons. Model accepted by the user (2026-12-29); brief: `art-src/character/swarm-host/brief.json`.
 
 ## Worst combo
 Hive 3 with a Shock or Cryo weapon and six drones. Limits: cap 6, proc coefficient 0.25.

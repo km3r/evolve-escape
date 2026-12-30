@@ -37,7 +37,7 @@ Nothing grows by itself; it makes a good teammate better. Exclusive implant: **S
 Camera: none.
 
 ## Visual / audio identity
-Split down the middle: one half white, the other dark steel-blue, with one big ball shoulder on the dark side. The link line, not the body, shows the partner's colour. Model in the game, waiting for the user's art verdict; brief: `art-src/character/twin/brief.json`.
+Split down the middle: one half white, the other dark steel-blue, with one big ball shoulder on the dark side. The link line, not the body, shows the partner's colour. Model accepted by the user (2026-12-29); brief: `art-src/character/twin/brief.json`.
 
 ## Worst combo
 Four Twins: each gets 10% from one other, never more. Shares read character data only, so there is no loop.

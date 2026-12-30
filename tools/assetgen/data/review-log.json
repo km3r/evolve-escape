@@ -1640,6 +1640,209 @@
         "waiver enm_sentry/silhouette: accept"
       ],
       "ledgerMisses": []
+    },
+    {
+      "round": "new-characters-r1",
+      "batch": "new-characters",
+      "n": 1,
+      "date": "2026-12-29",
+      "recorded": "2026-12-29",
+      "file": "docs/art/reviews/2026-12-29-new-characters-r1.md",
+      "images": [
+        "docs/art/reviews/img/new-characters-r1/sheet-colour.jpg",
+        "docs/art/reviews/img/new-characters-r1/sheet-grey.jpg"
+      ],
+      "reply": "accept all",
+      "items": [
+        {
+          "id": "chr_meltdown",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "23677915 2026-12-29"
+        },
+        {
+          "id": "chr_carrier",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "23677915 2026-12-29"
+        },
+        {
+          "id": "chr_medic-specimen",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "23677915 2026-12-29"
+        },
+        {
+          "id": "chr_swarm-host",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "23677915 2026-12-29"
+        },
+        {
+          "id": "chr_the-gambler",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "23677915 2026-12-29"
+        },
+        {
+          "id": "chr_twin",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette,value",
+          "version": "23677915 2026-12-29"
+        },
+        {
+          "id": "chr_breaker",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "lint ok",
+          "version": "23677915 2026-12-29"
+        },
+        {
+          "id": "enm_brute",
+          "kind": "asset",
+          "verdict": "accept",
+          "note": "",
+          "lint": "waived silhouette",
+          "version": "d526fc31 2026-12-21"
+        },
+        {
+          "id": "chr_meltdown/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+          "matches": [
+            "chr_meltdown"
+          ]
+        },
+        {
+          "id": "chr_carrier/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+          "matches": [
+            "chr_carrier"
+          ]
+        },
+        {
+          "id": "chr_medic-specimen/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+          "matches": [
+            "chr_medic-specimen"
+          ]
+        },
+        {
+          "id": "chr_swarm-host/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+          "matches": [
+            "chr_swarm-host"
+          ]
+        },
+        {
+          "id": "chr_the-gambler/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+          "matches": [
+            "chr_the-gambler"
+          ]
+        },
+        {
+          "id": "chr_twin/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "outline over the section 18 limit against other round-headed characters and the Bloater (a black-fill test at 64 px); colours, the hat, nest, canisters, dish or split body separate them in play, as for the earlier characters",
+          "matches": [
+            "chr_twin"
+          ]
+        },
+        {
+          "id": "chr_carrier/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "median L* 41 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+          "matches": [
+            "chr_carrier"
+          ]
+        },
+        {
+          "id": "chr_meltdown/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "median L* 43 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+          "matches": [
+            "chr_meltdown"
+          ]
+        },
+        {
+          "id": "chr_the-gambler/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "median L* 50 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+          "matches": [
+            "chr_the-gambler"
+          ]
+        },
+        {
+          "id": "chr_twin/value",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "median L* 31 below the character band 55-85: a dark suit beside light parts, as in the picture the user picked; the ring and outline keep them readable on the floor",
+          "matches": [
+            "chr_twin"
+          ]
+        },
+        {
+          "id": "enm_brute/silhouette",
+          "kind": "waiver",
+          "verdict": "accept",
+          "note": "",
+          "reason": "IoU 0.70 vs the new Medic Specimen, at the limit; size, colour and the hostile accent separate them in play",
+          "matches": [
+            "enm_brute"
+          ]
+        }
+      ],
+      "waiverChanges": [
+        "waiver chr_meltdown/silhouette: accept",
+        "waiver chr_carrier/silhouette: accept",
+        "waiver chr_medic-specimen/silhouette: accept",
+        "waiver chr_swarm-host/silhouette: accept",
+        "waiver chr_the-gambler/silhouette: accept",
+        "waiver chr_twin/silhouette: accept",
+        "waiver chr_carrier/value: accept",
+        "waiver chr_meltdown/value: accept",
+        "waiver chr_the-gambler/value: accept",
+        "waiver chr_twin/value: accept",
+        "waiver enm_brute/silhouette: accept"
+      ],
+      "ledgerMisses": []
     }
   ]
 }

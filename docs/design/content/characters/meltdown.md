@@ -35,7 +35,7 @@ Pyro 2 pays off at once, because everything near you burns. Exclusive implant: *
 Camera: none.
 
 ## Visual / audio identity
-A walking furnace: huge cream padded suit, a thick rust-brown ring collar like a tyre, a dark drum on the back. No bright orange or red on the body; the ring of fire does that. Model in the game, waiting for the user's art verdict; brief: `art-src/character/meltdown/brief.json`.
+A walking furnace: huge cream padded suit, a thick rust-brown ring collar like a tyre, a dark drum on the back. No bright orange or red on the body; the ring of fire does that. Model accepted by the user (2026-12-29); brief: `art-src/character/meltdown/brief.json`.
 
 ## Worst combo
 Two or more Meltdowns side by side with Pyro 3. Limits: Burn caps at 5 stacks an enemy whoever applies it; the ring's own damage is small.
