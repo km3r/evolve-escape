@@ -98,7 +98,7 @@ public sealed partial class WorldView
         }
     }
 
-    /// <summary>How implants fit (<c>--vfx-lineup implants</c>, or <c>implants-back</c>): every character across, every strain's whole kit down.</summary>
+    /// <summary>How implants fit (<c>--vfx-lineup implants</c>, or <c>implants-back</c>): every character across, a strain's whole kit per row (<c>implants:pyro,hive</c> picks the strains, <c>none</c> = no kit).</summary>
     private void ImplantRows(Node3D root, bool back)
     {
         int col = 0;
@@ -106,7 +106,7 @@ public sealed partial class WorldView
         {
             if (Presentation.RigFor(id) is not PackedScene rig || Presentation.MeshFor(id) is not Mesh mesh) continue;
             int row = 0;
-            foreach (string strain in new[] { "none", "cryo", "myo", "neural", "volt" })
+            foreach (string strain in VfxLineupPage.Contains(':') ? VfxLineupPage[(VfxLineupPage.IndexOf(':') + 1)..].Split(',') : ["none", "cryo", "myo", "neural", "volt"])
             {
                 var node = (Node3D)rig.Instantiate();
                 var pivot = new Node3D { Position = new Vector3((col - (_content.CharacterList.Count - 1) / 2f) * 2.1f, 0f, (row - 2f) * 5.2f), RotationDegrees = new Vector3(0f, back ? 180f : 0f, 0f) };
@@ -129,7 +129,7 @@ public sealed partial class WorldView
         var root = new Node3D { Name = "VfxLineup" };
         _root.AddChild(root);
         _lineup = root;
-        if (VfxLineupPage.StartsWith("implants", StringComparison.Ordinal)) { ImplantRows(root, back: VfxLineupPage.EndsWith("back", StringComparison.Ordinal)); return; }
+        if (VfxLineupPage.StartsWith("implants", StringComparison.Ordinal)) { ImplantRows(root, back: VfxLineupPage.StartsWith("implants-back", StringComparison.Ordinal)); return; }
         if (VfxLineupPage == "warden")
         {
             // F1 review: a sweep (one beam crossing 180 degrees), the twin sweep (two opposite beams turning), and a

@@ -1,5 +1,21 @@
 {
   "id": "implant/toxin-legs",
-  "greybox": true,
-  "notes": "Q-220: stand-in until this strain's kit pieces go through a review batch (Q-164)."
+  "model": "res://art/implants/imp_toxin-legs.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "mount": {
+    "bone": "thigh",
+    "next": "shin",
+    "along": 0.5,
+    "mirror": true,
+    "size": 0.7,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "fit": "limb",
+    "girth": 1.2
+  },
+  "notes": "Q-220, in review: toxin kit piece built from primitives by tools/assetgen/blender/kit.py (spec art-src/implant/new-strains-kit.json); flat pal_master colours, strain accent per style guide section 11."
 }

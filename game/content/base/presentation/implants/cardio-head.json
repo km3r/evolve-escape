@@ -1,5 +1,18 @@
 {
   "id": "implant/cardio-head",
-  "greybox": true,
-  "notes": "Q-220: stand-in until this strain's kit pieces go through a review batch (Q-164)."
+  "model": "res://art/implants/imp_cardio-head.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "mount": {
+    "bone": "head",
+    "fit": "crown",
+    "size": 1.16,
+    "sizeBy": "width",
+    "offset": [
+      0,
+      0.33,
+      0
+    ]
+  },
+  "notes": "Q-220, in review: cardio kit piece built from primitives by tools/assetgen/blender/kit.py (spec art-src/implant/new-strains-kit.json); flat pal_master colours, strain accent per style guide section 11."
 }

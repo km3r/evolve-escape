@@ -1,5 +1,20 @@
 {
   "id": "implant/pyro-arms",
-  "greybox": true,
-  "notes": "Q-220: stand-in until this strain's kit pieces go through a review batch (Q-164)."
+  "model": "res://art/implants/imp_pyro-arms.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "mount": {
+    "bone": "upperarm",
+    "mirror": true,
+    "size": 0.7,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "fit": "limb",
+    "girth": 1.2,
+    "along": 0.45
+  },
+  "notes": "Q-220, in review: pyro kit piece built from primitives by tools/assetgen/blender/kit.py (spec art-src/implant/new-strains-kit.json); flat pal_master colours, strain accent per style guide section 11."
 }

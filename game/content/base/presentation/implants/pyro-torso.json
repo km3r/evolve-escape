@@ -1,5 +1,18 @@
 {
   "id": "implant/pyro-torso",
-  "greybox": true,
-  "notes": "Q-220: stand-in until this strain's kit pieces go through a review batch (Q-164)."
+  "model": "res://art/implants/imp_pyro-torso.glb",
+  "scale": 1.0,
+  "yOffset": 0,
+  "mount": {
+    "bone": "chest",
+    "size": 0.32,
+    "sizeBy": "height",
+    "depth": "back",
+    "offset": [
+      0,
+      0,
+      0
+    ]
+  },
+  "notes": "Q-220, in review: pyro kit piece built from primitives by tools/assetgen/blender/kit.py (spec art-src/implant/new-strains-kit.json); flat pal_master colours, strain accent per style guide section 11."
 }

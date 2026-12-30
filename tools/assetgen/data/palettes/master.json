@@ -59,6 +59,7 @@
     { "id": "wood", "hex": "#B5A488", "notes": "Biome 3 dry pallet wood, L* ~68" },
     { "id": "wood-dark", "hex": "#75654F", "notes": "Biome 3 wood in shadow, L* ~43" },
     { "id": "concrete", "hex": "#93918A", "notes": "Biome 3 bare concrete, L* ~60" },
-    { "id": "machine", "hex": "#6C7F74", "notes": "Biome 3 old machine paint, grey-green, L* ~52" }
+    { "id": "machine", "hex": "#6C7F74", "notes": "Biome 3 old machine paint, grey-green, L* ~52" },
+    { "id": "plum", "hex": "#B86A9A", "notes": "Cardio strain accent, never emissive, L* ~57 (style guide 11, Q-220)" }
   ]
 }
