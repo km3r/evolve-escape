@@ -8,7 +8,7 @@ A couch co-op action roguelite for 1–4 players. You play escaped test subjects
 
 Built with Godot 4.7 and C# for PC and Steam Deck.
 
-**Status:** in development, and playable from start to finish: three biomes, six bosses, 13 characters, 24 weapons plus 24 fused ones, and up to four players on one screen. Balance, art and sound are still being worked on; the plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Each push to `main` publishes Windows and Linux builds on the [Releases page](https://github.com/km3r/evolveAssault/releases/tag/latest).
+**Status:** in development, and playable from start to finish: three biomes, six bosses, 13 characters, 24 weapons plus 24 fused ones, and up to four players on one screen. Balance, art and sound are still being worked on; the plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Each push to `main` publishes Windows and Linux builds on the [Releases page](https://github.com/km3r/evolve-escape/releases/tag/latest).
 
 ---
 
@@ -269,7 +269,7 @@ art-src/                  asset briefs for the AI pipeline
 
 ## License and credits
 
-No license has been chosen yet, so all rights are reserved: you're welcome to read the code and to build and play the game for yourself, but please ask before reusing or redistributing any of it.
+There is no open-source license: all rights are reserved. The source is here to read. Please ask before reusing or redistributing any of the code, art, audio or text.
 
 - **AI-generated content:** most 3D models, icons and concept art started as output from local AI models and were then cleaned up and restyled. The code and documents were written largely by AI agents under human direction. Tools, prompts and terms for each asset are in [docs/art/licenses.md](docs/art/licenses.md).
 - **Fonts:** Barlow and Barlow Semi Condensed, under the [SIL Open Font License](game/client/assets/fonts/barlow/OFL.txt).

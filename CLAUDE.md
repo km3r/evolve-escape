@@ -116,4 +116,4 @@ art-src/                  asset briefs; raw generation runs in gen/ (gitignored)
 - Markdown everywhere. File names in kebab-case. Content specs live at `docs/design/content/<type>/<name>.md`.
 - Every doc starts with: title, `Status:`, `Owner:`, `Last updated:` (YYYY-MM-DD).
 - Platform: Windows dev machine. Scripts should run in both PowerShell and Git Bash, or say which one they need.
-- Git: repo on `main`, remote `origin` = https://github.com/km3r/evolveAssault. The repo is meant to be public: no personal details, local paths or secrets in tracked files. Commit at finished milestones; push only when the user asks.
+- Git: repo on `main`, remote `origin` = https://github.com/km3r/evolve-escape (the older `evolveAssault` repo is a private archive: never push to it). The repo is meant to be public: no personal details, local paths or secrets in tracked files. Commit at finished milestones; push only when the user asks.
