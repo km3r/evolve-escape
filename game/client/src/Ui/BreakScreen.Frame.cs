@@ -184,15 +184,15 @@ public sealed partial class BreakScreen
         return $"{label} · {cw.Type.Icon} {cw.Type.Display.ToUpperInvariant()}";
     }
 
-    /// <summary>"Waiting on ▲ P2 · 0:12" (the nudge; its countdown shows only here), or "" when nobody is waited on.</summary>
+    /// <summary>"Waiting on ▲ P2 · 0:12" (the nudge; the player waited on also sees it large, NudgeBanner), or "" when nobody is waited on.</summary>
     private static string Waiting(World w)
     {
         int notReady = -1, count = 0;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
             if (w.IsActive(p) && !w.IsReady(p)) { notReady = p; count++; }
         if (count != 1 || w.Setup.PlayerCount < 2) return "";
-        int left = w.Run!.Value.NudgeTicksLeft;
-        string t = left > 0 ? $" · {left / SimConstants.TickRate / 60}:{left / SimConstants.TickRate % 60:00}" : "";
+        int left = (int)MathF.Ceiling(w.Run!.Value.NudgeTicksLeft / (float)SimConstants.TickRate); // rounded as the banner rounds it
+        string t = left > 0 ? $" · {left / 60}:{left % 60:00}" : "";
         return $"Waiting on {ShapeMarks[notReady]} P{notReady + 1}{t}";
     }
 
@@ -220,7 +220,7 @@ public sealed partial class BreakScreen
         if (l.Banner is Rect2 br)
         {
             if (RequestFor(w, p) is Request req) RequestBanner(c, br, p, req, s.Banner && s.Modal == Modal.None, w, kb);
-            else Banner(c, br, "Everyone else is ready", Ui.PlayerColor(p));
+            else NudgeBanner(c, br, nudge ?? 0f, Ui.PlayerColor(p), w.Content.Run(w.Run!.Value.Id).BreakNudgeSeconds);
         }
         TabRow(c, w, p, l, s, kb);
         List<Item> items = Items(w, p, s.Section, l);
@@ -256,6 +256,16 @@ public sealed partial class BreakScreen
         }
     }
 
+    /// <summary>The team waits for this player: how long is left, as a number and a bar that runs down.</summary>
+    private static void NudgeBanner(CanvasItem c, Rect2 r, float left, Color col, float total)
+    {
+        Banner(c, r, "Everyone else is ready", col);
+        int s = (int)MathF.Ceiling(left);
+        string time = $"{s / 60}:{s % 60:00}";
+        Ui.TextMid(c, new Vector2(r.End.X - S2 - Ui.Width(time, TLabel, Ui.Bold), r.Position.Y), r.Size.Y, time, TLabel, Ui.Txt, Ui.Bold);
+        Meter(c, new Rect2(r.Position.X + 3, r.End.Y - 6, r.Size.X - 6, 4), Math.Clamp(left / MathF.Max(1f, total), 0f, 1f), col);
+    }
+
     /// <summary>The header's right end: money and READY (S.4: no name, level, XP, next wave or difficulty; those are in the Breakdown's title, the strip and pause).</summary>
     private void Header(CanvasItem c, World w, int p, Lay l)
     {
@@ -286,11 +296,12 @@ public sealed partial class BreakScreen
     }
 
     /// <summary>"STARTING IMPLANT · 1 of 2".</summary>
-    private static string PrepLabel(World w, int p)
+    private string PrepLabel(World w, int p)
     {
         if (w.CurrentOffer(p) is not PickOffer o) return "STARTING PICKS DONE";
         string what = o.Kind == PickKind.Mutation ? w.Content.Mutation(o.Cards[0].Id).Kind == MutationKind.Implant ? "IMPLANT" : "SERUM" : "PICK";
-        return $"STARTING {what} · {Math.Clamp(3 - w.PendingPicks(p).Count, 1, 2)} of 2";
+        int of = Math.Max(_p[p].PrepPicks, w.PendingPicks(p).Count);
+        return $"STARTING {what} · {of - w.PendingPicks(p).Count + 1} of {of}";
     }
 
     /// <summary>The tabs a player moves along: every shown section but READY, which is the header's button (S-a).</summary>

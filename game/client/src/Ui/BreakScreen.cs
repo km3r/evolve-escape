@@ -55,6 +55,8 @@ public sealed partial class BreakScreen
         /// <summary>Moved: any press since this break opened. ExplainUsed: Explain was held once this session. Until either,
         /// the tip line teaches Explain (review 2026-12-13 U3).</summary>
         public bool Moved, ExplainUsed;
+        /// <summary>How many starting picks this run gives (before serums, or on a step with neither, one).</summary>
+        public int PrepPicks = 1;
         /// <summary>The craft modal is a shop fuse-in (Q-109): <see cref="CraftA"/> = the shop card, <see cref="CraftB"/> = the held partner.</summary>
         public bool ShopFuse;
         /// <summary>The request banner has focus (ui-ux §22.5: ↑ from the top row; ↑ again = READY).</summary>
@@ -314,6 +316,7 @@ public sealed partial class BreakScreen
             s.Section = OpenSection(w, p); // opening focus: picks if one waits, else the shop (§5.3); data: break-sections.json openFirst
             s.Toast = "";
             s.Moved = false;
+            s.PrepPicks = Math.Max(1, w.PendingPicks(p).Count);
         }
     }
 

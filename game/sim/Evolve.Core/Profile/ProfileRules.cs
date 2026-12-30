@@ -45,6 +45,7 @@ public static class ProfileRules
         ApplyResult applied = Apply(profile, result, date, content.Meta, DifficultyOf(result, content));
         if (result.Scenario || result.Tainted) return applied;
         (ProfileData next, IReadOnlyList<ChallengeOutcome> outcomes) = ChallengeRules.Evaluate(content, applied.Profile, result, date);
+        next = LadderRules.Credit(content, next, result);
         (next, DifficultyDef? opened) = LadderRules.Beat(content, next, result);
         return applied with { Profile = next, Challenges = outcomes, OpenedStep = opened };
     }

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy21p5uaepv8c"
-path="res://.godot/imported/chr_sightline_Image_0.png-466cdf63bca44f41d064d39dce50f7ff.ctex"
+uid="uid://nvrndu2ti5w2"
+path="res://.godot/imported/chr_overclocked_pal_master.png-4f94df88a3dd786f19e15a6ae16643d6.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "7e1985fd35c9257a52189f7f0b62a423"
+"md5": "69924b633baaa1b22fd35ec00992f64f"
 }
 
 [deps]
 
-source_file="res://art/characters/chr_sightline_Image_0.png"
-dest_files=["res://.godot/imported/chr_sightline_Image_0.png-466cdf63bca44f41d064d39dce50f7ff.ctex"]
+source_file="res://art/characters/chr_overclocked_pal_master.png"
+dest_files=["res://.godot/imported/chr_overclocked_pal_master.png-4f94df88a3dd786f19e15a6ae16643d6.ctex"]
 
 [params]
 

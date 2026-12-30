@@ -3,7 +3,6 @@
   "model": "res://art/characters/chr_sightline.glb",
   "scale": 2.14,
   "implantFit": {
-    "arms": {"scale": 0.95, "offset": [0.045, -0.02, 0], "follow": 0.35},
     "torso": {"offset": [0, 0.07, 0]}
   },
   "yOffset": 0,
@@ -21,7 +20,7 @@
     "armSwing": 10,
     "turn": 14
   },
-  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023421 seed 6903, mesh 20261115-031624), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7476 m x2.14 = 1.6 m. Crouched, so 1.6 m. Lens glint: a white accent (user: 'Glint accent'), so the ocular implant reads from above.",
+  "notes": "2026-12-30: remodelled from clean solids (art-src/character/sightline/sculpt.json), same height and scale; accepted by the user 2026-12-30. Before: M6 B1a (review in progress): brief v1 (unlit concept 20261115-023421 seed 6903, mesh 20261115-031624), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7476 m x2.14 = 1.6 m. Crouched, so 1.6 m. Lens glint: a white accent (user: 'Glint accent'), so the ocular implant reads from above.",
   "accents": [
     [
       -0.08,

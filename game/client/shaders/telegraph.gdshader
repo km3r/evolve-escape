@@ -1,16 +1,20 @@
 // Enemy telegraphs vs attacks (docs/art/vfx-language.md, C11 2026-11-13: "an outline on the floor warns; solid white-hot
-// light hurts"). Soft since playtest 2026-12-26 ("a bit more natural, not the harsh outline"): no drawn lines. The warning
-// is heat gathering in the floor: a glow that is brightest along the true edge, frays a little inward and never crosses it,
-// a faint dark scorch under that glow so it holds on light floors and in greyscale, and embers filling in as it charges. It lies on the floor: bodies and props stand on
-// it and hide what is behind them (user 2026-12-30: "feels like another layer instead of on the floor"); it still draws
-// over every other floor effect (render priority). A line's ends are round, not cut square. The quad's local +Z (UV.y up) is the telegraph's forward direction.
+// light hurts"). Cut like the rest of the game (user 2026-12-30: "just rounding is not right, needs to feel part of the art
+// style more"): flat colours, straight facets and the models' dark line, no blur and no grain. The floor is split into
+// low-poly triangles. The warning is a hostile band along the true edge whose inner side is cut in facets, and the
+// triangles inside light up as it charges; a hit is solid, and breaks up triangle by triangle. It lies on the floor: bodies
+// and props stand on it and hide what is behind them; it still draws over every other floor effect (render priority).
+// A line's corners are cut and a circle is a polygon, both a few centimetres inside the area that hurts. The quad's local
+// +Z (UV.y up) is the telegraph's forward direction.
 //   shape 0 = line: quad t_length x t_width, starting at the quad's back edge
 //   shape 1 = circle, 2 = arc (half-angle `t_width`), 3 = fan (`count` rays over +-`t_width`): quad 2R x 2R around the origin
-//   mode 0 = warning (a glowing edge, a faint fill that firms up toward impact behind a soft front; the last frames
+//   mode 0 = warning (a flat band at the edge, a faint fill whose facets light up toward impact; the last frames
 //            brighten the EDGE only), 1 = active (the hit is happening: solid white-hot core), 2 = strike (the hit just
 //            landed: white flash fading to hostile; circles: a shock ring running out), 3 = fizzle (cancelled before impact: a grey edge fading out).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+#include "res://shaders/facets.gdshaderinc"
 
 uniform int shape = 0;
 uniform int mode = 0;
@@ -52,7 +56,7 @@ float sweep_arrows(float rel, float r, float reach_r) {
 	float u = (fract(along / 3.0 - TIME * 0.45) - 0.5) * 3.0; // metres from the cell's middle, along the turn
 	float tip = 0.5 - abs(acr) * 1.4 - u;                     // > 0 behind the arrow's slanted front edges
 	float back = u + 0.5;                                      // > 0 ahead of its flat back
-	return smoothstep(0.0, 0.22, tip) * smoothstep(0.0, 0.22, back);
+	return clamp(tip / 0.05, 0.0, 1.0) * clamp(back / 0.05, 0.0, 1.0);
 }
 
 // Towards the camera by this much (metres): low floor relief (vent rims, plates) never cuts into it, a body still does. The
@@ -63,16 +67,10 @@ void vertex() {
 	VERTEX += normalize((inverse(MODEL_MATRIX) * vec4(INV_VIEW_MATRIX[2].xyz, 0.0)).xyz) * LIFT;
 }
 
-const vec3 C_HOSTILE = vec3(1.0, 0.176, 0.333);
-const vec3 C_HOT = vec3(1.0, 0.88, 0.9);
-const vec3 C_RIM = vec3(0.10, 0.04, 0.063);
-const vec3 C_FIZZLE = vec3(0.54, 0.54, 0.565);
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+// A circle as a polygon: how far outside it a point is.
+float polygon(vec2 p, float radius) {
+	float half_ = PI / clamp(round(radius * 6.0), 14.0, 36.0), a = atan(p.x, p.y);
+	return length(p) * cos(mod(a + half_, half_ * 2.0) - half_) - radius * cos(half_);
 }
 
 void fragment() {
@@ -84,9 +82,9 @@ void fragment() {
 	float start = 0.0;  // sweep: on a beam's start edge (0..1)
 	if (shape == 0) {
 		vec2 p = vec2((UV.x - 0.5) * t_width, UV.y * t_length);
-		float round_ = min(min(t_width, t_length) * 0.5, 0.6); // round ends; a wide band only softens its corners
-		vec2 q = abs(p - vec2(0.0, t_length * 0.5)) - vec2(t_width * 0.5, t_length * 0.5) + round_;
-		d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - round_;
+		vec2 q = abs(p - vec2(0.0, t_length * 0.5)) - vec2(t_width * 0.5, t_length * 0.5);
+		float corner = min(min(t_width, t_length) * 0.3, 0.34); // cut corners
+		d = max(max(q.x, q.y), (q.x + q.y + corner) * 0.7071);
 		along = p.y;
 		reach = progress * t_length;
 		across = abs(p.x) / max(0.001, t_width * 0.5);
@@ -94,11 +92,12 @@ void fragment() {
 		vec2 p = (UV - 0.5) * 2.0 * t_length;
 		float r = length(p);
 		float a = atan(p.x, p.y); // 0 = forward
+		float outer = polygon(p, t_length);
 		if (shape == 1) {
-			d = r - t_length;
+			d = outer;
 		} else if (shape == 2) {
 			// A full circle (a twin sweep's sector) is a circle: no seam drawn behind (sweeps r2, "an extra division").
-			d = t_width >= 3.14159 ? r - t_length : max(r - t_length, (abs(a) - t_width) * r);
+			d = t_width >= 3.14159 ? outer : max(outer, (abs(a) - t_width) * r);
 		} else {
 			float best = 1e3;
 			for (int i = 0; i < 9; i++) {
@@ -117,76 +116,70 @@ void fragment() {
 			along = rel * r;                         // metres travelled at this radius
 			reach = progress * abs(sweep_turn) * r;
 			chev = sweep_arrows(rel, r, t_length);
-			start = 1.0 - smoothstep(0.02, 0.3, along);
+			start = 1.0 - step(0.2, along);
 		}
 	}
-	if (d > 0.0) discard;
 	vec3 white = reduce_flash ? vec3(1.0, 0.56, 0.65) : vec3(1.0);
-	// Slow drifting grain in metres, so it looks the same on every size and shape.
-	vec2 m = shape == 0 ? vec2(UV.x * t_width, UV.y * t_length) : UV * 2.0 * t_length;
-	float grain = noise(m * 1.6 + vec2(TIME * 0.35, -TIME * 0.25)) * 0.6 + noise(m * 4.1 - TIME * 0.5) * 0.4;
+	// In metres, so the facets are the same size on every shape.
+	vec2 m = shape == 0 ? vec2((UV.x - 0.5) * t_width, UV.y * t_length) : (UV - 0.5) * 2.0 * t_length;
+	// A big area has bigger facets, or its fill turns to speckle.
+	float big = shape == 0 ? clamp(min(t_width, t_length) * 0.45, 0.62, 1.5) : clamp(t_length * 0.3, 0.62, 2.2);
+	vec2 facet = vec2(facets(m, 0.62).x, facets(m, big).y); // the edge is cut fine, the fill coarse
 	float in_ = -d;                                                  // metres inside the true edge
-	float thin = shape == 0 ? clamp(t_width / 1.2, 0.3, 1.0) : 1.0;  // a narrow line has a narrow glow
-	float cut = smoothstep(0.0, 0.2 * thin, in_ + 0.05 * grain);     // it starts at the true edge and gathers over 20 cm
-	float fray = in_ + (grain - 0.5) * 0.5 * thin;
-	float glow = cut * (1.0 - smoothstep(0.12 * thin, 0.62 * thin, fray)); // brightest just inside the edge
-	float scorch = cut * (1.0 - smoothstep(0.35 * thin, 1.2 * thin, fray));
+	float thin = shape == 0 ? clamp(t_width / 1.2, 0.3, 1.0) : shape == 3 ? 0.35 : 1.0; // a narrow line has a narrow band
+	float inside = past(in_);
+	float rim = 1.0 - past(in_ - 0.05 * thin);                       // the models' dark line, just inside the true edge
+	float band = 1.0 - past(in_ - (0.13 + 0.24 * facet.x) * thin);   // the hostile band; its inner side is cut in facets
+	float under = 1.0 - past(in_ - (0.22 + 0.42 * facet.x) * thin);  // a dark facet edge behind it: it holds on light floors
 	vec3 col;
 	float alpha;
 	if (shape == 1 && ring_r >= 0.0 && mode <= 1) {
-		// An expanding ring: the band is the hit, soft at both sides but full over the metre that hurts.
-		float band = 1.0 - smoothstep(ring_half - 0.12, ring_half, abs(along - ring_r) + (grain - 0.5) * 0.1);
-		float still = along < ring_r ? 0.0 : 0.07; // behind the ring is safe again
-		col = mix(C_HOSTILE, C_HOT, glow);
-		alpha = max(still * cut, glow * 0.45 * edge_alpha);
-		vec3 hot = mode == 1 ? mix(C_HOT, white, band) : mix(C_HOT, white, final_beat);
-		col = mix(col, hot, band);
-		alpha = max(alpha, band * (mode == 1 ? 0.95 : 0.45 + 0.4 * progress));
-		ALBEDO = col;
-		ALPHA = alpha;
+		// An expanding ring: the band is the hit, flat and full over the metre that hurts, with the dark line on both sides.
+		float off = ring_half - abs(along - ring_r), hit = past(off);
+		col = C_HOSTILE;
+		alpha = max(along < ring_r ? 0.0 : 0.08, band * 0.5 * edge_alpha); // behind the ring is safe again
+		vec3 hot = mode == 1 ? mix(C_HOSTILE, white, past(off - 0.1 - 0.12 * facet.x)) : mix(C_HOSTILE, white, 0.35 + 0.65 * final_beat);
+		col = mix(col, mix(C_RIM, hot, past(off - 0.05)), hit);
+		alpha = max(alpha, hit * (mode == 1 ? 0.95 : 0.45 + 0.4 * progress));
 	} else if (mode == 3) {
-		// Fizzle: the glow goes grey and dies away.
-		col = C_FIZZLE;
-		alpha = glow * 0.8 * (1.0 - t01);
+		// Fizzle: the band goes grey and drops away facet by facet.
+		col = mix(C_FIZZLE, C_RIM, rim);
+		alpha = band * 0.8 * step(t01, facet.y * 0.8 + 0.2);
 	} else if (mode == 2) {
-		// Strike: white-hot for the first fifth, then cooling to hostile and breaking up as it fades.
-		float k = clamp((t01 - 0.2) / 0.3, 0.0, 1.0), soft = smoothstep(0.0, 0.22 * thin, in_);
-		float left = 1.0 - smoothstep(grain - 0.35, grain + 0.35, (t01 - 0.2) / 0.8 * 1.3);
-		col = mix(white, C_HOSTILE, k);
-		alpha = (t01 < 0.2 ? 0.92 : 0.75 * left * (1.0 - t01 * 0.4)) * mix(0.45, 1.0, soft) * cut * strike_gain;
+		// Strike: solid white for the first fifth, then hostile, and it breaks up facet by facet.
+		float left = step((t01 - 0.2) / 0.8, 0.15 + facet.y * 0.85);
+		col = mix(t01 < 0.2 ? white : t01 < 0.45 ? mix(C_HOSTILE, white, 0.4) : C_HOSTILE, C_RIM, rim);
+		alpha = (t01 < 0.2 ? 0.92 : 0.75 * left) * strike_gain;
 		if (shape == 1) {
-			// A slam or burst (enemies.md "Telegraph vs hit"): a shock ring rolls out to the edge over a thin hot haze, so
+			// A slam or burst (enemies.md "Telegraph vs hit"): a shock ring rolls out to the edge over a flat hot haze, so
 			// whoever stands in it stays visible.
-			float front = t_length * clamp(t01 / 0.55, 0.0, 1.0), band = along - front;
-			float ring = (1.0 - smoothstep(0.05, 0.3, band)) * (1.0 - smoothstep(0.1, 0.9, -band + (grain - 0.5) * 0.4));
-			float gone = 1.0 - smoothstep(0.5, 1.0, t01);
+			float front = t_length * clamp(t01 / 0.55, 0.0, 1.0), behind = front - along;
+			float ring = past(behind + 0.15) * (1.0 - past(behind - 0.35 - 0.5 * facet.x));
 			col = mix(C_HOSTILE, white, ring);
-			alpha = max(ring * 0.95, (along < front ? 0.34 : 0.1) * (0.6 + 0.8 * grain)) * gone * cut * strike_gain;
+			alpha = max(ring * 0.95, (behind > 0.0 ? 0.24 + 0.16 * facet.y : 0.1) * step(t01, 0.45 + facet.y * 0.55)) * (1.0 - smoothstep(0.7, 1.0, t01)) * strike_gain;
 		}
 	} else if (mode == 1) {
-		// Active: the hit is happening. Lines get a white core down the middle; round shapes a full hot fill.
-		float soft = smoothstep(0.0, 0.14 * thin, in_);
-		if (shape == 0) {
-			float core = 1.0 - smoothstep(0.38, 0.62, across + (grain - 0.5) * 0.12);
-			col = mix(C_HOSTILE, white, core);
-			alpha = mix(0.82, 0.95, core) * mix(0.35, 1.0, soft);
-		} else { col = mix(C_HOSTILE, white, 0.45 + 0.3 * grain); alpha = 0.85 * mix(0.4, 1.0, soft); }
+		// Active: the hit is happening. Lines get a white core down the middle, its sides cut anew twelve times a second.
+		float live = facets(m + floor(TIME * (reduce_flash ? 3.0 : 12.0)) * vec2(3.7, 1.3), 0.62).x;
+		float core = shape == 0 ? past(0.66 - 0.28 * live - across) : past(in_ - (0.2 + 0.4 * live));
+		col = mix(mix(C_HOSTILE, C_RIM, rim), white, core);
+		alpha = mix(0.88, 0.95, core);
 	} else {
-		// Warning: the edge glows from the first frame; the fill is faint, warmer where the charge has reached.
-		float filled = 1.0 - smoothstep(reach - 0.7, reach + 0.05, along + (grain - 0.5) * 0.5);
-		if (progress <= 0.0) filled = 0.0;
-		float lead = filled * smoothstep(reach - 1.0, reach - 0.1, along) * step(progress, 0.999); // the front: a brighter swell, not a line
-		if (sweep_turn != 0.0 && shape == 2) { filled = 1.0 - smoothstep(reach - 1.5, reach, along); lead = 0.0; }
-		col = mix(C_HOSTILE, C_HOT, lead * 0.45);
-		alpha = mix(0.07, 0.2 + 0.12 * grain, filled) + lead * 0.16;
-		col = mix(col, C_RIM, scorch * 0.45 * (1.0 - glow));
-		alpha = max(alpha, scorch * 0.36);
-		col = mix(col, mix(mix(C_HOSTILE, C_HOT, 0.2 + 0.6 * grain), white, final_beat * 0.8), glow);
-		alpha = max(alpha, glow * mix(0.82, 1.0, final_beat) * edge_alpha);
+		// Warning: the band is there from the first frame; the facets the charge has reached are a step stronger.
+		float jag = (facet.x - 0.5) * (sweep_turn != 0.0 && shape == 2 ? 0.0 : 1.1);
+		float filled = progress <= 0.0 ? 0.0 : past(reach - along - jag);
+		float lead = progress < 0.999 && !(sweep_turn != 0.0 && shape == 2) ? filled * (1.0 - past(reach - along - jag - 0.3)) : 0.0;
+		col = C_HOSTILE;
+		alpha = mix(0.08 + 0.02 * step(0.5, facet.y), 0.2 + 0.035 * floor(facet.y * 3.0), filled); // <= 0.28: stacking can't fake a hit
+		alpha = max(alpha, lead * 0.42);
+		col = mix(col, C_RIM, under * 0.55);
+		alpha = max(alpha, under * 0.36);
+		vec3 edge = mix(mix(C_HOSTILE, white, 0.9 * final_beat), C_RIM, rim * 0.85);
+		col = mix(col, edge, band);
+		alpha = max(alpha, band * mix(0.9, 1.0, final_beat) * edge_alpha);
 		if (chev > 0.0) { col = mix(col, white, 0.5 * chev); alpha = max(alpha, 0.7 * chev); }
 		if (start > 0.0) { col = mix(col, white, start); alpha = max(alpha, 0.8 * start); }
-		alpha *= cut;
 	}
 	ALBEDO = col;
-	ALPHA = alpha * mix(1.0, 0.5, faded) * (fading ? 1.0 - t01 : 1.0);
+	ALPHA = alpha * inside * mix(1.0, 0.5, faded) * (fading ? 1.0 - t01 : 1.0);
 }

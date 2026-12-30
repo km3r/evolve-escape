@@ -1,6 +1,8 @@
 {
   "version": 1,
-  "recipe": "character-3d-from-image",
+  "recipe": "character-sculpt",
+  "sculpt": "art-src/character/sightline/sculpt.json",
+  "_sculpt": "2026-12-30: the model is now built from sculpt.json; the picture recipe before was character-3d-from-image. Accepted by the user 2026-12-30.",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Sightline: a lean escaped targeting-implant test subject in a crouched ready stance, toy-like proportions but the slimmest of the cast: a round head in a medium brown skin tone half covered by a dark olive hood, one oversized round ocular implant lens replacing the right eye, a big chunky lens housing sticking out to the side with a small white glint, one small black dot left eye, no nose, no mouth, a dark olive one-piece jumpsuit with an ochre scarf, dark charcoal mitten gloves and boots",
   "motif": "sci-fi lab escape, scout gear, muted olive and ochre, the white lens glint is the only bright accent",

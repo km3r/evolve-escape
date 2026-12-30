@@ -43,6 +43,8 @@ public sealed record ProfileData
     public int RunsCleared { get; init; }
     /// <summary>Steps of the ladder this profile has beaten, by difficulty ID (Q-230; <see cref="LadderRules"/>).</summary>
     public string[] StepsBeaten { get; init; } = [];
+    /// <summary>The highest step each character has won, character ID to difficulty ID (user 2026-12-30). Read it with <see cref="LadderRules.BestOf"/>.</summary>
+    public Dictionary<string, string> CharacterBest { get; init; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> Settings { get; init; } = new();
 }
 

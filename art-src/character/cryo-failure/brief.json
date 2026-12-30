@@ -1,6 +1,8 @@
 {
   "version": 1,
-  "recipe": "character-3d-from-image",
+  "recipe": "character-sculpt",
+  "sculpt": "art-src/character/cryo-failure/sculpt.json",
+  "_sculpt": "2026-12-30: the model is now built from sculpt.json; the picture recipe before was character-3d-from-image. Accepted by the user 2026-12-30.",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Cryo Failure: an escaped cryo-sleep test subject who never fully thawed, toy-like chunky proportions: a big round bald head in a pale blue-grey skin tone with two small black dot eyes, no nose, no mouth, a dark slate-grey one-piece jumpsuit, a big rounded cryo-pod canister strapped on the back like a backpack with a frosted white glass window, one forearm crusted in chunky white ice, thick short limbs, big dark charcoal mitten gloves and boots",
   "motif": "sci-fi lab escape, cold storage gear, small pale ice-blue frost accents only on the canister window and the iced arm",

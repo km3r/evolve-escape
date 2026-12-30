@@ -2,11 +2,6 @@
   "id": "character/overclocked",
   "model": "res://art/characters/chr_overclocked.glb",
   "scale": 2.3,
-  "implantFit": {
-    "head": {"scale": 0.66, "offset": [0, 0.045, 0.04]},
-    "arms": {"scale": 1.0, "offset": [0.05, -0.04, 0], "follow": 0.25},
-    "legs": {"scale": 0.85, "offset": [0.01, -0.03, 0]}
-  },
   "yOffset": 0,
   "gait": {
     "stride": 1.0,
@@ -22,5 +17,5 @@
     "armSwing": 40,
     "turn": 30
   },
-  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023319 seed 6703, mesh 20261115-030820), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.88 m including the fin crest x2.3: the body stands ~1.7 m and the fins rise above it."
+  "notes": "2026-12-30: remodelled from clean solids (art-src/character/overclocked/sculpt.json), same height and scale; accepted by the user 2026-12-30. Before: M6 B1a (review in progress): brief v1 (unlit concept 20261115-023319 seed 6703, mesh 20261115-030820), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.88 m including the fin crest x2.3: the body stands ~1.7 m and the fins rise above it."
 }

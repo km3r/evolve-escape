@@ -1,10 +1,12 @@
 // Biome 2 timed floor hazards on a flat quad of 2 * half_size units (docs/design/content/biomes/overgrown-labs.md,
 // "Colourblind check": stripes = hurts now, cracks = about to go, black with a rim = no floor; shape alone is enough).
-//   mode 0  spore warning: the true edge as a soft patchy glow, and a swelling haze that reaches it when the cloud comes up
-//   mode 1  cracks: spread from the middle over `progress`, hot at the tips, the true edge as a soft patchy glow
+//   mode 0  spore warning: the true edge as a flat band cut in facets, and facets lighting up outward until the cloud comes up
+//   mode 1  cracks: spread from the middle over `progress`, hot at the tips, inside the same band
 //   mode 2  pit: near black, a lit far wall for depth, and a pale broken rim just inside the true edge that falls off into the dark (Q-198: no hard outline)
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+#include "res://shaders/facets.gdshaderinc"
 
 uniform int mode = 0;
 uniform bool rectangle = false;
@@ -12,17 +14,10 @@ uniform vec2 half_size = vec2(2.5, 3.0);
 uniform float progress = 0.0;
 uniform float seed = 0.0;
 
-const vec3 HOSTILE = vec3(1.0, 0.176, 0.333);
 const vec3 HOSTILE_HOT = vec3(1.0, 0.85, 0.88);
 const vec3 DARK = vec3(0.006, 0.006, 0.009);
 const vec3 PALE = vec3(0.86, 0.83, 0.76);
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
 vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 
 float shape_distance(vec2 p) {
@@ -55,13 +50,13 @@ void fragment() {
 	float d = shape_distance(p);
 	if (d > 0.0) discard;
 	float along = rectangle ? p.x + p.y : atan(p.y, p.x) * half_size.x;
-	float grain = noise(p * 1.7 + seed + TIME * 0.25) * 0.6 + noise(p * 4.3 - TIME * 0.3) * 0.4;
-	float glow = smoothstep(0.0, 0.2, -d) * (1.0 - smoothstep(0.12, 0.62, -d + (grain - 0.5) * 0.5)) * mix(0.55, 1.0, grain);
+	vec2 facet = vec2(facets(p + seed, 0.62).x, facets(p + seed, 0.9).y);
+	float band = 1.0 - past(-d - 0.13 - 0.24 * facet.x), rim = 1.0 - past(-d - 0.05);
+	vec3 edge_col = mix(C_HOSTILE, C_RIM, rim * 0.85);
 	if (mode == 0) {
-		float inner = length(p) / half_size.x;
-		float haze = (1.0 - smoothstep(progress - 0.2, progress + 0.02, inner + (grain - 0.5) * 0.2)) * step(0.001, progress) * (0.10 + 0.2 * inner * (0.5 + grain)) * smoothstep(0.0, 0.1, -d);
-		ALBEDO = mix(HOSTILE, HOSTILE_HOT, glow * 0.8);
-		ALPHA = max(haze, glow * (0.6 + 0.4 * progress));
+		float filled = step(0.001, progress) * past(progress - length(p) / half_size.x - (facet.x - 0.5) * 0.3);
+		ALBEDO = mix(C_HOSTILE, edge_col, band);
+		ALPHA = max(mix(0.09, 0.19 + 0.035 * floor(facet.y * 3.0), filled), band * 0.9);
 	} else if (mode == 1) {
 		float c = plates(p * 0.75 + seed);
 		float reach = rectangle ? max(abs(p.x) / half_size.x, abs(p.y) / half_size.y) : length(p) / half_size.x;
@@ -71,9 +66,8 @@ void fragment() {
 		if (front > 0.0 && c < wide) { ALBEDO = DARK; ALPHA = 0.95; }
 		else if (front > 0.0 && c < wide + 0.035) { ALBEDO = mix(PALE, HOSTILE_HOT, step(front, 0.18)); ALPHA = 0.9; }
 		else { ALBEDO = vec3(0.0); ALPHA = plate; } // the plates sink into shadow
-		float edge = glow * (0.55 + 0.45 * progress);
-		ALBEDO = mix(ALBEDO, mix(HOSTILE, HOSTILE_HOT, 0.8), edge);
-		ALPHA = max(ALPHA, edge);
+		ALBEDO = mix(ALBEDO, edge_col, band);
+		ALPHA = max(ALPHA, band * (0.7 + 0.3 * progress));
 	} else {
 		float jag = 0.10 + 0.16 * plates(p * 1.6 + seed) + 0.05 * step(0.5, fract(along * 0.9));
 		if (d > -0.05) { ALBEDO = DARK; ALPHA = 1.0; }

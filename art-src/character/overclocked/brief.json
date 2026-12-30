@@ -1,6 +1,8 @@
 {
   "version": 1,
-  "recipe": "character-3d-from-image",
+  "recipe": "character-sculpt",
+  "sculpt": "art-src/character/overclocked/sculpt.json",
+  "_sculpt": "2026-12-30: the model is now built from sculpt.json; the picture recipe before was character-3d-from-image. Accepted by the user 2026-12-30.",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Overclocked: a jittery escaped test subject whose nervous system was pushed past spec, toy-like chunky proportions, slimmer than the others: a round shaved head in a dark brown skin tone with two small white dot eyes, no nose, no mouth, a gunmetal grey one-piece jumpsuit, a row of five big flat metal cooling fins standing up from the upper back and shoulders like a radiator crest, thin cable bundles on the arms, dark charcoal mitten gloves and boots",
   "motif": "sci-fi lab escape, exposed hardware, the cooling fins are bare steel grey with white tips",

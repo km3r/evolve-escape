@@ -76,7 +76,7 @@ public static class ImplantMount
             else if (mt.Fit == "crown")
             {
                 // Fit to the head mesh itself (bone origins sit at the neck, off the head's centre).
-                (Vector3 c, float w) = Crown(model, origin.Y, top);
+                (Vector3 c, float w, top) = Crown(model, skel, bone, origin.Y, top);
                 size = w * mt.Size;
                 at = new Vector3(c.X, top - size * mt.Offset[1], c.Z);
             }
@@ -104,23 +104,56 @@ public static class ImplantMount
     }
 
     /// <summary>The crown of a character's head in its rest mesh: centroid and width of the vertices in the top 35%
-    /// between the neck and the top of the head.</summary>
-    private static (Vector3 Centre, float Width) Crown(MeshInstance3D? model, float neckY, float topY)
+    /// between the neck and the top of the head, and that top. Only what moves with the head counts: a crest or a tank on
+    /// the back can stand taller than it (Overclocked's fins).</summary>
+    private static (Vector3 Centre, float Width, float Top) Crown(MeshInstance3D? model, Skeleton3D skel, int bone, float neckY, float topY)
     {
-        Mesh? m = model?.Mesh;
+        List<Vector3> head = HeadVerts(model, skel, bone);
+        if (head.Count > 0) topY = head.Max(v => v.Y);
         float cut = topY - (topY - neckY) * 0.35f;
-        Vector3 sum = Vector3.Zero; int n = 0; float minX = float.MaxValue, maxX = float.MinValue;
-        for (int sIdx = 0; m != null && sIdx < m.GetSurfaceCount(); sIdx++)
+        List<Vector3> crown = [.. head.Where(v => v.Y >= cut)];
+        if (crown.Count == 0) return (new Vector3(0f, topY, 0f), (topY - neckY) * 0.9f, topY);
+        return (crown.Aggregate(Vector3.Zero, (a, v) => a + v) / crown.Count, crown.Max(v => v.X) - crown.Min(v => v.X), topY);
+    }
+
+    /// <summary>The rest mesh's vertices that follow <paramref name="bone"/>; all of them when the mesh has no skin.</summary>
+    private static List<Vector3> HeadVerts(MeshInstance3D? model, Skeleton3D skel, int bone)
+    {
+        var all = new List<Vector3>();
+        var own = new List<Vector3>();
+        if (model?.Mesh is not Mesh m) return all;
+        HashSet<int> binds = Binds(model, skel, bone);
+        for (int sIdx = 0; sIdx < m.GetSurfaceCount(); sIdx++)
         {
-            var verts = (Vector3[])m.SurfaceGetArrays(sIdx)[(int)Mesh.ArrayType.Vertex];
-            foreach (Vector3 v in verts)
+            var arrays = m.SurfaceGetArrays(sIdx);
+            var verts = (Vector3[])arrays[(int)Mesh.ArrayType.Vertex];
+            all.AddRange(verts);
+            if (binds.Count == 0 || arrays[(int)Mesh.ArrayType.Bones].VariantType != Variant.Type.PackedInt32Array || arrays[(int)Mesh.ArrayType.Weights].VariantType != Variant.Type.PackedFloat32Array) continue;
+            var bones = (int[])arrays[(int)Mesh.ArrayType.Bones];
+            var weights = (float[])arrays[(int)Mesh.ArrayType.Weights];
+            int per = verts.Length > 0 ? bones.Length / verts.Length : 0;
+            for (int v = 0; v < verts.Length; v++)
             {
-                if (v.Y < cut) continue;
-                sum += v; n++;
-                minX = Mathf.Min(minX, v.X); maxX = Mathf.Max(maxX, v.X);
+                float w = 0f;
+                for (int k = 0; k < per; k++) if (binds.Contains(bones[v * per + k])) w += weights[v * per + k];
+                if (w > 0.5f) own.Add(verts[v]);
             }
         }
-        return n == 0 ? (new Vector3(0f, topY, 0f), (topY - neckY) * 0.9f) : (sum / n, maxX - minX);
+        return own.Count > 0 ? own : all;
+    }
+
+    /// <summary>The skin's entries for a bone.</summary>
+    private static HashSet<int> Binds(MeshInstance3D mi, Skeleton3D skel, int bone)
+    {
+        var binds = new HashSet<int>();
+        if (mi.Skin is Skin skin)
+            for (int i = 0; i < skin.GetBindCount(); i++)
+            {
+                int sb = skin.GetBindBone(i);
+                if (sb < 0) sb = skel.FindBone(skin.GetBindName(i));
+                if (sb == bone) binds.Add(i);
+            }
+        return binds;
     }
 
     /// <summary>
@@ -133,14 +166,7 @@ public static class ImplantMount
         float len = Mathf.Max((b - a).Length(), 1e-3f);
         Vector3 dir = (b - a) / len;
         if (model is not MeshInstance3D mi || mi.Mesh is not Mesh m) return 0.25f * len;
-        var binds = new HashSet<int>();
-        if (mi.Skin is Skin skin)
-            for (int i = 0; i < skin.GetBindCount(); i++)
-            {
-                int sb = skin.GetBindBone(i);
-                if (sb < 0) sb = skel.FindBone(skin.GetBindName(i));
-                if (sb == bone) binds.Add(i);
-            }
+        HashSet<int> binds = Binds(mi, skel, bone);
         var dists = new List<float>();
         for (int sIdx = 0; sIdx < m.GetSurfaceCount(); sIdx++)
         {

@@ -1749,6 +1749,25 @@ public partial class Main : Node3D
             mouseSelect.FakeMouse(tile2); Frames(2);
             bool mouseOk = hovered && mouseSelect.State.IsReady(0);
             mouseSelect.Close();
+            // The title row's hints by mouse: Run setup opens and closes on a click, and holding Menu leaves, as holding B does.
+            var titleRouter = new SlotRouter();
+            var titleSelect = new Ui.SelectScreen(this, content, titleRouter);
+            void Mouse(Vector2 at, bool down, int frames) { titleSelect.FakeMouse(at, left: down); for (int f = 0; f < frames; f++) titleSelect.Update(1.0 / 60.0, []); }
+            void Click(Vector2 at) { Mouse(at, false, 2); Mouse(at, true, 2); Mouse(at, false, 2); }
+            Click(new Vector2(640, 600));
+            Mouse(new Vector2(640, 600), false, 1); // the hints' places follow who is here
+            Click(titleSelect.SetupHint);
+            bool setupOpened = titleSelect.SetupOpen;
+            Click(titleSelect.SetupHint);
+            bool setupClosed = !titleSelect.SetupOpen;
+            Mouse(titleSelect.MenuHint, false, 2);
+            Mouse(titleSelect.MenuHint, true, 10);
+            bool stays = titleSelect.State.Players == 1;
+            Mouse(titleSelect.MenuHint, true, 50);
+            bool left_ = titleSelect.State.Players == 0;
+            titleSelect.Close();
+            GD.Print($"{(setupOpened && setupClosed && stays && left_ ? "PASS" : "FAIL")}  ui: select's title row by mouse: run setup opens {setupOpened}, closes {setupClosed}; Menu needs a hold {stays}, then leaves {left_}");
+            mouseOk &= setupOpened && setupClosed && stays && left_;
             GD.Print($"{(mouseOk ? "PASS" : "FAIL")}  ui: select by mouse (click joins, hover moves, click readies): slot {mouseSlot}, hovered {hovered}, ready {mouseSelect.State.IsReady(Math.Max(0, mouseSlot))}");
             // Main menu (ui-ux §18): the title and every page build, and the scripted walk (every help topic and page, every
             // playtest entry, settings, reset, quit, play) works at 0–4 pads. The shipped help and playtest files load and fit.

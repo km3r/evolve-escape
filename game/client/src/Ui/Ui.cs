@@ -189,7 +189,10 @@ public static partial class Ui
             HorizontalAlignment.Right when maxW > 0f => pos.X + maxW - w,
             _ => pos.X,
         };
-        c.DrawString(f, new Vector2(x, pos.Y + f.GetAscent(px)), s, HorizontalAlignment.Left, -1, px, color);
+        // Letters are made at the size they have in the window (not at the 800-tall layout's and then stretched), and stand on
+        // a whole pixel: either way round they'd be soft (playtest 2026-12-30).
+        float k = c is UiCanvas u ? u.DesignScale : 1f, off = c is UiCanvas v ? v.Offset.Y : 0f, y = pos.Y + f.GetAscent(px);
+        c.DrawString(f, new Vector2(x, (MathF.Round(off + y * k) - off) / k), s, HorizontalAlignment.Left, -1, px, color, oversampling: k);
         if (Probe != null && color.A > 0.05f) Probe.Text(c, new Rect2(x, pos.Y, w, f.GetHeight(px)), s, trimmed, _glyphText ? 0 : px);
         return w;
     }
@@ -367,6 +370,7 @@ public static partial class Ui
     public static float Button(CanvasItem c, Vector2 pos, string key, bool keyboard, int size = 26)
     {
         Color ink = Theme.C(UiTokens.Ink);
+        if (Picture(key, keyboard)) return ButtonPicture(c, pos, key, size, ink);
         if (keyboard)
         {
             string k = KeyName(key);
@@ -386,6 +390,41 @@ public static partial class Ui
         Box(c, new Rect2(pos, new Vector2(pw, size)), col, null, 0, size / 2);
         GlyphLabel(c, pos, pw, size, key, size - 12, ink);
         return pw;
+    }
+
+    /// <summary>Buttons with a picture instead of a name: the pad's View and Menu (as printed on them), its sticks, and the mouse.</summary>
+    private static bool Picture(string key, bool keyboard) => keyboard ? key is "LMB" or "RMB" or "Mouse" : key is "View" or "Start" or "LS" or "RS";
+
+    private static float ButtonPicture(CanvasItem c, Vector2 pos, string key, int size, Color ink)
+    {
+        float u = size / 26f;
+        Vector2 mid = pos + new Vector2(size, size) * 0.5f;
+        switch (key)
+        {
+            case "LMB": case "RMB": case "Mouse":
+                var body = new Rect2(mid.X - 7.5f * u, pos.Y + 2 * u, 15 * u, 22 * u);
+                Box(c, body, PadCap, null, 0, (int)(7 * u));
+                if (key != "Mouse") Box(c, new Rect2(key == "LMB" ? body.Position.X + 1.5f * u : mid.X + 0.75f * u, body.Position.Y + 1.5f * u, 5.25f * u, 8 * u), PadB, null, 0, (int)(3 * u));
+                c.DrawLine(new Vector2(mid.X, body.Position.Y), new Vector2(mid.X, body.Position.Y + 10 * u), ink, 1.5f * u);
+                c.DrawLine(new Vector2(body.Position.X, body.Position.Y + 10 * u), new Vector2(body.End.X, body.Position.Y + 10 * u), ink, 1.5f * u);
+                return size;
+            case "LS": case "RS": // a stick from above: its rim, its cap with the side's letter
+                c.DrawArc(mid, size * 0.46f, 0, Mathf.Tau, 28, PadCap, 2f * u, true);
+                c.DrawCircle(mid, size * 0.36f, PadCap);
+                GlyphLabel(c, pos, size, size, key[..1], size - 12, ink);
+                return size;
+        }
+        c.DrawCircle(mid, size * 0.5f, PadCap);
+        if (key == "Start") // ≡
+            for (int i = -1; i <= 1; i++) c.DrawLine(mid + new Vector2(-6 * u, i * 4 * u), mid + new Vector2(6 * u, i * 4 * u), ink, 2f * u);
+        else // View: two windows
+        {
+            Frame(c, new Rect2(mid + new Vector2(-6.5f, -5.5f) * u, new Vector2(9, 7.5f) * u), ink, 1.7f * u, 1);
+            var front = new Rect2(mid + new Vector2(-2.5f, -1.5f) * u, new Vector2(9, 7.5f) * u);
+            c.DrawRect(front, PadCap);
+            Frame(c, front, ink, 1.7f * u, 1);
+        }
+        return size;
     }
 
     /// <summary>The keyboard key for a break/select role (ui-ux §7, §6.6).</summary>
@@ -472,6 +511,7 @@ public static partial class Ui
 
     public static float ButtonWidth(string key, bool keyboard, int size)
     {
+        if (Picture(key, keyboard)) return size;
         if (keyboard) return MathF.Max(size, GlyphLabelWidth(KeyName(key), size - 10) + 12);
         return key.Length == 1 ? size : GlyphLabelWidth(key, size - 12) + 14;
     }
@@ -666,7 +706,7 @@ public sealed partial class UiCanvas : Control
         Vector2 size = GetViewportRect().Size;
         DesignScale = MathF.Min(size.X / Ui.W, size.Y / Ui.H);
         DesignSize = size / DesignScale;
-        Offset = Center ? new Vector2((size.X - Ui.W * DesignScale) * 0.5f, (size.Y - Ui.H * DesignScale) * 0.5f) : Vector2.Zero;
+        Offset = Center ? new Vector2((size.X - Ui.W * DesignScale) * 0.5f, (size.Y - Ui.H * DesignScale) * 0.5f).Round() : Vector2.Zero;
         DrawSetTransform(Offset, 0f, new Vector2(DesignScale, DesignScale));
         _paint(this);
     }

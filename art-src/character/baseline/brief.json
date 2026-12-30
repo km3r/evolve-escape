@@ -1,6 +1,8 @@
 {
   "version": 7,
-  "recipe": "character-3d-from-image",
+  "recipe": "character-sculpt",
+  "sculpt": "art-src/character/baseline/sculpt.json",
+  "_sculpt": "2026-12-30: the model is now built from sculpt.json; the picture recipe before was character-3d-from-image. Accepted by the user 2026-12-30.",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "<ref_image_0> the exact same character as the reference image, identical design, proportions, colors and pose: Baseline, an escaped lab test subject with a big round shaved head in a pale skin tone, one dark stripe across the top of the head, two small black dot eyes, a light grey one-piece jumpsuit with a dark charcoal vest, dark charcoal mitten gloves and boots",
   "motif": "sci-fi lab escape, clean and plain",

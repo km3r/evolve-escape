@@ -38,14 +38,72 @@ public static class LadderRules
     /// <summary>The profile after a run, and the step it opened (null when none did).</summary>
     public static (ProfileData Profile, DifficultyDef? Opened) Beat(ContentSet content, ProfileData profile, RunResult result)
     {
-        if (result.Outcome != RunOutcome.Cleared || result.Abandoned || result.Scenario || result.Tainted) return (profile, null);
-        if (ProfileRules.DifficultyOf(result, content) is not DifficultyDef d || d.Run != result.Run || profile.StepsBeaten.Contains(d.Id)) return (profile, null);
+        if (RealWin(content, result) is not DifficultyDef d || profile.StepsBeaten.Contains(d.Id)) return (profile, null);
         // RunsCleared already counts this run; the ladder's "won before it existed" rule must see the profile without it.
         int before = Open(content, profile with { RunsCleared = profile.RunsCleared - 1 }).Length;
         ProfileData next = profile with { StepsBeaten = [.. profile.StepsBeaten.Append(d.Id).OrderBy(x => x, StringComparer.Ordinal)] };
         int after = Open(content, next).Length;
         return (next, after > before ? content.Difficulties[after - 1] : null);
     }
+
+    /// <summary>
+    /// The profile with the best win of every character on a team that just won. Wins still in the run history count too
+    /// (<see cref="PastWin"/>), so a save from before this was tracked keeps what it can prove.
+    /// </summary>
+    public static ProfileData Credit(ContentSet content, ProfileData profile, RunResult result)
+    {
+        var best = new Dictionary<string, string>(profile.CharacterBest, StringComparer.Ordinal); // keeps IDs the content doesn't have now
+        void Win(IEnumerable<string?> team, int step)
+        {
+            if (step < 0) return;
+            foreach (string c in team.OfType<string>())
+                if (!best.TryGetValue(c, out string? had) || step > StepIndex(content, had)) best[c] = content.Difficulties[step].Id;
+        }
+        foreach (RunSummary run in profile.RunHistory) Win(run.Characters, PastWin(content, run));
+        if (RealWin(content, result) is DifficultyDef won) Win(result.Characters, StepIndex(content, won.Id));
+        return best.Count == profile.CharacterBest.Count && best.All(b => profile.CharacterBest.TryGetValue(b.Key, out string? was) && was == b.Value) ? profile : profile with { CharacterBest = best };
+    }
+
+    /// <summary>The highest step a character has won, or null.</summary>
+    public static DifficultyDef? BestOf(ContentSet content, ProfileData profile, string character)
+    {
+        int best = profile.CharacterBest.TryGetValue(character, out string? id) ? StepIndex(content, id) : -1;
+        foreach (RunSummary run in profile.RunHistory)
+            if (run.Characters.Contains(character)) best = Math.Max(best, PastWin(content, run));
+        return best >= 0 ? content.Difficulties[best] : null;
+    }
+
+    /// <summary>
+    /// The step a run in the history won, or -1. The history doesn't say which run it was, and before the ladder every
+    /// difficulty played the short one: a win counts for the highest step up to its own that has no more fights than it had.
+    /// </summary>
+    private static int PastWin(ContentSet content, RunSummary run)
+    {
+        if (run.Outcome != Cleared) return -1;
+        int fights = run.SlotsCleared + run.SlotsFailed;
+        for (int i = StepIndex(content, run.Difficulty); i >= 0; i--)
+            if (content.Difficulties[i].Run is string id && Fights(content, id) <= fights) return i;
+        return -1;
+    }
+
+    /// <summary><see cref="RunSummary.Outcome"/> of a won run, as <see cref="ProfileRules"/> writes it.</summary>
+    private static readonly string Cleared = RunOutcome.Cleared.ToString().ToLowerInvariant();
+
+    private static int Fights(ContentSet content, string run)
+    {
+        RunDef def = content.Run(run);
+        return def.Biomes.Length > 0 ? def.Biomes.Sum(b => content.Biome(b).Slots.Length) : def.Waves.Length;
+    }
+
+    private static int StepIndex(ContentSet content, string id)
+    {
+        for (int i = 0; i < content.Difficulties.Count; i++) if (content.Difficulties[i].Id == id) return i;
+        return -1;
+    }
+
+    /// <summary>The step a run won: cleared to the end on that step's own run, with no scenario or debug help.</summary>
+    private static DifficultyDef? RealWin(ContentSet content, RunResult result) =>
+        result is { Outcome: RunOutcome.Cleared, Abandoned: false, Scenario: false, Tainted: false } && ProfileRules.DifficultyOf(result, content) is DifficultyDef d && d.Run == result.Run ? d : null;
 
     private static int HighestBeaten(IReadOnlyList<DifficultyDef> steps, ProfileData profile)
     {

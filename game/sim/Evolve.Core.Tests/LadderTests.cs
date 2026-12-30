@@ -55,6 +55,33 @@ public class LadderTests
     }
 
     [Fact]
+    public void Each_character_keeps_its_highest_win()
+    {
+        RunResult By(int step, params string[] team) => Won(Ids[step]) with
+        {
+            Characters = team, PlayerCount = team.Length,
+            Slots = [.. C.Run(C.Difficulty(Ids[step])!.Run!).Biomes.SelectMany(b => C.Biome(b).Slots).Select(s => new SlotRecord("", s.Role, SlotResult.Cleared, 0, 0, []))],
+        };
+        string? Best(ProfileData p, string c) => LadderRules.BestOf(C, p, c)?.Id;
+        ProfileData p = ProfileRules.Apply(new ProfileData(), By(1, "character/bulwark", "character/twin"), "2026-12-30", C).Profile;
+        p = ProfileRules.Apply(p, By(0, "character/bulwark"), "2026-12-30", C).Profile; // a lower win later changes nothing
+        p = ProfileRules.Apply(p, By(2, "character/twin"), "2026-12-30", C).Profile;
+        p = ProfileRules.Apply(p, By(2, "character/breaker") with { Tainted = true }, "2026-12-30", C).Profile;
+        Assert.Equal(Ids[1], Best(p, "character/bulwark"));
+        Assert.Equal(Ids[2], Best(p, "character/twin"));
+        Assert.Null(Best(p, "character/breaker"));
+        Assert.Equal(Ids[1], Best(p with { RunHistory = [] }, "character/bulwark")); // it outlives the run history
+        // Before the ladder every difficulty was one biome long: such a win on "Normal" is worth today's Easy.
+        var old1 = new RunSummary { Difficulty = Ids[1], Outcome = "cleared", Characters = ["character/baseline"], SlotsCleared = 7 };
+        Assert.Equal(Ids[0], Best(new ProfileData { RunHistory = [old1] }, "character/baseline"));
+        Assert.Null(Best(new ProfileData { RunHistory = [old1 with { Outcome = "lost" }] }, "character/baseline"));
+        // A save from before this was tracked: the history still proves it, and the next run writes it down.
+        ProfileData old = p with { CharacterBest = [] };
+        Assert.Equal(Ids[2], Best(old, "character/twin"));
+        Assert.Equal(Ids[2], ProfileRules.Apply(old, By(0, "character/bulwark"), "2026-12-30", C).Profile.CharacterBest["character/twin"]);
+    }
+
+    [Fact]
     public void An_old_win_counts_as_the_first_step_and_the_setting_opens_all()
     {
         Assert.Equal(Ids.Take(2), LadderRules.Open(C, new ProfileData { RunsCleared = 3 }));

@@ -139,7 +139,7 @@ public static partial class BuildModels
     {
         SubViewport vp = Portraits.Picture();
         _host!.AddChild(vp);
-        cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, KeepAspect = Camera3D.KeepAspectEnum.Height, Near = 0.05f, Far = 60f };
+        cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, CullMask = Portraits.PictureLayers, KeepAspect = Camera3D.KeepAspectEnum.Height, Near = 0.05f, Far = 60f };
         vp.AddChild(cam);
         // A bright key from the front left and a softer one from the right: kit pieces and dark weapons have to read at 100 px.
         var key = new DirectionalLight3D { LightEnergy = 0.65f, Rotation = new Vector3(Mathf.DegToRad(-38f), Mathf.DegToRad(-32f), 0f) };

@@ -3,7 +3,8 @@
   "model": "res://art/characters/chr_bulwark.glb",
   "scale": 2.126,
   "implantFit": {
-    "head": {"scale": 1.12, "offset": [0, 0.01, 0]}
+    "head": {"scale": 1.12, "offset": [0, 0.01, 0]},
+    "arms": {"along": 0.8}
   },
   "yOffset": 0,
   "charge": { "buff": "character/bulwark" },
@@ -23,5 +24,5 @@
     "stance": 1.25,
     "turn": 10
   },
-  "notes": "M6 B1b r2 Bulwark v3 (review in progress): closer to the cast (head on a neck, moderate plates; user: 'adjust the character itself to fit closer to other characters'). Unlit concept 20261115-043335 seed 6323, mesh 20261115-043618, 4,000 tris, rigged. Raw 0.8232 m x2.126 = 1.75 m."
+  "notes": "2026-12-30: remodelled from clean solids (art-src/character/bulwark/sculpt.json), same height and scale; accepted by the user 2026-12-30. Before: M6 B1b r2 Bulwark v3 (review in progress): closer to the cast (head on a neck, moderate plates; user: 'adjust the character itself to fit closer to other characters'). Unlit concept 20261115-043335 seed 6323, mesh 20261115-043618, 4,000 tris, rigged. Raw 0.8232 m x2.126 = 1.75 m."
 }

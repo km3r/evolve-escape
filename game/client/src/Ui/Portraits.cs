@@ -56,11 +56,14 @@ public static class Portraits
     }
 
     /// <summary>A picture's viewport: as many pixels as it covers in the window, rendered at twice that and smoothed down, with the model's full detail.</summary>
-    internal static SubViewport Picture() => new()
+    internal static SubViewport Picture() => new() // its camera takes PictureLayers
     {
         TransparentBg = true, OwnWorld3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once,
         Msaa3D = Viewport.Msaa.Msaa4X, Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear, Scaling3DScale = 2f, MeshLodThreshold = 0f,
     };
+
+    /// <summary>What a picture's camera sees: every layer but the last, which is how outline.gdshader knows it draws a picture.</summary>
+    internal const uint PictureLayers = 0x7FFFF;
 
     /// <summary>Sizes a picture to <paramref name="size"/> design pixels of <paramref name="on"/>, and draws it again when that changed (another place, a resized window).</summary>
     internal static void FitTo(SubViewport vp, CanvasItem on, Vector2 size)
@@ -135,7 +138,7 @@ public static class Portraits
             size = Mathf.Max(all.Size.Y * Mathf.Cos(tilt) + deep * 0.8f * Mathf.Sin(tilt), deep * 0.9f) + 2f * pe.Outline;
             mid = all.GetCenter().Y;
         }
-        var cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = size, KeepAspect = Camera3D.KeepAspectEnum.Height };
+        var cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, CullMask = PictureLayers, Size = size, KeepAspect = Camera3D.KeepAspectEnum.Height };
         vp.AddChild(cam);
         cam.Position = new Vector3(0f, mid + 6f * Mathf.Sin(Mathf.DegToRad(18f)), 6f * Mathf.Cos(Mathf.DegToRad(18f)));
         cam.LookAt(new Vector3(0f, mid, 0f), Vector3.Up);

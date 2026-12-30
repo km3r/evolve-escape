@@ -519,6 +519,13 @@
       "approvedBy": "user (review new-characters-r1)",
       "date": "2026-12-29",
       "review": "new-characters-r1 2026-12-29: accept"
+    },
+    {
+      "asset": "enm_crawler",
+      "lint": "silhouette",
+      "reason": "IoU 0.72 vs the remodelled Bulwark from above (limit 0.7); the Crawler is knee-high and purple, so size and colour separate them in play",
+      "approvedBy": "user (playtest 2026-12-30, second round)",
+      "date": "2026-12-30"
     }
   ]
 }

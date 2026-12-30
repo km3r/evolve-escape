@@ -4,11 +4,11 @@
   "scale": 1.97,
   "implantFit": {
     "head": {
-      "scale": 0.8,
+      "scale": 1.15,
       "offset": [
         0,
         0.008,
-        0.035
+        0
       ]
     }
   },

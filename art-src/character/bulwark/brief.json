@@ -1,6 +1,8 @@
 {
   "version": 3,
-  "recipe": "character-3d-from-image",
+  "recipe": "character-sculpt",
+  "sculpt": "art-src/character/bulwark/sculpt.json",
+  "_sculpt": "2026-12-30: the model is now built from sculpt.json; the picture recipe before was character-3d-from-image. Accepted by the user 2026-12-30.",
   "look": "Stylized 3D game character model, chunky designer vinyl toy figure, matte plastic, simple geometric forms",
   "subject": "Bulwark: a stocky escaped test subject in scavenged riot armour, toy-like chunky proportions like a vinyl figure: a big round shaved head in a pale skin tone sitting clearly above the shoulders on a short visible neck, two small black dot eyes, no nose, no mouth, a light grey jumpsuit, a thick dark steel-blue armoured chest plate, two rounded dark steel-blue shoulder plates each about the size of a fist, one white stripe on each plate, thick arms, dark charcoal mitten gloves and big boots",
   "motif": "sci-fi lab escape, scavenged security armour: dark steel-blue armour plates over a light grey jumpsuit, one white stripe on each shoulder plate",

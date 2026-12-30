@@ -3,8 +3,6 @@
   "model": "res://art/characters/chr_cryo-failure.glb",
   "scale": 2.247,
   "implantFit": {
-    "arms": {"scale": 1.05, "offset": [0.05, -0.05, 0], "follow": 0.25},
-    "legs": {"scale": 0.95, "offset": [0.02, -0.05, 0], "along": 1.0},
     "torso": {"offset": [0.13, 0.1, 0]}
   },
   "yOffset": 0,
@@ -25,5 +23,5 @@
     "limp": 0.5,
     "shiver": 2.5
   },
-  "notes": "M6 B1a (review in progress): brief v1 (unlit concept 20261115-023205 seed 6601, mesh 20261115-030455), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7564 m x2.247 = 1.7 m."
+  "notes": "2026-12-30: remodelled from clean solids (art-src/character/cryo-failure/sculpt.json), same height and scale; accepted by the user 2026-12-30. Before: M6 B1a (review in progress): brief v1 (unlit concept 20261115-023205 seed 6601, mesh 20261115-030455), 4,000 tris, texture calibrated to the concept and snapped to pal_master, shared biped + clips. Raw 0.7564 m x2.247 = 1.7 m."
 }
