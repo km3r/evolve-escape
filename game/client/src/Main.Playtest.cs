@@ -24,6 +24,8 @@ namespace Evolve.Client;
 ///   --tune knob:&lt;id&gt;=&lt;v&gt; / --tune &lt;files&gt;:&lt;path&gt;=&lt;v&gt;   start-of-run tuning for this launch (repeatable)
 ///   --note-at &lt;s&gt;            agents: open the note card at that time (screenshots)
 ///   --tune-at &lt;s&gt;            agents: open the live tuning panel at that time
+///   --scenario &lt;id&gt;         agents: straight to select with that scenario (playtest/review-weapons-sprays)
+///   --survey-keys "right A" agents: scripted presses on the pulse, rating and question cards
 ///   --stats-panel           start with the F4 stats panel shown
 /// </summary>
 public partial class Main
@@ -90,6 +92,7 @@ public partial class Main
         if (Arg(args, "--tune-at") is string ta) _tuneAt = double.Parse(ta, CultureInfo.InvariantCulture);
         _note = new Ui.FeedbackCard(this);
         _survey = new Ui.SurveyCard(this);
+        foreach (string keys in Args(args, "--survey-keys")) _survey.Script(keys);
         _stats = new StatsPanel(this) { Shown = Array.IndexOf(args, "--stats-panel") >= 0 };
         _tune = new TunePanel(this);
         _pause.NotesEnabled = enabled;
@@ -101,6 +104,16 @@ public partial class Main
         _ptToast.AddThemeConstantOverride("outline_size", 6);
         layer.AddChild(_ptToast);
         if (enabled) GD.Print($"playtest log: on (folder {root}); F2 note · F1 / View mark · F4 stats · F6 live tuning");
+    }
+
+    /// <summary><c>--scenario</c>: skip the menu. False when there is no such scenario, or it can't run.</summary>
+    private bool LaunchScenarioFlag(string id)
+    {
+        PlaytestScenarioDef? s = EnsureMenu().Playtest.Scenarios.FirstOrDefault(x => x.Id == id);
+        if (s == null || s.Unavailable(_content) is not null) { GD.PrintErr($"--scenario {id}: {s?.Unavailable(_content) ?? "no such scenario"}"); return false; }
+        StartScenario(s);
+        _mode = Mode.Joining;
+        return true;
     }
 
     private void PtToast(string text, double seconds = 2.5)

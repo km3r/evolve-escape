@@ -364,6 +364,7 @@ public partial class Main : Node3D
         else if (Array.IndexOf(args, "--demo") >= 0) StartRun(_demoPlayers, Mode.Demo);
         else if (_bossId != null) _mode = Mode.Joining; // --boss without --demo: select, then the fight
         // Agents' select runs (--fake-pads, --select-keys, --fake-keyboard) go straight to select, unless --menu-keys drives the menu first.
+        else if (Arg(args, "--scenario") is string scenario && LaunchScenarioFlag(scenario)) { }
         else if (Array.IndexOf(args, "--skip-menu") >= 0 || _menuKeys.Length == 0 && (_fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--fake-keyboard") >= 0)) _mode = Mode.Joining;
         else OpenMenu(title: true);
         LaunchMark("menu scene");

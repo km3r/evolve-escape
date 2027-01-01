@@ -86,7 +86,8 @@ class StyleMap:
         return [p for p in style["pieces"] if p in c.pieces and c.stage(p) == stage and (not kinds or c.pieces[p] in kinds)]
 
     def styles_of(self, piece):
-        return [s for s in self.styles if piece in s["pieces"] or any(piece in start for start in s["starts"])]
+        """A piece's styles; a character's are the ones it is a start for."""
+        return [s for s in self.styles if piece in s["pieces"] or any(piece == who for who, _ in s["starts"])]
 
     def problems(self):
         c, out = self.content, []

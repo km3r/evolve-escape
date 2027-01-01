@@ -49,7 +49,8 @@
         "console": [
           "charges 9",
           "tune xpPerKill 0",
-          "tune enemyDamage 0.6"
+          "tune enemyDamage 0.6",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -102,7 +103,8 @@
         "console": [
           "charges 9",
           "tune xpPerKill 0",
-          "tune enemyDamage 0.6"
+          "tune enemyDamage 0.6",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -154,7 +156,8 @@
         "console": [
           "charges 9",
           "tune xpPerKill 0",
-          "tune enemyDamage 0.6"
+          "tune enemyDamage 0.6",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -206,7 +209,8 @@
         "console": [
           "charges 9",
           "tune xpPerKill 0",
-          "tune enemyDamage 0.6"
+          "tune enemyDamage 0.6",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -258,7 +262,8 @@
         "console": [
           "charges 9",
           "tune xpPerKill 0",
-          "tune enemyDamage 0.6"
+          "tune enemyDamage 0.6",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -310,7 +315,8 @@
         "console": [
           "charges 9",
           "tune xpPerKill 0",
-          "tune enemyDamage 0.6"
+          "tune enemyDamage 0.6",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -363,7 +369,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 2.5"
+          "tune enemyHp 2.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -412,7 +419,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 2.5"
+          "tune enemyHp 2.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -461,7 +469,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 2.5"
+          "tune enemyHp 2.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -510,7 +519,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 2.5"
+          "tune enemyHp 2.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -559,7 +569,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 2.5"
+          "tune enemyHp 2.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -608,7 +619,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 2.5"
+          "tune enemyHp 2.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1041,7 +1053,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1106,7 +1119,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1170,7 +1184,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1236,7 +1251,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1301,7 +1317,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1362,7 +1379,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1432,7 +1450,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
@@ -1487,7 +1506,8 @@
           "charges 9",
           "tune xpPerKill 0",
           "tune enemyDamage 0.6",
-          "tune enemyHp 1.5"
+          "tune enemyHp 1.5",
+          "tune currencyPerKill 0"
         ]
       },
       "stations": [
