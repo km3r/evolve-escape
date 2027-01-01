@@ -34,11 +34,14 @@ public sealed partial class World
         return share;
     }
 
+    /// <summary>How fast a player walks with their build, units per second.</summary>
+    internal float BotWalkSpeed(int p) => PlayerSpeed * (1f + (_content.Stats.ByRole(StatRole.MoveSpeed) is StatDef s ? PlayerStat(p, s).Value : 0f));
+
     /// <summary>A player's speed over the ground this tick, never faster than they walk (a dash is a walk that way).</summary>
     private (float X, float Y) WalkVelocity(int p)
     {
         float vx = (_x[p] - _prevX[p]) * SimConstants.TickRate, vy = (_y[p] - _prevY[p]) * SimConstants.TickRate;
-        float walk = PlayerSpeed * (1f + (_content.Stats.ByRole(StatRole.MoveSpeed) is StatDef s ? PlayerStat(p, s).Value : 0f));
+        float walk = BotWalkSpeed(p);
         float v = SimMath.Sqrt(vx * vx + vy * vy);
         return v > walk ? (vx / v * walk, vy / v * walk) : (vx, vy);
     }

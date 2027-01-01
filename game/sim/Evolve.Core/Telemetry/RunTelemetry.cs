@@ -170,6 +170,25 @@ public sealed class RunTelemetry
     private string SourceName(int enemyId) =>
         enemyId >= 0 && _defOf.TryGetValue(enemyId, out int def) ? _c.EnemyList[def].Id : enemyId >= 0 ? "enemy/(unseen)" : "hazard";
 
+    /// <summary>What hurt a player when it wasn't an enemy's own hit: <c>hazard/&lt;feature kind&gt;</c>, a pool an enemy left, or a burst.</summary>
+    private string HazardName(int p)
+    {
+        (float x, float y) = _w.Position(p);
+        foreach (ZoneState z in _w.Zones)
+        {
+            if (!z.Hostile || !z.Contains(x, y, 0.5f)) continue;
+            if (z.Copy == World.EnemyPoolCopy) return "hazard/enemy-pool";
+            foreach (ArenaFeature f in _w.Features)
+                if (f.Zone == z.Id) return "hazard/" + Kind(f);
+            return "hazard/zone";
+        }
+        foreach (ArenaFeature f in _w.Features)
+            if (f.Solid && _w.FeatureKind(f).Hurts != null && f.Contains(x, y)) return "hazard/" + Kind(f);
+        return "hazard/burst";
+    }
+
+    private string Kind(in ArenaFeature f) => _w.FeatureKind(f).Id.Replace("feature/", "");
+
     // ---------------------------------------------------------------- events
 
     private void OnEvent(in SimEvent e)
@@ -222,7 +241,7 @@ public sealed class RunTelemetry
                 if (e.Amount <= 0f) { if (!_w.IsGod(p)) a.Dodged++; break; } // 0 = dodged, or god mode (not a dodge)
                 a.Taken += e.Amount;
                 a.HitsTaken++;
-                string src = SourceName(e.EntityId);
+                string src = e.EntityId < 0 ? HazardName(p) : SourceName(e.EntityId);
                 a.TakenBy[src] = a.TakenBy.GetValueOrDefault(src) + e.Amount;
                 if (_defOf.TryGetValue(e.EntityId, out int hurter)) Enemy(hurter).DamageDealt += e.Amount;
                 if (_wave != null) _wave.DamageTaken[p] = _wave.DamageTaken.GetValueOrDefault(p) + e.Amount;

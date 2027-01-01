@@ -388,6 +388,7 @@ static int RunBots(string[] args)
                 ? o with { Profile = Evolve.Core.Bots.BotProfile.ByName(profile) }
                 : o with { Profiles = [.. names.Select(Evolve.Core.Bots.BotProfile.ByName)] };
         }
+        if (Opt(args, "--profile-set") is string knobs) o = o with { Profile = Evolve.Core.Bots.BotProfile.With(o.Profile, knobs) }; // fitting: "ReactionTicks=14,Attention=0.8"
         if (Opt(args, "--force-branch") is string fb) o = o with { ForceBranch = int.Parse(fb, System.Globalization.CultureInfo.InvariantCulture) };
         o = o with { Console = Multi(args, "--console"), Tuning = RunnerState.Patches };
         if (Opt(args, "--telemetry") is string tdir) // playtest tools: each seed becomes a run of a session folder (same report as human sessions)

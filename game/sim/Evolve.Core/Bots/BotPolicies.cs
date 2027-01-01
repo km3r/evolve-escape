@@ -67,7 +67,7 @@ public sealed class BotTurn(RunSession session, int slot, IReadOnlyList<IBotPoli
     }
 }
 
-/// <summary>The registry of break policies by ID. Built-ins: default, greedy-dps, tag-focused, fusion-seeking, random.</summary>
+/// <summary>The registry of break policies by ID. Built-ins: default, greedy-dps, tag-focused, fusion-seeking, sensible, random.</summary>
 public static class BotPolicies
 {
     private static readonly Dictionary<string, IBotPolicy> Registry = new(StringComparer.Ordinal);
@@ -78,6 +78,7 @@ public static class BotPolicies
         Register(new GreedyDpsPolicy());
         Register(new TagFocusedPolicy());
         Register(new FusionSeekingPolicy());
+        Register(new SensiblePolicy());
         Register(new RandomPolicy());
     }
 
@@ -470,11 +471,12 @@ public sealed class TagFocusedPolicy : BuildPolicy
 /// <summary>
 /// <c>fusion-seeking</c>: chases recipes. Buys copies and recipe partners of held weapons (the shop's on-build set),
 /// locks one it can't afford, rerolls when none shows, fuses as soon as a recipe is ready, and at the Exchange passes a
-/// weapon to the teammate who holds its partner.
+/// weapon to the teammate who holds its partner. A fusion is kept, fed, and never sold; money left over buys items.
 /// </summary>
 public sealed class FusionSeekingPolicy : BuildPolicy
 {
     public override string Id => "fusion-seeking";
+    protected override bool TakesFusions => true;
 
     protected override int MaxRerolls(BotTurn t) => 3;
 
@@ -489,7 +491,7 @@ public sealed class FusionSeekingPolicy : BuildPolicy
     {
         World w = t.World;
         int p = t.Slot;
-        if (o.Kind != ShopOfferKind.Weapon) return null;
+        if (o.Kind != ShopOfferKind.Weapon) return CardSense.Item(w, p, o.Id) is > 0f and var worth ? worth : null; // after every weapon it chases
         if (w.OnBuildWeapons(p).Contains(o.Id)) return 100f + (IsTwin(w, p, o) ? 50f : 0f) + o.Tier;
         // An empty slot: a weapon that is in some recipe starts a new chase.
         return w.WeaponCount(p) < w.WeaponSlotCount(p) && InRecipe(w, o.Id) ? 10f + o.Tier : null;
@@ -500,6 +502,7 @@ public sealed class FusionSeekingPolicy : BuildPolicy
         World w = t.World;
         int p = t.Slot;
         string id = w.WeaponId(p, index);
+        if (w.Content.RecipeByResult(id) != null) return float.MaxValue;
         bool partnered = false;
         for (int k = 0; k < w.WeaponCount(p) && !partnered; k++)
             if (k != index && w.RecipeFor(p, Math.Min(k, index), Math.Max(k, index)) != null) partnered = true;

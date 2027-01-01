@@ -13,11 +13,12 @@ internal static class BotGuard
     /// <summary>People notice when it has lost this much, not at the first scratch.</summary>
     private const float Noticed = 0.85f;
 
-    /// <summary>The nearest enemy at a guarded thing that has lost HP: fight that one.</summary>
-    public static bool AtTheEngine(World world, float px, float py, ref float best, ref float ex, ref float ey)
+    /// <summary>The nearest enemy at a guarded thing that has lost HP: fight that one. Who knows the Sapper goes for it first: a hit
+    /// turns the others away from the engine, but not that one.</summary>
+    public static bool AtTheEngine(World world, int p, float px, float py, ref float best, ref float ex, ref float ey, BotProfile prof)
     {
         if (world.Guarded.Count == 0) return false;
-        float nearest = float.MaxValue;
+        float nearest = float.MaxValue, top = float.MaxValue;
         foreach (GuardedState g in world.Guarded)
         {
             if (!g.Running || g.Hp > g.MaxHp * Noticed) continue;
@@ -25,7 +26,8 @@ internal static class BotGuard
             {
                 if (e.Dead || !Seeks(world, e) || g.Edge(e.X, e.Y).Distance > 2f) continue;
                 float dx = e.X - px, dy = e.Y - py, d2 = dx * dx + dy * dy;
-                if (d2 < nearest) (nearest, ex, ey) = (d2, e.X, e.Y);
+                float score = Stubborn(world, e) && BotMoves.Knows(world, p, e.Id, prof) ? d2 - 1e4f : d2;
+                if (score < top) (top, nearest, ex, ey) = (score, d2, e.X, e.Y);
             }
         }
         if (nearest == float.MaxValue) return AtADrone(world, px, py, ref best, ref ex, ref ey);
@@ -119,6 +121,13 @@ internal static class BotGuard
     private static bool Seeks(World world, in EnemyState e)
     {
         foreach (CompiledBehaviour b in world.Content.EnemyBehaviours(e.Def)) if (b.Behaviour is SeekObjectiveBehaviour) return true;
+        return false;
+    }
+
+    /// <summary>A hit doesn't turn it on the players.</summary>
+    private static bool Stubborn(World world, in EnemyState e)
+    {
+        foreach (CompiledBehaviour b in world.Content.EnemyBehaviours(e.Def)) if (b.Params is SeekObjectiveParams { AngerTicks: 0 }) return true;
         return false;
     }
 

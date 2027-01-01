@@ -38,7 +38,7 @@ public static class BotInput
                 }
             }
             bool last = BotLink.LastOne(world, px, py, ref best, ref ex, ref ey) || BotLink.Part(world, px, py, ref best, ref ex, ref ey); // a linked fight's window: finish the boss that's left
-            bool guard = !last && BotGuard.AtTheEngine(world, px, py, ref best, ref ex, ref ey); // someone is cutting the engine
+            bool guard = !last && BotGuard.AtTheEngine(world, p, px, py, ref best, ref ex, ref ey, prof); // someone is cutting the engine
             if (best == float.MaxValue)
             {
                 // Nothing to fight: drift back toward the middle.
@@ -55,6 +55,7 @@ public static class BotInput
                 range = reach;
                 prof = prof with { StandoffNear = 0.4f, StandoffFar = 0.8f, KiteRadius = reach * 0.5f };
             }
+            (int Id, float X, float Y) round = prof.KnowsMoves > 0f && !last && !guard ? BotMoves.Retarget(world, p, px, py, ref best, ref ex, ref ey, prof) : (-1, 0f, 0f);
             float d = SimMath.Sqrt(best);
             float tx = (ex - px) / MathF.Max(d, 1e-4f), ty = (ey - py) / MathF.Max(d, 1e-4f);
             float side = p % 2 == 0 ? 1f : -1f;
@@ -70,6 +71,12 @@ public static class BotInput
             else if (d < range * prof.StandoffNear) commands[p] = new PlayerCommand(-tx, -ty, aimX, aimY, 0u);
             else commands[p] = new PlayerCommand(-ty * side, tx * side, aimX, aimY, 0u); // strafe
             if (range < 4f && !guard && !last && BotGuard.ToTheRail(world, px, py, d) is (float rx, float ry) && (rx != 0f || ry != 0f)) commands[p] = new PlayerCommand(rx, ry, aimX, aimY, 0u);
+            if (round.Id >= 0)
+            {
+                float rd = MathF.Max(1e-3f, SimMath.Sqrt((round.X - px) * (round.X - px) + (round.Y - py) * (round.Y - py)));
+                (float ox, float oy) = BotMoves.Round((round.X - px) / rd, (round.Y - py) / rd, rd, side);
+                commands[p] = new PlayerCommand(ox, oy, aimX, aimY, 0u);
+            }
             HoldZone(world, p, px, py, commands);
             (float enemyAimX, float enemyAimY) = (commands[p].AimX, commands[p].AimY);
             PushObjectives(world, p, px, py, range, commands);
@@ -86,6 +93,20 @@ public static class BotInput
             }
             bool objectiveAim = commands[p].AimX != enemyAimX || commands[p].AimY != enemyAimY;
             Handicap(world, p, tx, ty, objectiveAim, commands, prof);
+            if (prof.LooksAhead)
+            {
+                (float planX, float planY) = (commands[p].MoveX, commands[p].MoveY);
+                GoRevive(world, p, px, py, commands);
+                bool reviving = commands[p].MoveX != planX || commands[p].MoveY != planY;
+                commands[p] = BotSteer.Steer(world, p, commands[p], commands[p].MoveX, commands[p].MoveY, reviving ? 0f : 1f, round.Id, prof);
+                DodgeBeams(world, p, px, py, commands, prof);
+                commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
+                if (prof.DashChance > 0f) DashOut(world, p, commands, prof);
+                BotLink.OffTheLeash(world, p, commands, prof);
+                commands[p] = BotFloor.StayDry(world, p, commands[p], prof);
+                HandsOff(world, p, commands);
+                continue;
+            }
             GoRevive(world, p, px, py, commands); // a revive beats kiting; dodges below still win
             if (!DodgeBeams(world, p, px, py, commands, prof) && prof.KiteRadius <= 0f) DodgeTelegraphs(world, p, px, py, commands, prof); // kiting already treats noticed telegraphs as no-go floor
             commands[p] = BotHazards.RoundPits(world, px, py, commands[p]);
@@ -170,8 +191,8 @@ public static class BotInput
             (aimX, aimY) = (aimX * cs - aimY * sn, aimX * sn + aimY * cs);
         }
         float moveX = c.MoveX, moveY = c.MoveY;
-        if (prof.KiteRadius > 0f) (moveX, moveY) = Kite(world, p, moveX, moveY, prof);
-        if (prof.BulletDodgeChance > 0f && BotProfile.Draw(seed, p, SaltBullet, tick / 15) < prof.BulletDodgeChance
+        if (prof.KiteRadius > 0f && !prof.LooksAhead) (moveX, moveY) = Kite(world, p, moveX, moveY, prof);
+        if (prof.BulletDodgeChance > 0f && !prof.LooksAhead && BotProfile.Draw(seed, p, SaltBullet, tick / 15) < prof.BulletDodgeChance
             && Sidestep(world, p) is (float sx, float sy)) (moveX, moveY) = (sx, sy);
         if (prof.RetreatBelowHp > 0f && world.Hp(p) < world.MaxHp(p) * prof.RetreatBelowHp) (moveX, moveY) = (-tx, -ty);
         // Hurt: walk to a heal pickup within 10 u (Q-108), as a player would.

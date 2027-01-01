@@ -48,7 +48,7 @@ public class LockdownPortTests
             .OrderBy(r => r.GetProperty("seed").GetUInt64()).ToArray();
         Assert.Equal(seeds, want.Length);
         var o = new BotRunOptions { Seeds = seeds, Players = players, Wave = $"wave/{boss}", God = god, Jobs = seeds, BudgetMsPerTick = TestBudget.Ms,
-                                    Profile = god ? BotProfile.Perfect : BotProfile.HumanNormal };
+                                    Profile = god ? BotProfile.Perfect : BotProfile.HumanNormalV1 };
         BotRunSummary got = BotRunner.Run(TestContent.PreLadderBosses, o);
         for (int i = 0; i < seeds; i++)
         {

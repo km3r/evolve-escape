@@ -34,7 +34,7 @@ internal static class BotLink
     /// <summary>On a leash: a person dashes once they have seen it (half a second), if they use their dash at all.</summary>
     public static void OffTheLeash(World world, int p, Span<PlayerCommand> commands, BotProfile prof)
     {
-        if (world.Leash(p) is not PlayerLeash l || !world.InBossGroup(l.EnemyId) || !prof.IsPerfect && prof.DashChance <= 0f) return;
+        if (world.Leash(p) is not PlayerLeash l || !world.InBossGroup(l.EnemyId) || !prof.IsPerfect && prof.DashChance <= 0f && prof.DashOutChance <= 0f) return;
         if (l.Until - world.Tick > 120 || world.DashCooldown(p) > 0 || world.FindEnemy(l.EnemyId) is not EnemyState e) return;
         (float px, float py) = world.Position(p);
         float dx = px - e.X, dy = py - e.Y, d = MathF.Max(1e-3f, SimMath.Sqrt(dx * dx + dy * dy));

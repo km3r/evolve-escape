@@ -48,6 +48,17 @@ public sealed record BotProfile
     /// in a crowd (0 = only across boss beams: the bots before the item lab).</summary>
     public float DashChance { get; init; }
 
+    /// <summary>Plans its steps ahead (<see cref="BotSteer"/>): where will I be when this lands? False = the bots before 2027-01.</summary>
+    public bool LooksAhead { get; init; }
+    /// <summary>With <see cref="LooksAhead"/>: chance (one draw every 30 ticks) to dash when no walk gets out of something in time.</summary>
+    public float DashOutChance { get; init; }
+    /// <summary>With <see cref="LooksAhead"/>: share of time (drawn every <see cref="AttentionTicks"/>) it minds its feet at all.
+    /// The rest of the time it looks at its target or the crowd elsewhere and just walks on, as people do.</summary>
+    public float Attention { get; init; } = 1f;
+    public int AttentionTicks { get; init; } = 20;
+    /// <summary>Share of enemies whose trick the bot knows (<see cref="BotMoves"/>): one draw per enemy.</summary>
+    public float KnowsMoves { get; init; }
+
     /// <summary>Fight at arm's length when at least this share of the held weapons are melee strikes, as a melee player
     /// does: stay at the edge of their real reach and kite only what gets inside it (0 = never: every bot before the item lab
     /// keeps at least 4 u of range in mind and never uses a Bone Saw).</summary>
@@ -75,26 +86,46 @@ public sealed record BotProfile
 
     public static readonly BotProfile Perfect = new();
 
+    /// <summary>The <c>-v1</c> profiles are the bots every report before 2027-01 used. Kept to compare with; don't tune them.</summary>
+    public static readonly BotProfile HumanNormalV1 = new()
+    {
+        Id = "human-normal-v1", HandAimShare = 0.35f, ObjectiveAimShare = 0.7f, AimErrorDeg = 7f,
+        BeamDodgeChance = 0.6f, TelegraphDodgeChance = 0.5f, ReactionTicks = 18, StandoffNear = 0.5f, StandoffFar = 0.95f,
+        RetreatBelowHp = 0.4f, KiteRadius = 5.0f, BulletDodgeChance = 0.6f,
+    };
+    public static readonly BotProfile NoviceV1 = new()
+    {
+        Id = "novice-v1", HandAimShare = 0.15f, ObjectiveAimShare = 0.5f, AimErrorDeg = 12f,
+        BeamDodgeChance = 0.35f, TelegraphDodgeChance = 0.3f, ReactionTicks = 24, StandoffNear = 0.6f, StandoffFar = 1.0f,
+        RetreatBelowHp = 0.5f, KiteRadius = 4.0f, BulletDodgeChance = 0.35f,
+    };
+    public static readonly BotProfile SkilledV1 = new()
+    {
+        Id = "skilled-v1", BeamDodgeChance = 1f, TelegraphDodgeChance = 0.95f, ReactionTicks = 8, RetreatBelowHp = 0.3f, KiteRadius = 5.5f, BulletDodgeChance = 0.9f,
+    };
+
     /// <summary>A typical human on Normal (v0, difficulty.md): fitted against the 2026-11-13 playtest.</summary>
     public static readonly BotProfile HumanNormal = new()
     {
         Id = "human-normal", HandAimShare = 0.35f, ObjectiveAimShare = 0.7f, AimErrorDeg = 7f,
-        BeamDodgeChance = 0.6f, TelegraphDodgeChance = 0.5f, ReactionTicks = 18, StandoffNear = 0.5f, StandoffFar = 0.95f,
-        RetreatBelowHp = 0.4f, KiteRadius = 5.0f, BulletDodgeChance = 0.6f,
+        BeamDodgeChance = 0.6f, TelegraphDodgeChance = 0.55f, ReactionTicks = 20, StandoffNear = 0.5f, StandoffFar = 0.95f,
+        RetreatBelowHp = 0.4f, KiteRadius = 5.0f, BulletDodgeChance = 0.4f, LooksAhead = true, DashOutChance = 0.35f, Attention = 0.35f, KnowsMoves = 0.5f,
     };
 
     /// <summary>A new player (the Easy anchor).</summary>
     public static readonly BotProfile Novice = new()
     {
         Id = "novice", HandAimShare = 0.15f, ObjectiveAimShare = 0.5f, AimErrorDeg = 12f,
-        BeamDodgeChance = 0.35f, TelegraphDodgeChance = 0.3f, ReactionTicks = 24, StandoffNear = 0.6f, StandoffFar = 1.0f,
-        RetreatBelowHp = 0.5f, KiteRadius = 4.0f, BulletDodgeChance = 0.35f,
+        BeamDodgeChance = 0.35f, TelegraphDodgeChance = 0.35f, ReactionTicks = 26, StandoffNear = 0.6f, StandoffFar = 1.0f,
+        RetreatBelowHp = 0.5f, KiteRadius = 4.0f, BulletDodgeChance = 0.25f, LooksAhead = true, DashOutChance = 0.15f, Attention = 0.2f, KnowsMoves = 0.2f,
     };
 
-    /// <summary>A strong player (the Hard anchor): the original perfect aim, with kiting and reliable dodges.</summary>
+    /// <summary>A strong player (the Hard anchor): aims by hand most of the time, a few degrees off, reacts in a quarter of a second.</summary>
     public static readonly BotProfile Skilled = new()
     {
-        Id = "skilled", BeamDodgeChance = 1f, TelegraphDodgeChance = 0.95f, ReactionTicks = 8, RetreatBelowHp = 0.3f, KiteRadius = 5.5f, BulletDodgeChance = 0.9f,
+        Id = "skilled", HandAimShare = 0.8f, AimErrorDeg = 5f, AimErrorClampDeg = 15f,
+        BeamDodgeChance = 0.9f, TelegraphDodgeChance = 0.8f, ReactionTicks = 16, RetreatBelowHp = 0.3f, KiteRadius = 5.5f, BulletDodgeChance = 0.6f,
+        LooksAhead = true, DashOutChance = 0.6f, Attention = 0.6f, KnowsMoves = 0.9f,
     };
 
     /// <summary>An average player who fights up close when most of their weapons are melee, and meets the crowd at an open edge.</summary>
@@ -107,7 +138,10 @@ public sealed record BotProfile
         "novice" => Novice,
         "skilled" => Skilled,
         "brawler" => Brawler,
-        _ => throw new ArgumentException($"unknown bot profile '{name}' (perfect, skilled, human-normal, novice, brawler)"),
+        "skilled-v1" => SkilledV1,
+        "human-normal-v1" => HumanNormalV1,
+        "novice-v1" => NoviceV1,
+        _ => throw new ArgumentException($"unknown bot profile '{name}' (perfect, skilled, human-normal, novice, brawler, and the older skilled-v1, human-normal-v1, novice-v1)"),
     };
 
     /// <summary>A copy with some knobs changed ("HandAimShare=0.5,KiteRadius=3"): for fitting the profile from the runner.</summary>
@@ -119,7 +153,7 @@ public sealed record BotProfile
             string[] pair = kv.Split('=', 2);
             System.Reflection.PropertyInfo prop = typeof(BotProfile).GetProperty(pair[0])
                 ?? throw new ArgumentException($"unknown bot knob '{pair[0]}'");
-            object value = prop.PropertyType == typeof(int)
+            object value = prop.PropertyType == typeof(bool) ? bool.Parse(pair[1]) : prop.PropertyType == typeof(int)
                 ? (object)int.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture)
                 : float.Parse(pair[1], System.Globalization.CultureInfo.InvariantCulture);
             prop.SetValue(copy, value);
