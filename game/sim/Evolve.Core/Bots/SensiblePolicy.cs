@@ -36,7 +36,7 @@ internal static class CardSense
 /// <c>sensible</c>: a person who plays to win without a plan. Weapons by the damage they really add (a full loadout only swaps
 /// its weakest), fusions when they come up and never sold again, then items that fit, and rerolls with money left over.
 /// </summary>
-public sealed class SensiblePolicy : BuildPolicy
+public class SensiblePolicy : BuildPolicy
 {
     public override string Id => "sensible";
     protected override bool TakesFusions => true;

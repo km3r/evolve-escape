@@ -17,6 +17,7 @@ using Evolve.Core.Simulation;
 //                                                    bots play the wave once per seed; per-run table + summary (JSONL: one record per run)
 //   evolve-runner sweep --cells <file|-> --out <dir> [--seeds N] [--first-seed S] [--jobs N] [--only <regex>] [--stop-at <win %>]
 //                                                    many bot-run cells in one process, one JSONL file each; finished cells are skipped (SweepCommand.cs)
+//   evolve-runner hunt --step <easy..a5> [--long] [--seed N] [--jobs N] [--out <dir>]   the strongest builds of a ladder step (HuntCommand.cs)
 //   evolve-runner odds [--pool <name>] [--strains 6x3+4] [--seed S] [--trials N] [--report 1117]
 //                                                    Q-140 offer odds (mutation sets, fusion) under the content's rules
 //   evolve-runner golden [--update]                  compare the fixed scenario's hash with game/tools/golden-hash.txt
@@ -46,6 +47,7 @@ try
         "golden" => Golden(args),
         "goldens" => Goldens(args),
         "sweep" => TryLoad(args, out ContentSet sweepContent, out string sweepRoot) ? SweepCommand.Run(args, sweepContent, CrashDir(sweepRoot)) : 2,
+        "hunt" => TryLoad(args, out ContentSet huntContent, out string huntRoot) ? HuntCommand.Run(args, huntContent, huntRoot) : 2,
         "economy" => Economy(args),
         "odds" => Odds(args),
         "lab" => LabCommand.Run(args, ContentRoot(args)),
@@ -86,7 +88,7 @@ static int New(string[] args)
 }
 static int Usage(int code)
 {
-    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id>[,..per slot] [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--profile-set <knob=value,..>] [--force-branch N] [--hashes] [--budget-ms X] [--console <line>]... [--telemetry <dir>] [--report <md>] | " + SweepCommand.Usage + " | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | playtest-report <dir> | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | sfx --mix [--run <id>] [--players N] [--seeds N] [--feedback <file>] [--wav <file> [--wav-wave N] [--wav-seconds S]] | interactions-rows [--check] [--doc <md>] [--out <md>] | " + NewCommand.Usage + " | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir> and --tune ...)");
+    Console.WriteLine("usage: evolve-runner validate | smoke | replay <file> | run [--seeds N] [--players 1..4] [--first-seed S] [--wave <id> | --run <id>] [--character <id>[,..per slot] [--keep-weapons]] [--difficulty <id>] [--unlocks all|fresh] [--profile p | --profile p1,p2,..] [--policy id | --policy id1,id2,..] [--jobs N] [--set <key>=<value>]... [--jsonl <file|->] [--replay-out <dir>] [--god] [--profile-set <knob=value,..>] [--force-branch N] [--hashes] [--budget-ms X] [--console <line>]... [--telemetry <dir>] [--report <md>] | " + SweepCommand.Usage + " | " + HuntCommand.Usage + " | odds [--pool today|3x|3x-2p|q141|30|30-q141] [--seed S] [--trials N] [--report 1117] | golden [--update] | playtest-report <dir> | goldens [--update [--note <text>]] [--only <id prefix>] [--fixture <dir>] | sfx [--out <dir>] [--only <prefix>] | sfx --mix [--run <id>] [--players N] [--seeds N] [--feedback <file>] [--wav <file> [--wav-wave N] [--wav-seconds S]] | interactions-rows [--check] [--doc <md>] [--out <md>] | " + NewCommand.Usage + " | migrate [--content <root>] [--pack <dir>] | economy [--run <id>] [--seeds N] [--players 1,4] [--difficulty <id>] [--set <registry.field>=a,b,c | --set <file.json>:<json.path>=a,b] [--profile perfect|skilled|human-normal|novice [--god]] [--profile-set Knob=v,Knob=v] [--character <id>] [--console <line>]... [--no-god] [--csv f] [--report f]   (all take --content <dir> and --tune ...)");
     return code;
 }
 

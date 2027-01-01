@@ -89,6 +89,9 @@ public sealed partial class World
                 : _loadout[slot][index].Tier))
             : 0;
 
+    /// <summary>Shop rerolls the player has paid for this break.</summary>
+    public int ShopRerolls(int slot) => _shopRerolls[slot];
+
     /// <summary>What the next shop reroll costs this break.</summary>
     public int ShopRerollCost(int slot)
     {
