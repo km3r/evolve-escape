@@ -1,6 +1,6 @@
 # Bot review: accuracy and speed (2027-01-01)
 
-Status: Report, nothing built yet · Owner: balance-analyst · Last updated: 2027-01-01 · Follows: `2027-01-01-smarter-bots.md` · Decision needed: Q-262
+Status: Report, fixes not built yet · Owner: balance-analyst · Last updated: 2027-01-01 · Follows: `2027-01-01-smarter-bots.md` · Decided: Q-262
 
 ## Result
 1. **Runs are decided in the first biome.** On Normal, an average bot that beats the Lockdown AI wins 99% of the time. Extra biomes add length, not danger.
