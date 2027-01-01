@@ -414,3 +414,7 @@ Built with Q-112 (a) and Q-113 (a). Normal reproduces the golden hash and the 50
 - **Enemy damage** is applied at the source (hit, ring, body, bullet at fire time, contact, fuse and elite death bursts, boss hazards), before armor and DR. Escape gas and arena zones are unchanged.
 - **Heal drops:** chance × before the `maxChance` clamp; `maxPerWave` × rounded up.
 - **Not built here:** `researchMultiplier` is loaded and validated only (Issue 5); `run.difficulty` isn't saved to the profile yet (the client keeps the last pick for the session and retry); G06 content-hash warning not added (replays already carry the content fingerprint).
+
+### 2027-01-01 main session (0.2 Issue 4, `docs/balance/2027-01-01-smarter-bots.md`)
+- The measured column of "The ladder" used bots that left most of their money unspent. With bots that shop, Easy to A5 alone are 76 / 75 / 95 / 92 / 86 / 88 / 83 / 70%, and teams win more than one player. Nothing was retuned: Q-261.
+- "Bot profiles" above describes the `-v1` bots. The new ones add look-ahead, a dash, knowledge of the new enemies, attention, and the `sensible` shopper (`BotProfile.cs`). "The shop isn't the gap" turned out wrong.
