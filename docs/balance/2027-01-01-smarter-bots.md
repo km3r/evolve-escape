@@ -48,6 +48,8 @@ Share of runs won for 1 / 2 / 3 / 4 players. Before: 150 runs a cell, ±8. After
 | Ascension 3 | 43 | 84 | 31 | 88 |
 | Ascension 5 | 40 | 74 | 18 | 70 |
 
+Three players, old play with the new shop: Hard 100%, Ascension 5 82% (new play: 98 and 92). Same picture. An average team of three wins 18% on Ascension 5.
+
 On Hard, runs that reach the last waves collect 57 items instead of 30, many of them copies: on average five Black Budgets and about three each of Lead Apron, Scope Shard, Riot Vest and Hollow Needles. How much of the strength comes from the copies is not measured.
 
 ## Aimed and automatic builds (solo, 100 runs)
