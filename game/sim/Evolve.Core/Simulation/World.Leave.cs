@@ -40,6 +40,9 @@ public sealed partial class World
         _reviverOf[slot] = -1;
         _ready[slot] = false;
         _vote[slot] = -1;
+        if (VoteSlot is >= 0 and int next) // a branch that needs two players went with them: votes for it are open again (BUG-0016)
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (_vote[p] >= 0 && !((System.Collections.Generic.List<int>)ValidBranches(next)).Contains(_vote[p])) _vote[p] = -1;
         EndLeash(slot);
         DropAurasOf(slot);
         if (!wasOut) _events.Add(new SimEvent(SimEventType.PlayerOut, slot, -1, _x[slot], _y[slot], 0f));

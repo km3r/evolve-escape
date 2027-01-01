@@ -1,45 +1,32 @@
 # Known issues
 
-Owner: qa-lead · Last updated: 2026-12-22
+Owner: qa-lead · Last updated: 2027-01-01
 
-Open bugs that playtesters should know about. Link each bug file in `bugs/`.
+Re-checked on 0.1.1 (main @ 6e5f24b0). Open bugs that playtesters should know about.
 
-## Open bugs
-| Bug | Severity | What you'll see |
-|---|---|---|
-| [BUG-0001](bugs/BUG-0001-held-weapons-overlap.md) | S4 | two or more aimed weapons draw on top of each other |
-| [BUG-0009](bugs/BUG-0009-select-no-mouse-input.md) | S3 | the mouse does nothing in character select; join with Enter or a pad |
-| [BUG-0010](bugs/BUG-0010-no-disconnect-pause-overlay.md) | S3 | an unplugged controller pauses the run with only a small text line; plug it back in to continue |
-| — | — | +max HP stat cards add max HP but not current HP (M2 plan G04 still open; Riot Vest fixed, BUG-0004) |
+## Open
+| Bug | Severity | What you'll see | Checked | Suggested fix |
+|---|---|---|---|---|
+| — | S4 | Cryoflare Beacon: mines still arming when a flare marks a target don't go off once armed; the mark has no one-target limit | confirmed: data notes and `PendingPieceTests` | `maxActiveTargets: 1` in its data; detonate on arming near the mark. Decide with its 0.2 verdict |
+| — | S4 | Napalm Lance on fallback hits 2 enemies, the spec says only the first | confirmed in data | set `fallbackTargets` to 1, or change the spec, with its verdict |
+| — | S4 | Hybrid weapons by hand get the full Neural bonuses (spec: half), and Hydra Gland ignores them | confirmed in data notes | settle with the mutation verdicts |
+| — | S4 | Console only: `give mutation` replaces a filled implant slot without asking | not re-tested; the spec'd confirm is in level-up offers | leave |
 
-Fixed 2026-12-22: BUG-0012 (freezes the first time an effect appeared), BUG-0013 (a line through shop prices).
-Fixed 2026-11-13: BUG-0011 (Spore Pod clouds ignored the weapon tier). Not reproduced: Hydra Gland / Cryo-Lattice with Cryo Grenade (both fire).
-Fixed 2026-11-13 (f01fce2): BUG-0007 (select ignored devices that pressed A / Enter in the menu), BUG-0008 (countdown cut off).
+## Works as written (not bugs)
+- "+max HP" level-up cards don't raise current HP: `interactions.md` says current HP never rises with max HP. Items do raise it (BUG-0004).
 
-Fixed 2026-11-06: BUG-0006 (second wind charge on a winning tick), BUG-0003 (nudge forced ready), BUG-0004 (Riot Vest current HP), BUG-0005 (console help).
-
-## Balance watch (report it if it feels unfair, not as a bug)
-- Hardened Lockdown (Choice 2, Special shop) at 1P: god-mode bots hit the 110 s hard limit 10/25 times (`docs/balance/2026-11-07-biome1-bot-sweep.md`).
-- Lockdown AI at 1P runs long (bot median 147 s vs ~125 s target). Non-god solo bots still die in W1.
-
-## Not built yet in M3 (don't report as bugs)
-From `docs/plan/issues/m3-run-structure.md`. Updated 2026-11-08 after the M3 finishing pass (main session).
-| Area | Missing |
+## Closed in this pass
+| Line | Why |
 |---|---|
-| Look and sound | greybox everything; no attack audio or VFX beyond telegraphs |
-| Branches | Exchange is a stub (M5); the Hunt + Exchange branch only shows at 2P+ |
-| Items | rarity comes from price bands (≤ 25 common, ≤ 55 uncommon, rare above): an assumption for the balance pass |
-| UI | no tie-sweep animation (the intro says "tie · random"); 5-card Special shop names are 18 px at 3–4P (a layout is proposed in ui-ux review notes) |
-| Co-op | 2P+ marker revives and revive-across-doors arrive in M5 (out players return at wave end) |
-| Tooling | runner has no `--force-branch` (bots rotate branches by seed); no stall detector beyond the tick cap |
-| Out of M3 | wave modifiers, Easy/Hard, research data (results show a placeholder), Biomes 2–3 |
+| BUG-0001, BUG-0009, BUG-0010 | fixed earlier; see each file for how it was checked |
+| BUG-0016 (new) | crash when a player left after an Exchange vote; found and fixed 2027-01-01 |
+| BUG-0008, BUG-0013 | still fixed: screenshots of the 1P countdown and the 1P shop |
+| Hardened Lockdown at 1P hits its limit | no: 25 of 25 god-mode solo runs won it, median 19 s |
+| Lockdown AI at 1P runs long | no: median 36 s. It is now short; that belongs to the ladder targets (Q-262) |
+| "Not built yet" M3 table | built since: models and sound, Exchange, item rarity in data, 2P+ revives, `--force-branch`, stall detector (`StuckWatchdog`), difficulty ladder, Biomes 2 and 3, research |
+| No preview for weapons, combine or fusion | built (`World.UiPreview.cs`) |
 
-## Not built yet in M2 (don't report as bugs)
-From `interactions.md` Review note 2026-11-06 and the M2 issues; plan `test-plans/m2-build-craft.md`.
-- No before → after preview for weapons, combine or fusion (stat offers only).
-- Hybrid hand hits don't count at half for Neural 3; Hydra Gland ignores hybrids (Cryoflare flares get no extra shots).
-- Napalm Lance fallback isn't limited to the first enemy.
-- Cryoflare Beacon: mines still arming when a flare marks don't detonate; the mark has no active-target limit.
-- Rot Grinder drops a cloud per 60 f cooldown, not per revolution that hits.
-- Effect cooldowns are per weapon type: two copies of one weapon share them (Cryo-Lattice).
-- `give mutation` replaces a filled implant slot without the confirm (use level-up offers to see it).
+## Bots, not the game
+Hurt bots (under 40% HP) leave a Hold zone or nest and never go back, for up to 97 s on Hard. Solo Hold results look worse than a person's would.
+
+Still to re-check: Rot Grinder's cloud rate, two copies of a weapon sharing effect cooldowns, the vote tie animation and 5-card shop names at 3–4P.

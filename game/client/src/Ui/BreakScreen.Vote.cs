@@ -88,7 +88,7 @@ public sealed partial class BreakScreen
         bool allDecided = true;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!w.IsActive(p) || w.VoteOf(p) >= 0) continue;
+            if (!w.IsActive(p) || w.HasLeft(p) || w.VoteOf(p) >= 0) continue; // nobody waits for a player who left
             if (_board[p] == BoardState.Choosing)
             {
                 if (timedOut) _board[p] = BoardState.Later; // nothing is forced or lost: they get the last call
@@ -103,8 +103,8 @@ public sealed partial class BreakScreen
         MenuEdges e = _p[p].E;
         if (_time - _boardAt < BoardGuard && !LastCall(w)) return; // mashing through the banner can't vote
         IReadOnlyList<int> valid = w.ValidBranches(w.VoteSlot);
-        int dx = e.StepX;
-        if (dx != 0) _boardFocus[p] = Math.Clamp(_boardFocus[p] + dx, 0, valid.Count - 1); // no wrap
+        // No wrap. Every frame: a player leaving can take a branch off the board from under the bracket (BUG-0016).
+        _boardFocus[p] = Math.Clamp(_boardFocus[p] + e.StepX, 0, valid.Count - 1);
         bool solo = w.Setup.PlayerCount == 1;
         int vote = w.VoteOf(p);
         if (_boardReadyMode && solo)
