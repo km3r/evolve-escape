@@ -64,8 +64,7 @@ public partial class Main
         bool scripted = _screenshotPath != null || _menuKeys.Length > 0 || _fakePads > 0 || _selectKeys.Length > 0 || Array.IndexOf(args, "--bench") >= 0;
         bool enabled = Array.IndexOf(args, "--no-playtest-log") < 0 && (!scripted || Array.IndexOf(args, "--playtest-log") >= 0);
         string root = Arg(args, "--playtest-dir") ?? ContentPaths.UserDir("playtests");
-        string version = ProjectSettings.GetSetting("application/config/version", "dev").AsString();
-        _recorder = new PlaytestRecorder(root, version, _content.Fingerprint, enabled);
+        _recorder = new PlaytestRecorder(root, BuildInfo.Version, _content.Fingerprint, enabled);
         _prefsPath = PlaytestPrefs.PathFor(Arg(args, "--playtest-dir"));
         _prefs = scripted && Arg(args, "--playtest-dir") == null ? new PlaytestPrefs() : PlaytestPrefs.Load(_prefsPath); // agents never see the tester's knobs
         try

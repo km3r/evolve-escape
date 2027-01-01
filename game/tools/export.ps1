@@ -14,7 +14,8 @@ param(
     # Another folder under game/build (e.g. while the game is running from the default one and locks its files)
     [string]$Folder = "",
     [string]$Distro = "Ubuntu-24.04",
-    [switch]$RequireTemplates
+    [switch]$RequireTemplates,
+    [string]$Version = "" # default: from git (version.ps1)
 )
 $ErrorActionPreference = "Stop"
 $game = Split-Path $PSScriptRoot -Parent
@@ -26,13 +27,17 @@ $preset, $binary = if ($Platform -eq "Linux") { "Linux", "Evolve.x86_64" } else 
 if ($Platform -eq "Linux") {
     # Templates live in %APPDATA%\Godot\export_templates\<major.minor.patch.status>.mono (e.g. 4.7.2.stable.mono);
     # on Linux (CI) in ~/.local/share/godot/export_templates.
-    $version = ((& $Godot --version) -split "\.")[0..3] -join "."
-    $templates = Join-Path $(if ($IsLinux) { "$HOME/.local/share/godot" } else { "$env:APPDATA/Godot" }) "export_templates/$version.mono"
+    $engine = ((& $Godot --version) -split "\.")[0..3] -join "."
+    $templates = Join-Path $(if ($IsLinux) { "$HOME/.local/share/godot" } else { "$env:APPDATA/Godot" }) "export_templates/$engine.mono"
     if (-not (Test-Path (Join-Path $templates "linux_release.x86_64"))) {
         Write-Host "SKIPPED: no Linux export templates in $templates (install them from the Godot editor: Editor > Manage Export Templates)"
         exit $(if ($RequireTemplates) { 4 } else { 0 })
     }
 }
+
+# Stamped into the client (BuildInfo.cs). CI passes it in; here it comes from git.
+$env:EVOLVE_VERSION = if ($Version) { $Version } else { & (Join-Path $PSScriptRoot "version.ps1") }
+Write-Host "version: $env:EVOLVE_VERSION"
 
 dotnet build (Join-Path $client "Evolve.Client.csproj") -nologo -v q | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "client build failed" }
@@ -43,6 +48,7 @@ Get-ChildItem $out -Force | Remove-Item -Recurse -Force
 & $Godot --headless --path $client --import | Out-Null
 & $Godot --headless --path $client --export-release $preset (Join-Path $out $binary) 2>&1 |
     Select-String -Pattern "ERROR" | ForEach-Object { Write-Warning $_.Line }
+$env:EVOLVE_VERSION = $null # don't stamp later builds in the same shell
 if (-not (Test-Path (Join-Path $out $binary))) { throw "export failed" }
 
 Copy-Item (Join-Path $game "content") (Join-Path $out "content") -Recurse

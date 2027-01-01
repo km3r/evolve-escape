@@ -6,9 +6,9 @@ A couch co-op action roguelite for 1–4 players. You play escaped test subjects
 
 [Watch the trailer](marketing/trailer/evolve-trailer.mp4) (76 seconds, 720p, 9.4 MB).
 
-Built with Godot 4.7 and C# for PC and Steam Deck.
+Built with Godot 4.7 and C# for Windows and Linux PCs and the Steam Deck.
 
-**Status:** in development, and playable from start to finish: three biomes, six bosses, 13 characters, 24 weapons plus 24 fused ones, and up to four players on one screen. Balance, art and sound are still being worked on; the plan is in [docs/plan/next-phase-roadmap.md](docs/plan/next-phase-roadmap.md). Each push to `main` publishes Windows and Linux builds on the [Releases page](https://github.com/km3r/evolve-escape/releases/tag/latest).
+**Status:** in development, and playable from start to finish: three biomes, six bosses, 13 characters, 24 weapons plus 24 fused ones, and up to four players on one screen. Balance, art and sound are still being worked on; the plan is in [docs/plan/release-roadmap.md](docs/plan/release-roadmap.md). Windows and Linux builds are on the [Releases page](https://github.com/km3r/evolve-escape/releases): numbered releases, and a newer, less tested build for each push to `main`.
 
 ---
 

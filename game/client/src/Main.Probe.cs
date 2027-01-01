@@ -237,7 +237,7 @@ public partial class Main
             Topics = Evolve.Core.Menus.HelpBook.Build(Evolve.Core.Menus.HelpDoc.Load(MenuFile("help.json")), content),
             Playtest = Evolve.Core.Menus.PlaytestDoc.Load(MenuFile("playtest.json")),
             Unavailable = sc => sc.Unavailable(content),
-            BuildLine = "v0.0.0 · M4 · content 00000000",
+            BuildLine = "v0.0.0-beta.10+999.0000000 · content 00000000",
             Lab = new Ui.LabHost { Content = content, Profile = () => labProfile, Buy = id => LabRules.Purchase(content, labProfile, id, _ => true) },
             Codex = NewCodex(content, () => labProfile),
         };

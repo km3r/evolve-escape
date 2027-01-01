@@ -14,6 +14,11 @@
     <Optimize>true</Optimize>
   </PropertyGroup>
 
+  <!-- The build's version (game/tools/version.ps1), set by export.ps1; BuildInfo reads it. -->
+  <ItemGroup Condition="'$(EVOLVE_VERSION)' != ''">
+    <AssemblyMetadata Include="EvolveVersion" Value="$(EVOLVE_VERSION)" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Always build the sim optimized, even when Godot builds this project in Debug (spike lesson). -->
     <ProjectReference Include="..\sim\Evolve.Core\Evolve.Core.csproj" AdditionalProperties="Configuration=Release" />

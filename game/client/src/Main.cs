@@ -171,6 +171,7 @@ public partial class Main : Node3D
         foreach (string w in settingsBook.Warnings) GD.Print(w);
         GS.Use(settingsBook);
 
+        GD.Print($"Evolve Escape {BuildInfo.Version}"); // CI looks for this line
         if (Array.IndexOf(args, "--selftest") >= 0)
         {
             _stopped = true; // _Process runs only the frame checks (text fit, flash rules) after the synchronous part.
@@ -1095,13 +1096,12 @@ public partial class Main : Node3D
         if (_menu == null)
         {
             _cliScene = (_runId, _waveId, _arenaId, _consoleLines); // a playtest scenario replaces these, then restores them
-            string version = ProjectSettings.GetSetting("application/config/version", "dev").AsString();
             _menu = new Ui.MainMenu(this, _settings)
             {
                 Changed = OnSettingChanged,
                 LeftSettings = SaveSettings,
                 FitsScreen = FitsScreen,
-                BuildLine = $"v{version} · M4 · content {_content.Fingerprint[..Math.Min(8, _content.Fingerprint.Length)]}",
+                BuildLine = $"v{BuildInfo.Version} · content {_content.Fingerprint[..Math.Min(8, _content.Fingerprint.Length)]}",
                 Unavailable = s => s.Unavailable(_content),
                 PtKnobs = _tuningDoc.Expand(_content),
                 PtPrefs = _prefs,

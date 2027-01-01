@@ -3,8 +3,10 @@
 #            self-test runs here on pull requests only: elsewhere the build job runs it on the finished build.
 #   build    Windows and Linux builds, exported on Linux; the Linux one runs its self-test there
 #   windows  the Windows build runs its self-test on Windows
-#   release  main -> the "Latest build" prerelease (tag `latest`, replaced each time); a tag v* -> its own release.
+#   release  main -> its own prerelease (tag `build-<version>`; only the newest 20 of these are kept);
+#            a tag v0.2.0-beta.1 or v0.2.0 -> a beta or a full release, which CI never changes or deletes.
 #            Then it deletes the run's own copy of the builds, which counts against the account's storage.
+# The version comes from git tags (game/tools/version.ps1).
 # Each job is billed in whole minutes, so check a job's length before splitting it or adding to it.
 name: CI
 
@@ -20,8 +22,8 @@ on:
 permissions:
   contents: read
 
-concurrency: # a newer push replaces a run that hasn't finished
-  group: ci-${{ github.ref }}
+concurrency: # a newer push to a pull request replaces a run that hasn't finished; every push to main gets its build
+  group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -111,8 +113,23 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - *checkout
+      - uses: actions/checkout@v7
+        with: # the version counts commits since the last tag; file contents of old commits aren't needed
+          fetch-depth: 0
+          filter: blob:none
+      - name: Version
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          $version = ./game/tools/version.ps1 -Tag $env:TAG
+          Write-Host $version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "EVOLVE_VERSION=$version" >> $env:GITHUB_ENV
       - *lfs-list
       - *lfs-cache
       - *lfs-pull
@@ -123,10 +140,10 @@ jobs:
       - *godot
       - name: Export Windows
         shell: pwsh
-        run: ./game/tools/export.ps1 -Platform Windows -Folder windows
+        run: ./game/tools/export.ps1 -Platform Windows -Folder windows -Version $env:EVOLVE_VERSION
       - name: Export Linux
         shell: pwsh
-        run: ./game/tools/export.ps1 -Platform Linux -Folder linux -RequireTemplates -SkipSelfTest
+        run: ./game/tools/export.ps1 -Platform Linux -Folder linux -RequireTemplates -SkipSelfTest -Version $env:EVOLVE_VERSION
       - name: Zip both and run the Linux build's self-test
         shell: bash # with pipefail: a failing self-test fails the step
         run: |
@@ -142,6 +159,7 @@ jobs:
           ls -lh *.zip
           # An exception while drawing doesn't stop Godot, so the self-test can say PASS over it.
           ! grep -E "^ERROR: System\.|Unhandled exception" selftest.log
+          grep -F "Evolve Escape $EVOLVE_VERSION" selftest.log # the build knows its own version
       - uses: actions/upload-artifact@v7
         with:
           name: builds
@@ -184,6 +202,7 @@ jobs:
       - name: Publish
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           {
             echo "Commit ${GITHUB_SHA::7}: $(printf '%s' "$MESSAGE" | head -n 1)"
@@ -194,12 +213,23 @@ jobs:
             echo "All checks passed, and both builds passed their own self-test."
           } > notes.md
           if [[ $GITHUB_REF == refs/tags/* ]]; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evolve Escape $GITHUB_REF_NAME" --notes-file notes.md *.zip
-          else
-            # One rolling release: moving its tag means making it again.
-            gh release delete latest --cleanup-tag --yes 2>/dev/null || true
-            gh release create latest --target "$GITHUB_SHA" --prerelease --title "Latest build ($(date -u +%F), ${GITHUB_SHA::7})" --notes-file notes.md *.zip
+            # v0.2.0-beta.1 is a prerelease, v0.2.0 is the one GitHub calls "Latest".
+            if [[ $VERSION == *-* ]]; then kind=(--prerelease --latest=false); else kind=(--latest); fi
+            gh release create "$GITHUB_REF_NAME" --verify-tag "${kind[@]}" --title "Evolve Escape v$VERSION" --notes-file notes.md *.zip
+            exit 0
           fi
+          # A tagged commit gets its release from the tag's own run.
+          if [[ $VERSION != *+* ]]; then echo "$VERSION is a release: nothing to publish from main"; exit 0; fi
+          tag="build-${VERSION//+/-}"
+          if gh release view "$tag" > /dev/null 2>&1; then # the same commit, run again
+            gh release upload "$tag" --clobber *.zip
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false --title "Build $VERSION" --notes-file notes.md *.zip
+          fi
+          # Keep the newest 20 builds of main. Only build-* tags: releases and betas stay for good.
+          gh release list --limit 200 --json tagName,publishedAt \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.publishedAt) | reverse | .[20:][].tagName' |
+            while read -r old; do gh release delete "$old" --cleanup-tag --yes || true; done
       - name: Delete this run's copy of the builds
         run: |
           gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "builds") | .id' |

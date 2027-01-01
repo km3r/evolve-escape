@@ -21,7 +21,11 @@ The plans are in `docs/plan/`. The architecture is in ADR-0002 (engine-free sim 
 
 ## Builds on GitHub
 
-Every push to `main` that changes the game runs `.github/workflows/ci.yml`: the same checks as `check.ps1` on Linux, then a Windows and a Linux build that each pass their own self-test. They replace the **Latest build** on the repo's Releases page (`Evolve-windows.zip`, `Evolve-linux.zip`). A tag `v…` makes a release that stays. Pull requests run the checks only. Changes to docs or art sources alone don't start it. To move to another Godot version, change `GODOT` and its two checksums at the top of the workflow.
+Every push to `main` that changes the game runs `.github/workflows/ci.yml`: the same checks as `check.ps1` on Linux, then a Windows and a Linux build that each pass their own self-test. They go on the repo's Releases page as a pre-release, `Build 0.1.1+57.ab12cd3` (57 commits after 0.1.1); the newest 20 are kept.
+
+**To publish a version:** set `config/version` in `client/project.godot` (0.2.0), commit, tag that commit `v0.2.0-beta.1` or `v0.2.0`, and push the tag. CI makes a beta or a full release that is never deleted, and stops if the two numbers differ. `tools/version.ps1` prints the version of the current checkout.
+
+Pull requests run the checks only. Changes to docs or art sources alone don't start it. To move to another Godot version, change `GODOT` and its two checksums at the top of the workflow.
 
 ## Commands (PowerShell, from the repo root)
 ```
