@@ -8,10 +8,10 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 
 > Title: **Evolve Escape** (Q-245). Code, folders, executables and the save folder keep the short name `Evolve`.
 
-**Current phase: full run playable.** All three biomes play from start to finish on the Easy to Ascension 5 ladder. The plan is `docs/plan/next-phase-roadmap.md`; the game is in `game/`.
+**Current phase: full run playable.** All three biomes play from start to finish on the Easy to Ascension 5 ladder. The current version is **0.1.1**; the plan to 1.0 is `docs/plan/release-roadmap.md` (next phase: 0.2 Rounded set). The game is in `game/`.
 
 ### Decided so far (details in `docs/open-questions.md`)
-- **Platforms:** PC/Steam + Steam Deck (consoles maybe later). **Players:** 1–4 local, one shared screen.
+- **Platforms:** Windows and Linux PCs and handhelds (Steam Deck included), free on itch.io and GitHub, no Steam release (Q-247; consoles maybe later). **Players:** 1–4 local, one shared screen.
 - **Setting:** sci-fi lab escape: escaped test subjects; mutations are serums and implants. **Story:** light. **Ambition:** passion / learning project.
 - **Look:** low-poly 3D, top-down camera. **Language:** C#.
 - **Engine:** Godot 4.7.x .NET with C# (ADR-0001). Game rules live in an engine-independent C# sim core (ADR-0002).
@@ -19,10 +19,11 @@ A local co-op action roguelite in the spirit of Brotato: short arena waves, a sh
 - **Progression:** levels alternate stat pick / mutation pick (~10 mutations per run). Mutations are serums (unlimited) or implants (4 body slots, passive, visible as strain kit pieces); **strains** (mutation families) with 2/3 set bonuses; some trade-offs. Fusion: specific recipe pairs (2–3 partners per weapon, tier 2+, fee) → Evolved top-tier weapon, never re-fused; recipes hinted.
 - **Co-op:** medium depth (proximity, support, cross-player element combos, trading). Per-player currency; XP to everyone, with XP and currency per kill scaled by player count; shared pickups. Player count locked at run start. 0 HP = out; revive mid-wave by standing on the marker, spending a run-wide team revive charge (1/2/3/4; solo = automatic second wind), else spectate until wave end; everyone out = run over.
 - **Run:** ~35 min, 3 biomes × 6 waves with mixed objectives, 2 choice points per biome (vote), a mini-boss and a biome boss. Shop after every wave; trading only at the Exchange branch (taxed).
-- **Combat:** LT dash · RT focus/fire · LB interact · RB reserved; universal dash (short, with i-frames); mouse aims only while fire is held; hard camera wall at max zoom; medium enemy bullet density; 4 base weapon slots; ~30 base weapons at launch in four families; 4 elements with reactions (two on one weapon only via fusion); friendly fire off.
-- **Characters:** ~20 at launch; stat modifiers + rules, team roles; ~15+ stats; unlocks by challenges and between-runs currency; no permanent power.
-- **Difficulty:** one ladder, Easy/Normal/Hard (1/2/3 biomes; weapons, items and stats only), then Ascension 1–5 (serums, implants, fusion, then threats); beating a step opens the next (Q-230); one team difficulty. Endless mode later.
-- **Online:** Remote Play Together at launch; code built so netcode can be added later.
+- **Combat:** LT dash · RT focus/fire · LB interact · RB reserved; universal dash (short, with i-frames); mouse aims only while fire is held; hard camera wall at max zoom; medium enemy bullet density; 4 base weapon slots; ~28 base weapons and ~28 fusions at 1.0 (Q-249) in four families; 4 elements with reactions (two on one weapon only via fusion); friendly fire off.
+- **Characters:** ~15 at 1.0; stat modifiers + rules, team roles; ~15+ stats; unlocks by challenges and between-runs currency; no permanent power.
+- **Difficulty:** one ladder, Easy/Normal/Hard (1/2/3 biomes; weapons, items and stats only), then Ascension 1–5 (serums, implants, fusion, then threats); beating a step opens the next (Q-230); one team difficulty. Endless in 1.0, by playing on after a win (Q-257).
+- **Online:** a netcode test in phase 0.3, then the user decides (Q-256).
+- **Versions:** from git tags (`game/tools/version.ps1`, Q-254). Every push to `main` publishes a build; `v0.2.0-beta.1` and `v0.2.0` tags make betas and releases.
 
 ---
 

@@ -1,6 +1,6 @@
 # Glossary
 
-Owner: game-director · Last updated: 2026-11-20
+Owner: game-director · Last updated: 2027-01-01
 
 Use these terms in every doc. If a term is missing, add it here instead of inventing a synonym.
 
@@ -82,6 +82,9 @@ Use these terms in every doc. If a term is missing, add it here instead of inven
 | Boss pattern | A boss's phases and weighted attacks written as data (telegraph shape, wind-up, verbs) (ADR-0004) | boss script |
 | Enemy variant | A biome re-skin of an existing enemy (a palette row plus one kitbash part), with the same behaviour; it doesn't count as a new enemy | new enemy, biome enemy |
 | Anchor / volume asset | Art review tiers (Q-164): an *anchor* (the first asset of a class per biome, every character, every boss) gets a full review round; *volume* assets are reviewed on contact sheets and accepted by exception | — |
-| N0–N6 | Next-phase milestones (`plan/next-phase-roadmap.md`). M0–M6 are first-playable milestones; B0–B5 are M6 art batches | "B1 Biome 2" (content batches in planning notes; say N3) |
+| 0.2–1.0 | Release phases, named after the version they ship (`plan/release-roadmap.md`) | N7, "beta phase" for anything but 0.9 |
+| Verdict | The roster review's result for one piece of content: keep, fix, replace or cut | rating (that is the user's feel score) |
+| Broken build | A build far stronger than its step needs; the exact bar is in `plan/release-roadmap.md` §4 | overpowered item |
+| N0–N6 | Finished or replaced milestones (`plan/next-phase-roadmap.md`). M0–M6 are first-playable milestones; B0–B5 are M6 art batches | "B1 Biome 2" (content batches in planning notes; say N3) |
 | eDPS | Effective damage per second after accuracy and uptime | |
 | TTK | Time to kill | |

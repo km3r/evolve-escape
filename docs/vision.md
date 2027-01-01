@@ -1,6 +1,6 @@
 # Vision
 
-Status: Draft · Owner: game-director · Last updated: 2026-11-03
+Status: Draft · Owner: game-director · Last updated: 2027-01-01
 
 ## Pitch
 A couch co-op arena roguelite for 1–4 players. **You're escaped test subjects fighting out of a research facility**, injecting stolen serums and bolting on implants as you go. You survive short, frantic waves, then spend what you earned building a character that's half stats and half skill: some weapons fire on their own, and others you aim yourself with the right stick. Each run moves through arenas that fight back and ends at bosses that need the whole team.
@@ -29,7 +29,7 @@ Note: Brotato already has local co-op (added in 2024), so co-op alone is **not**
 5. **Easy to start, quick to restart.** Pick up a controller and join in seconds. Runs are short, and losing feels like "again!".
 
 ## Non-goals (proposed)
-- Online netcode at launch: use Steam Remote Play Together instead. The code is still built so netcode can be added later (Q-010, ADR-0002).
+- ~~Online netcode at launch~~ Open: a netcode test in 0.3 decides whether online play is in 1.0 (Q-256). No Steam Remote Play Together, because there is no Steam release.
 - PvP.
 - Narrative-heavy campaigns.
 - Large procedural level generation: arenas are hand-made, and variety comes from wave and modifier combinations.
@@ -42,17 +42,17 @@ Friends and couples who play couch co-op, fans of Brotato and Vampire Survivors 
 Sci-fi lab escape. Three biomes from the cells to the core (Containment, Overgrown Labs, Core: placeholder names). Enemies are security forces and failed experiments; weapons are stolen guns, lab tools, bio-weapons and tech. Tone: action with dark humor. **Story is light** (Q-041): intro text, character bios, environmental storytelling (logs, posters, signage) and boss intros; no cutscenes.
 
 ## Ambition (decided 2026-11-03)
-A **passion / learning project**: make the game we want to play; a release maybe later. Scope can grow, but the build order should still deliver a playable core early.
+A **passion / learning project**: make the game we want to play. It gets a **free full release on itch.io and GitHub** after an open beta (Q-247). Scope can grow, but the build order should still deliver a playable core early.
 
 ## Platforms and look (decided 2026-11-03)
-- PC (Steam) + Steam Deck; consoles maybe later (Q-002).
+- Windows and Linux PCs and handhelds (Steam Deck included), free on itch.io and GitHub (Q-247). Consoles maybe later (Q-002).
 - 1–4 local players on one shared screen; the player count is locked at run start (Q-003, Q-053).
 - Low-poly 3D with a top-down camera (Q-004).
 - Runs of about 35 minutes: 3 biomes of 6 waves, each with a mini-boss and a biome boss (Q-009, Q-050).
-- Extra modes later: **Endless** (keep going after the final boss).
+- **Endless** in 1.0: keep going after the final boss (Q-257).
 
 ## Production note (decided 2026-11-03)
-Assets are **mostly AI-generated** (Q-058), held together by a style guide, with a license/provenance ledger and Steam AI-content disclosure if released. Art scope: one implant kit piece per strain per body slot (~32) and unique Evolved weapon models (~35–45) (Q-057).
+Assets are **mostly AI-generated** (Q-058), held together by a style guide, with a license/provenance ledger and an AI-content disclosure on the itch page. Art scope: one implant kit piece per strain per body slot (~32) and unique Evolved weapon models (~35–45) (Q-057).
 
 ## Review notes
 

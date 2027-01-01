@@ -1,6 +1,6 @@
 # Next phase roadmap: from the Biome 1 slice to 1.0
 
-Status: Proposed · Owner: game-director · Last updated: 2026-11-21
+Status: Superseded by [`release-roadmap.md`](release-roadmap.md) (2027-01-01) · Owner: game-director · Last updated: 2026-11-21
 
 Inputs: next-phase notes from tech-architect, art-director, ui-ux-designer, systems-designer and balance-analyst (2026-11-20, summarized here), [ADR-0004](../decisions/0004-encounter-features-and-boss-patterns.md), [ADR-0005](../decisions/0005-binary-asset-storage.md), and the M1–M5 and 2026-11-17 debriefs. Decisions: Q-160–Q-173 in [`open-questions.md`](../open-questions.md).
 
