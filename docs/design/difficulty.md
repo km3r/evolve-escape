@@ -418,3 +418,22 @@ Built with Q-112 (a) and Q-113 (a). Normal reproduces the golden hash and the 50
 ### 2027-01-01 main session (0.2 Issue 4, `docs/balance/2027-01-01-smarter-bots.md`)
 - The measured column of "The ladder" used bots that left most of their money unspent. With bots that shop, Easy to A5 alone are 76 / 75 / 95 / 92 / 86 / 88 / 83 / 70%, and teams win more than one player. Nothing was retuned: Q-261.
 - "Bot profiles" above describes the `-v1` bots. The new ones add look-ahead, a dash, knowledge of the new enemies, attention, and the `sensible` shopper (`BotProfile.cs`). "The shop isn't the gap" turned out wrong.
+
+### 2027-01-01 main session: new targets for the ladder (**Proposed**, Q-262)
+The old targets gave each step a different player, so Hard (good player, 55%) looked easier than Normal (average, 33%). Proposed: three players, every step, and each column falls. Same targets for 1 to 4 players.
+
+| Step | New | Average | Good | Average, now | Good, now |
+|---|---|---|---|---|---|
+| Easy | 60% | 90% | ~100% | 100 | 100 |
+| Normal | 30% | 65% | 90% | 75 | 99 |
+| Hard | 10% | 45% | 80% | 36 | 95 |
+| Ascension 1 | - | 40% | 75% | 30 | 92 |
+| Ascension 2 | - | 35% | 70% | 27 | 86 |
+| Ascension 3 | - | 30% | 65% | 19 | 88 |
+| Ascension 4 | - | 20% | 50% | 20 | 83 |
+| Ascension 5 | - | 10% | 35% | 15 | 70 |
+
+- **What it means for an average player:** beats Normal in one or two tries, Hard in two or three, Ascension 5 in about ten. Ascension 1 to 3 fall slowly because each also hands out a new tool; 4 and 5 only add threats.
+- **The average column is already close. The good one is far off.** So the retune should slow down strong builds, not make every enemy tougher: that would push average players under their targets.
+- **Second target, how far runs get** (average player): on Normal 80% beat biome 1 and 65% the run; on Hard 75, 60 and 45%. Today 83 to 97% of the losses of new and average players fall in biome 1, and whoever beats the Lockdown AI nearly always wins Normal.
+- "Now" is one player, bots, 2027-01-01. The levels are estimates until Issue 8.
