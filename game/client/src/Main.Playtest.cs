@@ -45,6 +45,8 @@ public partial class Main
     private readonly KeyEdgesLite _ptKeys = new();
     private readonly bool[] _viewPrev = new bool[SimConstants.MaxPlayers];
     private int _pulseWave = -1, _ptWaveSeen = -1;
+    /// <summary>Review scenarios: the station being played, and the one whose wave just ended (−1 = none).</summary>
+    private int _station, _stationEnded = -1;
     private bool _noteFromPause, _questionsAsked;
     /// <summary>An overlay just closed: the keyboard stays suppressed until its closing key (Enter, Esc …) is up, so the
     /// menu, select or pause underneath never reads it as a fresh press.</summary>
@@ -120,6 +122,7 @@ public partial class Main
         World? w = _session?.World;
         bool playing = _mode == Mode.Playing && _session != null;
         bool typing = _console.IsOpen;
+        if (playing && _stationEnded >= 0) NextStation();
         if (_note.Visible) _note.Update(delta);
         else if (_survey.Visible) _survey.Update(delta);
         else if (_tune.Visible) _tune.Update(delta, _input.Devices);
@@ -223,6 +226,7 @@ public partial class Main
     {
         int wave = _pulseWave;
         _pulseWave = -1;
+        if (_scenario is { Stations.Length: > 0 }) { AskRatings(wave, _ => { }); return; } // a review scenario asks for its own ratings
         bool on = _prefs.Pulse == PlaytestPrefs.PulseAlways || _prefs.Pulse == PlaytestPrefs.PulseScenarios && _scenario != null;
         if (!on || !_recorder.Recording || _ptDoc.Pulse.Length == 0 || !SurveyPlayers().Any()) return;
         string id = w.WaveIdAt(wave);
@@ -237,6 +241,14 @@ public partial class Main
     /// <summary>Results opened: the run is saved; a scenario's questions are asked once.</summary>
     private void PlaytestRunEnded()
     {
+        // The last station is rated before the run's file closes: the ratings belong to this run.
+        bool review = _scenario is { Stations.Length: > 0 } && !_questionsAsked && _recorder.Recording;
+        if (review && AskRatings(_station, _ => EndAndAsk())) return;
+        EndAndAsk();
+    }
+
+    private void EndAndAsk()
+    {
         _recorder.EndRun(_session?.World.RunOutcome.ToString().ToLowerInvariant() ?? "ended");
         if (_questionsAsked || _scenario is not { Questions.Length: > 0 } s || !_recorder.Enabled) return;
         _questionsAsked = true;
@@ -249,6 +261,66 @@ public partial class Main
         });
     }
 
+    // ---------------------------------------------------------------- review scenarios (0.2 Issue 11)
+
+    /// <summary>A station's wave ended: everyone gets the next station's build at once, so the break already shows it.</summary>
+    private void NextStation()
+    {
+        int next = _stationEnded + 1;
+        _stationEnded = -1;
+        if (_scenario is not { } s || next >= s.Stations.Length || _session!.World.Run is not { Phase: RunPhase.Break }) return;
+        _station = next;
+        foreach (string line in s.Stations[next].Lines())
+            if (RunConsole(line) is { Ok: false } r)
+            {
+                GD.PrintErr($"review scenario {s.Id}, station {next + 1}: '{line}' failed: {r.Output.Split('\n')[0]}");
+                PtToast($"Station {next + 1}: '{line}' failed", 5);
+                return;
+            }
+    }
+
+    private void StationToast()
+    {
+        if (_scenario is { Stations.Length: > 0 } s)
+            PtToast($"{_station + 1} of {s.Stations.Length}: {s.Stations[_station].TitleFor(_content)}", 4);
+    }
+
+    /// <summary>
+    /// The feel ratings of one station, each player on their own device. Every rating is logged with the build, the
+    /// content and the piece's own fingerprint, so the review page knows what it was given for. False = nothing to ask.
+    /// </summary>
+    private bool AskRatings(int station, Action<bool> done)
+    {
+        if (_scenario is not { } s || _session is not { } run || !_recorder.Recording) return false;
+        string[] cast = [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(p => run.World.Character(p)?.Id ?? "")];
+        SurveyQuestionDef[] questions = s.RatingQuestions(station, _content, cast);
+        if (questions.Length == 0 || !SurveyPlayers().Any()) return false;
+        PlaytestEntry here = _recorder.Here("rate", -1);
+        _survey.Open("HOW DID IT FEEL?   1 bad · 5 great · ? couldn't tell", questions, SurveyPlayers(), answers =>
+        {
+            foreach (var (slot, given) in answers)
+            {
+                // Only the player who plays the character rates it.
+                Dictionary<string, string> a = given.Where(x => !x.Key.StartsWith("character/", StringComparison.Ordinal) || x.Key == cast[slot]).ToDictionary(x => x.Key, x => x.Value);
+                if (a.Count == 0) continue;
+                var about = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["build"] = BuildInfo.Version,
+                    ["content"] = _content.Fingerprint,
+                    ["scenario"] = s.Id,
+                    ["character"] = cast[slot],
+                };
+                if (_runPatches.Count > 0 || run.World.Tuning.Keys.Any(k => !s.Tunes(k))) about["tuned"] = "yes"; // not the numbers the files have
+                foreach (string id in a.Keys)
+                    if (PieceFingerprint.Of(ContentPaths.ContentRoot(), id) is string print) about["piece:" + id] = print;
+                _recorder.Log(here with { Slot = slot, Answers = a, Context = about });
+            }
+            if (answers.Count > 0) PtToast("Ratings saved");
+            done(answers.Count > 0);
+        });
+        return true;
+    }
+
     // ---------------------------------------------------------------- hooks from the main loop
 
     private void PlaytestAfterStep(World w)
@@ -257,8 +329,12 @@ public partial class Main
         if (_ownStats != null && ReferenceEquals(_ownStats.World, w)) _ownStats.Observe();
         // The pulse follows a wave → break change (however the wave ended); not after the last wave: results ask instead.
         if (w.Run is not RunView r) return;
-        if (r.Phase == RunPhase.Wave) _ptWaveSeen = r.WaveIndex;
-        else if (r.Phase == RunPhase.Break && _ptWaveSeen >= 0) { _pulseWave = _ptWaveSeen; _ptWaveSeen = -1; }
+        if (r.Phase == RunPhase.Wave)
+        {
+            if (_ptWaveSeen != r.WaveIndex) StationToast();
+            _ptWaveSeen = r.WaveIndex;
+        }
+        else if (r.Phase == RunPhase.Break && _ptWaveSeen >= 0) { _pulseWave = _stationEnded = _ptWaveSeen; _ptWaveSeen = -1; }
         else if (r.Phase is RunPhase.Won or RunPhase.Lost) _ptWaveSeen = -1;
     }
 
@@ -272,7 +348,8 @@ public partial class Main
     /// <summary>Right after a run's session was made and its setup lines ran.</summary>
     private void BeginPlaytestRun()
     {
-        _pulseWave = _ptWaveSeen = -1;
+        _pulseWave = _ptWaveSeen = _stationEnded = -1;
+        _station = 0;
         _questionsAsked = false;
         Ui.Ui.Content = _session!.World.Content; // shop and details show the tuned numbers
         _ownStats = _mode == Mode.Demo ? new RunTelemetry(_session.World) : null;

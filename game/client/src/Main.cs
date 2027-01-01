@@ -838,7 +838,7 @@ public partial class Main : Node3D
         if (_select == null)
         {
             _input.ManualJoin = true;
-            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile, OpenSteps) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips };
+            _select = new Ui.SelectScreen(this, _content, _input.Router, SelectProfile, OpenSteps) { Seen = id => MarkSeen([id]), TipsOn = TipsOn, SetTips = SetTips, StartOn = _scenario?.Launch.Character };
             if (_scenario?.Launch.Difficulty is string sd) _select.State.SetDifficulty(sd); // a scenario presets it
             else if ((_difficulty ?? FirstStep) is string step) _select.State.SetDifficulty(step); // the last used (§20.2), else the highest open step
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--fake-keyboard") >= 0) _select.Join(Evolve.Core.Input.DeviceId.KeyboardMouse);
@@ -963,7 +963,7 @@ public partial class Main : Node3D
         {
             int slot = _select.Join(devices[i]);
             if (slot < 0 || i >= last.Length) continue;
-            for (int k = 0; k < _select.State.Entries && _select.State.Shown(slot)?.Id != last[i]; k++) _select.State.Move(slot, +1);
+            _select.ShowCharacter(slot, last[i]);
             if (i < starts.Length && starts[i].Length > 0) _select.State.SetStart(slot, starts[i]);
         }
     }
@@ -1199,7 +1199,7 @@ public partial class Main : Node3D
         _runId = s.Launch.Run;
         _waveId = s.Launch.Wave;
         _arenaId = s.Launch.Arena;
-        _consoleLines = s.Launch.Console;
+        _consoleLines = s.StartLines;
         PlaytestScenarioStart(s); // tuning, and a blind A/B variant (adds its console lines)
         GD.Print($"playtest scenario: {s.Id}");
     }

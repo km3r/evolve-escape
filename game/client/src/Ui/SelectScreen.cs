@@ -83,6 +83,15 @@ public sealed class SelectScreen
     /// <summary>A line under the title, e.g. "SCENARIO · Warden Unit" for a scenario (ui-ux §18.10).</summary>
     public string? Banner { get; set; }
 
+    /// <summary>The character every joining player starts on (a review scenario's); they can still pick another.</summary>
+    public string? StartOn { get; set; }
+
+    /// <summary>Move a joined player's cursor to a character.</summary>
+    public void ShowCharacter(int slot, string id)
+    {
+        for (int k = 0; k < _state.Entries && _state.Shown(slot)?.Id != id; k++) _state.Move(slot, +1);
+    }
+
     /// <summary>Keyboard suppressed (debug console open): the keyboard player's keys don't count (R19).</summary>
     public bool KeyboardSuppressed { get; set; }
 
@@ -102,6 +111,7 @@ public sealed class SelectScreen
         _devices[slot] = device;
         _edges[slot].Reset(); // the press that joined doesn't also ready (§6.6)
         _modal[slot] = Sheet.None;
+        if (StartOn != null) ShowCharacter(slot, StartOn);
         Toast($"P{slot + 1} joined");
         return slot;
     }

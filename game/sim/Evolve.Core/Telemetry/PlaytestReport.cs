@@ -21,7 +21,7 @@ public static class PlaytestReport
     public sealed record Session(string Dir, PlaytestSessionInfo Info, List<PlaytestEntry> Log, Dictionary<int, TelemetryReport> Runs)
     {
         public IEnumerable<PlaytestEntry> Feedback => Log.Where(e => e.Kind is "note" or "mark");
-        public IEnumerable<PlaytestEntry> Surveys => Log.Where(e => e.Kind is "pulse" or "answer");
+        public IEnumerable<PlaytestEntry> Surveys => Log.Where(e => e.Kind is "pulse" or "answer" or "rate");
     }
 
     public static Session Read(string dir)

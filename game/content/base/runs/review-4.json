@@ -1,0 +1,13 @@
+{
+  "id": "run/review-4",
+  "display": "Review bench",
+  "notes": "Testing only: 4 equal waves for a review scenario with 4 stations (presentation/playtest-review.json). Full heal in each break, no starting picks: a station gives the build.",
+  "waves": [
+    "wave/review-bench",
+    "wave/review-bench",
+    "wave/review-bench",
+    "wave/review-bench"
+  ],
+  "arena": "arena/cellblock-a",
+  "waveEndHealFraction": 1
+}

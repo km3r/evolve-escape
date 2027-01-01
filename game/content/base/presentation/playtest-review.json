@@ -1,0 +1,3089 @@
+{
+  "notes": "Review scenarios (0.2 Issue 11): every weapon, fusion, item, serum, implant and character, and each play style, in a scenario of at most 5 minutes. One station a wave (run/review-3, run/review-4); `give` is handed out and rated, `with` only handed out, `rate` only rated. Ratings go to the session log and from there to the review page (tools/content-review). A new piece needs a station here (ReviewScenarioTests). Owner: qa-lead.",
+  "groups": [
+    {
+      "id": "weapons",
+      "title": "Weapons"
+    },
+    {
+      "id": "fusions",
+      "title": "Fusions"
+    },
+    {
+      "id": "items",
+      "title": "Items"
+    },
+    {
+      "id": "strains",
+      "title": "Serums and implants"
+    },
+    {
+      "id": "characters",
+      "title": "Characters"
+    },
+    {
+      "id": "styles",
+      "title": "Play styles"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "playtest/review-weapons-auto-guns",
+      "title": "Guns that aim themselves",
+      "group": "weapons",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four weapons, one wave each, alone in your hands. Rate each when its wave ends.",
+      "try": [
+        "Just move: these pick their own targets",
+        "Shotgun: let them come close. Needle Gun: line them up"
+      ],
+      "watch": [
+        "Could you tell them apart with your eyes half closed?",
+        "Which one would you buy at 15 coins?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/auto-shotgun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/needle-gun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/tesla-coil"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-weapons-hand-shots",
+      "title": "Hand-aimed shots",
+      "group": "weapons",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four weapons, one wave each, alone in your hands. Rate each when its wave ends.",
+      "try": [
+        "Aim with the right stick: each hand shot does more than the plain one",
+        "Let go of the stick for ten seconds to feel the plain shot",
+        "Flare Pistol: aimed hits mark, and marked targets take 20% more"
+      ],
+      "watch": [
+        "Does aiming pay for the attention it costs?",
+        "Railgun and Revolver: two weapons, or one?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/railgun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/revolver"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/flare-pistol"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/cryo-grenade"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-weapons-sprays",
+      "title": "Sprays and clouds",
+      "group": "weapons",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four weapons, one wave each, alone in your hands. Rate each when its wave ends.",
+      "try": [
+        "Sprayer and Incinerator: hold the stream on a pack",
+        "Spore Pod and Fumigator: lead the pack through the gas"
+      ],
+      "watch": [
+        "Can you see where the gas is?",
+        "Acid Sprayer and Incinerator: does the element change how you play?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/acid-sprayer"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/incinerator"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/spore-pod"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/fumigator"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-weapons-auto-melee",
+      "title": "Close-up, by themselves",
+      "group": "weapons",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four weapons, one wave each, alone in your hands. Rate each when its wave ends.",
+      "try": [
+        "Stand in the crowd: each gives 2 armor and heals a little",
+        "Riot Shield: watch what it does to a pack that surrounds you"
+      ],
+      "watch": [
+        "Do you feel the danger, or just stand there?",
+        "Which one made you move differently?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/bone-saw"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/riot-shield"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/cattle-prod"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/plasma-cutter"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-weapons-swings",
+      "title": "Swings and pulls",
+      "group": "weapons",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four weapons, one wave each, alone in your hands. Rate each when its wave ends.",
+      "try": [
+        "Sledge and Eel Lash: turn, then swing into the thick of it",
+        "Harpoon pulls a line to you; Gravity Gun balls a pack up"
+      ],
+      "watch": [
+        "Does a hit feel heavy?",
+        "Are the pulls useful with nothing else in your hands?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/sledge"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/frost-harpoon"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/eel-lash"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/gravity-gun"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-weapons-helpers",
+      "title": "Helpers",
+      "group": "weapons",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four weapons, one wave each, alone in your hands. Rate each when its wave ends.",
+      "try": [
+        "Walk away from the Turret and see when it follows",
+        "Lure a pack over the mines"
+      ],
+      "watch": [
+        "Tech is meant to help other weapons. Would you give one of these a slot?",
+        "Did you notice what they killed?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/attack-drone"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/auto-turret"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/cryo-mine-layer"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "weapon/leech-swarm"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-fusions-lines",
+      "title": "Beams and heavy shots",
+      "group": "fusions",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four fusions, one wave each, against tougher enemies. Rate each when its wave ends.",
+      "try": [
+        "Aim by hand: Stormshot and Whaler then jump to 3 more",
+        "Coilgun also zaps by itself"
+      ],
+      "watch": [
+        "Is it clearly better than the two weapons it came from?",
+        "Can you tell Sunlance from Coilgun in a fight?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 2.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/sunlance"
+          ]
+        },
+        {
+          "give": [
+            "weapon/stormshot"
+          ]
+        },
+        {
+          "give": [
+            "weapon/coilgun"
+          ]
+        },
+        {
+          "give": [
+            "weapon/whaler"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-fusions-lobs",
+      "title": "Orbs, bombs and beacons",
+      "group": "fusions",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four fusions, one wave each, against tougher enemies. Rate each when its wave ends.",
+      "try": [
+        "Throw by hand at the middle of a pack",
+        "Beacon: shoot a target next to your own mines"
+      ],
+      "watch": [
+        "Storm Well and Vacuum both pull: do you need both?",
+        "Is it clear what the hand shot adds?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 2.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/permafrost-mortar"
+          ]
+        },
+        {
+          "give": [
+            "weapon/storm-well"
+          ]
+        },
+        {
+          "give": [
+            "weapon/vacuum"
+          ]
+        },
+        {
+          "give": [
+            "weapon/cryoflare-beacon"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-fusions-fire",
+      "title": "Fire",
+      "group": "fusions",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four fusions, one wave each, against tougher enemies. Rate each when its wave ends.",
+      "try": [
+        "Napalm Lance: stay on one target and watch acid and fire mix",
+        "Backdraft: run in a circle; the gas behind you blows up"
+      ],
+      "watch": [
+        "Which one is the best fire?",
+        "Backdraft: do you see it go off, or only the numbers?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 2.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/napalm-lance"
+          ]
+        },
+        {
+          "give": [
+            "weapon/dragons-breath"
+          ]
+        },
+        {
+          "give": [
+            "weapon/backdraft"
+          ]
+        },
+        {
+          "give": [
+            "weapon/slag-hammer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-fusions-blades",
+      "title": "Blades and shields",
+      "group": "fusions",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four fusions, one wave each, against tougher enemies. Rate each when its wave ends.",
+      "try": [
+        "Stand in the middle of it",
+        "Siege Ram: swing by hand for the shockwave"
+      ],
+      "watch": [
+        "Arc Saw and Rot Grinder: two weapons, or one?",
+        "Does standing close feel right now?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 2.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/arc-saw"
+          ]
+        },
+        {
+          "give": [
+            "weapon/rot-grinder"
+          ]
+        },
+        {
+          "give": [
+            "weapon/breacher"
+          ]
+        },
+        {
+          "give": [
+            "weapon/siege-ram"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-fusions-mixed",
+      "title": "Batons, traps and needles",
+      "group": "fusions",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four fusions, one wave each, against tougher enemies. Rate each when its wave ends.",
+      "try": [
+        "Shatter Baton and Trapline: aim, then let go, and feel the difference",
+        "Parasite: watch what its kills hatch"
+      ],
+      "watch": [
+        "Parasite and Viper: which needle gun would you build?",
+        "Does Trapline's pull meet its mines?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 2.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/shatter-baton"
+          ]
+        },
+        {
+          "give": [
+            "weapon/trapline"
+          ]
+        },
+        {
+          "give": [
+            "weapon/parasite"
+          ]
+        },
+        {
+          "give": [
+            "weapon/viper"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-fusions-helpers",
+      "title": "Drones, nests and towers",
+      "group": "fusions",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Four fusions, one wave each, against tougher enemies. Rate each when its wave ends.",
+      "try": [
+        "Keep moving and let them work",
+        "Leech Nest and Tesla Tower: fight next to them"
+      ],
+      "watch": [
+        "Is it worth two weapons' slots?",
+        "Do you see what it does for you?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 2.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "weapon/gunship-drone"
+          ]
+        },
+        {
+          "give": [
+            "weapon/crop-duster"
+          ]
+        },
+        {
+          "give": [
+            "weapon/leech-nest"
+          ]
+        },
+        {
+          "give": [
+            "weapon/tesla-tower"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-items-aim",
+      "title": "Items: aiming and crits",
+      "group": "items",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Up to three items a wave, with weapons that suit them. Rate each item: \"?\" means you couldn't tell it was there.",
+      "try": [
+        "Hold the stick on a target: Firing Solution builds up with every hit",
+        "Waves 2 and 3: watch the big numbers",
+        "Wave 4: hand hits feed Relay Sight; letting go feeds Autopilot"
+      ],
+      "watch": [
+        "Which one would you buy twice?",
+        "Do Autopilot and Relay Sight fight each other?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "item/trigger-grip",
+            "item/firing-solution",
+            "item/targeting-chip"
+          ],
+          "with": [
+            "weapon/revolver",
+            "weapon/railgun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/scope-shard",
+            "item/hollow-needles",
+            "item/nerve-stapler"
+          ],
+          "with": [
+            "weapon/revolver",
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/splinter-rounds",
+            "item/hot-mic",
+            "item/ricochet-rounds"
+          ],
+          "with": [
+            "weapon/revolver",
+            "weapon/security-smg",
+            "item/scope-shard",
+            "item/scope-shard",
+            "item/scope-shard"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/relay-sight",
+            "item/autopilot",
+            "item/auto-loader"
+          ],
+          "with": [
+            "weapon/flare-pistol",
+            "weapon/security-smg",
+            "weapon/tesla-coil"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-items-armor",
+      "title": "Items: armor, hits and healing",
+      "group": "items",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Up to three items a wave, with weapons that suit them. Rate each item: \"?\" means you couldn't tell it was there.",
+      "try": [
+        "Stand close: most of these want you to be hit, or to hit up close",
+        "Dash through an attack in wave 3",
+        "Wave 4: let your HP drop, then watch it come back"
+      ],
+      "watch": [
+        "Do you feel tougher, or is it only a number?",
+        "Which healing item did you notice?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "item/surgical-steel",
+            "item/spiked-harness",
+            "item/scar-tissue"
+          ],
+          "with": [
+            "weapon/bone-saw",
+            "weapon/sledge"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/riot-vest",
+            "item/lead-apron",
+            "item/blood-pump"
+          ],
+          "with": [
+            "weapon/bone-saw",
+            "weapon/cattle-prod"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/pain-loop",
+            "item/panic-button",
+            "item/phase-lining"
+          ],
+          "with": [
+            "weapon/riot-shield",
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/donor-bag",
+            "item/field-drip",
+            "item/crash-cart"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/auto-shotgun"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-items-kills",
+      "title": "Items: drones, elements and blasts",
+      "group": "items",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Up to three items a wave, with weapons that suit them. Rate each item: \"?\" means you couldn't tell it was there.",
+      "try": [
+        "Wave 1: count the drones",
+        "Wave 2: kill a burning enemy inside a pack",
+        "Wave 3: look at how wide the clouds are",
+        "Wave 4, 2 or more players: stay within 6 m of each other"
+      ],
+      "watch": [
+        "Patient Zero and Volatile Samples: can you see them work?",
+        "Does Blast Casing hide what the others do?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "item/docking-bay",
+            "item/power-cell"
+          ],
+          "with": [
+            "weapon/attack-drone",
+            "weapon/auto-turret"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/patient-zero",
+            "item/element-mixer",
+            "item/culture-medium"
+          ],
+          "with": [
+            "weapon/incinerator",
+            "weapon/spore-pod",
+            "weapon/needle-gun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/blast-casing",
+            "item/wide-charge",
+            "item/volatile-samples"
+          ],
+          "with": [
+            "weapon/spore-pod",
+            "weapon/gravity-gun",
+            "weapon/tesla-coil"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/shared-battery",
+            "item/adrenaline-patch",
+            "item/ballistics-chip"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/auto-shotgun"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-items-tempo",
+      "title": "Items: dashing, damage and money",
+      "group": "items",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "Up to three items a wave, with weapons that suit them. Rate each item: \"?\" means you couldn't tell it was there.",
+      "try": [
+        "Wave 1: dash as often as you can, also through kills",
+        "Wave 3: stay above 90% HP for Overflow Valve",
+        "Wave 4: you start with 180 coins; don't spend them"
+      ],
+      "watch": [
+        "Do the dash items make you dash more?",
+        "Is Black Budget fun at its price, or just right?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "item/courier-boots",
+            "item/slipstream-coil",
+            "item/quick-release-heels"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/revolver"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/feedback-loop"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/needle-gun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/cracked-ampoule",
+            "item/overflow-valve",
+            "item/black-budget"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/revolver"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/loose-change",
+            "item/lockbox",
+            "item/magnet-glove"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/revolver"
+          ],
+          "tier": 2,
+          "console": [
+            "give currency 180 all"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-items-shapes",
+      "title": "Items: the shape of your build",
+      "group": "items",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Up to three items a wave, with weapons that suit them. Rate each item: \"?\" means you couldn't tell it was there.",
+      "try": [
+        "Wave 1: one weapon only",
+        "Wave 2: three guns of one family. In the break before it, look at a weapon card: Recipe Scanner shows its partners",
+        "Wave 3: three implants feed Rejection Meds"
+      ],
+      "watch": [
+        "Would you plan a run around Minimalist Kit?",
+        "Does Recipe Scanner earn its slot in the shop?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "item/minimalist-kit"
+          ],
+          "with": [
+            "weapon/revolver"
+          ],
+          "tier": 3
+        },
+        {
+          "give": [
+            "item/matched-set",
+            "item/recipe-scanner"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/auto-shotgun",
+            "weapon/needle-gun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "item/rejection-meds"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/cattle-prod",
+            "mutation/spring-tendons",
+            "mutation/reactive-plating",
+            "mutation/piston-grips"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-pyro",
+      "title": "Pyro",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: +20% against burning enemies (2 pieces)",
+        "Wave 2: burning kills explode (3 pieces)",
+        "Wave 4: a plain gun turns to fire, and acid plus fire react"
+      ],
+      "watch": [
+        "Can you see the third piece arrive?",
+        "Do Hot Soles make you run differently?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/accelerant-serum",
+            "mutation/hot-soles"
+          ],
+          "with": [
+            "weapon/incinerator",
+            "weapon/plasma-cutter"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/magma-grips"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/cauterizer",
+            "mutation/flashpoint"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/kindling-serum",
+            "mutation/volatile-serum"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/acid-sprayer"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-cryo",
+      "title": "Cryo",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: freezes last longer (2 pieces)",
+        "Wave 2: frozen enemies take 20% more damage (3 pieces)",
+        "Dash through a pack for Frost Treads; get hit for Cold Core"
+      ],
+      "watch": [
+        "Does freezing help you, or only slow the fight down?",
+        "Frost Halo: too strong, or just right?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/hypothermic-serum",
+            "mutation/frost-treads"
+          ],
+          "with": [
+            "weapon/cryo-grenade",
+            "weapon/frost-harpoon"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/frost-halo"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/cold-core",
+            "mutation/cryo-lattice-implant"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/coolant-serum"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/auto-shotgun"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-volt",
+      "title": "Volt",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: jolts jump once more (2 pieces)",
+        "Wave 2: jolt chains can set off reactions (3 pieces)",
+        "Wave 4: stay above half HP for Overclock"
+      ],
+      "watch": [
+        "Is a longer chain something you see?",
+        "Static Soles or Hot Soles: would you want both in the game?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/ionized-serum",
+            "mutation/static-soles"
+          ],
+          "with": [
+            "weapon/tesla-coil",
+            "weapon/cattle-prod",
+            "weapon/spore-pod"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/arc-gauntlets"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/dynamo-heart",
+            "mutation/synapse-relay"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/galvanic-serum",
+            "mutation/overclock-serum"
+          ],
+          "with": [
+            "weapon/bone-saw",
+            "weapon/attack-drone"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-toxin",
+      "title": "Toxin",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: each toxic hit corrodes more (2 pieces)",
+        "Wave 2: corroded kills leave acid (3 pieces)",
+        "Dash away from a pack: Acid Jets spray where you stood"
+      ],
+      "watch": [
+        "Can you tell your acid from the enemy's?",
+        "Does Plague Eye change who you shoot first?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/caustic-serum",
+            "mutation/acid-jets"
+          ],
+          "with": [
+            "weapon/acid-sprayer",
+            "weapon/needle-gun"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/plague-eye"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/contagion-grips",
+            "mutation/antivenom-sac"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/neurotoxin-serum",
+            "mutation/mutagen-serum"
+          ],
+          "with": [
+            "weapon/railgun",
+            "weapon/leech-swarm"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-hive",
+      "title": "Hive",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: a free drone (2 pieces)",
+        "Wave 2: one more, with your weapon's element (3 pieces)",
+        "Dash for Drop Pods; get hit for Hive Spine"
+      ],
+      "watch": [
+        "How many drones before you stop noticing them?",
+        "Which drone implant would you install?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/brood-serum",
+            "mutation/drop-pods"
+          ],
+          "with": [
+            "weapon/attack-drone",
+            "weapon/flare-pistol"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/royal-serum"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/hive-mind",
+            "mutation/pheromone-serum"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/hatchery-grips",
+            "mutation/hive-spine"
+          ],
+          "keep": true
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-cardio",
+      "title": "Cardio",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: a little healing all the time (2 pieces)",
+        "Wave 2: let a hit take you below 30% HP (3 pieces)",
+        "Wave 4, 2 or more players: stay together"
+      ],
+      "watch": [
+        "Did you take more risks?",
+        "Alone, is there any reason to take Donor?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/plasma-serum",
+            "mutation/pulse-boots"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/bone-saw"
+          ],
+          "tier": 2,
+          "console": [
+            "tune enemyDamage 1"
+          ]
+        },
+        {
+          "give": [
+            "mutation/second-heart"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/vital-scanner",
+            "mutation/transfusion-grips"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/donor-serum",
+            "mutation/vigor-serum"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "weapon/bone-saw",
+            "item/shared-battery",
+            "item/crash-cart"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-myo",
+      "title": "Myo",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: +4 armor (2 pieces)",
+        "Wave 2: hits you take send out a shockwave (3 pieces)",
+        "Dash into a pack for Spring Tendons"
+      ],
+      "watch": [
+        "Can you see Piston Grips' sixth hit?",
+        "Killer Instinct: does it change who you hit?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/hypertrophy-serum",
+            "mutation/spring-tendons"
+          ],
+          "with": [
+            "weapon/sledge",
+            "weapon/bone-saw"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/reactive-plating",
+            "mutation/adrenal-serum"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/killer-instinct",
+            "mutation/piston-grips"
+          ],
+          "keep": true
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-strain-neural",
+      "title": "Neural",
+      "group": "strains",
+      "players": "1–4",
+      "minutes": 5,
+      "summary": "The strain builds up: two pieces in the first wave, three in the second, then the rest. Rate each serum and implant.",
+      "try": [
+        "Wave 1: +15% while you aim (2 pieces). Dash, then shoot",
+        "Wave 2: aimed reactions hit harder (3 pieces)",
+        "Wave 4: aim at one enemy and watch the SMG follow"
+      ],
+      "watch": [
+        "Ghost Step: do you dash to attack now?",
+        "Targeting Eye: do you notice where the SMG shoots?"
+      ],
+      "launch": {
+        "run": "run/review-4",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.5"
+        ]
+      },
+      "stations": [
+        {
+          "give": [
+            "mutation/focus-serum",
+            "mutation/ghost-step"
+          ],
+          "with": [
+            "weapon/revolver",
+            "weapon/flare-pistol"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/hydra-gland"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/reflex-serum",
+            "mutation/backup-cortex"
+          ],
+          "keep": true
+        },
+        {
+          "give": [
+            "mutation/targeting-eye"
+          ],
+          "with": [
+            "weapon/revolver",
+            "weapon/security-smg",
+            "weapon/tesla-coil"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-baseline",
+      "title": "Baseline",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Baseline.",
+      "try": [
+        "No rule of its own: is that restful or dull?",
+        "Wave 3: four strains feed the serum"
+      ],
+      "watch": [
+        "Would you pick it once you know the others?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/revolver"
+          ],
+          "rate": [
+            "character/baseline"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/adaptive-cortex-serum"
+          ],
+          "with": [
+            "weapon/security-smg",
+            "mutation/adrenal-serum",
+            "mutation/plasma-serum",
+            "mutation/ionized-serum"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-breaker",
+      "title": "Breaker",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Breaker.",
+      "try": [
+        "Keep killing: each kill makes you faster and tougher for 4 s",
+        "Wave 3: every fifth hit slams the ground"
+      ],
+      "watch": [
+        "Do you chase the next kill?",
+        "Is melee only a limit you enjoy?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/breaker",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/sledge"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/cattle-prod"
+          ],
+          "rate": [
+            "character/breaker"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/wrecking-knuckles"
+          ],
+          "with": [
+            "weapon/sledge"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-bulwark",
+      "title": "Bulwark",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Bulwark.",
+      "try": [
+        "Dash into a pack when the plates in front of you are lit",
+        "2 or more players: stay close, allies near you take less damage"
+      ],
+      "watch": [
+        "Do you dash to attack, or only to dodge?",
+        "Alone, does Taunt Gland do anything for you?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/bulwark",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/bone-saw"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/riot-shield"
+          ],
+          "rate": [
+            "character/bulwark"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/taunt-gland"
+          ],
+          "with": [
+            "weapon/bone-saw"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-carrier",
+      "title": "Carrier",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Carrier.",
+      "try": [
+        "Corrode a pack, then kill one in the middle",
+        "Wave 3: stay near corroded enemies"
+      ],
+      "watch": [
+        "Can you see one kill turn into five?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/carrier",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/acid-sprayer"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/needle-gun"
+          ],
+          "rate": [
+            "character/carrier"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/incubator"
+          ],
+          "with": [
+            "weapon/acid-sprayer"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-cryo-failure",
+      "title": "Cryo Failure",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Cryo Failure.",
+      "try": [
+        "Plain weapons fire ice",
+        "Wave 3: kill a frozen enemy next to others"
+      ],
+      "watch": [
+        "Does it feel like control, or like slow shooting?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/cryo-failure",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/frost-harpoon"
+          ],
+          "rate": [
+            "character/cryo-failure"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/shard-spine"
+          ],
+          "with": [
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-medic-specimen",
+      "title": "Medic Specimen",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Medic Specimen.",
+      "try": [
+        "Pick up currency: every eighth sends out a heal",
+        "2 or more players: collect it next to someone who is hurt"
+      ],
+      "watch": [
+        "Did you go out of your way for a pickup?",
+        "Alone, is the heal worth it?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/medic-specimen",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/needle-gun"
+          ],
+          "rate": [
+            "character/medic-specimen"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/stim-drip"
+          ],
+          "with": [
+            "weapon/security-smg"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-meltdown",
+      "title": "Meltdown",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Meltdown.",
+      "try": [
+        "Stand still in a pack and let it burn",
+        "Wave 3: getting hit sets everything around you on fire"
+      ],
+      "watch": [
+        "Is standing in the fire a choice, or just always right?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/meltdown",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/incinerator"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/plasma-cutter"
+          ],
+          "rate": [
+            "character/meltdown"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/core-breach"
+          ],
+          "with": [
+            "weapon/incinerator"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-overclocked",
+      "title": "Overclocked",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Overclocked.",
+      "try": [
+        "Fire until just before 100% heat, then let it cool",
+        "Wave 3: vent on purpose, inside a pack"
+      ],
+      "watch": [
+        "Do you play around the heat?",
+        "Is venting a punishment or a plan?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/overclocked",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/flare-pistol"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/revolver"
+          ],
+          "rate": [
+            "character/overclocked"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/discharge-coil"
+          ],
+          "with": [
+            "weapon/flare-pistol"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-sightline",
+      "title": "Sightline",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Sightline.",
+      "try": [
+        "Aim everything by hand",
+        "Wave 3: crits mark one target for everyone"
+      ],
+      "watch": [
+        "Is it more than a damage bonus?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/sightline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/railgun"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/revolver"
+          ],
+          "rate": [
+            "character/sightline"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/spotter-lens"
+          ],
+          "with": [
+            "weapon/railgun"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-swarm-host",
+      "title": "Swarm Host",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Swarm Host.",
+      "try": [
+        "Point: the drones go where you aim. Let go: they guard you",
+        "You start a few levels up, so more drones are out. Leave the level-up picks alone"
+      ],
+      "watch": [
+        "Do you command them, or just watch?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/swarm-host",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "give xp 160 all"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/attack-drone"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/leech-swarm"
+          ],
+          "rate": [
+            "character/swarm-host"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/carapace-nest"
+          ],
+          "with": [
+            "weapon/attack-drone"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-the-gambler",
+      "title": "The Gambler",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays The Gambler.",
+      "try": [
+        "Look at the bonus each wave starts with",
+        "In the breaks, compare the prices in the shop"
+      ],
+      "watch": [
+        "Did a bonus change how you played the wave?",
+        "Jackpot: did you notice one?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/the-gambler",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/tesla-coil"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/gravity-gun"
+          ],
+          "rate": [
+            "character/the-gambler"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/jackpot-gland"
+          ],
+          "with": [
+            "weapon/tesla-coil"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-triage",
+      "title": "Triage",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Triage.",
+      "try": [
+        "Every 4 s the one who is hurt most gets a heal",
+        "2 or more players: stay within 6 m"
+      ],
+      "watch": [
+        "Does it feel different from Medic Specimen?",
+        "Alone, is it still fun?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/triage",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/spore-pod"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/flare-pistol"
+          ],
+          "rate": [
+            "character/triage"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/stim-injectors"
+          ],
+          "with": [
+            "weapon/spore-pod"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/review-character-twin",
+      "title": "Twin",
+      "group": "characters",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Twin.",
+      "try": [
+        "Stay near your partner (alone: your drone)",
+        "Take a big hit: the link saves you once a wave"
+      ],
+      "watch": [
+        "Did you notice the link break?",
+        "Alone, does it still feel like a twin?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/twin",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6"
+        ]
+      },
+      "stations": [
+        {
+          "title": "First starting weapon",
+          "with": [
+            "weapon/flare-pistol"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Second starting weapon",
+          "with": [
+            "weapon/cryo-grenade"
+          ],
+          "rate": [
+            "character/twin"
+          ],
+          "tier": 2
+        },
+        {
+          "give": [
+            "mutation/synced-cortex"
+          ],
+          "with": [
+            "weapon/flare-pistol"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-aimed",
+      "title": "Play style: aimed",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Everything by hand. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Keep the stick on a target",
+        "From wave 2: dash, then shoot for sure crits"
+      ],
+      "watch": [
+        "Is there a moment where it clicks?",
+        "Do the three waves play differently, or only hit harder?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/sightline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/railgun",
+            "weapon/revolver",
+            "item/trigger-grip",
+            "item/firing-solution",
+            "item/hollow-needles"
+          ],
+          "rate": [
+            "style/aimed/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/focus-serum",
+            "mutation/ghost-step",
+            "mutation/hydra-gland",
+            "mutation/spotter-lens"
+          ],
+          "rate": [
+            "style/aimed/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/stormshot",
+            "weapon/sunlance",
+            "item/trigger-grip",
+            "item/firing-solution",
+            "item/hollow-needles",
+            "mutation/focus-serum",
+            "mutation/ghost-step",
+            "mutation/hydra-gland",
+            "mutation/spotter-lens"
+          ],
+          "rate": [
+            "style/aimed/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-automatic",
+      "title": "Play style: automatic",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Hands free: you only move. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Let go of the right stick for the whole run"
+      ],
+      "watch": [
+        "Is moving alone enough to do?",
+        "Did wave 2 give you anything to look forward to?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/baseline",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/security-smg",
+            "weapon/tesla-coil",
+            "item/autopilot",
+            "item/auto-loader",
+            "item/ballistics-chip"
+          ],
+          "rate": [
+            "style/automatic/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/coolant-serum",
+            "mutation/adrenal-serum",
+            "mutation/piston-grips"
+          ],
+          "rate": [
+            "style/automatic/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/gunship-drone",
+            "weapon/viper",
+            "item/autopilot",
+            "item/auto-loader",
+            "item/ballistics-chip",
+            "mutation/coolant-serum",
+            "mutation/adrenal-serum",
+            "mutation/piston-grips"
+          ],
+          "rate": [
+            "style/automatic/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-close-up",
+      "title": "Play style: close-up",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "In the crowd, and better for it. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Stay inside the pack",
+        "From wave 2: dash into it"
+      ],
+      "watch": [
+        "Is there a moment where it clicks?",
+        "Do the three waves play differently, or only hit harder?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/breaker",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/sledge",
+            "weapon/bone-saw",
+            "item/surgical-steel",
+            "item/spiked-harness",
+            "item/scar-tissue"
+          ],
+          "rate": [
+            "style/close-up/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/hypertrophy-serum",
+            "mutation/adrenal-serum",
+            "mutation/wrecking-knuckles",
+            "mutation/spring-tendons"
+          ],
+          "rate": [
+            "style/close-up/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/siege-ram",
+            "weapon/arc-saw",
+            "item/surgical-steel",
+            "item/spiked-harness",
+            "item/scar-tissue",
+            "mutation/hypertrophy-serum",
+            "mutation/adrenal-serum",
+            "mutation/wrecking-knuckles",
+            "mutation/spring-tendons"
+          ],
+          "rate": [
+            "style/close-up/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-drones",
+      "title": "Play style: drones",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Others fight for you. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Point at what should die first"
+      ],
+      "watch": [
+        "Do you still have something to do?",
+        "Would you want this next to a gun of your own?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/swarm-host",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/attack-drone",
+            "weapon/leech-swarm",
+            "item/docking-bay",
+            "item/power-cell"
+          ],
+          "rate": [
+            "style/drones/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/royal-serum",
+            "mutation/pheromone-serum",
+            "mutation/hive-mind",
+            "mutation/drop-pods"
+          ],
+          "rate": [
+            "style/drones/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/crop-duster",
+            "weapon/leech-nest",
+            "item/docking-bay",
+            "item/power-cell",
+            "mutation/royal-serum",
+            "mutation/pheromone-serum",
+            "mutation/hive-mind",
+            "mutation/drop-pods"
+          ],
+          "rate": [
+            "style/drones/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-thermal",
+      "title": "Play style: fire",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Burn the crowd. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Walk into the pack and light it",
+        "Kill one burning enemy among others"
+      ],
+      "watch": [
+        "Is there a moment where it clicks?",
+        "Do the three waves play differently, or only hit harder?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/meltdown",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/incinerator",
+            "weapon/plasma-cutter",
+            "item/patient-zero",
+            "item/blast-casing"
+          ],
+          "rate": [
+            "style/thermal/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/accelerant-serum",
+            "mutation/hot-soles",
+            "mutation/flashpoint",
+            "mutation/core-breach"
+          ],
+          "rate": [
+            "style/thermal/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/napalm-lance",
+            "weapon/dragons-breath",
+            "item/patient-zero",
+            "item/blast-casing",
+            "mutation/accelerant-serum",
+            "mutation/hot-soles",
+            "mutation/flashpoint",
+            "mutation/core-breach"
+          ],
+          "rate": [
+            "style/thermal/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-cryo",
+      "title": "Play style: ice",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Slow them, freeze them, take your time. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Freeze the big one first",
+        "From wave 2: dash through a pack"
+      ],
+      "watch": [
+        "Is there a moment where it clicks?",
+        "Do the three waves play differently, or only hit harder?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/cryo-failure",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/frost-harpoon",
+            "weapon/cryo-grenade",
+            "item/patient-zero",
+            "item/element-mixer"
+          ],
+          "rate": [
+            "style/cryo/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/hypothermic-serum",
+            "mutation/frost-halo",
+            "mutation/frost-treads",
+            "mutation/shard-spine"
+          ],
+          "rate": [
+            "style/cryo/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/shatter-baton",
+            "weapon/permafrost-mortar",
+            "item/patient-zero",
+            "item/element-mixer",
+            "mutation/hypothermic-serum",
+            "mutation/frost-halo",
+            "mutation/frost-treads",
+            "mutation/shard-spine"
+          ],
+          "rate": [
+            "style/cryo/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-shock",
+      "title": "Play style: lightning",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "One hit, many targets. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Hit where they stand closest together"
+      ],
+      "watch": [
+        "Is there a moment where it clicks?",
+        "Would this style want its own character?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/the-gambler",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/tesla-coil",
+            "weapon/eel-lash",
+            "item/patient-zero",
+            "item/element-mixer"
+          ],
+          "rate": [
+            "style/shock/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/ionized-serum",
+            "mutation/arc-gauntlets",
+            "mutation/static-soles",
+            "mutation/synapse-relay"
+          ],
+          "rate": [
+            "style/shock/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/storm-well",
+            "weapon/tesla-tower",
+            "item/patient-zero",
+            "item/element-mixer",
+            "mutation/ionized-serum",
+            "mutation/arc-gauntlets",
+            "mutation/static-soles",
+            "mutation/synapse-relay"
+          ],
+          "rate": [
+            "style/shock/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-toxic",
+      "title": "Play style: acid",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Soften everything, then let it spread. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Corrode many, then kill one in the middle"
+      ],
+      "watch": [
+        "Is there a moment where it clicks?",
+        "Do the three waves play differently, or only hit harder?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/carrier",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/acid-sprayer",
+            "weapon/needle-gun",
+            "item/culture-medium",
+            "item/patient-zero",
+            "item/wide-charge"
+          ],
+          "rate": [
+            "style/toxic/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/caustic-serum",
+            "mutation/plague-eye",
+            "mutation/contagion-grips",
+            "mutation/acid-jets"
+          ],
+          "rate": [
+            "style/toxic/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/viper",
+            "weapon/vacuum",
+            "item/culture-medium",
+            "item/patient-zero",
+            "item/wide-charge",
+            "mutation/caustic-serum",
+            "mutation/plague-eye",
+            "mutation/contagion-grips",
+            "mutation/acid-jets"
+          ],
+          "rate": [
+            "style/toxic/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-healer",
+      "title": "Play style: healer",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Keep everyone up. Better with two players. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Collect currency near whoever is hurt",
+        "From wave 2: dash next to them"
+      ],
+      "watch": [
+        "Do you feel like a healer, or like a fighter who heals?",
+        "Alone, is it worth it?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/medic-specimen",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/security-smg",
+            "weapon/leech-swarm",
+            "item/crash-cart",
+            "item/field-drip",
+            "item/magnet-glove"
+          ],
+          "rate": [
+            "style/healer/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/donor-serum",
+            "mutation/plasma-serum",
+            "mutation/pulse-boots",
+            "mutation/vital-scanner",
+            "mutation/stim-drip"
+          ],
+          "rate": [
+            "style/healer/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/parasite",
+            "weapon/leech-nest",
+            "item/crash-cart",
+            "item/field-drip",
+            "item/magnet-glove",
+            "mutation/donor-serum",
+            "mutation/plasma-serum",
+            "mutation/pulse-boots",
+            "mutation/vital-scanner",
+            "mutation/stim-drip"
+          ],
+          "rate": [
+            "style/healer/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-tank",
+      "title": "Play style: tank",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Take the hits so others don't. Better with two players. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Stand in front",
+        "Dash into the pack when the plates are lit"
+      ],
+      "watch": [
+        "Do enemies come to you?",
+        "Is being hit ever good news?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/bulwark",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/riot-shield",
+            "weapon/bone-saw",
+            "item/riot-vest",
+            "item/lead-apron",
+            "item/pain-loop",
+            "item/blood-pump"
+          ],
+          "rate": [
+            "style/tank/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/plasma-serum",
+            "mutation/taunt-gland",
+            "mutation/reactive-plating",
+            "item/rejection-meds"
+          ],
+          "rate": [
+            "style/tank/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/siege-ram",
+            "weapon/breacher",
+            "item/riot-vest",
+            "item/lead-apron",
+            "item/pain-loop",
+            "item/blood-pump",
+            "mutation/plasma-serum",
+            "mutation/taunt-gland",
+            "mutation/reactive-plating",
+            "item/rejection-meds"
+          ],
+          "rate": [
+            "style/tank/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playtest/style-support",
+      "title": "Play style: team support",
+      "group": "styles",
+      "players": "1–4",
+      "minutes": 4,
+      "summary": "Make the others stronger. Better with two players. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
+      "try": [
+        "Mark the big one by hand, then let the others shoot it",
+        "Stay within 6 m"
+      ],
+      "watch": [
+        "Did your teammate notice you?",
+        "Alone, what is left of it?"
+      ],
+      "launch": {
+        "run": "run/review-3",
+        "unlocks": "all",
+        "character": "character/twin",
+        "console": [
+          "charges 9",
+          "tune xpPerKill 0",
+          "tune enemyDamage 0.6",
+          "tune enemyHp 1.3"
+        ]
+      },
+      "stations": [
+        {
+          "title": "Easy to Hard",
+          "with": [
+            "weapon/flare-pistol",
+            "weapon/cryo-grenade",
+            "item/shared-battery",
+            "item/hot-mic",
+            "item/scope-shard"
+          ],
+          "rate": [
+            "style/support/hard"
+          ],
+          "tier": 2
+        },
+        {
+          "title": "Ascension 1 and 2",
+          "with": [
+            "mutation/donor-serum",
+            "mutation/synced-cortex",
+            "mutation/pulse-boots"
+          ],
+          "rate": [
+            "style/support/a1"
+          ],
+          "keep": true,
+          "console": [
+            "tune enemyHp 2"
+          ]
+        },
+        {
+          "title": "Ascension 3 and up",
+          "with": [
+            "weapon/sunlance",
+            "weapon/cryoflare-beacon",
+            "item/shared-battery",
+            "item/hot-mic",
+            "item/scope-shard",
+            "mutation/donor-serum",
+            "mutation/synced-cortex",
+            "mutation/pulse-boots"
+          ],
+          "rate": [
+            "style/support/a3"
+          ],
+          "console": [
+            "tune enemyHp 3.5"
+          ]
+        }
+      ]
+    }
+  ]
+}
