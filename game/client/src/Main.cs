@@ -152,7 +152,9 @@ public partial class Main : Node3D
         var loading = System.Threading.Tasks.Task.Run(() => ContentStartup.Load(root, cache, release));
         if (_loading != null) yield return "loading screen"; // on screen before anything on this thread takes long
         _ = Feedback.Prepare(); // the sounds too
-        if (Array.IndexOf(args, "--selftest") < 0) PreloadModels();
+        // Not without a window: a headless launch builds every model at once on this thread, and the headless renderer crashes
+        // at random when worker threads create meshes at the same time (BUG-0017).
+        if (DisplayServer.GetName() != "headless" && Array.IndexOf(args, "--selftest") < 0) PreloadModels();
         while (_loading != null && !loading.IsCompleted) { _loading.At(0.25f, "Reading content"); yield return "content"; }
         LoadResult load = loading.GetAwaiter().GetResult();
         foreach (ValidationIssue w in load.Report.Warnings) GD.Print(w.ToString());
@@ -377,6 +379,7 @@ public partial class Main : Node3D
         if (StepBoot(delta)) return; // the launch, a step a frame (Main.Boot.cs)
         if (StepFrameChecks()) return;
         if (_stopped || _content == null) return;
+        if (StepQaProbe(delta)) return; // --qa-probe: a check of the running game, then quit
         if (StepWarmUp(delta)) return; // BUG-0012: effects are drawn once before anything starts (behind the title, when that's what opens)
         _elapsed += delta;
         if (TrailerQuitDue()) return;
@@ -1702,7 +1705,11 @@ public partial class Main : Node3D
                 res.Research = new Ui.ResearchView(applied, 0, applied.Profile.ResearchData, true, false);
                 if (researchOk && s.World.RunOutcome == RunOutcome.Lost && res.Exercise(s.World) >= (n == 1 ? 4 : 4 + n) && s.World.SlotOutcomes[2].Result == SlotResult.Lost) results++;
             }
-            bool m3Ok = boards == 4 && results == 4;
+            var gone = new RunSession(content, new WorldSetup { PlayerCount = 2, PlayerWeapons = [content.Defaults.Weapon, content.Defaults.Weapon], Run = content.Defaults.Run });
+            foreach (string line in new[] { "god all on", "run goto 5", "wave win" }) gone.Console(line); // the break whose vote has the Exchange (2+ players)
+            string? boardLeave = new Ui.BreakScreen(this).ExerciseBoardLeave(gone.World, c => gone.Act(c), () => gone.Console("leave 2"));
+            GD.Print($"{(boardLeave == null ? "PASS" : "FAIL")}  ui: a player leaves during the vote{(boardLeave == null ? "" : ": " + boardLeave)}");
+            bool m3Ok = boards == 4 && results == 4 && boardLeave == null;
             GD.Print($"{(m3Ok ? "PASS" : "FAIL")}  ui: vote board voted at {boards}/4 player counts; results screen built at {results}/4");
             var router = new SlotRouter();
             router.TryJoin(Evolve.Core.Input.DeviceId.Pad(90)); // a stale router join (e.g. from the menu) must not block select

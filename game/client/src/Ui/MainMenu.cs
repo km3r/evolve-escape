@@ -272,11 +272,14 @@ public sealed partial class MainMenu
 
     // ------------------------------------------------------------------ title (§18.1, Q-104)
 
+    /// <summary>The QA probe sends the engine real key events without a window.</summary>
+    public bool RealInputHeadless { get; set; }
+
     /// <summary>Any pad button, any key or a click dismisses the title; that device becomes P1 in select.</summary>
     private void TitleInput(bool keyboardSuppressed)
     {
         if (AnyInput(_scriptEdges)) { DismissTitle(null); return; }
-        if (DisplayServer.GetName() == "headless") return;
+        if (DisplayServer.GetName() == "headless" && !RealInputHeadless) return;
         bool any = Input.IsAnythingPressed();
         if (!_titleArmed) { _titleArmed = !any; return; } // whatever was held at launch must be released first
         if (!any) return;

@@ -345,6 +345,26 @@ public sealed partial class BreakScreen
         return checks;
     }
 
+    /// <summary>Self-test (BUG-0016): P1's bracket is on the last branch when <paramref name="leave"/> takes that branch away; A still
+    /// votes for one that is there, and the board doesn't wait for whoever left. Null = fine.</summary>
+    public string? ExerciseBoardLeave(World w, Func<BreakCommand, ActionResult> act, Action leave)
+    {
+        (_w, _act) = (w, act);
+        BoardReset();
+        BoardOpen(w);
+        _boardAt = _time - 1.0;
+        int before = w.ValidBranches(w.VoteSlot).Count;
+        _boardFocus[0] = before - 1;
+        leave();
+        if (w.ValidBranches(w.VoteSlot).Count >= before) return "no branch went away";
+        _p[0].E.Inject(Btn.A);
+        _p[0].E.Update(default, 1f / 60f);
+        BoardHandle(w, 0);
+        if (w.VoteOf(0) < 0) return "A cast no vote";
+        BoardTick(w);
+        return _boardOpen ? "the board waits for the player who left" : null;
+    }
+
     /// <summary>The branch that plays with no votes ("⧗ SURVIVE (default)").</summary>
     private static string DefaultName(World w)
     {

@@ -20,4 +20,4 @@ The Exchange disappears, P1's vote is open again, and with no new vote the defau
 
 ## Fix
 - `World.LeaveRun` clears votes for branches that stop being valid.
-- Same path in the client (`BreakScreen.Vote.cs`, no test yet): the bracket stayed on the vanished card, so A read past the list; and the board waited out its timer for the player who left.
+- Same path in the client (`BreakScreen.Vote.cs`; self-test "a player leaves during the vote"): the bracket stayed on the vanished card, so A read past the list; and the board waited out its timer for the player who left.

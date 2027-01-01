@@ -37,4 +37,27 @@ public class VoteLeaveTests
         Assert.False(s.World.InBreak);
         Assert.Contains(s.World.ChosenBranch(5), s.World.ValidBranches(5));
     }
+
+    /// <summary>TP-02-37: whoever leaves during a team purchase gets nobody stuck, and what the others put in comes back.</summary>
+    [Theory]
+    [InlineData(1)] // the one who started it
+    [InlineData(2)] // one who hasn't answered
+    public void LeavingDuringAChargeBuy_CancelsIt_AndTheMoneyComesBack(int leaver)
+    {
+        RunSession s = AtExchangeChoice(3);
+        World w = s.World;
+        for (int p = 0; p < 3; p++) Assert.True(s.Act(new BreakCommand(p, "action/vote", Index: 1)).Ok); // the Special shop
+        for (int p = 0; p < 3; p++) Assert.True(s.Act(new BreakCommand(p, "action/ready")).Ok);
+        for (int t = 0; t < 10 && w.InBreak; t++) s.Step(Idle);
+        Assert.True(s.Console("wave win").Ok);
+        for (int p = 1; p <= 3; p++) s.Console($"give currency 500 {p}");
+        int[] before = [.. Enumerable.Range(0, 3).Select(w.Currency)];
+        int charges = w.ReviveCharges;
+        Assert.True(s.Act(new BreakCommand(0, "action/charge-buy")).Ok);
+        Assert.NotNull(w.PendingChargeBuy);
+        Assert.True(s.Console($"leave {leaver}").Ok);
+        Assert.Null(w.PendingChargeBuy);
+        Assert.Equal(charges, w.ReviveCharges);
+        for (int p = 0; p < 3; p++) if (p != leaver - 1) Assert.Equal(before[p], w.Currency(p));
+    }
 }

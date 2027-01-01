@@ -1,7 +1,7 @@
 # One check for every change (N1 Issue 3). PowerShell 7+; from Git Bash run it through pwsh.
 #   pwsh game/tools/check.ps1                     every step; exit 0 only if all pass
 #   pwsh game/tools/check.ps1 -Skip export        skip steps (names below); -Only goldens,size runs just those
-# Steps, in order: build, test, validate, rows, golden, goldens, selftest, export, export-linux, size.
+# Steps, in order: build, test, validate, rows, golden, goldens, selftest, probes, export, export-linux, size.
 #   build     sim + runner (slnx, Release: what the later steps run) and the Godot client C# build
 #   test      dotnet test in Release, as the game ships (half the time of Debug; a hung test fails after 3 min)
 #   validate  evolve-runner validate (content errors)
@@ -10,6 +10,7 @@
 #   golden    the original fixed-scenario hash (game/tools/golden-hash.txt)
 #   goldens   the golden suite on the frozen fixture pack (game/fixtures/m6/goldens.json)
 #   selftest  the engine self-test, headless (imports assets first if this checkout never has)
+#   probes    the running game, headless: pads unplugged at awkward moments, real key events from title to select (qa-probes.ps1)
 #   export    Windows export to game/build/check and the exported game's self-test (export.ps1)
 #   export-linux  Linux x86_64 export to game/build/check-linux, headless (export.ps1 -Platform Linux; N1 Issue 25).
 #             Skipped, with the reason, when Godot's Linux export templates aren't installed. Export only: the Linux
@@ -65,6 +66,7 @@ $steps = [ordered]@{
         if ($r.Code -eq 0 -and ($r.Output | Select-String -Pattern "^ERROR: System\.|Unhandled exception" -Quiet)) { $r.Code = 1 }
         $r
     }
+    probes = { Invoke-Logged "probes" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "qa-probes.ps1") -Godot $Godot } }
     export = { Invoke-Logged "export" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "export.ps1") -Godot $Godot -Folder "check" } }
     "export-linux" = {
         $r = Invoke-Logged "export-linux" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "export.ps1") -Godot $Godot -Platform Linux -Folder "check-linux" -SkipSelfTest }
