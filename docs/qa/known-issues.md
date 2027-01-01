@@ -20,7 +20,7 @@ Re-checked on 0.1.1 (main @ 6e5f24b0). Open bugs that playtesters should know ab
 | Line | Why |
 |---|---|
 | BUG-0001, BUG-0009, BUG-0010 | fixed earlier; see each file for how it was checked |
-| BUG-0017 (new) | launches without a window crashed now and then (tools only); found and fixed 2027-01-01 |
+| BUG-0017 (new) | about 1 in 7 launches without a window crashed (test tools only, not players); found and fixed 2027-01-01 |
 | BUG-0016 (new) | crash when a player left after an Exchange vote; found and fixed 2027-01-01 |
 | BUG-0008, BUG-0013 | still fixed: screenshots of the 1P countdown and the 1P shop |
 | Hardened Lockdown at 1P hits its limit | no: 25 of 25 god-mode solo runs won it, median 19 s |
