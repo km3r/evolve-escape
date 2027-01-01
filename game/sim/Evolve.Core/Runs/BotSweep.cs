@@ -97,7 +97,7 @@ public sealed record SweepResult(SweepCell Cell, BotRunSummary Summary, SweepVer
         if (runs == 0) return (0, 1);
         const double z = 1.96;
         double p = won / (double)runs, d = 1 + z * z / runs, mid = (p + z * z / (2 * runs)) / d;
-        double half = z * Math.Sqrt(p * (1 - p) / runs + z * z / (4.0 * runs * runs)) / d;
+        double half = z * SimMath.Sqrt(p * (1 - p) / runs + z * z / (4.0 * runs * runs)) / d;
         return (Math.Max(0, mid - half), Math.Min(1, mid + half));
     }
 

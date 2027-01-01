@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Evolve.Core.Simulation;
 
 namespace Evolve.Core.Runs;
 
@@ -82,11 +83,11 @@ public sealed class StopRule
     private static double[] Binomial(int n, double p)
     {
         var at = new double[n + 1];
-        double log = n * Math.Log(1 - p);
+        double log = n * SimMath.Log(1 - p);
         for (int k = 0; k <= n; k++)
         {
-            at[k] = Math.Exp(log);
-            if (k < n) log += Math.Log((n - k) / (double)(k + 1)) + Math.Log(p / (1 - p));
+            at[k] = SimMath.Exp(log);
+            if (k < n) log += SimMath.Log((n - k) / (double)(k + 1)) + SimMath.Log(p / (1 - p));
         }
         return at;
     }

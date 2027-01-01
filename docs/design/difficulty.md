@@ -10,19 +10,19 @@ Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; struc
 - **Player count `n` is locked at run start** (Q-053). Every co-op knob below uses `n`, never the number of players still alive. An unplug pauses the game until the pad reconnects.
 
 ## The ladder (Q-230; built 2026-12-30)
-| Step | Plays | New here | Target: new / average / good player | Now, one player |
+| Step | Plays | New here | Target: new / average / good player | Now, one player (new / average / good) |
 |---|---|---|---|---|
-| Easy | 1 biome | | 60 / 90 / ~100% | 76 / 100 / 100% |
-| Normal | 2 biomes | Overgrown Labs | 30 / 65 / 90% | 33 / 75 / 99% |
-| Hard | 3 biomes | the Long Lift | 10 / 45 / 80% | 5 / 36 / 95% |
-| Ascension 1 | 3 biomes | serums, strain sets (Q-234) | - / 40 / 75% | 2 / 30 / 92% |
-| Ascension 2 | 3 biomes | implants | - / 35 / 70% | - / 27 / 86% |
-| Ascension 3 | 3 biomes | fusion | - / 30 / 65% | - / 19 / 88% |
-| Ascension 4 | 3 biomes | threats only | - / 20 / 50% | - / 20 / 83% |
-| Ascension 5 | 3 biomes | threats only | - / 10 / 35% | - / 15 / 70% |
+| Easy | 1 biome | | 60 / 90 / ~100% | 75 / 98 / 100% |
+| Normal | 2 biomes | Overgrown Labs | 30 / 65 / 90% | 25 / 75 / 99% |
+| Hard | 3 biomes | the Long Lift | 10 / 45 / 80% | 3 / 41 / 90% |
+| Ascension 1 | 3 biomes | serums, strain sets (Q-234) | - / 40 / 75% | 2 / 27 / 89% |
+| Ascension 2 | 3 biomes | implants | - / 35 / 70% | 1 / 21 / 87% |
+| Ascension 3 | 3 biomes | fusion | - / 30 / 65% | 2 / 21 / 86% |
+| Ascension 4 | 3 biomes | threats only | - / 20 / 50% | 1 / 18 / 79% |
+| Ascension 5 | 3 biomes | threats only | - / 10 / 35% | 1 / 14 / 73% |
 
-Targets: Q-262 (2027-01-01), the same for 1 to 4 players. "Now": bots, 100 runs a cell, ±1 to 10 (`docs/balance/2027-01-01-bot-review.md`). **Not retuned yet:** that waits for about ten recorded runs and the item verdicts (Q-261). What each step adds: "What each step adds to the fight".
-- **How far runs get (average player):** Normal 80% beat biome 1 and 65% the run; Hard 75, 60 and 45%. Now 76 / 75 and 43 / 36 / 36: nearly all losses fall in biome 1.
+Targets: Q-262 (2027-01-01), the same for 1 to 4 players. "Now": bots, 150 runs a cell, ±1 to 8; teams of 2 to 4 are in `docs/balance/2027-01-01-bot-fixes.md`. **Not retuned yet:** that waits for about ten recorded runs and the item verdicts (Q-261). What each step adds: "What each step adds to the fight".
+- **How far runs get (average player):** Normal 80% beat biome 1 and 65% the run; Hard 75, 60 and 45%. Now 78 / 75 and 47 / 41 / 41: nearly all losses fall in biome 1.
 - **Retune by slowing strong builds**, not by making every enemy tougher: the average column is close already, the good one is far off.
 - **Where top-step runs end (A4, A5; measured 2026-12-30 with the old bots):** teams in the first and fourth wave of Biome 2 and the first of Biome 3 (each ends 1 in 8 to 1 in 4 of the runs that get there); solo in the fourth wave of Biome 3 (1 in 5). Worth watching in a playtest.
 

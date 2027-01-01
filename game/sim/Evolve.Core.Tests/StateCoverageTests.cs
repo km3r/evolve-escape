@@ -157,6 +157,7 @@ public class StateCoverageTests
         "_countedArmor", // as _countedCurrency, for armor
         "_countedNear", // as _countedCurrency, for corroded enemies nearby
         "_countedCurrency", // the wallet the count modifiers (_countMods, hashed) were last computed for; derived from _currency and the items
+        "_knownStats", "_baseHp", "_baseHpVersion", "_condVersion", // values kept for speed, worked out from _modifiers (hashed) and dropped when it changes
         "_encounterVerbs", // a reused context object for boss pattern verbs (N1 Issue 8); the pattern state is on EnemyState.Pattern (hashed)
         "_camera",
         "_maxEnemyRadius",
