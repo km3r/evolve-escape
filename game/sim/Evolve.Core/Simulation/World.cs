@@ -252,7 +252,7 @@ public sealed partial class World
     private readonly float[] _prevY = new float[SimConstants.MaxPlayers];
     private readonly List<WeaponSlot>[] _loadout = new List<WeaponSlot>[SimConstants.MaxPlayers];
     private readonly int[] _lastHitWeapon = new int[SimConstants.MaxPlayers];
-    private readonly List<ModifierDef>[] _modifiers = new List<ModifierDef>[SimConstants.MaxPlayers];
+    private readonly ModifierList[] _modifiers = new ModifierList[SimConstants.MaxPlayers];
     private readonly List<CompiledEffect>[] _itemEffects = new List<CompiledEffect>[SimConstants.MaxPlayers];
     private readonly DamageResult?[] _lastHit = new DamageResult?[SimConstants.MaxPlayers];
     private readonly List<EnemyState> _enemies = [];
@@ -341,7 +341,7 @@ public sealed partial class World
 
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            _modifiers[p] = [];
+            _modifiers[p] = new ModifierList();
             _itemEffects[p] = [];
             _loadout[p] = [];
             _statusHitCount[p] = [];
@@ -706,8 +706,34 @@ public sealed partial class World
     public DamageResult? LastHit(int slot) => _lastHit[slot];
 
     /// <summary>A stat's value for a player, in the context of one of their weapons (default: the first), so weapon-filtered modifiers show.</summary>
-    public StatValue PlayerStat(int slot, StatDef stat, int weaponIndex = 0) =>
+    public StatValue PlayerStat(int slot, StatDef stat, int weaponIndex = 0)
+    {
+        IReadOnlyCollection<string> tags = WeaponTags(slot, weaponIndex);
+        int version = _modifiers[slot].Version;
+        ref KnownStat known = ref CollectionsMarshal.GetValueRefOrAddDefault(_knownStats[slot], (stat, weaponIndex), out _);
+        if (known.Version != version || !ReferenceEquals(known.Tags, tags))
+            known = new KnownStat(version, tags, StatEvaluator.Evaluate(stat, _modifiers[slot], tags));
+        return known.Value;
+    }
+
+    /// <summary><see cref="PlayerStat"/> worked out again from the modifiers, for the test that kept values are current.</summary>
+    internal StatValue PlayerStatNow(int slot, StatDef stat, int weaponIndex = 0) =>
         StatEvaluator.Evaluate(stat, _modifiers[slot], WeaponTags(slot, weaponIndex));
+
+    /// <summary>A stat worked out earlier: good while the player's modifiers and the weapon's tags are the same ones. A value
+    /// kept only for speed: it is never hashed or saved.</summary>
+    private readonly record struct KnownStat(int Version, IReadOnlyCollection<string>? Tags, StatValue Value);
+
+    /// <summary>Stat definitions are compared by reference: a record's own equality reads every field.</summary>
+    private sealed class StatKeyComparer : IEqualityComparer<(StatDef Stat, int Weapon)>
+    {
+        public static readonly StatKeyComparer Instance = new();
+        public bool Equals((StatDef Stat, int Weapon) a, (StatDef Stat, int Weapon) b) => a.Weapon == b.Weapon && ReferenceEquals(a.Stat, b.Stat);
+        public int GetHashCode((StatDef Stat, int Weapon) k) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(k.Stat) * 31 + k.Weapon;
+    }
+
+    private readonly Dictionary<(StatDef Stat, int Weapon), KnownStat>[] _knownStats =
+        [new(StatKeyComparer.Instance), new(StatKeyComparer.Instance), new(StatKeyComparer.Instance), new(StatKeyComparer.Instance)];
 
     /// <summary>The damage stat's modifiers for one of a player's weapons, split as the damage formula uses them.</summary>
     public (float Flat, float Increased, float More) DamageModifiers(int slot, int weaponIndex = 0) =>

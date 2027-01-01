@@ -54,23 +54,41 @@ public sealed partial class World
     }
 
     private readonly List<ModifierDef> _plainScratch = [];
+    private readonly int[] _baseHpVersion = [-1, -1, -1, -1];
+    private readonly float[] _baseHp = new float[SimConstants.MaxPlayers];
+    /// <summary>The modifiers' version right after the last swap: unchanged = the active conditional ones are still its tail.</summary>
+    private readonly int[] _condVersion = [-1, -1, -1, -1];
 
     /// <summary>Max HP without conditional modifiers (so an HP condition can't depend on itself).</summary>
     private float MaxHpBase(int slot)
     {
         StatDef? stat = _content.Stats.ByRole(StatRole.MaxHp);
         if (stat == null) return 100f;
+        if (_baseHpVersion[slot] == _modifiers[slot].Version) return _baseHp[slot];
         List<ModifierDef> plain = _plainScratch;
         plain.Clear();
         plain.AddRange(_modifiers[slot]);
         foreach (ModifierDef m in _condActive[slot]) plain.Remove(m);
-        return Stats.StatEvaluator.Evaluate(stat, plain, []).Value;
+        _baseHpVersion[slot] = _modifiers[slot].Version;
+        return _baseHp[slot] = Stats.StatEvaluator.Evaluate(stat, plain, []).Value;
+    }
+
+    /// <summary>True when a swap would put back exactly the list that is there: same modifiers, same order.</summary>
+    private bool ConditionalsAreCurrent(int slot)
+    {
+        if (_condVersion[slot] != _modifiers[slot].Version) return false;
+        List<ModifierDef> active = _condActive[slot];
+        int at = 0;
+        foreach (ModifierDef m in _condSources[slot])
+            if (Holds(slot, m.When!) && (at >= active.Count || !ReferenceEquals(active[at++], m))) return false;
+        return at == active.Count;
     }
 
     /// <summary>Swap in the conditional modifiers whose condition holds now.</summary>
     internal void TickConditionals(int slot)
     {
         if (_condSources[slot].Count == 0 && _condActive[slot].Count == 0) return;
+        if (ConditionalsAreCurrent(slot)) return;
         foreach (ModifierDef m in _condActive[slot]) _modifiers[slot].Remove(m);
         _condActive[slot].Clear();
         foreach (ModifierDef m in _condSources[slot])
@@ -79,6 +97,7 @@ public sealed partial class World
                 _condActive[slot].Add(m);
                 _modifiers[slot].Add(m);
             }
+        _condVersion[slot] = _modifiers[slot].Version;
     }
 
     private void TickAllConditionals()
@@ -95,7 +114,7 @@ public sealed partial class World
         foreach (ModifierDef m in _condSources[slot])
             if (m.When!.TriggerAimed is bool want && want == triggerAimed && HoldsNow(slot, m.When))
                 (extra ??= new List<ModifierDef>(_modifiers[slot])).Add(m);
-        return Stats.StatEvaluator.Evaluate(stat, extra ?? _modifiers[slot], []).Value;
+        return Stats.StatEvaluator.Evaluate(stat, (IReadOnlyList<ModifierDef>?)extra ?? _modifiers[slot], []).Value;
     }
 
     /// <summary>
@@ -106,7 +125,7 @@ public sealed partial class World
     /// </summary>
     internal IReadOnlyList<ModifierDef> HitModifiers(int owner, bool aimed)
     {
-        List<ModifierDef> live = _modifiers[owner];
+        Stats.ModifierList live = _modifiers[owner];
         List<ModifierDef> sources = _condSources[owner];
         if (sources.Count == 0) return live;
         List<ModifierDef>? copy = null;

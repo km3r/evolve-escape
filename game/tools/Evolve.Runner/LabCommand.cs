@@ -111,12 +111,12 @@ internal static class LabCommand
             foreach (WeaponDef d in lab.Content.WeaponList.Where(x => x.InShop && !x.Part && x.Tags.Contains("tier:1")))
             {
                 (double Power, string Row) best = (double.MinValue, "");
-                foreach (string how in d.Tags.Contains("family:melee") ? new[] { "", "BrawlShare=0.5" } : [""])
+                foreach (string how in d.Tags.Contains("family:melee") ? new[] { "BrawlShare=0", "BrawlShare=0.5" } : [""])
                 {
                     var b = new LabBuild { Id = d.Id, Character = "character/baseline", Weapons = [.. Enumerable.Repeat($"{d.Id}@{tier}", 4)], Knobs = how, StartLevel = float.Parse(Opt("--level", "1"), CultureInfo.InvariantCulture) };
                     LabScore[] s = lab.RunAll([.. Enumerable.Range(1, runs).Select(i => new LabJob(b, [], [], (ulong)i))]);
                     double power = s.Average(x => x.Power);
-                    if (power > best.Power) best = (power, string.Create(CultureInfo.InvariantCulture, $"| {d.Display} | {s.Average(x => x.Seconds):0} | {power:0.00} | {s.Average(x => x.DamagePerSecond):0} | {s.Average(x => x.HpLostPerMinute):0} | {(how == "" ? "away" : "close")} |"));
+                    if (power > best.Power) best = (power, string.Create(CultureInfo.InvariantCulture, $"| {d.Display} | {s.Average(x => x.Seconds):0} | {power:0.00} | {s.Average(x => x.DamagePerSecond):0} | {s.Average(x => x.HpLostPerMinute):0} | {(how == "BrawlShare=0.5" ? "close" : "away")} |"));
                 }
                 rows.Add(best);
             }

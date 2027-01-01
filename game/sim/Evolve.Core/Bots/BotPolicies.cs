@@ -42,6 +42,11 @@ public sealed class BotTurn(RunSession session, int slot, IReadOnlyList<IBotPoli
     /// <summary>The policy of every slot (index = slot).</summary>
     public IReadOnlyList<IBotPolicy> Team { get; } = team;
     public Dictionary<string, int>? Log { get; } = log;
+    /// <summary>Share of this slot's shop and pick decisions made at random (<see cref="BotProfile.ShopSlips"/>).</summary>
+    public float Slips { get; init; }
+
+    /// <summary>Is this decision one of the random ones? One draw per decision, and none at all for a bot that never slips.</summary>
+    public bool SlipsNow() => Slips > 0f && Draw(0x511F) < Slips;
 
     /// <summary>Send a command; count it under <paramref name="logKey"/> when done, under <c>rejected &lt;action&gt;</c> when not.</summary>
     public bool Do(BreakCommand command, string? logKey)
@@ -269,9 +274,10 @@ public abstract class BuildPolicy : IBotPolicy
         for (int guard = 0; guard < 16; guard++)
         {
             ShopOffer[] offers = [.. w.ShopOffers(p).ToArray().Select(o => o ?? default)];
+            bool slip = t.SlipsNow();
             var values = new float?[offers.Length];
             for (int i = 0; i < offers.Length; i++)
-                values[i] = offers[i].Id != null ? CardValue(t, i, offers[i]) : null;
+                values[i] = offers[i].Id == null ? null : slip ? RandomPolicy.AnyCard(t) : CardValue(t, i, offers[i]);
             int best = -1, sell = -1;
             float bestValue = float.MinValue;
             for (int i = 0; i < offers.Length; i++)
@@ -285,6 +291,7 @@ public abstract class BuildPolicy : IBotPolicy
                     for (int k = 0; k < w.WeaponCount(p); k++)
                     {
                         float hv = HeldValue(t, k);
+                        if (slip && hv < float.MaxValue) hv = RandomPolicy.AnyWeapon(t); // nobody sells a fusion by mistake
                         if (hv < worstValue) (worst, worstValue) = (k, hv);
                     }
                     if (worst < 0 || worstValue >= v) continue;
@@ -353,9 +360,10 @@ public abstract class BuildPolicy : IBotPolicy
         {
             int pick = 0;
             float best = float.MinValue;
+            bool slip = t.SlipsNow();
             for (int i = 0; i < offer.Cards.Count; i++)
             {
-                float s = PickScore(t, offer, i);
+                float s = slip ? RandomPolicy.AnyPick(t) : PickScore(t, offer, i);
                 if (s > best) (pick, best) = (i, s);
             }
             string id = offer.Cards[pick].Id;
@@ -540,9 +548,14 @@ public sealed class RandomPolicy : BuildPolicy
 {
     public override string Id => "random";
 
-    protected override float? CardValue(BotTurn t, int index, ShopOffer o) => t.Draw(0x5A1E) < 0.5f ? t.Draw(0xCA4D) : null;
-    protected override float HeldValue(BotTurn t, int index) => t.Draw(0x5E11);
-    protected override float PickScore(BotTurn t, PickOffer offer, int i) => t.Draw(0x91C4);
+    // What a slip of any other policy does too (BotProfile.ShopSlips).
+    internal static float? AnyCard(BotTurn t) => t.Draw(0x5A1E) < 0.5f ? t.Draw(0xCA4D) : null;
+    internal static float AnyWeapon(BotTurn t) => t.Draw(0x5E11);
+    internal static float AnyPick(BotTurn t) => t.Draw(0x91C4);
+
+    protected override float? CardValue(BotTurn t, int index, ShopOffer o) => AnyCard(t);
+    protected override float HeldValue(BotTurn t, int index) => AnyWeapon(t);
+    protected override float PickScore(BotTurn t, PickOffer offer, int i) => AnyPick(t);
     protected override int MaxRerolls(BotTurn t) => t.Draw(0x4E40) < 0.5f ? 1 : 0;
     protected override int RerollReserve(BotTurn t) => 0;
     protected override bool WantsCharge(BotTurn t) => t.Draw(0xC4A6) < 0.5f;

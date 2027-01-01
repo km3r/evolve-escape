@@ -250,7 +250,7 @@ public static class LabShop
         var options = new BotRunOptions
         {
             Seeds = seeds, Players = lab.Players, Run = run, Character = character, Policies = [.. Enumerable.Repeat(id, lab.Players)],
-            Profile = BotProfile.With(BotProfile.ByName(profile), "DashChance=0.35,BrawlShare=0.5"), Jobs = lab.Jobs, BudgetMsPerTick = 1e9, Available = available,
+            Profile = BotProfile.With(BotProfile.ByName(profile), "DashChance=0.35,BrawlShare=0.5,ShopSlips=0"), Jobs = lab.Jobs, BudgetMsPerTick = 1e9, Available = available,
             Observer = session => new RunWatch(session.World, rows).Step,
         };
         BotRunSummary s = BotRunner.Run(lab.Content, options);

@@ -19,8 +19,10 @@ public static class BotBreak
     /// taken. <paramref name="policies"/> (index = slot, N1 Issue 14) chooses each slot's break policy; null = the
     /// <see cref="DefaultPolicy"/> everywhere (the original bot). First every slot answers requests addressed to it
     /// (ready slots too), then each slot that isn't ready takes its turn and readies unless its policy waits.
+    /// <paramref name="skill"/> says how well a slot shops (<see cref="BotProfile.ShopSlips"/>); null = nobody slips.
     /// </summary>
-    public static void Act(RunSession session, int slotMask = 0b1111, Dictionary<string, int>? log = null, IReadOnlyList<IBotPolicy>? policies = null)
+    public static void Act(RunSession session, int slotMask = 0b1111, Dictionary<string, int>? log = null, IReadOnlyList<IBotPolicy>? policies = null,
+        System.Func<int, BotProfile>? skill = null)
     {
         World w = session.World;
         if (!w.InBreak) return;
@@ -33,7 +35,7 @@ public static class BotBreak
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
             if ((slotMask & (1 << p)) == 0 || !w.IsActive(p) || w.IsReady(p)) continue;
-            if (team[p].Act(new BotTurn(session, p, team, log))) session.Act(new BreakCommand(p, "action/ready"));
+            if (team[p].Act(new BotTurn(session, p, team, log) { Slips = skill?.Invoke(p).ShopSlips ?? 0f })) session.Act(new BreakCommand(p, "action/ready"));
         }
     }
 

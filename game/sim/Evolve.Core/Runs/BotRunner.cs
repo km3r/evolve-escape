@@ -295,6 +295,12 @@ public static class BotRunner
         {
             throw arg; // a bad console line: the caller reports it (exit 2)
         }
+        return Summarize(o, results);
+    }
+
+    /// <summary>A cell's results, in seed order, with what went wrong in them.</summary>
+    internal static BotRunSummary Summarize(BotRunOptions o, IEnumerable<BotRunResult> results)
+    {
         var runs = new List<BotRunResult>();
         var problems = new List<string>();
         foreach (BotRunResult r in results)
@@ -312,7 +318,7 @@ public static class BotRunner
         return new BotRunSummary(o, runs, problems);
     }
 
-    private static BotRunResult RunOne(ContentSet content, BotRunOptions o, ulong seed, IReadOnlyList<IBotPolicy> policies)
+    internal static BotRunResult RunOne(ContentSet content, BotRunOptions o, ulong seed, IReadOnlyList<IBotPolicy> policies)
     {
         long wall0 = Stopwatch.GetTimestamp();
         var session = new RunSession(content, SetupFor(content, o, seed), new RunSessionOptions
@@ -357,7 +363,7 @@ public static class BotRunner
                     forcedSlot = w.VoteSlot;
                     if (!session.Console($"branch force {fb}").Ok) choices[$"force-branch {fb}: none at slot {forcedSlot + 1}"] = 1;
                 }
-                BotBreak.Act(session, log: choices, policies: policies);
+                BotBreak.Act(session, log: choices, policies: policies, skill: o.ProfileOf);
                 if (o.Profiles == null) BotInput.Fill(w, commands, profile: o.Profile);
                 else for (int p = 0; p < SimConstants.MaxPlayers; p++) BotInput.Fill(w, commands, 1 << p, o.ProfileOf(p));
                 long t0 = Stopwatch.GetTimestamp();

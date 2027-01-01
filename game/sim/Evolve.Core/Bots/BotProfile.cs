@@ -64,6 +64,11 @@ public sealed record BotProfile
     /// keeps at least 4 u of range in mind and never uses a Bone Saw).</summary>
     public float BrawlShare { get; init; }
 
+    /// <summary>How well it shops: the share of shop and pick decisions made at random (as the <c>random</c> policy makes
+    /// them) instead of by its policy. Only the policies built on <see cref="BuildPolicy"/> read it. 0 = never slips. The
+    /// values on the profiles are estimates (2027-01): nobody's shopping is on record yet.</summary>
+    public float ShopSlips { get; init; }
+
     /// <summary>How far this bot's melee weapons reach when it should brawl; 0 = it doesn't.</summary>
     internal float BrawlReach(Simulation.World world, int p)
     {
@@ -110,6 +115,7 @@ public sealed record BotProfile
         Id = "human-normal", HandAimShare = 0.35f, ObjectiveAimShare = 0.7f, AimErrorDeg = 7f,
         BeamDodgeChance = 0.6f, TelegraphDodgeChance = 0.55f, ReactionTicks = 20, StandoffNear = 0.5f, StandoffFar = 0.95f,
         RetreatBelowHp = 0.4f, KiteRadius = 5.0f, BulletDodgeChance = 0.4f, LooksAhead = true, DashOutChance = 0.35f, Attention = 0.35f, KnowsMoves = 0.5f,
+        BrawlShare = 0.5f, ShopSlips = 0.15f,
     };
 
     /// <summary>A new player (the Easy anchor).</summary>
@@ -118,6 +124,7 @@ public sealed record BotProfile
         Id = "novice", HandAimShare = 0.15f, ObjectiveAimShare = 0.5f, AimErrorDeg = 12f,
         BeamDodgeChance = 0.35f, TelegraphDodgeChance = 0.35f, ReactionTicks = 26, StandoffNear = 0.6f, StandoffFar = 1.0f,
         RetreatBelowHp = 0.5f, KiteRadius = 4.0f, BulletDodgeChance = 0.25f, LooksAhead = true, DashOutChance = 0.15f, Attention = 0.2f, KnowsMoves = 0.2f,
+        BrawlShare = 0.5f, ShopSlips = 0.3f,
     };
 
     /// <summary>A strong player (the Hard anchor): aims by hand most of the time, a few degrees off, reacts in a quarter of a second.</summary>
@@ -126,10 +133,11 @@ public sealed record BotProfile
         Id = "skilled", HandAimShare = 0.8f, AimErrorDeg = 5f, AimErrorClampDeg = 15f,
         BeamDodgeChance = 0.9f, TelegraphDodgeChance = 0.8f, ReactionTicks = 16, RetreatBelowHp = 0.3f, KiteRadius = 5.5f, BulletDodgeChance = 0.6f,
         LooksAhead = true, DashOutChance = 0.6f, Attention = 0.6f, KnowsMoves = 0.9f,
+        BrawlShare = 0.5f, ShopSlips = 0.05f,
     };
 
-    /// <summary>An average player who fights up close when most of their weapons are melee, and meets the crowd at an open edge.</summary>
-    public static readonly BotProfile Brawler = HumanNormal with { Id = "brawler", BrawlShare = 0.5f, DashChance = 0.3f, HandAimShare = 0.7f };
+    /// <summary>An average player who aims more by hand and dashes out of a crowd: a melee specialist.</summary>
+    public static readonly BotProfile Brawler = HumanNormal with { Id = "brawler", DashChance = 0.3f, HandAimShare = 0.7f };
 
     public static BotProfile ByName(string name) => name switch
     {
