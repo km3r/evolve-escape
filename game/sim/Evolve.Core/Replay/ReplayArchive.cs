@@ -26,6 +26,8 @@ public sealed record ReplaySummary
     public required string Replay { get; init; }
     public required string ContentFingerprint { get; init; }
     public int SimVersion { get; init; } = SimConstants.SimVersion;
+    /// <summary>The build that played it; null in summaries from 0.1.1 and older (show it with <see cref="BuildLabel.Of"/>).</summary>
+    public string? Build { get; init; }
     public required ulong Seed { get; init; }
     public required int PlayerCount { get; init; }
     /// <summary>Each joined player's character ID (null: none), by slot.</summary>
@@ -66,6 +68,7 @@ public sealed record ReplaySummary
             SavedUtc = utc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
             Replay = replayFile,
             ContentFingerprint = session.BuildReplay().ContentFingerprint,
+            Build = session.Build,
             Seed = w.Setup.Seed,
             PlayerCount = w.Setup.PlayerCount,
             Characters = result?.Characters ?? (w.Setup.PlayerCharacters.Length > 0 ? w.Setup.PlayerCharacters : new string?[w.Setup.PlayerCount]),
@@ -98,6 +101,7 @@ public static class ReplayArchive
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // 0.1.1+57 stays readable (not \u002B); these files never go in a web page
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };

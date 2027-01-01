@@ -4,7 +4,8 @@
 #   build    Windows and Linux builds, exported on Linux; the Linux one runs its self-test there
 #   windows  the Windows build runs its self-test on Windows
 #   release  main -> its own prerelease (tag `build-<version>`; only the newest 20 of these are kept);
-#            a tag v0.2.0-beta.1 or v0.2.0 -> a beta or a full release, which CI never changes or deletes.
+#            a tag v0.2.0-beta.1 or v0.2.0 -> a beta or a full release, which CI never changes or deletes. Its text is
+#            docs/release-notes/<tag>.md, or a draft to edit on the Releases page (game/tools/change-notes.ps1).
 #            Then it deletes the run's own copy of the builds, which counts against the account's storage.
 # The version comes from git tags (game/tools/version.ps1).
 # Each job is billed in whole minutes, so check a job's length before splitting it or adding to it.
@@ -130,6 +131,20 @@ jobs:
           Write-Host $version
           "version=$version" >> $env:GITHUB_OUTPUT
           "EVOLVE_VERSION=$version" >> $env:GITHUB_ENV
+      - name: Change notes
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          New-Item -ItemType Directory -Force game/build | Out-Null
+          $edited = "docs/release-notes/$env:TAG.md"
+          if (Test-Path $edited) { Copy-Item $edited game/build/change-notes.md }
+          else {
+            try { ./game/tools/change-notes.ps1 -Tag $env:TAG -Out game/build/change-notes.md }
+            catch { Write-Host "::warning::no change notes: $_" } # the release still goes out
+          }
+          exit 0
       - *lfs-list
       - *lfs-cache
       - *lfs-pull
@@ -163,7 +178,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: builds
-          path: game/build/*.zip
+          path: |
+            game/build/*.zip
+            game/build/change-notes.md
           compression-level: 0
           retention-days: 1 # the release job deletes it; this is for runs that stop before that
 
@@ -177,8 +194,15 @@ jobs:
           name: builds
       - name: Run the Windows build's self-test
         shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           tar -xf Evolve-windows.zip
+          # The file details in Explorer come from project.godot: four numbers, 0.2.0.0 for v0.2.0-beta.1. A push build counts from
+          # the last tag, and project.godot may already say the next version, so only tags are compared.
+          $shown = (Get-Item Evolve-windows/Evolve.exe).VersionInfo.ProductVersion
+          $number = ($env:VERSION -replace '[-+].*') + ".0"
+          if ($env:VERSION -notmatch '\+' -and $shown -ne $number) { Write-Host "::error::file details say $shown, not $number"; exit 1 }
           & ./Evolve-windows/Evolve.console.exe --headless -- --selftest 2>&1 | Tee-Object selftest.log
           $code = $LASTEXITCODE
           if (Select-String -Path selftest.log -Pattern "^ERROR: System\.|Unhandled exception" -Quiet) { exit 1 }
@@ -205,6 +229,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           {
+            if [ -f change-notes.md ]; then cat change-notes.md; echo; echo "---"; echo; fi
             echo "Commit ${GITHUB_SHA::7}: $(printf '%s' "$MESSAGE" | head -n 1)"
             echo
             echo "- **Evolve-windows.zip**: Windows PCs and handhelds. Unzip it and run \`Evolve.exe\`."

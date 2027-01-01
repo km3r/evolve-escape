@@ -1,12 +1,13 @@
 # One check for every change (N1 Issue 3). PowerShell 7+; from Git Bash run it through pwsh.
 #   pwsh game/tools/check.ps1                     every step; exit 0 only if all pass
 #   pwsh game/tools/check.ps1 -Skip export        skip steps (names below); -Only goldens,size runs just those
-# Steps, in order: build, test, validate, rows, golden, goldens, selftest, export, export-linux, size.
+# Steps, in order: build, test, validate, rows, notes, golden, goldens, selftest, export, export-linux, size.
 #   build     sim + runner (slnx, Release: what the later steps run) and the Godot client C# build
 #   test      dotnet test in Release, as the game ships (half the time of Debug; a hung test fails after 3 min)
 #   validate  evolve-runner validate (content errors)
 #   rows      evolve-runner interactions-rows --check: docs/design/interactions-rows.md matches the content and
 #             interactions.md §12 (N1 Issue 12); after a tag or hand-note edit, run `evolve-runner interactions-rows` and commit
+#   notes     change-notes.ps1 on a small made-up repository (change-notes.test.ps1)
 #   golden    the original fixed-scenario hash (game/tools/golden-hash.txt)
 #   goldens   the golden suite on the frozen fixture pack (game/fixtures/m6/goldens.json)
 #   selftest  the engine self-test, headless (imports assets first if this checkout never has)
@@ -54,6 +55,7 @@ $steps = [ordered]@{
     test = { Invoke-Logged "test" { dotnet test (Join-Path $game "Evolve.slnx") -c Release --blame-hang-timeout 3m --nologo } }
     validate = { Invoke-Logged "validate" { dotnet @runner validate } }
     rows = { Invoke-Logged "rows" { dotnet @runner interactions-rows --check } }
+    notes = { Invoke-Logged "notes" { pwsh -NoProfile -File (Join-Path $PSScriptRoot "change-notes.test.ps1") } }
     golden = { Invoke-Logged "golden" { dotnet @runner golden } }
     goldens = { Invoke-Logged "goldens" { dotnet @runner goldens } }
     selftest = {

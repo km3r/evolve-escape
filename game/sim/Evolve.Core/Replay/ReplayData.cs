@@ -17,6 +17,8 @@ public sealed record ReplayData
     public required string ContentFingerprint { get; init; }
     /// <summary><see cref="SimConstants.SimVersion"/> at recording; 0 in replays made before it existed.</summary>
     public int SimVersion { get; init; }
+    /// <summary>The build that recorded it; null in replays from 0.1.1 and older (show it with <see cref="BuildLabel.Of"/>).</summary>
+    public string? Build { get; init; }
     public required WorldSetup Setup { get; init; }
     /// <summary>Number of completed ticks.</summary>
     public required int EndTick { get; init; }
@@ -56,6 +58,7 @@ public static class ReplayFile
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = false,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // 0.1.1+57 stays readable (not \u002B); these files never go in a web page
     };
 
     public static void Save(string path, ReplayData replay)

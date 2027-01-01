@@ -24,6 +24,8 @@ public sealed record RunResult
     public required SlotRecord[] Slots { get; init; }
     /// <summary>The sim version that played it (<see cref="SimConstants.SimVersion"/>), for the run history.</summary>
     public int SimVersion { get; init; } = SimConstants.SimVersion;
+    /// <summary>The build that played it, set by the session (<see cref="Replay.RunSession.BuildRunResult"/>); null = unknown.</summary>
+    public string? Build { get; init; }
 
     /// <summary>A playtest scenario (Q-107 (a)): the profile doesn't change.</summary>
     public bool Scenario { get; init; }

@@ -16,6 +16,9 @@ public sealed record RunSessionOptions
     /// <summary>Where crash bundles go. Null = no bundle (the exception still surfaces).</summary>
     public string? CrashDirectory { get; init; }
 
+    /// <summary>The build that runs the session, stored in its replay, run result and crash bundle (never in the world or its hash). Null = unknown.</summary>
+    public string? Build { get; init; }
+
     /// <summary>The content patches the session's content was loaded with (playtest tuning), stored in its replay.</summary>
     public System.Collections.Generic.IReadOnlyList<ContentPatch> Tuning { get; init; } = [];
 
@@ -49,6 +52,9 @@ public sealed class RunSession
     }
 
     public World World { get; }
+
+    /// <summary>The build that runs this session (<see cref="RunSessionOptions.Build"/>).</summary>
+    public string? Build => _options.Build;
 
     public void Step(ReadOnlySpan<PlayerCommand> commands)
     {
@@ -89,8 +95,8 @@ public sealed class RunSession
     /// <summary>A debug line outside the sim ran (a profile command such as <c>unlock</c>): the run doesn't count either.</summary>
     public void MarkTainted() => Tainted = true;
 
-    /// <summary>The run's result for the profile, with the session's debug flag (M4 Issue 3).</summary>
-    public Profile.RunResult BuildRunResult() => World.BuildRunResult() with { Tainted = Tainted };
+    /// <summary>The run's result for the profile, with the session's debug flag (M4 Issue 3) and build.</summary>
+    public Profile.RunResult BuildRunResult() => World.BuildRunResult() with { Tainted = Tainted, Build = Build };
 
     /// <summary>
     /// Run a break action now, between ticks (M2 Issue 2). Successful actions are recorded; rejected ones change
@@ -103,7 +109,7 @@ public sealed class RunSession
         return result;
     }
 
-    public ReplayData BuildReplay(string? note = null) => _recorder.Build(_content.Fingerprint, World.Setup, World.Tick, note) with { Tuning = [.. _options.Tuning] };
+    public ReplayData BuildReplay(string? note = null) => _recorder.Build(_content.Fingerprint, World.Setup, World.Tick, note) with { Build = Build, Tuning = [.. _options.Tuning] };
 }
 
 /// <summary>Writes <c>crash.log</c> + <c>replay.json</c> into a new folder.</summary>
@@ -118,6 +124,7 @@ public static class CrashBundle
         ReplayFile.Save(Path.Combine(dir, "replay.json"), replay);
         File.WriteAllText(Path.Combine(dir, "crash.log"),
             $"crash at tick {tick}\n" +
+            $"build: {BuildLabel.Of(replay.Build)}\n" +
             $"seed: {replay.Setup.Seed}\n" +
             $"content fingerprint: {replay.ContentFingerprint}\n" +
             $"runtime: {RuntimeInformation.FrameworkDescription} on {RuntimeInformation.OSDescription}\n" +
