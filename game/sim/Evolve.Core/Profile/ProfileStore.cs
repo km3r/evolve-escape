@@ -19,6 +19,8 @@ public sealed record ProfileData
     public const int CurrentVersion = 2;
 
     public int Version { get; init; } = CurrentVersion;
+    /// <summary>The build that last saved this file (<see cref="ProfileStore.Save"/> writes it); null in saves from 0.1.1 and older.</summary>
+    public string? Build { get; init; }
     /// <summary>Content unlocked by research or a challenge, by ID (content that starts unlocked is never stored).</summary>
     public string[] Unlocks { get; init; } = [];
     /// <summary>Fusion recipes the player has discovered, by ID.</summary>
@@ -62,6 +64,8 @@ public sealed record RunSummary
 {
     public string Date { get; init; } = "";
     public int SimVersion { get; init; }
+    /// <summary>The build that played it; null for runs from 0.1.1 and older (show it with <see cref="BuildLabel.Of"/>).</summary>
+    public string? Build { get; init; }
     public string Difficulty { get; init; } = "";
     public int PlayerCount { get; init; }
     public string?[] Characters { get; init; } = [];
@@ -92,16 +96,18 @@ public static class ProfileStore
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // 0.1.1+57 stays readable (not \u002B); these files never go in a web page
     };
 
     /// <summary>Write the profile. Returns false (and writes nothing) if the file on disk is from a newer build.</summary>
-    public static bool Save(string path, ProfileData profile)
+    /// <param name="build">The build that saves it. Without one the file says it's unknown, rather than naming the build that saved it before.</param>
+    public static bool Save(string path, ProfileData profile, string? build = null)
     {
         string full = Path.GetFullPath(path);
         if (FileVersion(full) > ProfileData.CurrentVersion) return false; // never overwrite a newer build's save
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         string temp = full + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(profile with { Version = ProfileData.CurrentVersion }, Json));
+        File.WriteAllText(temp, JsonSerializer.Serialize(profile with { Version = ProfileData.CurrentVersion, Build = build }, Json));
         if (File.Exists(full)) File.Replace(temp, full, full + ".bak");
         else File.Move(temp, full);
         return true;
@@ -116,7 +122,7 @@ public static class ProfileStore
         {
             // Show what this build can read of it (fields it knows; unknown ones are ignored), read-only.
             ProfileData shown = ReadNewer(full) ?? new ProfileData();
-            notices.Add($"Your profile was saved by a newer version of the game (profile version {onDisk}). It has been left untouched: "
+            notices.Add($"Your profile was saved by a newer version of the game ({BuildLabel.Of(shown.Build)}, profile version {onDisk}). It has been left untouched: "
                         + "this session shows it read-only and saves nothing.");
             return new ProfileLoadResult(shown, [], notices, ReadOnly: true);
         }
@@ -141,6 +147,13 @@ public static class ProfileStore
         if (dormant.Count > 0)
             notices.Add($"{dormant.Count} saved item(s) refer to content that isn't installed; they're kept and come back when it is: {string.Join(", ", dormant)}");
         return new ProfileLoadResult(profile, dormant, notices);
+    }
+
+    /// <summary>One line for the log: which build saved the profile, and which builds its run history comes from, oldest first.</summary>
+    public static string Describe(ProfileData profile)
+    {
+        string runs = string.Join(", ", profile.RunHistory.GroupBy(r => BuildLabel.Of(r.Build)).Select(g => $"{g.Count()} from {g.Key}"));
+        return $"last saved by {BuildLabel.Of(profile.Build)}; run history: {(runs.Length > 0 ? runs : "empty")}";
     }
 
     /// <summary>The IDs the installed content has (dormant ones left out), for the game to read.</summary>

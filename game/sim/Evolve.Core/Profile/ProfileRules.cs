@@ -96,6 +96,7 @@ public static class ProfileRules
         {
             Date = date,
             SimVersion = result.SimVersion,
+            Build = result.Build,
             Difficulty = result.Difficulty ?? "",
             PlayerCount = result.PlayerCount,
             Characters = result.Characters,
