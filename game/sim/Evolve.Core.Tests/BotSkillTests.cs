@@ -175,6 +175,38 @@ public class BotSkillTests(ITestOutputHelper output)
         Assert.True(v2.ReactionTicks >= 15, "a quarter of a second is quick for a person");
     }
 
+    /// <summary>Nobody can die, but everyone stays at a fifth of their health: does a hurt bot still do the objective?</summary>
+    [Theory]
+    [InlineData("wave/checkpoint-hold")] [InlineData("wave/labs-nest")] [InlineData("wave/lockdown-ai")]
+    public void A_hurt_bot_still_goes_to_the_objective(string wave)
+    {
+        (int Done, float Seconds) Play(bool stays)
+        {
+            int done = 0, ticks = 0;
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var w = new World(C, new WorldSetup { PlayerCount = 1, Wave = wave, Arena = C.Wave(wave).Def.Arena, Seed = seed, Difficulty = "difficulty/hard", PlayerWeapons = ["weapon/security-smg"] });
+                w.SetGodMode(0, true);
+                foreach (string gun in new[] { "weapon/security-smg", "weapon/railgun", "weapon/revolver" }) w.AddWeapon(0, gun, 3);
+                var commands = new PlayerCommand[SimConstants.MaxPlayers];
+                BotProfile bot = BotProfile.HumanNormal with { StaysInTheFight = stays };
+                while (w.Wave is { Status: Encounters.ObjectiveStatus.Running } && w.Tick < 240 * SimConstants.TickRate)
+                {
+                    w.SetHpForTest(0, w.MaxHp(0) * 0.2f);
+                    BotInput.Fill(w, commands, profile: bot);
+                    w.Step(commands);
+                }
+                if (w.Wave is { Status: Encounters.ObjectiveStatus.Success }) done++;
+                ticks += w.Tick;
+            }
+            return (done, ticks / 6f / SimConstants.TickRate);
+        }
+        (int Done, float Seconds) old = Play(false), now = Play(true);
+        output.WriteLine($"{wave}: done {old.Done} -> {now.Done} of 6, {old.Seconds:0} -> {now.Seconds:0} s");
+        Assert.True(now.Done > old.Done || now.Done == old.Done && now.Seconds < old.Seconds * 0.8f, $"{wave}: {old} -> {now}");
+        foreach (string id in new[] { "perfect", "skilled-v1", "human-normal-v1", "novice-v1" }) Assert.False(BotProfile.ByName(id).StaysInTheFight);
+    }
+
     [Theory]
     [InlineData("fusion-seeking")] [InlineData("sensible")]
     public void A_fusion_is_kept_and_money_is_spent(string policy)

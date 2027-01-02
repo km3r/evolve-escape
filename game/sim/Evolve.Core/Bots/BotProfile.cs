@@ -36,6 +36,10 @@ public sealed record BotProfile
     public float StandoffFar { get; init; } = 0.75f;
     /// <summary>Below this share of max HP the bot backs away from the nearest enemy (0 = never).</summary>
     public float RetreatBelowHp { get; init; }
+    /// <summary>A hurt bot backs off only from what is inside its <see cref="KiteRadius"/>, and never from a Hold zone, nest or terminal
+    /// that still needs it. False = it backs away for the rest of the wave, so an objective can stall for good: every bot
+    /// before 2027-01 (docs/balance/2027-01-01-lockdown-and-stacking.md).</summary>
+    public bool StaysInTheFight { get; init; }
     /// <summary>Kiting: enemies inside this radius push the bot away (weighted by closeness), with a pull back from the arena
     /// edge so it doesn't pin itself to a wall (0 = off: the original bots stand in the crowd and strafe).</summary>
     public float KiteRadius { get; init; }
@@ -115,7 +119,7 @@ public sealed record BotProfile
         Id = "human-normal", HandAimShare = 0.35f, ObjectiveAimShare = 0.7f, AimErrorDeg = 7f,
         BeamDodgeChance = 0.6f, TelegraphDodgeChance = 0.55f, ReactionTicks = 20, StandoffNear = 0.5f, StandoffFar = 0.95f,
         RetreatBelowHp = 0.4f, KiteRadius = 5.0f, BulletDodgeChance = 0.4f, LooksAhead = true, DashOutChance = 0.35f, Attention = 0.35f, KnowsMoves = 0.5f,
-        BrawlShare = 0.5f, ShopSlips = 0.15f,
+        StaysInTheFight = true, BrawlShare = 0.5f, ShopSlips = 0.15f,
     };
 
     /// <summary>A new player (the Easy anchor).</summary>
@@ -124,7 +128,7 @@ public sealed record BotProfile
         Id = "novice", HandAimShare = 0.15f, ObjectiveAimShare = 0.5f, AimErrorDeg = 12f,
         BeamDodgeChance = 0.35f, TelegraphDodgeChance = 0.35f, ReactionTicks = 26, StandoffNear = 0.6f, StandoffFar = 1.0f,
         RetreatBelowHp = 0.5f, KiteRadius = 4.0f, BulletDodgeChance = 0.25f, LooksAhead = true, DashOutChance = 0.15f, Attention = 0.2f, KnowsMoves = 0.2f,
-        BrawlShare = 0.5f, ShopSlips = 0.3f,
+        StaysInTheFight = true, BrawlShare = 0.5f, ShopSlips = 0.3f,
     };
 
     /// <summary>A strong player (the Hard anchor): aims by hand most of the time, a few degrees off, reacts in a quarter of a second.</summary>
@@ -133,7 +137,7 @@ public sealed record BotProfile
         Id = "skilled", HandAimShare = 0.8f, AimErrorDeg = 5f, AimErrorClampDeg = 15f,
         BeamDodgeChance = 0.9f, TelegraphDodgeChance = 0.8f, ReactionTicks = 16, RetreatBelowHp = 0.3f, KiteRadius = 5.5f, BulletDodgeChance = 0.6f,
         LooksAhead = true, DashOutChance = 0.6f, Attention = 0.6f, KnowsMoves = 0.9f,
-        BrawlShare = 0.5f, ShopSlips = 0.05f,
+        StaysInTheFight = true, BrawlShare = 0.5f, ShopSlips = 0.05f,
     };
 
     /// <summary>An average player who aims more by hand and dashes out of a crowd: a melee specialist.</summary>

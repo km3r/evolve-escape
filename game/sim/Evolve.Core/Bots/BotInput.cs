@@ -77,9 +77,11 @@ public static class BotInput
                 (float ox, float oy) = BotMoves.Round((round.X - px) / rd, (round.Y - py) / rd, rd, side);
                 commands[p] = new PlayerCommand(ox, oy, aimX, aimY, 0u);
             }
-            HoldZone(world, p, px, py, commands);
+            bool called = HoldZone(world, p, px, py, commands);
             (float enemyAimX, float enemyAimY) = (commands[p].AimX, commands[p].AimY);
+            (float walkX, float walkY) = (commands[p].MoveX, commands[p].MoveY);
             PushObjectives(world, p, px, py, range, commands);
+            called |= commands[p].MoveX != walkX || commands[p].MoveY != walkY;
             AimAtObjective(world, p, px, py, commands);
             BotGuard.AtADockedBoss(world, p, px, py, range, commands);
             if (prof.IsPerfect)
@@ -92,7 +94,7 @@ public static class BotInput
                 continue;
             }
             bool objectiveAim = commands[p].AimX != enemyAimX || commands[p].AimY != enemyAimY;
-            Handicap(world, p, tx, ty, objectiveAim, commands, prof);
+            Handicap(world, p, tx, ty, objectiveAim, prof.StaysInTheFight && (called || d > prof.KiteRadius), commands, prof);
             if (prof.LooksAhead)
             {
                 (float planX, float planY) = (commands[p].MoveX, commands[p].MoveY);
@@ -171,7 +173,7 @@ public static class BotInput
     }
 
     /// <summary>Hand-aim in spells (else the aimed weapons fall back), aim with an error, back off when hurt.</summary>
-    private static void Handicap(World world, int p, float tx, float ty, bool objectiveAim, Span<PlayerCommand> commands, BotProfile prof)
+    private static void Handicap(World world, int p, float tx, float ty, bool objectiveAim, bool holdsOn, Span<PlayerCommand> commands, BotProfile prof)
     {
         ulong seed = world.Setup.Seed;
         long tick = world.Tick;
@@ -194,7 +196,7 @@ public static class BotInput
         if (prof.KiteRadius > 0f && !prof.LooksAhead) (moveX, moveY) = Kite(world, p, moveX, moveY, prof);
         if (prof.BulletDodgeChance > 0f && !prof.LooksAhead && BotProfile.Draw(seed, p, SaltBullet, tick / 15) < prof.BulletDodgeChance
             && Sidestep(world, p) is (float sx, float sy)) (moveX, moveY) = (sx, sy);
-        if (prof.RetreatBelowHp > 0f && world.Hp(p) < world.MaxHp(p) * prof.RetreatBelowHp) (moveX, moveY) = (-tx, -ty);
+        if (!holdsOn && prof.RetreatBelowHp > 0f && world.Hp(p) < world.MaxHp(p) * prof.RetreatBelowHp) (moveX, moveY) = (-tx, -ty);
         // Hurt: walk to a heal pickup within 10 u (Q-108), as a player would.
         if (world.Hp(p) < world.MaxHp(p) * 0.7f)
         {
@@ -368,19 +370,20 @@ public static class BotInput
         commands[p] = new PlayerCommand(c.MoveX, c.MoveY, ax / d, ay / d, c.Buttons);
     }
 
-    /// <summary>Hold waves (M3 Issue 6): walk to an unfilled zone (players spread across zones) and keep firing from it.</summary>
-    private static void HoldZone(World world, int p, float px, float py, Span<PlayerCommand> commands)
+    /// <summary>Hold waves (M3 Issue 6): walk to an unfilled zone (players spread across zones) and keep firing from it. True = a zone calls.</summary>
+    private static bool HoldZone(World world, int p, float px, float py, Span<PlayerCommand> commands)
     {
         IReadOnlyList<Encounters.ObjectiveZone> zones = world.ObjectiveZones;
-        if (zones.Count == 0) return;
+        if (zones.Count == 0) return false;
         var open = new List<Encounters.ObjectiveZone>();
         foreach (Encounters.ObjectiveZone z in zones) if (z.Goal && BotGuard.GoesToRestart(world, px, py, z.X, z.Y)) open.Add(z);
-        if (open.Count == 0) return;
+        if (open.Count == 0) return false;
         Encounters.ObjectiveZone zone = open[p % open.Count];
         float dx = zone.X - px, dy = zone.Y - py, d = SimMath.Sqrt(dx * dx + dy * dy);
-        if (d <= zone.Radius * 0.6f) return; // inside: fight as usual
+        if (d <= zone.Radius * 0.6f) return true; // inside: fight as usual
         PlayerCommand c = commands[p];
         commands[p] = new PlayerCommand(dx / d, dy / d, c.AimX, c.AimY, c.Buttons);
+        return true;
     }
 
     /// <summary>
