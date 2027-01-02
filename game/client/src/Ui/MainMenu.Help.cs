@@ -289,7 +289,7 @@ public sealed partial class MainMenu
                 y += headH;
             }
             var r = new Rect2(ListX, y, ListW, rh);
-            ListRow(c, r, Topics[i].Title, focus: i == _topic);
+            TankRow(c, r, Topics[i].Title, focus: i == _topic);
             _hits.Add((r, i, 0));
             y += rh + gap;
         }

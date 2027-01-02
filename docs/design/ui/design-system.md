@@ -106,6 +106,7 @@ Needs: SIL OFL 1.1; Latin; Regular + Bold; tabular figures; legible at 22 px on 
 - The gallery's type specimen sheet (§12) shows all three at every `type.*` size, at 800p and 1080p, so the user can choose from one screen.
 
 ## 4. The lab-terminal look (Q-167 (a))
+**Menus and shared screens now use tank glass (Q-265 (b), 2027-01-01; `rules.md` §7).** The frames and ticks below still hold in a player's own panels.
 On the current neutral dark base. Each item is a token or a component variant, so the look can be retuned in data.
 | Element | Rule |
 |---|---|

@@ -107,7 +107,7 @@ public static partial class Kit
     }
 
     /// <summary>Hazard stripes (§4): 45° bands in <c>stripe</c> on a transparent ground; only on the edge band of caution chrome.</summary>
-    public static void Hazard(CanvasItem c, Rect2 band)
+    public static void Hazard(CanvasItem c, Rect2 band, Color? col = null)
     {
         float w = 8;
         for (float x = band.Position.X - band.Size.Y; x < band.End.X; x += w * 2)
@@ -119,7 +119,7 @@ public static partial class Kit
             pts[1] = new Vector2(b, band.End.Y);
             pts[2] = new Vector2(MathF.Min(b + band.Size.Y, band.End.X), band.Position.Y);
             pts[3] = new Vector2(MathF.Min(a + band.Size.Y, band.End.X), band.Position.Y);
-            c.DrawColoredPolygon(pts, Stripe);
+            c.DrawColoredPolygon(pts, col ?? Stripe);
         }
     }
 
@@ -586,19 +586,25 @@ public static partial class Kit
     public static float StepperH => MathF.Max(40, Line(TLabel) + 12);
 
     /// <summary>◀ value ▶ (design-system §7): a label, the value between arrows; an end that can't step is dimmed (or both live when it wraps).</summary>
-    public static void Stepper(CanvasItem c, Rect2 r, string label, string value, StepperState state)
+    public static void Stepper(CanvasItem c, Rect2 r, string label, string value, StepperState state, bool glass = false)
     {
         bool focus = state != StepperState.Normal;
-        Ui.Box(c, r, Ui.ButtonBg, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RMd);
+        if (glass) TankBody(c, r, focus);
+        else Ui.Box(c, r, Ui.ButtonBg, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RMd);
+        Color words = glass && focus ? GlassInk : Ui.Txt, off = glass && focus ? GlassInk with { A = 0.3f } : Ui.Off;
+        float pad = glass ? TankCap(r.Size.Y) + S2 : S3;
         float vw = MathF.Min(r.Size.X * 0.5f, MathF.Max(120, Ui.Width(value, TLabel, Ui.Bold) + 64));
-        Ui.TextMid(c, r.Position + new Vector2(S3, 0), r.Size.Y, label, TLabel, Ui.Txt, null, r.Size.X - vw - 2 * S3);
-        float vx = r.End.X - vw - S2;
-        Color left = state == StepperState.AtMin ? Ui.Off : Ui.Txt, right = state == StepperState.AtMax ? Ui.Off : Ui.Txt;
+        Ui.TextMid(c, r.Position + new Vector2(pad, 0), r.Size.Y, label, TLabel, words, null, r.Size.X - vw - 2 * pad);
+        float vx = r.End.X - vw - StepperInset(r.Size.Y, glass);
+        Color left = state == StepperState.AtMin ? off : words, right = state == StepperState.AtMax ? off : words;
         float ay = r.Position.Y + r.Size.Y / 2;
         c.DrawColoredPolygon([new(vx + 4, ay), new(vx + 16, ay - 8), new(vx + 16, ay + 8)], left);
         c.DrawColoredPolygon([new(vx + vw - 4, ay), new(vx + vw - 16, ay - 8), new(vx + vw - 16, ay + 8)], right);
-        Ui.TextMid(c, new Vector2(vx + 22, r.Position.Y), r.Size.Y, value, TLabel, Ui.Txt, Ui.Bold, vw - 44, HorizontalAlignment.Center);
+        Ui.TextMid(c, new Vector2(vx + 22, r.Position.Y), r.Size.Y, value, TLabel, words, Ui.Bold, vw - 44, HorizontalAlignment.Center);
     }
+
+    /// <summary>From a stepper's right edge to its ▶ part.</summary>
+    public static float StepperInset(float rowH, bool glass) => glass ? TankCap(rowH) + S1 : S2;
 
     // ------------------------------------------------------------------ Tabs
 
@@ -664,17 +670,20 @@ public static partial class Kit
     /// An irreversible action (design-system §7): the hold fill grows left to right; after a first tap it shows half and
     /// says "press again"; the irreversible variant has a hazard-stripe edge (§4). Focus = white frame.
     /// </summary>
-    public static void HoldButton(CanvasItem c, Rect2 r, string label, float fill, bool armed, bool irreversible, bool focus, bool keyboard)
+    public static void HoldButton(CanvasItem c, Rect2 r, string label, float fill, bool armed, bool irreversible, bool focus, bool keyboard, bool glass = false)
     {
-        Ui.Box(c, r, Ui.ButtonBg, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RMd);
-        if (irreversible) Hazard(c, new Rect2(r.Position + new Vector2(FocusW, FocusW), new Vector2(r.Size.X - 2 * FocusW, 8)));
+        if (glass) TankBody(c, r, focus);
+        else Ui.Box(c, r, Ui.ButtonBg, focus ? Ui.Focus : Ui.LineIdle, focus ? FocusW : Hair, RMd);
+        float edge = glass ? TankCap(r.Size.Y) + 1 : FocusW, pad = glass ? edge + S2 : S3;
+        Color words = glass && focus ? GlassInk : Ui.Txt, soft = glass && focus ? GlassInk : Ui.Txt2;
+        if (irreversible) Hazard(c, new Rect2(r.Position + new Vector2(edge, glass ? 1 : FocusW), new Vector2(r.Size.X - 2 * edge, 8)), glass && focus ? GlassInk with { A = 0.45f } : null);
         float f = MathF.Max(fill, armed ? 0.5f : 0f);
-        if (f > 0) c.DrawRect(new Rect2(r.Position + new Vector2(FocusW, r.Size.Y - 8), new Vector2((r.Size.X - 2 * FocusW) * f, 5)), Ui.Txt);
-        float x = r.Position.X + S3, h = r.Size.Y - (irreversible ? 8 : 0), y = r.Position.Y + (irreversible ? 8 : 0);
+        if (f > 0) c.DrawRect(new Rect2(r.Position + new Vector2(edge, r.Size.Y - 8), new Vector2((r.Size.X - 2 * edge) * f, 5)), words);
+        float x = r.Position.X + pad, h = r.Size.Y - (irreversible ? 8 : 0), y = r.Position.Y + (irreversible ? 8 : 0);
         string verb = armed ? "press again" : "hold";
-        x += Ui.TextMid(c, new Vector2(x, y), h, verb, TMin, Ui.Txt2) + S1;
+        x += Ui.TextMid(c, new Vector2(x, y), h, verb, TMin, soft) + S1;
         x += Ui.Button(c, new Vector2(x, y + (h - 26) / 2), "A", keyboard) + S2;
-        Ui.TextMid(c, new Vector2(x, y), h, label, TLabel, Ui.Txt, Ui.Bold, r.End.X - S3 - x);
+        Ui.TextMid(c, new Vector2(x, y), h, label, TLabel, words, Ui.Bold, r.End.X - pad - x);
     }
 
     // ------------------------------------------------------------------ ReadyBar

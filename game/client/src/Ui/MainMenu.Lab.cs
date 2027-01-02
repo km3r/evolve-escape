@@ -380,7 +380,7 @@ public sealed partial class MainMenu
 
         // The detail pane: a shared surface (corner ticks).
         var pane = new Rect2(PaneLX, top, X1 - PaneLX, end - top);
-        PanelFrame(c, pane);
+        TankPane(c, pane);
         if (OnChallenges) { if (ChallengeAt(_labCard) is ChallengeStatus cs) ChallengePane(c, pane, cs); }
         else if (FocusedEntry is LabEntry fe) LabPane(c, pane, fe, ro);
 
@@ -583,11 +583,11 @@ public sealed partial class MainMenu
                 float y = Body(bh + S3 + Line(TBody));
                 string cost = e.Cost.ToString(CultureInfo.InvariantCulture), have = profile.ResearchData.ToString(CultureInfo.InvariantCulture);
                 Lead(y, G.Chip, $"{cost} · You have {have}" + (e.State == LabState.Affordable ? $" → {(profile.ResearchData - e.Cost).ToString(CultureInfo.InvariantCulture)}" : ""));
-                if (ro) ListRow(c, button, LabRules.Reason(BuyStatus.ReadOnly, 0), disabled: true);
-                else if (e.State == LabState.Short) ListRow(c, button, $"Need {e.Need.ToString(CultureInfo.InvariantCulture)} more research data", disabled: true);
+                if (ro) TankRow(c, button, LabRules.Reason(BuyStatus.ReadOnly, 0), disabled: true);
+                else if (e.State == LabState.Short) TankRow(c, button, $"Need {e.Need.ToString(CultureInfo.InvariantCulture)} more research data", disabled: true);
                 else
                 {
-                    HoldButton(c, button, Ui.First(w - 2 * S3 - 26 - S2 - S1 - Ui.Width("press again", TMin), TLabel, Ui.Bold, "Unlock " + e.Display, "Unlock"), _hold, _tapAt > 0, irreversible: false, focus: _time >= _labGuardUntil, Kb);
+                    HoldButton(c, button, Ui.First(w - 2 * (TankCap(bh) + S2) - 26 - S2 - S1 - Ui.Width("press again", TMin), TLabel, Ui.Bold, "Unlock " + e.Display, "Unlock"), _hold, _tapAt > 0, irreversible: false, focus: _time >= _labGuardUntil, Kb, glass: true);
                     _hits.Add((button, LabUnlockHit, 0));
                 }
                 break;

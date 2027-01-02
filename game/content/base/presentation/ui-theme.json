@@ -92,6 +92,7 @@
     "hud.lag": "#BFC4CC",
     "hud.zone": "#73FF8C",
     "hud.vent": "#FF9A3D",
+    "glass.top": "#3E5A5ED9", "glass.bottom": "#1A272BE6", "glass.line": "#8FB9BA80", "glass.rim": "#9CABAB", "glass.cap": "#2A343A", "glass.lit": "#CBE9E6", "glass.panel": "#101A1EF7",
     "money": "#FFC83D",
     "money.light": "#FFE9A3",
     "pad.a": "#5FBF6E",
@@ -162,7 +163,7 @@
       ["text.2", "surface.tile", 4.5],
       ["text.2", "surface.button", 4.5],
       ["text.2", "surface.modal", 4.5],
-      ["ink", "pad.cap", 4.5],
+      ["ink", "pad.cap", 4.5], ["ink", "glass.lit", 7.0], ["text.1", "glass.top", 4.5], ["text.2", "glass.top", 3.0], ["text.1", "glass.bottom", 4.5], ["text.1", "glass.panel", 4.5], ["text.2", "glass.panel", 4.5], ["text.2", "glass.cap", 4.5],
       ["focus", "surface.card", 3.0],
       ["focus", "surface.panel", 3.0],
       ["owner.1", "surface.panel", 3.0],
@@ -172,7 +173,7 @@
     ],
     "deltaE": {
       "min": 15,
-      "tokens": ["stripe", "hud.limit", "hud.place"],
+      "tokens": ["glass.rim", "stripe", "hud.limit", "hud.place"],
       "against": ["@hostile", "@gold", "@players"],
       "waivers": [
         { "token": "hud.limit", "against": "hostile", "why": "N1 Issue 20 finding for art-director: the limit track (ObjectiveHud) is dE 5 from hostile in every view; it means danger, but design-system §2.1 asks for 15. Value unchanged until art rules (no pixel change in Issue 20)" },

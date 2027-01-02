@@ -55,6 +55,8 @@ public static class UiTokens
     public const string Craft = "craft";
     /// <summary>The gold shards you pick up: the money icon and the mark where a bonus ends.</summary>
     public const string Money = "money";
+    /// <summary>The tank look of menus and shared screens (Q-265): a row's glass from top to bottom, its outline, the bright rims, the dark caps, the lit row, a panel.</summary>
+    public const string GlassTop = "glass.top", GlassBottom = "glass.bottom", GlassLine = "glass.line", GlassRim = "glass.rim", GlassCap = "glass.cap", GlassLit = "glass.lit", GlassPanel = "glass.panel";
     /// <summary>A preview's gain / loss, always with ▲ / ▼ or + / − (round 3).</summary>
     public const string DeltaGain = "delta.gain", DeltaLoss = "delta.loss";
     public const string Owner1 = "owner.1";
@@ -118,7 +120,7 @@ public static class UiTokens
     /// <summary>Every colour token above.</summary>
     public static readonly string[] Colors =
     [
-        Surface0,
+        Surface0, GlassTop, GlassBottom, GlassLine, GlassRim, GlassCap, GlassLit, GlassPanel,
         SurfacePanel,
         SurfaceStrip,
         SurfaceModal,

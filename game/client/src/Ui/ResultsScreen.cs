@@ -247,8 +247,7 @@ public sealed partial class ResultsScreen
         foreach (var e in entries) need += Ui.Wrap(e.Name, TNum, text, 3, Ui.Bold).Count * Line(TNum) + Ui.Wrap(e.By, TMin, text, 2, Ui.Bold).Count * Line(TMin) + S1 + Ui.Wrap(e.Where, TBody, text, 2).Count * Line(TBody) + S3;
         float h = Math.Clamp(need + Line(TLabel) + S5 + hintH + S5, 300, 720);
         var r = new Rect2(340, (Ui.H - h) / 2, 600, h);
-        Rect2 b = Modal(c, r, "NEW UNLOCK", 0, 1, true);
-        Ticks(c, r);
+        Rect2 b = TankModal(c, r, "NEW UNLOCK");
         float x = b.Position.X, y = b.Position.Y;
         if (subject != null)
         {
@@ -274,8 +273,7 @@ public sealed partial class ResultsScreen
         float head = Line(TLabel) + S2 + S3 + S2, foot = HintH + S3, most = Ui.H - 48 - head - foot;
         float need = StepCard.Need(content, d, wide - 2 * S4, most, intro, StepWhere), h = head + need + foot;
         var r = new Rect2((Ui.W - wide) / 2, (Ui.H - h) / 2, wide, h);
-        Rect2 b = Modal(c, r, $"{d.Display.ToUpperInvariant()} UNLOCKED", 0, 1, true);
-        Ticks(c, r);
+        Rect2 b = TankModal(c, r, $"{d.Display.ToUpperInvariant()} UNLOCKED");
         StepCard.Draw(c, content, d, new Rect2(b.Position, new Vector2(b.Size.X, need)), intro, StepWhere);
         HintBar(c, new Rect2(b.Position.X, b.End.Y - HintH, b.Size.X, HintH), [("A", "OK")], Ui.IsKeyboard(DeviceOf(0)));
     }
@@ -687,7 +685,7 @@ public sealed partial class ResultsScreen
         {
             var r = new Rect2(X0 + i * 422, ExitY, 360, bh);
             bool on = open && i == _focus, off = i == 0 && blocked;
-            ListRow(c, r, ExitNames[i], focus: on, disabled: off, reason: off ? $"{Ui.ShapeMark(gone)} P{gone + 1} left" : "");
+            TankRow(c, r, ExitNames[i], focus: on, disabled: off, reason: off ? $"{Ui.ShapeMark(gone)} P{gone + 1} left" : "");
             if (open) _mouse.Spot(r, i);
             int by = n == 1 ? 0 : _focusBy;
             if (on && by >= 0) Ui.Draw(c, Ui.Shape(by), r.Position - new Vector2(IconMin, IconMin) * 0.5f, IconMin, Ui.PlayerColor(by));

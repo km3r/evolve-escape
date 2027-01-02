@@ -57,9 +57,19 @@ Wave types: ⧗ survive · tally marks purge · ☠ hunt · ⬡ hold · ▦ lock
 - Colour never says anything alone; a shape, sign or word says it too.
 - Boxes in a fight are 78% dark, so text reads over pale walls.
 
-## 7. The time bar
+## 7. Menus and shared screens: tank glass (Q-265)
+| Part | Looks like | Code |
+|---|---|---|
+| Row, stepper, hold button | a specimen tank on its side: a cap at each end, glass between. The one you're on **lights up, with dark words** and the white frame | `TankRow`; `glass: true` on `Stepper` and `HoldButton` |
+| Shared window | a tank standing up, the title on its lid. Opened by a player: the rims take their colour | `TankPanel`, `TankModal` |
+| Reading pane beside a list | the same, with a thin lid | `TankPane` |
+
+- On: title, main menu, Lab, Codex, Help, Settings, pause and its confirm cards, results buttons and unlock cards.
+- Not on: anything in a fight, or inside one player's panel (break, select, FULL BUILD). Those stay plain and dark.
+- Colours are `glass.*` in `ui-theme.json`. On a lit row, use `ink` for everything drawn on it.
+
+## 8. The time bar
 White fills as time runs · gold mark: the full bonus ends · red stripes: no bonus, more enemies · red end: the wave fails.
 
 ## Open
-- The menus' look: Q-265.
 - Words still live in code and data files, not in one string table (`design-system.md` §5). The tests above check them where they are.

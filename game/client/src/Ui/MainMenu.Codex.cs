@@ -171,8 +171,8 @@ public sealed partial class MainMenu
         for (int t = 0; t < cats.Count; t++)
         {
             var r = new Rect2(X0, top + t * (rh + S1), CodexListW, rh);
-            ListRow(c, r, cats[t].Def.Label, $"{cats[t].Known} / {cats[t].Total}");
-            if (t == _codexCat) c.DrawRect(new Rect2(r.Position.X, r.Position.Y + S2, S1, r.Size.Y - 2 * S2), Ui.Txt); // where LB / RB stands, as a tab's bar: the focus is on the grid
+            TankRow(c, r, cats[t].Def.Label, $"{cats[t].Known} / {cats[t].Total}");
+            if (t == _codexCat) c.DrawRect(new Rect2(r.Position.X + TankCap(rh), r.Position.Y, S1, r.Size.Y), Ui.Txt); // where LB / RB stands, as a tab's bar: the focus is on the grid
             _hits.Add((r, CodexCatHit + t, 0));
         }
 
@@ -192,7 +192,7 @@ public sealed partial class MainMenu
 
         // The detail pane (the Lab's).
         var pane = new Rect2(PaneLX, top, X1 - PaneLX, end - top);
-        PanelFrame(c, pane);
+        TankPane(c, pane);
         if (_codexCard < shown.Count)
         {
             CodexEntry e = shown[_codexCard];

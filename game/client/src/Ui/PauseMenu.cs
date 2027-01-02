@@ -466,9 +466,8 @@ public sealed class PauseMenu
         // The wide card; at 130% it grows to y 24–776 (pause-menu §9).
         Rect2 card = Ui.TextScale > 1.2f ? new Rect2(160, 24, 960, 752) : new Rect2(160, 64, 960, 672);
         bool kb = _keyboardOnly || Ui.IsKeyboard(_last), byPlayer = _opener >= 0 && _reason.Length == 0;
-        Ui.Box(c, card, Ui.ModalBg, byPlayer ? Ui.PlayerColor(_opener) : Ui.Txt2, FocusW, RLg);
-        Ticks(c, card);
-        float x = card.Position.X + 32, y = card.Position.Y + S5, w = card.Size.X - 64, th = Line(TTitle);
+        float x = card.Position.X + 32, y = card.Position.Y + S3, w = card.Size.X - 64, th = Line(TTitle);
+        TankPanel(c, card, th + 2 * S3, byPlayer ? Ui.PlayerColor(_opener) : null); // the title row is its lid
 
         // Title row: PAUSED · where in the run · who opened it (or the auto-pause reason).
         float tw = Ui.Text(c, new Vector2(x, y), "PAUSED", TTitle, Ui.Txt, Ui.Bold, 300) + S5, by;
@@ -487,12 +486,12 @@ public sealed class PauseMenu
             Ui.Text(c, new Vector2(x + w - by, y + (th - Line(TBody)) / 2), _reason, TBody, Ui.Txt, Ui.Bold, by + 0.5f);
         }
         Ui.Text(c, new Vector2(x + tw, y + (th - Line(TMin)) / 2), _runLine, TMin, Ui.Txt2, null, w - tw - by - S4);
-        y += th + S4;
+        y += th + S3 + S5;
 
         // The rows are data (pause.json); a rule sets RESTART and ABANDON apart from the rest.
         const float rowsW = 400;
         string? blocked = RestartBlocked?.Invoke();
-        float hintH = MathF.Max(32, Line(TMin) + 8), hintY = card.End.Y - S4 - hintH, helpY = hintY - S1 - Line(TMin);
+        float hintH = MathF.Max(32, Line(TMin) + 8), hintY = card.End.Y - S5 - hintH, helpY = hintY - S1 - Line(TMin);
         int rule = _items.IndexOf(CoreUi.Restart);
         float ruleH = rule > 0 ? 16 : 0, pitch = MathF.Min(MathF.Max(48, Line(TLabel) + 16) + 8, MathF.Floor((helpY - y - ruleH) / Math.Max(1, _items.Count))), rh = pitch - 8, ry = y;
         for (int i = 0; i < _items.Count; i++)
@@ -500,9 +499,9 @@ public sealed class PauseMenu
             if (i == rule && i > 0) { c.DrawLine(new Vector2(x, ry + 4), new Vector2(x + rowsW, ry + 4), Ui.Rule, 1); ry += ruleH; }
             var r = new Rect2(x, ry, rowsW, rh);
             bool on = i == _focus && _confirm == null;
-            ListRow(c, r, Row(_items[i]).Label, focus: on, disabled: _items[i] == CoreUi.Restart && blocked != null);
+            TankRow(c, r, Row(_items[i]).Label, focus: on, disabled: _items[i] == CoreUi.Restart && blocked != null);
             _mouse.Spot(r, i);
-            if (_items[i] == CoreUi.Note) Chip(c, new Vector2(r.End.X - S3 - ChipWidth("TEMP"), r.Position.Y + (rh - ChipH) / 2), ChipKind.Status, "TEMP");
+            if (_items[i] == CoreUi.Note) Chip(c, new Vector2(r.End.X - TankCap(rh) - S2 - ChipWidth("TEMP"), r.Position.Y + (rh - ChipH) / 2), ChipKind.Status, "TEMP");
             if (on) MoverShape(c, r);
             ry += pitch;
         }
@@ -609,8 +608,7 @@ public sealed class PauseMenu
         _mouse.Cover();
         Ui.Probe?.Cover(c, new Rect2(0, 0, Ui.W, Ui.H)); // the menu under the card is out of play (text-fit probe)
         var r = Ui.TextScale > 1.2f ? new Rect2(260, 120, 760, 560) : new Rect2(320, 216, 640, 368);
-        Rect2 b = Modal(c, r, title, 0, 1, true);
-        Ticks(c, r);
+        Rect2 b = TankModal(c, r, title);
         float x = b.Position.X, w = b.Size.X, y = b.Position.Y + S1;
         if (who >= 0)
         {
@@ -628,14 +626,14 @@ public sealed class PauseMenu
                 y += Line(size);
             }
         bool counting = _countLeft > 0, armed = _tapAt >= 0;
-        float cancelW = MathF.Max(170, Ui.Width("CANCEL", TLabel, Ui.Bold) + 2 * S3);
+        float cancelW = MathF.Max(170, Ui.Width("CANCEL", TLabel, Ui.Bold) + 2 * (TankCap(hold) + S2));
         var cancel = new Rect2(x, by, cancelW, hold);
         var button = new Rect2(x + cancelW + S3, by, w - cancelW - S3, hold);
-        ListRow(c, cancel, "CANCEL", focus: _cardFocus == 0 && !counting);
+        TankRow(c, cancel, "CANCEL", focus: _cardFocus == 0 && !counting);
         if (!counting) { _mouse.Spot(cancel, CancelSpot); _mouse.Spot(button, ActSpot); }
         // The hold belongs to the device that started it; one tap shows half (press twice, §18.3).
         float p = counting ? 1f : _holdBy is DeviceId h && _edges.TryGetValue(h, out MenuEdges? e) ? Math.Min(1f, e.HeldFor(Btn.A) / MenuEdges.HoldSeconds) : 0f;
-        HoldButton(c, button, act, p, armed && !counting, true, _cardFocus == 1 || counting, kb);
+        HoldButton(c, button, act, p, armed && !counting, true, _cardFocus == 1 || counting, kb, glass: true);
         if (!counting) MoverShape(c, _cardFocus == 0 ? cancel : button);
         float sy = b.End.Y - lineH;
         if (counting)

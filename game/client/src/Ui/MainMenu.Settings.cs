@@ -79,7 +79,7 @@ public sealed partial class MainMenu
             shake = new Vector2(MathF.Sin((float)_time * 90f), MathF.Cos((float)_time * 70f)) * k;
         }
         pane.Position += shake;
-        PanelFrame(c, pane);
+        TankPane(c, pane);
         Vector2 o = pane.Position;
         float px = o.X + S4, pw = pane.Size.X - 2 * S4, py = o.Y + S3;
         py += Caps(c, new Vector2(px, py), "PREVIEW · " + Rows[Math.Clamp(_row, 0, Rows.Count - 1)].Label.ToUpperInvariant() + " " + _settings.Label(key).ToUpperInvariant(), pw) + S2;

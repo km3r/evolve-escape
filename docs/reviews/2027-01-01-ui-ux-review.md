@@ -6,7 +6,7 @@ Asked by the user: consistent design that is simple, informative and self-explan
 
 **Verdict: the layouts are good; the language isn't consistent yet.** The break screens (shop, picks, BUILD) and character select already follow the principles: pictures first, one box that explains, few words. Most problems come from four causes: one thing drawn or named several ways, screens the newer tile design never reached, symbols that nothing explains, and text that describes an older build.
 
-**Update, same day.** The user: "do it all but menu, propose some alternatives for the menu design (less cream, thats more just first biome look). also skip E3 (too wordy for mid round)". **Built:** every finding except E3, and proposals P1–P4. **Not built:** E3 (the user's choice) and P5 (new options below; Q-265). "Now" below is how it was before.
+**Update, same day.** The user: "do it all but menu, propose some alternatives for the menu design (less cream, thats more just first biome look). also skip E3 (too wordy for mid round)". **Built:** every finding except E3, and proposals P1–P4. **Then P5:** the user picked B, tank glass, and it is built (Q-265). **Not built:** E3 (the user's choice). "Now" below is how it was before.
 
 | Built differently from the text below | Why |
 |---|---|
@@ -81,7 +81,7 @@ Priority: **P1** = misleads or hides something · **P2** = breaks consistency or
 | **P2 Vote** | Big wave icon, prize under "WIN IT, GET", and the rule about failing said once instead of on every card | [before / after](2027-01-01-ui-ux-review/p2-vote.jpg) |
 | **P3 Stat picks** | One pictogram per stat, and one sentence on what it does | [before / after](2027-01-01-ui-ux-review/p3-stat-picks.jpg) |
 | **P4 Full build** | Your character and weapons; stats as "name, value, from what". White frames still show what feeds the thing you're on. **Replaces the character sheet you approved on 2026-12-22** (`ui/mockups.md` §5.2): the idea stays, the dummy goes. Still to place: element marks on the weapons | [before / after](2027-01-01-ui-ux-review/p4-full-build.jpg) |
-| **P5 Look** | Four options below. Needs a decision: Q-265 | below |
+| **P5 Look** | Four options below. The user picked **B**; built | below |
 
 Icons in the mock-ups are sketches; art-director draws the real ones. P1–P4 show 1P or 4P only. The other player counts use the same parts and need their own check.
 
@@ -95,7 +95,7 @@ The world is chunky, with dark outlines. The UI is thin grey lines on near-black
 | **C** | [Big words, no boxes](2027-01-01-ui-ux-review/p5-c-big-words.jpg): large plain lettering, the scene shows through | the simplest to read, and shows the most of the game's art | needs a dark side to sit on; doesn't help dense screens like the shop |
 | **D** | [Biome plates](2027-01-01-ui-ux-review/p5-d-biome-plates.jpg): A's plates in the colours of the furthest biome you have reached: teal, then moss and violet, then rust | the menu changes as you get further; the world sets the colour | three palettes to check; the rust has to stay clear of P2's amber and the danger red |
 
-**Recommended: D.** It is A with colour from data, so it can start as A. In a fight, panels stay dark and quiet (pillar 1) in all four. The mock-ups use real captures, but the plates are sketches.
+**The user picked B.** (Recommended was D.) As built, resting rims are a muted grey-green instead of bright: no near-white passes the colour-blind check against the players' colours, white included. Only the row you're on lights up. In a fight, panels stay dark and quiet (pillar 1) in all four. The mock-ups use real captures, but the plates are sketches.
 
 ## Why it drifts, and how to stop it
 - **The UI rules can't be found.** `ui-ux.md` is 300 KB, with the newest rules in its review notes; `design-system.md` still lists the old text sizes in its table. Write one page of current rules (names, symbols, button order, number formats) and move the history out.

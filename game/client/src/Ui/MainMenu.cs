@@ -788,7 +788,7 @@ public sealed partial class MainMenu
 
     /// <summary>The title's wordmark over the picture or the live scene (the loading screen draws the same one).</summary>
     public static void PaintWordmark(UiCanvas c) =>
-        Ui.TextMid(c, new Vector2(80, 136), 108, GameTitle, Wordmark, Ui.Txt, Ui.Bold, 560);
+        GlowText(c, new Vector2(80, 136), 108, GameTitle, Wordmark, 560);
 
     /// <summary>What still loads behind the title and home: a thin line along the window's bottom edge, gone when it's done.</summary>
     private void PaintProgress(UiCanvas c)
@@ -804,7 +804,7 @@ public sealed partial class MainMenu
         if (BuildLine.Length > 0) Ui.Text(c, new Vector2(X1 - Ui.Width(BuildLine, TMin), Top), BuildLine, TMin, Ui.Off);
         DeviceChips(c, MathF.Max(56, Top + Line(TMin) + S1));
         // At 130% the wordmark steps down and the rows start higher (mockups §1).
-        Ui.TextMid(c, new Vector2(80, 136), Big ? 92 : 108, GameTitle, Big ? 64 : Wordmark, Ui.Txt, Ui.Bold);
+        GlowText(c, new Vector2(80, 136), Big ? 92 : 108, GameTitle, Big ? 64 : Wordmark);
         string[] shown = Shown;
         float top = Big ? 292 : 328, end = HelpEnd - Line(TBody) - S2; // the rows end above the help line whatever the text size
         float rh = MathF.Min(MathF.Max(52, Line(TLabel) + 20), (end - top) / Math.Max(6, shown.Length) - S2);
@@ -815,9 +815,9 @@ public sealed partial class MainMenu
             var r = new Rect2(64, top + row * (rh + S2), 360, rh);
             _hits.Add((r, row, 0));
             bool on = i == _focus;
-            if (def.Hold && on) HoldButton(c, r, def.Label, _hold, _tapAt > 0, irreversible: false, focus: true, Kb);
-            else ListRow(c, r, def.Label, focus: on);
-            float cx = r.End.X - S3, cy = r.Position.Y + (rh - ChipH) / 2;
+            if (def.Hold && on) HoldButton(c, r, def.Label, _hold, _tapAt > 0, irreversible: false, focus: true, Kb, glass: true);
+            else TankRow(c, r, def.Label, focus: on);
+            float cx = r.End.X - TankCap(rh) - S2, cy = r.Position.Y + (rh - ChipH) / 2;
             if (def.Badge.Length > 0) { cx -= ChipWidth(def.Badge); Chip(c, new Vector2(cx, cy), ChipKind.Status, def.Badge); cx -= S1; } // e.g. SCENARIOS's TEMP
             if (i == ScreenIds.Lab) LabItemBadges(c, cx, cy);
         }
@@ -913,10 +913,10 @@ public sealed partial class MainMenu
     {
         float th = Line(TLabel) + S2 + S3;
         Ui.Block b = Ui.Layout(string.Join(" ", Notices), TMin, 482 - 2 * S4, 5 * Line(TMin), null, 5);
-        var r = new Rect2(X1 - 482, 300, 482, th + b.Height + HintH + S5);
-        Rect2 body = Modal(c, r, "PROFILE", 0, 1, centred: false);
+        var r = new Rect2(X1 - 482, 300, 482, th + b.Height + HintH + S5 + S3);
+        Rect2 body = TankModal(c, r, "PROFILE");
         Ui.Draw(c, body.Position, b, Ui.Txt, body.Size.X);
-        Kit.Kit.HintBar(c, new Rect2(body.Position.X, r.End.Y - HintH - S2, body.Size.X, HintH), [("A", "Dismiss")], Kb);
+        Kit.Kit.HintBar(c, new Rect2(body.Position.X, r.End.Y - HintH - S4, body.Size.X, HintH), [("A", "Dismiss")], Kb);
     }
 
     /// <summary>The title row (x 38–1242, y 24–72): the title left, an optional note right, the 1 px rule under it. Returns the body's top.</summary>
@@ -953,7 +953,7 @@ public sealed partial class MainMenu
         if (ResetRow >= 0)
         {
             var reset = new Rect2(x, y, 420, resetH);
-            HoldButton(c, reset, "Reset all settings", on ? _hold : 0f, on && _tapAt > 0, irreversible: true, focus: on, Kb);
+            HoldButton(c, reset, "Reset all settings", on ? _hold : 0f, on && _tapAt > 0, irreversible: true, focus: on, Kb, glass: true);
             _hits.Add((reset, ResetRow, 0));
         }
         if (!on) HelpLine(c, Rows[_row].Help, hb);
@@ -966,11 +966,11 @@ public sealed partial class MainMenu
     {
         SettingDef d = Rows[i];
         _hits.Add((r, i, 0));
-        if (!Enabled(i)) { ListRow(c, r, d.Label, "native", disabled: true); return; } // window size while fullscreen
+        if (!Enabled(i)) { TankRow(c, r, d.Label, "native", disabled: true); return; } // window size while fullscreen
         bool on = i == _row, canL = _settings.CanStep(d.Key, -1, Allowed(d)), canR = _settings.CanStep(d.Key, +1, Allowed(d));
         bool muted = d.Key is GameSettings.Master or GameSettings.Music or GameSettings.Effects or GameSettings.Interface && _settings.On(GameSettings.Mute);
         string value = muted ? "muted" : _settings.Label(d.Key);
-        Stepper(c, r, d.Label, value, !on ? StepperState.Normal : !canL ? StepperState.AtMin : !canR ? StepperState.AtMax : StepperState.Focus);
+        Stepper(c, r, d.Label, value, !on ? StepperState.Normal : !canL ? StepperState.AtMin : !canR ? StepperState.AtMax : StepperState.Focus, glass: true);
         if (d.Kind == SettingKind.Percent)
         {
             int pips = (int)MathF.Round(_settings.Fraction(d.Key) * 10);
@@ -978,11 +978,12 @@ public sealed partial class MainMenu
             for (int k = 0; k < 10; k++)
             {
                 var p = new Rect2(px + k * 20, my - 5, 17, 10);
-                if (k < pips) c.DrawRect(p, muted ? Ui.Off : Ui.Txt);
-                else Ui.Frame(c, p, Ui.Txt2, 1, 1);
+                Color pip = on ? Ui.Ink : Ui.Txt; // dark on a lit row
+                if (k < pips) c.DrawRect(p, muted ? pip with { A = 0.4f } : pip);
+                else Ui.Frame(c, p, on ? pip with { A = 0.6f } : Ui.Txt2, 1, 1);
             }
         }
-        float vw = MathF.Min(r.Size.X * 0.5f, MathF.Max(120, Ui.Width(value, TLabel, Ui.Bold) + 64)), vx = r.End.X - vw - S2; // the stepper's own value width
+        float vw = MathF.Min(r.Size.X * 0.5f, MathF.Max(120, Ui.Width(value, TLabel, Ui.Bold) + 64)), vx = r.End.X - vw - StepperInset(r.Size.Y, true); // the stepper's own value width
         _hits.Add((new Rect2(vx - 16, r.Position.Y, 48, r.Size.Y), i, -1));
         _hits.Add((new Rect2(r.End.X - 48, r.Position.Y, 48, r.Size.Y), i, +1));
     }
