@@ -1,7 +1,7 @@
 # BUG-0009: Character select ignores the mouse (no click to join, no hover, no click to confirm)
 
 Severity: S3 minor (a keyboard or pad still works; a mouse-only player is stuck at select)
-Status: Open (client)
+Status: Closed 2027-01-01: fixed 2026-11-13. The self-test joins, hovers and readies by mouse; not tried by hand with a real mouse
 Found: 2026-11-13 (while fixing BUG-0007; debrief F25) · Build/version: main @ f01fce2 · Frequency: always
 
 ## Setup

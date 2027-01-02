@@ -208,7 +208,7 @@ First jobs: refresh `known-issues.md` (last updated 2026-12-22, and it still lis
 | **Beta** | tag a good commit `v0.4.0-beta.1`. CI builds, tests and publishes it with notes. Never deleted |
 | **Release** | tag `v1.0.0`. The number in `project.godot` must match the tag, or CI stops |
 | **Shown in** | menu corner and playtest sessions (built); saves, replays, crash and bug reports (0.2 Issue 2). CI fails if a build doesn't report its own version |
-| **Change notes** | drafted from merged work since the last tag, then edited into player language |
+| **Change notes** | drafted from merged work since the last tag, then edited into player language. A beta may go out with the draft; a full release needs edited notes, or CI stops (user, 2027-01-01) |
 | **Updates** | the itch app updates itself; the plain download shows a notice with a link (assumption) |
 
 **Opt-in upload** (Q-255): asked once, off until the player says yes, changeable in Settings.

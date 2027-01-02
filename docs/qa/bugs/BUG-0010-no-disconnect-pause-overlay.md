@@ -1,7 +1,7 @@
 # BUG-0010: A controller disconnect mid-run shows only a dev-text line, not the pause overlay
 
 Severity: S3 minor (the game pauses correctly; the player gets no clear cue and has no take-over or continue options)
-Status: Open (client; spec exists)
+Status: Closed 2027-01-01: fixed 2026-11-13. Screenshots at 1P and 4P with `--drop-slot <n> <seconds>`: a card names the player, says how to take over, and at 2P+ offers to continue without them; not tried by pulling a real pad
 Found: 2026-11-13 (M3 playtest, F08: "need controller disconnect popup") · Build/version: M3 export, main @ 9da63ad (unchanged at f01fce2) · Frequency: always
 
 ## Setup

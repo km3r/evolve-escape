@@ -3,7 +3,7 @@
 #   57 commits after it      0.1.1+57.ab12cd3
 #   no v* tag in reach       <config/version in project.godot>+ab12cd3
 # With -Tag v0.1.1 (CI, for a tag build) it uses that tag, and fails if project.godot says another number: runs
-# that aren't exported show that one.
+# that aren't exported show that one, as 0.1.1+dev.
 param([string]$Tag = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent

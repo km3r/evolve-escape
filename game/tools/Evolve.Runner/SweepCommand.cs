@@ -31,7 +31,7 @@ internal static class SweepCommand
             string[] lines = list == "-" ? Console.In.ReadToEnd().Split('\n') : File.ReadAllLines(list);
             var defaults = new BotRunOptions
             {
-                Seeds = Int("--seeds", 100), FirstSeed = (ulong)Int("--first-seed", 70001), BudgetMsPerTick = 1e9, CrashDirectory = crashDir, Tuning = RunnerState.Patches,
+                Seeds = Int("--seeds", 100), FirstSeed = (ulong)Int("--first-seed", 70001), BudgetMsPerTick = 1e9, CrashDirectory = crashDir, Build = RunnerBuild.Version, Tuning = RunnerState.Patches,
             };
             double? target = Opt("--stop-at") is string t ? double.Parse(t, CultureInfo.InvariantCulture) / 100 : null;
             SweepCell[] all = [.. lines.Select(l => l.Split('#')[0].Trim()).Where(l => l.Length > 0).Select(l => SweepCell.Parse(content, l, defaults, target))];
@@ -49,6 +49,7 @@ internal static class SweepCommand
                 File.Move(FileOf(r.Cell) + ".part", FileOf(r.Cell), true);
                 File.AppendAllText(Path.Combine(outDir, "cells.log"), r.Describe() + "\n");
                 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"[{watch.Elapsed.TotalSeconds,5:0} s] {r.Describe()}"));
+                foreach (BotRunResult slow in r.Summary.Runs.Where(x => x.Stuck.Count > 0)) Console.WriteLine($"  seed {slow.Seed} stuck: {string.Join("; ", slow.Stuck)}");
                 foreach (BotRunResult bad in r.Summary.Runs.Where(x => x.Crashed)) { crashed = true; Console.WriteLine($"  seed {bad.Seed} crashed: {bad.Error}"); }
             });
             return crashed ? 3 : 0;

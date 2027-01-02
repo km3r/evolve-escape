@@ -20,6 +20,14 @@ public sealed class SurveyCard
     private readonly List<Column> _cols = [];
     private string _title = "";
     private Action<Dictionary<int, Dictionary<string, string>>>? _done;
+    private readonly Queue<string> _script = new();
+    private double _scriptWait;
+
+    /// <summary>Agents (<c>--survey-keys "right A"</c>): presses every player makes, one every quarter second (left right up down A B).</summary>
+    public void Script(string keys)
+    {
+        foreach (string k in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries)) _script.Enqueue(k);
+    }
 
     private sealed class Column
     {
@@ -66,6 +74,8 @@ public sealed class SurveyCard
     public void Update(double delta)
     {
         if (!Visible) return;
+        string? scripted = null;
+        if (_script.Count > 0 && (_scriptWait += delta) >= 0.25) { _scriptWait = 0; scripted = _script.Dequeue(); }
         foreach (Column col in _cols)
         {
             if (col.Done) continue;
@@ -83,6 +93,11 @@ public sealed class SurveyCard
                 dy = (col.Keys.Pressed(Key.Down) ? 1 : 0) - (col.Keys.Pressed(Key.Up) ? 1 : 0);
                 a = col.Keys.Pressed(Key.Enter) || col.Keys.Pressed(Key.KpEnter) || col.Keys.Pressed(Key.Space);
                 b = col.Keys.Pressed(Key.Escape) || col.Keys.Pressed(Key.Backspace);
+            }
+            if (scripted != null)
+            {
+                (dx, dy) = scripted switch { "left" => (-1, 0), "right" => (1, 0), "up" => (0, -1), "down" => (0, 1), _ => (0, 0) };
+                (a, b) = (scripted == "A", scripted == "B");
             }
             SurveyQuestionDef q = _questions[col.Question];
             if (dx != 0) col.Cursor[col.Question] = Math.Clamp(col.Cursor[col.Question] + dx, 0, q.Options.Length - 1);

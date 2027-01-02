@@ -1,7 +1,7 @@
 # BUG-0001: Two or more held (aimed) weapons draw on top of each other
 
 Severity: S4 cosmetic
-Status: Open
+Status: Closed 2027-01-01: fixed. Characters hold the first two weapons in their hands and further ones get their own spot; screenshots with 2 and 4 aimed weapons on today's build
 Found: 2026-11-04 · Build/version: M1 playtest export (content B827B8E5FBD2AD43, main @ f944f65) · Frequency: always (with 2+ aimed weapons)
 
 ## Setup

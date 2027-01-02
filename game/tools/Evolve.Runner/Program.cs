@@ -300,7 +300,7 @@ static int Smoke(string[] args)
     if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
 
     WorldSetup setup = DemoScenes.CrawlerRing(content);
-    var session = new RunSession(content, setup, new RunSessionOptions { CrashDirectory = CrashDir(contentRoot) });
+    var session = new RunSession(content, setup, new RunSessionOptions { CrashDirectory = CrashDir(contentRoot), Build = RunnerBuild.Version });
     session.Console("god on"); // the smoke check is about content and replays, not survival (recorded, so it replays)
     var commands = new PlayerCommand[SimConstants.MaxPlayers];
     int kills = 0, creditedToP1 = 0;
@@ -316,7 +316,7 @@ static int Smoke(string[] args)
             }
     }
 
-    ReplayVerifyResult verify = ReplayVerifier.Verify(content, session.BuildReplay());
+    ReplayVerifyResult verify = ReplayVerifier.Verify(content, session.BuildReplay(), RunnerBuild.Version);
     Console.WriteLine($"content: {content.WeaponList.Count} weapons, {content.EnemyList.Count} enemies (fingerprint {content.Fingerprint})");
     Console.WriteLine($"scene: {setup.Enemies.Length} crawlers; killed {kills} (P1 credited {creditedToP1}); left {session.World.Enemies.Length}");
     Console.WriteLine(verify);
@@ -332,7 +332,7 @@ static int Replay(string[] args)
     ReplayData replay = ReplayFile.Load(args[1]);
     if (replay.Tuning.Count > 0) Console.WriteLine($"replay was tuned: {string.Join("; ", replay.Tuning)}");
     if (!TryLoad(args, out ContentSet content, out _, replay.Tuning)) return 2;
-    ReplayVerifyResult result = ReplayVerifier.Verify(content, replay);
+    ReplayVerifyResult result = ReplayVerifier.Verify(content, replay, RunnerBuild.Version);
     Console.WriteLine(result);
     return result.Ok ? 0 : 1;
 }
@@ -340,7 +340,7 @@ static int Replay(string[] args)
 static int RunBots(string[] args)
 {
     if (!TryLoad(args, out ContentSet content, out string contentRoot)) return 2;
-    var o = new BotRunOptions { CrashDirectory = CrashDir(contentRoot) };
+    var o = new BotRunOptions { CrashDirectory = CrashDir(contentRoot), Build = RunnerBuild.Version };
     // N1 Issue 14: run --set <key>=<value> (repeatable). <registry>.<path> is registries/<registry>.json, or any file as
     // <file.json>:<json.path> (as economy --set). The content is reloaded from a patched temp copy; data files never change.
     string[] sets = [.. args.Select((a, i) => (a, i)).Where(x => x.a == "--set" && x.i + 1 < args.Length).Select(x => args[x.i + 1])];

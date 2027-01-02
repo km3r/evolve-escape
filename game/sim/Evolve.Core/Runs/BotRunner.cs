@@ -38,6 +38,8 @@ public sealed record BotRunOptions
     /// <summary>Safety stop if a wave never ends (per wave for runs).</summary>
     public int MaxSeconds { get; init; } = 300;
     public string? CrashDirectory { get; init; }
+    /// <summary>The build that plays, for replays and crash bundles (<see cref="BuildLabel"/>). Never part of a run.</summary>
+    public string? Build { get; init; }
     /// <summary>When set, each finished run's replay is saved here as <c>seed-&lt;n&gt;.replay.json</c> (<c>run --replay-out</c>;
     /// N1 Issue 25: record on one platform, verify on another).</summary>
     public string? ReplayDirectory { get; init; }
@@ -127,6 +129,8 @@ public sealed record BotRunResult(
     public float AvgXp { get; init; }
     /// <summary>Wall-clock seconds this run took (not deterministic; reports only).</summary>
     public double WallSeconds { get; init; }
+    /// <summary>Waves and breaks where nothing moved forward (<see cref="StuckWatchdog"/>); empty for a healthy run.</summary>
+    public IReadOnlyList<StuckReport> Stuck { get; init; } = [];
 
     public bool Crashed => Error != null;
 }
@@ -313,6 +317,7 @@ public static class BotRunner
                 if (r.P99MsPerTick > o.BudgetMsPerTick)
                     problems.Add(string.Create(CultureInfo.InvariantCulture, $"seed {seed}: p99 sim time {r.P99MsPerTick:0.000} ms/tick is over the {o.BudgetMsPerTick:0.###} ms budget"));
                 if (r.Dropped > 0) problems.Add($"seed {seed}: {r.Dropped} effect events dropped (queue cap)");
+                foreach (StuckReport stuck in r.Stuck) problems.Add($"seed {seed}: {stuck}");
             }
         }
         return new BotRunSummary(o, runs, problems);
@@ -324,6 +329,7 @@ public static class BotRunner
         var session = new RunSession(content, SetupFor(content, o, seed), new RunSessionOptions
         {
             CrashDirectory = o.CrashDirectory,
+            Build = o.Build,
             BeforeStep = o.BeforeStep == null ? null : tick => o.BeforeStep(seed, tick),
             Tuning = o.Tuning,
         });
@@ -342,6 +348,7 @@ public static class BotRunner
             Characters = [.. Enumerable.Range(0, o.Players).Select(p => w.Character(p)?.Id ?? "")], Patches = [.. o.Tuning],
         });
         Action? observe = o.Observer?.Invoke(session);
+        var watchdog = new StuckWatchdog(session, o.CrashDirectory);
         int forcedSlot = -1;
         var commands = new PlayerCommand[SimConstants.MaxPlayers];
         var times = new List<double>(o.MaxSeconds * SimConstants.TickRate);
@@ -371,6 +378,7 @@ public static class BotRunner
                 times.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
                 telemetry?.Observe();
                 observe?.Invoke();
+                watchdog.Observe();
                 if (w.Tick % (10 * SimConstants.TickRate) == 0 && threat.Count < 3) threat.Add(w.WaveThreatSpent);
                 foreach (SimEvent e in w.Events)
                 {
@@ -397,6 +405,7 @@ public static class BotRunner
 
         if (o.ReplayDirectory != null)
             ReplayFile.Save(Path.Combine(o.ReplayDirectory, $"seed-{seed}.replay.json"), session.BuildReplay($"bot run, seed {seed}"));
+        if (!Finished(w)) watchdog.GaveUp();
         times.Sort();
         if (telemetry != null) o.TelemetrySession!.EndRun(telemetry.Build($"bots seed {seed}"), session.BuildReplay($"bots seed {seed}"));
         string outcome = w.Run is RunView run
@@ -419,6 +428,7 @@ public static class BotRunner
             Mutations = Enumerable.Range(0, o.Players).Sum(p => w.Mutations(p).Count),
             Loadout = string.Join(" ", Enumerable.Range(0, w.WeaponCount(0)).Select(i => $"{w.WeaponId(0, i).Replace("weapon/", "")}T{w.WeaponAt(0, i).Tier}")),
             Choices = choices,
+            Stuck = watchdog.Reports,
             Branches = [.. w.SlotOutcomes.Where(x => x.Branch >= 0).Select(x => x.Branch + 1)],
             Revives = revives,
             BossPhaseSeconds = [.. bossPhases],

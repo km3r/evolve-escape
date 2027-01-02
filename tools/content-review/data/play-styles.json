@@ -1,0 +1,216 @@
+{
+  "notes": "Source of docs/design/play-style-map.md (python tools/content-review/play_map.py) and of the styles on the review page. Weapons and fusions join a style through `weapons` (a tag rule on the content data), everything else by ID. Short IDs: the folder gives the kind. A new piece that no style and no `homeless` theme names fails the check.",
+  "stages": [
+    { "id": "hard", "name": "Easy to Hard", "adds": "weapons, items, characters", "steps": ["difficulty/easy", "difficulty/normal", "difficulty/hard"] },
+    { "id": "a1", "name": "Ascension 1 and 2", "adds": "serums (A1), implants (A2)", "steps": ["difficulty/a1", "difficulty/a2"] },
+    { "id": "a3", "name": "Ascension 3 and up", "adds": "fusions", "steps": ["difficulty/a3", "difficulty/a4", "difficulty/a5"] }
+  ],
+  "styles": [
+    {
+      "id": "aimed", "name": "Aimed", "idea": "The right stick does the work. Hand shots get an extra effect that the plain shot doesn't.",
+      "weapons": { "any": ["mode:aimed", "mode:hybrid"] },
+      "starts": [["sightline", "railgun"], ["sightline", "revolver"], ["overclocked", "flare-pistol"], ["overclocked", "revolver"], ["twin", "cryo-grenade"], ["the-gambler", "gravity-gun"]],
+      "items": ["trigger-grip", "firing-solution", "relay-sight", "scope-shard", "hollow-needles", "nerve-stapler", "splinter-rounds", "ballistics-chip", "ricochet-rounds"],
+      "serums": ["focus-serum", "reflex-serum", "neurotoxin-serum"],
+      "implants": ["hydra-gland", "ghost-step", "spotter-lens", "backup-cortex", "cryo-lattice-implant", "targeting-eye"],
+      "payoff": {
+        "hard": "Trigger Grip makes the hand shot hit hard; Firing Solution speeds up a steady aim; crit items stack on top.",
+        "a1": "Neural at 2 pieces: +15% while aiming. Ghost Step turns every dash into 3 s of sure crits.",
+        "a3": "Stormshot, Sunlance and Whaler hit several enemies per hand shot, so aiming also clears crowds."
+      },
+      "verdict": {
+        "hard": ["crowded", "Doesn't matter much: ten weapons spread over every range, but most of the crit items only add damage and compete for the same money."],
+        "a1": ["ok", ""],
+        "a3": ["crowded", "Matters a little: 13 fusions are aimed by hand at least half the time, and only two help a healer, so the next fusion should not be an aimed one."]
+      }
+    },
+    {
+      "id": "automatic", "name": "Automatic", "idea": "Weapons find their own targets; your hands are free to move and dodge.",
+      "weapons": { "any": ["mode:auto", "mode:hybrid"] },
+      "starts": [["baseline", "security-smg"], ["medic-specimen", "security-smg"], ["medic-specimen", "needle-gun"], ["triage", "spore-pod"], ["the-gambler", "tesla-coil"], ["cryo-failure", "security-smg"]],
+      "items": ["autopilot", "auto-loader", "relay-sight", "ballistics-chip"],
+      "serums": ["coolant-serum"],
+      "implants": ["targeting-eye"],
+      "payoff": {
+        "hard": "Autopilot: +25% each while you don't aim. Relay Sight pays a mixed build instead: hand hits make the automatic guns stronger.",
+        "a1": "Coolant gives every plain automatic gun chill. Targeting Eye is the only real damage card, and it is rare and needs an aimed weapon too.",
+        "a3": "Gunship Drone, Breacher, Viper and Dragon's Breath need no aiming at all; the six two-way fusions work on their own and do more when you help."
+      },
+      "verdict": {
+        "hard": ["crowded", "Matters: 14 of 24 weapons are automatic, yet no character's rule rewards them and Sightline's punishes them, so the style has starts but no champion."],
+        "a1": ["thin", "Matters most on this map: of 66 serums and implants only these two name automatic weapons, and bots' automatic builds already trail aimed ones (by 15 points on Hard, 26 on Ascension 5)."],
+        "a3": ["crowded", "Doesn't matter: the fusions cover different ranges and elements."]
+      }
+    },
+    {
+      "id": "close-up", "name": "Close-up", "idea": "Stand in the crowd. Each melee weapon gives 2 armor and a little healing, so more of them keep you alive.",
+      "weapons": { "any": ["family:melee"], "extra": ["eel-lash"] },
+      "starts": [["breaker", "sledge"], ["breaker", "cattle-prod"], ["bulwark", "bone-saw"], ["bulwark", "riot-shield"], ["meltdown", "plasma-cutter"], ["cryo-failure", "frost-harpoon"]],
+      "items": ["surgical-steel", "spiked-harness", "scar-tissue", "panic-button", "lead-apron", "blood-pump"],
+      "serums": ["hypertrophy-serum"],
+      "implants": ["wrecking-knuckles", "spring-tendons", "reactive-plating"],
+      "payoff": {
+        "hard": "Armor becomes damage: Spiked Harness adds 3.5% melee damage per point, and Scar Tissue adds armor with each hit.",
+        "a1": "Myo at 2 pieces: +4 armor, which Spiked Harness turns into damage. At 3, every hit you take answers with a shockwave.",
+        "a3": "Siege Ram's wave grows with armor; Arc Saw and Rot Grinder reach beyond arm's length."
+      },
+      "verdict": {
+        "hard": ["ok", ""],
+        "a1": ["thin", "Matters a little: Hypertrophy is the only melee serum, so on Ascension 1, before implants, a close-up build gains one card."],
+        "a3": ["crowded", "Doesn't matter: each of the nine has its own shape of attack, though Whaler and Trapline are close-up only by family and reach 9 to 12 units."]
+      }
+    },
+    {
+      "id": "drones", "name": "Drones and devices", "idea": "Drones, leeches, turrets and mines fight for you. A helper for other builds, not a build that wins alone (Q-243).",
+      "weapons": { "any": ["delivery:summon", "delivery:deployable"] },
+      "starts": [["swarm-host", "attack-drone"], ["swarm-host", "leech-swarm"], ["baseline", "auto-turret"]],
+      "items": ["docking-bay", "power-cell"],
+      "serums": ["brood-serum", "royal-serum", "pheromone-serum"],
+      "implants": ["hive-mind", "drop-pods", "hatchery-grips", "hive-spine", "carapace-nest"],
+      "payoff": {
+        "hard": "Docking Bay adds a drone and +35% for everything that fights for you; Power Cell grows tech weapons through the wave.",
+        "a1": "Hive gives one free drone at 2 pieces and a second at 3, which then takes your weapon's element.",
+        "a3": "Gunship Drone, Crop Duster and Leech Nest pack two weapons' worth of helpers into one slot."
+      },
+      "verdict": {
+        "hard": ["thin", "Doesn't matter while drones stay a helper (Q-243): Swarm Host is the one character built on them, and two items are enough to support a slot or two."],
+        "a1": ["ok", ""],
+        "a3": ["ok", ""]
+      }
+    },
+    {
+      "id": "thermal", "name": "Thermal (burn)", "idea": "Set the crowd on fire and let it burn down.",
+      "weapons": { "any": ["element:thermal"] },
+      "starts": [["meltdown", "incinerator"], ["meltdown", "plasma-cutter"], ["overclocked", "flare-pistol"], ["twin", "flare-pistol"], ["triage", "flare-pistol"]],
+      "items": ["patient-zero", "element-mixer", "blast-casing", "wide-charge"],
+      "serums": ["accelerant-serum", "kindling-serum", "volatile-serum"],
+      "implants": ["flashpoint", "hot-soles", "magma-grips", "cauterizer", "core-breach"],
+      "payoff": {
+        "hard": "Patient Zero passes the burn on with every kill. Blast Casing adds 70% to the Incinerator's cone.",
+        "a1": "Pyro: +20% against burning enemies at 2 pieces; burning kills explode at 3.",
+        "a3": "Napalm Lance and Backdraft carry Toxic too, so one weapon sets off reactions by itself."
+      },
+      "verdict": { "hard": ["ok", ""], "a1": ["ok", ""], "a3": ["ok", ""] }
+    },
+    {
+      "id": "cryo", "name": "Cryo (chill and freeze)", "idea": "Slow everything, freeze the dangerous ones, and use the quiet.",
+      "weapons": { "any": ["element:cryo"] },
+      "starts": [["cryo-failure", "security-smg"], ["cryo-failure", "frost-harpoon"], ["twin", "cryo-grenade"]],
+      "items": ["patient-zero", "element-mixer"],
+      "serums": ["coolant-serum", "hypothermic-serum", "volatile-serum"],
+      "implants": ["frost-halo", "frost-treads", "cold-core", "cryo-lattice-implant", "shard-spine"],
+      "payoff": {
+        "hard": "Chill slows, five stacks freeze. Cryo Failure turns any plain weapon Cryo and freezes 70% longer.",
+        "a1": "Cryo: 30% longer freezes at 2 pieces; frozen enemies take 20% more damage at 3.",
+        "a3": "Shatter Baton, Permafrost Mortar and Trapline each freeze and hit in one slot."
+      },
+      "verdict": {
+        "hard": ["thin", "Matters a little: three weapons, and no item that rewards chill or freeze itself, so without Cryo Failure the style is slow rather than strong."],
+        "a1": ["ok", ""], "a3": ["ok", ""]
+      }
+    },
+    {
+      "id": "shock", "name": "Shock (jolt and chains)", "idea": "Lightning jumps from enemy to enemy: weak on one target, strong in a pack.",
+      "weapons": { "any": ["element:shock"] },
+      "starts": [["breaker", "cattle-prod"], ["the-gambler", "tesla-coil"], ["baseline", "eel-lash"]],
+      "items": ["patient-zero", "element-mixer"],
+      "serums": ["ionized-serum", "galvanic-serum", "overclock-serum", "volatile-serum"],
+      "implants": ["arc-gauntlets", "static-soles", "dynamo-heart", "synapse-relay", "discharge-coil"],
+      "payoff": {
+        "hard": "Jolt passes 30% of a hit to two neighbours. Patient Zero keeps the chain going through kills.",
+        "a1": "Volt: one more jump at 2 pieces; chains can set off reactions at 3. Galvanic turns plain melee and tech weapons Shock.",
+        "a3": "Six fusions from arm's length (Arc Saw, Shatter Baton) to across the room (Coilgun, Stormshot)."
+      },
+      "verdict": {
+        "hard": ["thin", "Matters: it is the only element without a character of its own. Overclocked leans Volt but starts with fire or plain bullets, and nothing in its rule mentions Shock."],
+        "a1": ["ok", ""], "a3": ["ok", ""]
+      }
+    },
+    {
+      "id": "toxic", "name": "Toxic (corrode)", "idea": "Clouds, pools and needles wear enemies down and soften them for everyone.",
+      "weapons": { "any": ["element:toxic"] },
+      "starts": [["carrier", "acid-sprayer"], ["carrier", "needle-gun"], ["triage", "spore-pod"], ["medic-specimen", "needle-gun"]],
+      "items": ["patient-zero", "culture-medium", "element-mixer", "blast-casing", "wide-charge"],
+      "serums": ["caustic-serum", "mutagen-serum", "neurotoxin-serum", "volatile-serum"],
+      "implants": ["plague-eye", "contagion-grips", "acid-jets", "antivenom-sac", "incubator"],
+      "payoff": {
+        "hard": "Carrier's corroded kills burst and spread. Wide Charge and Blast Casing make clouds and pools bigger and stronger.",
+        "a1": "Toxin: one extra Corrode per hit at 2 pieces; corroded kills leave pools at 3.",
+        "a3": "Eight of 24 fusions are Toxic, from the Viper's needles to the Vacuum's gas."
+      },
+      "verdict": {
+        "hard": ["ok", ""], "a1": ["ok", ""],
+        "a3": ["crowded", "Matters a little: Toxic has more fusions than any other element, and five of the eight are automatic weapons that do much the same: spread Corrode while you move."]
+      }
+    },
+    {
+      "id": "healer", "name": "Healer", "idea": "Keep others (and yourself) standing with heals you cause.",
+      "weapons": { "ids": ["leech-swarm", "leech-nest", "parasite"] },
+      "starts": [["medic-specimen", "security-smg"], ["medic-specimen", "needle-gun"], ["triage", "spore-pod"], ["triage", "flare-pistol"]],
+      "items": ["crash-cart", "field-drip", "donor-bag", "magnet-glove", "blood-pump"],
+      "serums": ["donor-serum", "plasma-serum"],
+      "implants": ["pulse-boots", "transfusion-grips", "vital-scanner", "stim-drip", "second-heart"],
+      "payoff": {
+        "hard": "Crash Cart: a heal every 10th kill, and whoever you heal hits 20% harder. Medic Specimen wants Magnet Glove, because pickups are its heals.",
+        "a1": "Donor makes every heal and aura 30% stronger. Cardio at 3 pieces: when a hit leaves you below 30% HP, you and allies near you heal fast.",
+        "a3": "Parasite and Leech Nest heal only their owner."
+      },
+      "verdict": {
+        "hard": ["ok", ""], "a1": ["ok", ""],
+        "a3": ["thin", "Matters in co-op: no weapon or fusion heals a teammate, so a healer's weapons never feel like a healer's. The clearest gap for a new fusion."]
+      }
+    },
+    {
+      "id": "tank", "name": "Tank", "idea": "Draw attention, take the hits, and make taking them pay.",
+      "weapons": { "ids": ["riot-shield", "bone-saw", "sledge", "siege-ram", "breacher", "slag-hammer"] },
+      "starts": [["bulwark", "riot-shield"], ["bulwark", "bone-saw"], ["meltdown", "incinerator"], ["breaker", "sledge"]],
+      "items": ["riot-vest", "lead-apron", "scar-tissue", "pain-loop", "blood-pump", "phase-lining", "panic-button"],
+      "itemsLater": { "a1": ["rejection-meds"] },
+      "serums": ["plasma-serum"],
+      "implants": ["taunt-gland", "reactive-plating", "second-heart", "cold-core", "core-breach", "antivenom-sac", "backup-cortex", "carapace-nest"],
+      "payoff": {
+        "hard": "Armor feeds the rest: Blood Pump heals faster per point, and Pain Loop turns hits taken into damage.",
+        "a1": "Rejection Meds: +5 HP and +1 armor for each implant. Myo at 2 pieces adds 4 armor.",
+        "a3": "Siege Ram is the one weapon that gets stronger with armor."
+      },
+      "verdict": {
+        "hard": ["ok", ""],
+        "a1": ["crowded", "Doesn't matter: the torso slot holds seven of these eight implants and you can wear only one, so each tank picks a flavour."],
+        "a3": ["thin", "Doesn't matter: the melee fusions all give 2 armor and some healing, so a tank isn't short of weapons."]
+      }
+    },
+    {
+      "id": "support", "name": "Team support", "idea": "Make the others stronger: marks, auras and shared speed.",
+      "weapons": { "ids": ["flare-pistol", "cryoflare-beacon", "sunlance"] },
+      "starts": [["twin", "flare-pistol"], ["twin", "cryo-grenade"], ["triage", "flare-pistol"], ["bulwark", "riot-shield"]],
+      "items": ["shared-battery", "hot-mic", "crash-cart"],
+      "serums": ["donor-serum"],
+      "implants": ["stim-injectors", "stim-drip", "synced-cortex", "taunt-gland", "spotter-lens", "pulse-boots"],
+      "payoff": {
+        "hard": "Hand-aimed flares mark a target: everyone does 20% more to it. Shared Battery and Hot Mic speed up everyone within 6 m.",
+        "a1": "Support power (Donor) grows the auras. Five of these six implants belong to one character each.",
+        "a3": "Sunlance marks a whole line; Cryoflare Beacon marks and sets off mines."
+      },
+      "verdict": {
+        "hard": ["thin", "Matters in co-op: the Flare Pistol is the only weapon that helps a teammate on purpose, and alone these pieces do little."],
+        "a1": ["ok", ""],
+        "a3": ["thin", "Matters a little: both fusions come from the Flare Pistol, so a team has one way into support."]
+      }
+    }
+  ],
+  "homeless": [
+    { "theme": "Good in every build", "note": "Fine: a shop needs a few cards that are never wrong. They should stay a little weaker than a card that fits.",
+      "items": ["adrenaline-patch", "black-budget", "cracked-ampoule", "feedback-loop", "volatile-samples", "overflow-valve"],
+      "serums": ["adrenal-serum", "vigor-serum", "adaptive-cortex-serum"],
+      "implants": ["killer-instinct", "piston-grips"] },
+    { "theme": "How you fill your slots", "note": "Fine: they reward a shape of build (few weapons, one family) that cuts across styles.",
+      "items": ["minimalist-kit", "matched-set"] },
+    { "theme": "Dashing", "note": "Worth a look: three items here, Phase Lining and six leg implants work with the dash, enough for a style of its own, but only Bulwark's rule uses the dash and no weapon does.",
+      "items": ["courier-boots", "slipstream-coil", "quick-release-heels"] },
+    { "theme": "Money and fusion", "note": "Fine: The Gambler is their home. Recipe Scanner only helps from Ascension 3.",
+      "items": ["lockbox", "loose-change", "recipe-scanner"],
+      "implants": ["jackpot-gland"] },
+    { "theme": "Not in the shop", "note": "A test item from the first prototype: its price of 0 keeps it out of every run. Cut it, or give it a price.",
+      "items": ["targeting-chip"] }
+  ]
+}

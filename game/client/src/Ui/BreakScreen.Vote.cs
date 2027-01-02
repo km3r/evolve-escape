@@ -88,7 +88,7 @@ public sealed partial class BreakScreen
         bool allDecided = true;
         for (int p = 0; p < SimConstants.MaxPlayers; p++)
         {
-            if (!w.IsActive(p) || w.VoteOf(p) >= 0) continue;
+            if (!w.IsActive(p) || w.HasLeft(p) || w.VoteOf(p) >= 0) continue; // nobody waits for a player who left
             if (_board[p] == BoardState.Choosing)
             {
                 if (timedOut) _board[p] = BoardState.Later; // nothing is forced or lost: they get the last call
@@ -103,8 +103,8 @@ public sealed partial class BreakScreen
         MenuEdges e = _p[p].E;
         if (_time - _boardAt < BoardGuard && !LastCall(w)) return; // mashing through the banner can't vote
         IReadOnlyList<int> valid = w.ValidBranches(w.VoteSlot);
-        int dx = e.StepX;
-        if (dx != 0) _boardFocus[p] = Math.Clamp(_boardFocus[p] + dx, 0, valid.Count - 1); // no wrap
+        // No wrap. Every frame: a player leaving can take a branch off the board from under the bracket (BUG-0016).
+        _boardFocus[p] = Math.Clamp(_boardFocus[p] + e.StepX, 0, valid.Count - 1);
         bool solo = w.Setup.PlayerCount == 1;
         int vote = w.VoteOf(p);
         if (_boardReadyMode && solo)
@@ -343,6 +343,26 @@ public sealed partial class BreakScreen
         }
         if (Tally(w).Length > 0 && DefaultName(w).Length > 0) checks++;
         return checks;
+    }
+
+    /// <summary>Self-test (BUG-0016): P1's bracket is on the last branch when <paramref name="leave"/> takes that branch away; A still
+    /// votes for one that is there, and the board doesn't wait for whoever left. Null = fine.</summary>
+    public string? ExerciseBoardLeave(World w, Func<BreakCommand, ActionResult> act, Action leave)
+    {
+        (_w, _act) = (w, act);
+        BoardReset();
+        BoardOpen(w);
+        _boardAt = _time - 1.0;
+        int before = w.ValidBranches(w.VoteSlot).Count;
+        _boardFocus[0] = before - 1;
+        leave();
+        if (w.ValidBranches(w.VoteSlot).Count >= before) return "no branch went away";
+        _p[0].E.Inject(Btn.A);
+        _p[0].E.Update(default, 1f / 60f);
+        BoardHandle(w, 0);
+        if (w.VoteOf(0) < 0) return "A cast no vote";
+        BoardTick(w);
+        return _boardOpen ? "the board waits for the player who left" : null;
     }
 
     /// <summary>The branch that plays with no votes ("⧗ SURVIVE (default)").</summary>

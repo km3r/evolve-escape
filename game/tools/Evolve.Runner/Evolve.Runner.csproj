@@ -7,6 +7,15 @@
     <AssemblyName>evolve-runner</AssemblyName>
   </PropertyGroup>
 
+  <!-- Which build this is (RunnerBuild): the version CI sets, else the game's own number and +dev, as in the client's BuildInfo. -->
+  <PropertyGroup>
+    <RunnerVersion>$(EVOLVE_VERSION)</RunnerVersion>
+    <RunnerVersion Condition="'$(RunnerVersion)' == ''">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../client/project.godot')), '(?m)^config/version="([^"]+)"').Groups[1].Value)+dev</RunnerVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="EvolveVersion" Value="$(RunnerVersion)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\sim\Evolve.Core\Evolve.Core.csproj" />
     <ProjectReference Include="..\..\ui\Evolve.Ui\Evolve.Ui.csproj" />
