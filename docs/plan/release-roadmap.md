@@ -175,7 +175,7 @@ The user's brief: *things are both interesting and semi-balanced; an occasional 
 | **Can we trust the bots?** | recorded human runs are compared with bot runs for the same step | differences are known and written in each report |
 
 **The rule for broken builds** (Q-250): about **1 run in 20**, mostly on Ascension.
-- *Broken* means the build still wins against enemies about 1.5 times as tough as its step (assumption; balance-analyst sets the number).
+- *Broken* means the build handles enemies twice as tough as the step's ordinary build does (Q-264).
 - Across normal play, at most 5% of Ascension runs and 1% of Easy–Hard runs get there (the second number is an assumption).
 - It needs at least three matching pieces, one of them rare. Anything that gets there with one or two is a bug.
 - Never an endless loop, and never a frame-rate problem.
