@@ -29,7 +29,7 @@ public sealed record HuntOptions
     public int PartsTested { get; init; } = 8;
     public int PartSeeds { get; init; } = 4;
 
-    public static HuntOptions Long(string step) => new() { Step = step, First = 200, Keep = 40, Rounds = 25, Seeds = 4, Ordinary = 390, FinalSeeds = 40, PartsTested = 16, PartSeeds = 16 };
+    public static HuntOptions Long(string step) => new() { Step = step, First = 150, Keep = 30, Rounds = 16, Seeds = 3, Ordinary = 195, FinalSeeds = 24, PartsTested = 14, PartSeeds = 10 };
 }
 
 /// <summary>An ordinary build or a plan's build, and how tough the enemies it handled were (ln).</summary>
@@ -41,7 +41,7 @@ public sealed record ScoredBuild(HeldBuild Build, ulong Seed, double Power, int 
 public sealed record HuntFound(BuildPlan Plan, double Power, double Error, double Broken, LabPart[] Parts, ScoredBuild[] Builds);
 
 /// <param name="Typical">Median power of ordinary builds (an average player's shopping, every character).</param>
-/// <param name="Bar">Broken: handles enemies 1.5 times as tough as the ordinary build does.</param>
+/// <param name="Bar">Broken: handles enemies <see cref="BrokenBuilds.Bar"/> times as tough as the ordinary build does.</param>
 public sealed record HuntResult(string Step, double Typical, double GoodTenth, double Bar, double OrdinaryBroken, int Tried, HuntFound[] Found, ScoredBuild[] OrdinaryBuilds);
 
 /// <summary>
@@ -53,8 +53,6 @@ public sealed record HuntResult(string Step, double Typical, double GoodTenth, d
 /// </summary>
 public sealed class BuildHunt
 {
-    /// <summary>Broken = enemies this many times as tough as an ordinary build handles (roadmap §4).</summary>
-    public const double BrokenFactor = 1.5;
 
     private readonly ContentSet _content;
     private readonly HuntOptions _o;
@@ -224,7 +222,7 @@ public sealed class BuildHunt
         ScoredBuild[] ordinary = Ordinary(_o.Ordinary, BotProfile.HumanNormal.ShopSlips, 50_001);
         double[] sorted = [.. ordinary.Select(x => x.Power).Order()];
         Learn(ordinary);
-        double typical = Median(sorted), good = sorted[(int)(sorted.Length * 0.9)], bar = typical + SimMath.Log(BrokenFactor);
+        double typical = Median(sorted), good = sorted[(int)(sorted.Length * 0.9)], bar = typical + SimMath.Log(BrokenBuilds.Bar) / LastStand.RealScale;
 
         // Each plan keeps every score it ever got, so a lucky round doesn't keep it on top; few tries count for less.
         var known = new Dictionary<string, (BuildPlan Plan, List<double> Got)>(StringComparer.Ordinal);

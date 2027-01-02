@@ -76,6 +76,13 @@ public sealed partial class World
         return true;
     }
 
+    /// <summary>Balance tools only: set multiplier knobs to any value at once, past the ×20 a person may type (whole builds handle more).</summary>
+    internal void TuneFreely(params (string Knob, float Value)[] knobs)
+    {
+        foreach ((string knob, float value) in knobs) _tuning[FindKnob(knob)!.Name] = value;
+        _scaling = _scaling.With(Tuned(_baseDifficulty));
+    }
+
     /// <summary>Clear every live knob.</summary>
     public void ResetTuning()
     {

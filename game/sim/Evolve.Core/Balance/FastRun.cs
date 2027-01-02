@@ -133,8 +133,11 @@ public readonly record struct StandScore(double Power, int QueuePeak, long Dropp
 /// </summary>
 public sealed class LastStand
 {
+    /// <summary>Real strength for each unit of climb (both ln): 0.64 on Hard, 0.70 on Ascension 5 (78 builds each, 2027-01-01).</summary>
+    public const double RealScale = 0.67;
+
     private const double Growth = 1.12;
-    private const int StepTicks = 10 * SimConstants.TickRate;
+    private const int StepTicks = 10 * SimConstants.TickRate, Rounds = 4;
     private static readonly IBotPolicy[] Team = [.. Enumerable.Repeat<IBotPolicy>(new ReadyOnly(), SimConstants.MaxPlayers)];
 
     private readonly ContentSet _content;
@@ -160,13 +163,22 @@ public sealed class LastStand
     /// <summary>Climb from <see cref="Start"/> until the build falls.</summary>
     public StandScore Climb(HeldBuild b, ulong seed)
     {
-        int fought = 0;
-        World w = Fight(b, seed, w =>
+        int fought = 0, peak = 0;
+        long dropped = 0;
+        for (int round = 0; round < Rounds; round++) // a build that beats the run goes round again, with enemies still getting tougher
         {
-            if (fought % StepTicks == 0) Tune(w, Start * SimMath.Pow(Growth, fought / StepTicks));
-            fought++;
-        });
-        return new StandScore(SimMath.Log(Start) + fought / (double)StepTicks * SimMath.Log(Growth), w.EffectQueue.PeakPending, w.EffectQueue.DroppedByCap);
+            bool fresh = true;
+            World w = Fight(b, seed + (ulong)round * 7_000_003, w =>
+            {
+                if (fresh || fought % StepTicks == 0) Tune(w, Start * SimMath.Pow(Growth, fought / StepTicks));
+                fresh = false;
+                fought++;
+            });
+            peak = Math.Max(peak, w.EffectQueue.PeakPending);
+            dropped += w.EffectQueue.DroppedByCap;
+            if (w.Run!.Value.Phase != RunPhase.Won) break;
+        }
+        return new StandScore(SimMath.Log(Start) + fought / (double)StepTicks * SimMath.Log(Growth), peak, dropped);
     }
 
     /// <summary>The same waves at one fixed strength: does the build win the run?</summary>
@@ -178,10 +190,8 @@ public sealed class LastStand
 
     private static void Tune(World w, double strength)
     {
-        float hp = (float)Math.Min(20, strength), hits = (float)Math.Min(20, SimMath.Sqrt(strength));
-        w.Tune("enemyHp", hp, out _);
-        w.Tune("bossHp", hp, out _);
-        w.Tune("enemyDamage", hits, out _);
+        float hp = (float)strength;
+        w.TuneFreely(("enemyHp", hp), ("bossHp", hp), ("enemyDamage", (float)SimMath.Sqrt(strength)));
     }
 
     private World Fight(HeldBuild b, ulong seed, Action<World> beforeStep)

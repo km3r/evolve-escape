@@ -54,7 +54,7 @@ public class BuildHuntTests
         ContentSet c = With(Item("item/planted-plate", "stat/armor", 60), new
         {
             id = "item/planted-heart", display = "Planted heart", glyph = "item-patch", description = "Planted by a test.", @short = "planted", tags = Array.Empty<string>(), price = 30, rarity = 1, unique = true,
-            countModifiers = new[] { new { stat = "stat/max-hp", op = "flat", valuePer = 6, count = "count/armor", max = 200 } },
+            countModifiers = new[] { new { stat = "stat/max-hp", op = "flat", valuePer = 18, count = "count/armor", max = 200 } },
         });
         HuntResult r = new BuildHunt(c, Small with { Jobs = 10, First = 30, Ordinary = 26, Keep = 10, Rounds = 5, PartsTested = 12 }).Run();
         HuntFound best = r.Found[0];
