@@ -1,6 +1,6 @@
 # Broken builds: how easily do they happen? (2027-01-01)
 
-Status: Report, tool built; the bar is Proposed (Q-264) · Owner: balance-analyst · Last updated: 2027-01-01 · Issue 7 of `docs/plan/issues/0.2-rounded-set.md` · Related: `2027-01-01-build-hunter.md`
+Status: Report, tool built; the bar is decided (Q-264) · Owner: balance-analyst · Last updated: 2027-01-01 · Issue 7 of `docs/plan/issues/0.2-rounded-set.md` · Related: `2027-01-01-build-hunter.md`
 
 ## Result
 1. **Ascension is within the limit (5% of runs) for average players, and over it for good ones from Ascension 3:** 1 to 3% against 6 to 9%.

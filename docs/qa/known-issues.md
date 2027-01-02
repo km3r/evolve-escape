@@ -32,5 +32,5 @@ Re-checked on 0.1.1 (main @ 6e5f24b0). Open bugs that playtesters should know ab
 | No preview for weapons, combine or fusion | built (`World.UiPreview.cs`) |
 
 ## Bots, not the game
-- Hurt bots (under 40% HP) leave a Hold zone, nest or terminal and never go back, for up to 97 s on Hard. Solo results there look worse than a person's would.
+- Fixed 2027-01-01 (`c8fcef17`): hurt bots (under 40% HP) left a Hold zone, nest or terminal and never went back. Solo results measured before that look worse than a person's would.
 - Lockdown AI, 4P novice bots: all four can end up on one side of the doors. The fight's own anti-stall rule freed them after about a minute. Watch for it with real teams.

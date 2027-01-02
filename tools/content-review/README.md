@@ -30,7 +30,7 @@ In `docs/playtests/content-review/` (tracked): `ratings.json` is the current sta
 | Job of a weapon or fusion | `data/jobs.json` |
 | Styles | `data/play-styles.json`, also the source of `docs/design/play-style-map.md` (`play_map.py`) |
 | Might do the same job | shared tags, stats, triggers and effects (60% or more). A hint, not a measurement |
-| Measured value, measured duplicates | `docs/balance/piece-measures.json`, once Issue 5 writes it |
+| Measured value, measured duplicates | `docs/balance/piece-measures.json`, rewritten with `docs/balance/tools/bots-v2/piece_measures.py`. Percent tougher enemies with one more copy; for a character, percent of bot runs won alone. Melee and team pieces carry a warning: bots undersell them |
 
 `piece-measures.json`: `{"version", "content", "report", "pieces": {"<id>": {"value": {"hard": n, "a1": n, "a3": n}, "duplicates": ["<id>"], "note": "…"}}}`. Every field of a piece is optional.
 
