@@ -5,7 +5,8 @@
 #   windows  the Windows build runs its self-test on Windows
 #   release  main -> its own prerelease (tag `build-<version>`; only the newest 20 of these are kept);
 #            a tag v0.2.0-beta.1 or v0.2.0 -> a beta or a full release, which CI never changes or deletes. Its text is
-#            docs/release-notes/<tag>.md, or a draft to edit on the Releases page (game/tools/change-notes.ps1).
+#            docs/release-notes/<tag>.md. A beta without that file gets a draft to edit on the Releases page
+#            (game/tools/change-notes.ps1); a full release without it, or with the draft line still in it, stops here.
 #            Then it deletes the run's own copy of the builds, which counts against the account's storage.
 # The version comes from git tags (game/tools/version.ps1).
 # Each job is billed in whole minutes, so check a job's length before splitting it or adding to it.
@@ -143,6 +144,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force game/build | Out-Null
           $edited = "docs/release-notes/$env:TAG.md"
+          $beta = $env:TAG.Contains("-")
+          $isDraft = -not (Test-Path $edited) -or (Select-String -Path $edited -Pattern '^\*Draft:' -Quiet)
+          if ($isDraft -and -not $beta) {
+            Write-Host "::error::a full release needs edited change notes: commit $edited, without its Draft line, and tag that commit"
+            exit 1
+          }
           if (Test-Path $edited) { Copy-Item $edited game/build/change-notes.md }
           else {
             try { ./game/tools/change-notes.ps1 -Tag $env:TAG -Out game/build/change-notes.md }
