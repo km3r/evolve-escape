@@ -1,0 +1,19 @@
+# name | bot (own, or a profile name) | bot knobs | revive charges (- = what the run had left) | content patches, separated by spaces
+as it is | own | | - |
+aims by hand like a good player | own | HandAimShare=0.8,AimErrorDeg=5,AimErrorClampDeg=15 | - |
+always shoots terminals and the open core | own | ObjectiveAimShare=1 | - |
+dodges like a good player | own | BeamDodgeChance=0.9,TelegraphDodgeChance=0.8,BulletDodgeChance=0.6,DashOutChance=0.6,ReactionTicks=16 | - |
+a good player with this build | skilled | | - |
+never backs away when hurt | own | RetreatBelowHp=0 | - |
+backs away only under 20% health | own | RetreatBelowHp=0.2 | - |
+never backs away, dodges like a good player | own | RetreatBelowHp=0,BeamDodgeChance=0.9,TelegraphDodgeChance=0.8,BulletDodgeChance=0.6,DashOutChance=0.6,ReactionTicks=16 | - |
+no spare life | own | | 0 |
+one spare life | own | | 1 |
+two spare lives | own | | 2 |
+core health -25% | own | | - | enemies/lockdown-core.json:stats.hp=0.75
+all boss damage -25% | own | | - | enemies/lockdown-core.json:boss.attacks.purge.steps.0.telegraph.strike.damage=0.75 enemies/lockdown-core.json:boss.attacks.sweep-laser.steps.0.params.damage=0.75 enemies/lockdown-core.json:boss.attacks.live-floor.steps.0.params.damagePerTick=0.75
+sweep laser does no damage | own | | - | enemies/lockdown-core.json:boss.attacks.sweep-laser.steps.0.params.damage:=0
+purge ring does no damage | own | | - | enemies/lockdown-core.json:boss.attacks.purge.steps.0.telegraph.strike.damage:=0
+live floor does no damage | own | | - | enemies/lockdown-core.json:boss.attacks.live-floor.steps.0.params.damagePerTick:=0
+a fifth of the small enemies | own | | - | waves/lockdown-ai.json:spawns.budget.threat=0.2
+core open 10 s instead of 7 | own | | - | enemies/lockdown-core.json:boss.director.2.params.soloWindowSeconds:=10

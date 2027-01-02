@@ -23,6 +23,7 @@ Status: Proposed (Base modes spec and human-strength baseline, 2026-11-13; struc
 
 Targets: Q-262 (2027-01-01), the same for 1 to 4 players. "Now": bots, 150 runs a cell, ±1 to 8; teams of 2 to 4 are in `docs/balance/2027-01-01-bot-fixes.md`. **Not retuned yet:** that waits for about ten recorded runs and the item verdicts (Q-261). What each step adds: "What each step adds to the fight".
 - **How far runs get (average player):** Normal 80% beat biome 1 and 65% the run; Hard 75, 60 and 45%. Now 78 / 75 and 47 / 41 / 41: nearly all losses fall in biome 1.
+- **Found later the same day: these numbers read too low for new and average players.** Hurt bots stop going back to terminals and Hold zones; without that, a new player alone wins 42 to 59% on Normal instead of 25 (`docs/balance/2027-01-01-lockdown-and-stacking.md`). Measure again once that is fixed.
 - **Retune by slowing strong builds**, not by making every enemy tougher: the average column is close already, the good one is far off.
 - **Where top-step runs end (A4, A5; measured 2026-12-30 with the old bots):** teams in the first and fourth wave of Biome 2 and the first of Biome 3 (each ends 1 in 8 to 1 in 4 of the runs that get there); solo in the fourth wave of Biome 3 (1 in 5). Worth watching in a playtest.
 
