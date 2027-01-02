@@ -21,6 +21,7 @@ public static class DebugConsole
         "  spawn <enemy> [count] [x y] elite <trait>   e.g. spawn brute 1 elite armored\n" +
         "  give weapon <id> [slot] [tier]  add a weapon to a player's free weapon slot (default P1, tier 1)\n" +
         "  drop weapon <n> [slot]          remove a player's n-th weapon (1-based; default P1)\n" +
+        "  strip [slot|all]                take a player's weapons, items and mutations (default P1)\n" +
         "  drop heal [x y]                 a heal pickup (default 2 u right of P1)\n" +
         "  give item <id> [slot]           give a player an item (default P1)\n" +
         "  give mutation <id> [slot]       give a mutation (an implant replaces the one in its slot, no confirm)\n" +
@@ -60,6 +61,7 @@ public static class DebugConsole
             "give" when t.Length > 3 && t[3] == "all" => GiveAll(world, t),
             "give" => Give(world, t),
             "drop" => Drop(world, t),
+            "strip" => Strip(world, t),
             "god" => God(world, t),
             "seed" => Seed(world, t),
             "zone" => Zone(world, t),
@@ -308,6 +310,21 @@ public static class DebugConsole
         string id = world.WeaponId(slot, n - 1);
         if (!world.RemoveWeapon(slot, n - 1)) return Fail($"P{slot + 1} has no weapon {n}");
         return new DebugResult(true, $"P{slot + 1} dropped {id}");
+    }
+
+    /// <summary><c>strip [slot|all]</c>: an empty build, so a review scenario's next station starts clean.</summary>
+    private static DebugResult Strip(World world, string[] t)
+    {
+        if (t.Length == 2 && t[1] == "all")
+        {
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (world.IsActive(p)) world.ClearBuild(p);
+            return new DebugResult(true, "every player's build is empty");
+        }
+        if (!TrySlot(world, t, 1, out int slot, out string? error)) return Fail(error!);
+        if (!world.IsActive(slot)) return Fail($"no player {slot + 1}");
+        world.ClearBuild(slot);
+        return new DebugResult(true, $"P{slot + 1}'s build is empty");
     }
 
     private static DebugResult God(World world, string[] t)

@@ -109,6 +109,7 @@ docs/reviews/             design review reports (from /design-review)
 docs/plan/                build plans and PRDs (first playable: first-playable-prd.md)
 docs/templates/           templates for every doc type
 tools/assetgen/           local AI asset pipelines (images, textures, 3D, SFX) under gpushare
+tools/content-review/     page to rate and decide on every piece of content; play-style map data
 art-src/                  asset briefs; raw generation runs in gen/ (gitignored)
 ```
 

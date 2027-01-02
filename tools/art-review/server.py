@@ -27,8 +27,8 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128             # a page opens ~20 pictures at once; the default of 5 makes the proxy answer 502
 
-    def __init__(self, port, store, origins=()):
-        super().__init__(("127.0.0.1", port), Handler)
+    def __init__(self, port, store, origins=(), handler=None):      # tools/content-review brings its own handler
+        super().__init__(("127.0.0.1", port), handler or Handler)
         self.store = store
         port = self.server_address[1]
         self.origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}", *(o.rstrip("/").lower() for o in origins)}
@@ -87,6 +87,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, file.read_bytes(), "image/png", "private, max-age=86400")
         raise Refused("not found", 404)
 
+    @staticmethod
+    def _actions(store):
+        return {"/api/save": store.save, "/api/accept-rest": store.accept_rest, "/api/undo-rest": store.undo_rest,
+                "/api/finish": store.finish, "/api/reopen": store.reopen}
+
     def _post(self):
         if (self.headers.get("Origin") or "").lower() not in self.server.origins:
             raise Refused("wrong origin", 403)
@@ -97,9 +102,7 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused("no length", 411)
         if int(length) > MAX_BODY:
             raise Refused("request too large", 413)
-        store = self.server.store
-        action = {"/api/save": store.save, "/api/accept-rest": store.accept_rest, "/api/undo-rest": store.undo_rest,
-                  "/api/finish": store.finish, "/api/reopen": store.reopen}.get(self.path)
+        action = self._actions(self.server.store).get(self.path)
         if not action:
             raise Refused("not found", 404)
         try:

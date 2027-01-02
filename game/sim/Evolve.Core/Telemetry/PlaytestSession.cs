@@ -11,7 +11,7 @@ namespace Evolve.Core.Telemetry;
 
 /// <summary>
 /// One line of a playtest session's <c>log.jsonl</c> (docs/tech/playtest-tools.md). Kinds: <c>note</c> (a feedback card),
-/// <c>mark</c> (a quick marker), <c>pulse</c> (the after-wave survey), <c>answer</c> (a scenario question), <c>run-start</c>,
+/// <c>mark</c> (a quick marker), <c>pulse</c> (the after-wave survey), <c>answer</c> (a scenario question), <c>rate</c> (feel ratings of pieces), <c>run-start</c>,
 /// <c>run-end</c>, <c>console</c>, <c>tune</c>, <c>pause</c>, <c>perf</c>, <c>session</c>. Every line says where in the run it
 /// happened, so a note is never just "it felt bad somewhere".
 /// </summary>

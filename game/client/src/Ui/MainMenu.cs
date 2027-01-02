@@ -344,6 +344,7 @@ public sealed partial class MainMenu
             case ScreenIds.Playtest:
                 if (_toolsEditing && _ptRow == ToolsRow) ToolsInput(e, back);
                 else if (e.StepY != 0) MoveScenario(e.StepY);
+                else if (page != 0 && (_ptRow != 0 || e.StepX == 0)) StepGroup(page);
                 else if (page != 0) TurnGuidePage(page);
                 else if (e.Pressed(Btn.A)) return LaunchScenario();
                 else if (back) Back();
@@ -545,6 +546,7 @@ public sealed partial class MainMenu
             case ScreenIds.Playtest:
                 if (t.Item <= -10) { ToolsClick(-10 - t.Item, t.Dir); break; } // a tools-pane row
                 if (t.Item >= 0 && t.Item == _ptRow && t.Dir == 1) return LaunchScenario(); // the Launch button
+                if (t.Item == -3) { StepGroup(t.Dir); break; }
                 if (t.Item >= 0) { _ptRow = t.Item; _ptPage = 0; }
                 else TurnGuidePage(t.Dir);
                 break;
@@ -594,17 +596,18 @@ public sealed partial class MainMenu
                 int tt = t, pp = p;
                 states.Add(($"help {Topics[t].Title} {p + 1}", () => { Open(); Go(ScreenIds.Help); _topic = tt; _topicPage = pp; }));
             }
-        for (int i = 0; i < PlaytestEntries; i++)
+        for (int i = 0; i < GuidePageCount; i++)
         {
-            int ii = i;
-            states.Add(($"playtest {i}", () => { Open(); Go(ScreenIds.Playtest); _ptRow = ii; _ptPage = 0; }));
-            if (i == 0)
-                for (int g = 1; g < GuidePageCount; g++)
-                {
-                    int gg = g;
-                    states.Add(($"playtest 0 page {g + 1}", () => { Open(); Go(ScreenIds.Playtest); _ptRow = 0; _ptPage = gg; }));
-                }
+            int page = i;
+            states.Add((i == 0 ? "playtest 0" : $"playtest 0 page {i + 1}", () => { Open(); Go(ScreenIds.Playtest); ShowPlaytestRow(0, 0); _ptPage = page; }));
         }
+        states.Add(("playtest tools", () => { Open(); Go(ScreenIds.Playtest); ShowPlaytestRow(0, ToolsRow); }));
+        for (int g = 0; g < Playtest.Groups.Length; g++)
+            for (int i = 0; i < Playtest.InGroup(Playtest.Groups[g].Id).Length; i++)
+            {
+                int group = g, row = FirstScenarioRow + i;
+                states.Add(($"playtest {Playtest.Groups[g].Id} {i + 1}", () => { Open(); Go(ScreenIds.Playtest); ShowPlaytestRow(group, row); }));
+            }
         for (int pg = 0; pg < GameSettings.Pages.Length; pg++)
         {
             int n = GameSettings.OnPage(GameSettings.Pages[pg]).Count + (pg == 0 ? 1 : 0);
@@ -673,6 +676,10 @@ public sealed partial class MainMenu
         int entries = 0;
         for (int i = 0; i < PlaytestEntries; i++) { if (_ptRow == i && PlaytestLines(i) > 0) entries++; Run("down"); }
         Check(entries == PlaytestEntries);
+        int seen = GroupScenarios.Length;
+        for (int g = 1; g < Playtest.Groups.Length; g++) { Run("RB"); Check(_ptGroup == g && _ptRow == FirstScenarioRow && PlaytestLines(_ptRow) > 0); seen += GroupScenarios.Length; }
+        Check(seen == Playtest.Scenarios.Length); // every scenario is in a list
+        if (Playtest.Groups.Length > 1) { Run("right"); Check(_ptGroup == 0); }
         Run("B down down A"); // home (focus SCENARIOS), down down, SETTINGS
         Check(_page == ScreenIds.Settings);
         string before = string.Join(",", _settings.ToDictionary().OrderBy(k => k.Key).Select(k => k.Value));

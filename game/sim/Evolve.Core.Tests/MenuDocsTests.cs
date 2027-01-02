@@ -60,7 +60,7 @@ public class MenuDocsTests
     {
         PlaytestDoc doc = PlaytestDoc.Load(Presentation("playtest.json"));
         Assert.NotNull(doc.Guide);
-        Assert.InRange(doc.Scenarios.Length, 1, PlaytestDoc.MaxScenarios);
+        Assert.All(doc.Groups, g => Assert.InRange(doc.Scenarios.Count(s => s.Group == g.Id), 1, PlaytestDoc.MaxScenarios));
         Assert.Equal(doc.Scenarios.Length, doc.Scenarios.Select(s => s.Id).Distinct().Count());
         foreach (PlaytestScenarioDef s in doc.Scenarios)
         {
@@ -70,7 +70,7 @@ public class MenuDocsTests
             {
                 if (players == 1 && s.Players.StartsWith('2')) continue; // a 2-4 player scenario (M5: the Exchange, revives) can't run solo
                 var session = new RunSession(TestContent.Base, s.Setup(TestContent.Base, players, []));
-                foreach (string line in s.Launch.Console)
+                foreach (string line in s.StartLines)
                 {
                     Debug.DebugResult r = session.Console(line);
                     Assert.True(r.Ok, $"{s.Id} ({players}P): '{line}' failed: {r.Output}");
