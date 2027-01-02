@@ -79,7 +79,8 @@ public class ReviewScenarioTests
                 held = [.. st.Keep ? held : [], .. st.With, .. st.Give];
                 for (int p = 0; p < players; p++)
                     Assert.Equal(held.Order(StringComparer.Ordinal), Build(session.World, p).Order(StringComparer.Ordinal));
-                Assert.NotEmpty(s.RatingQuestions(i, c, []).Concat(s.RatingQuestions(i, c, cast)).Concat(s.Group == "characters" ? [new SurveyQuestionDef { Id = "", Text = "", Options = [] }] : []));
+                PlaytestRater[] raters = [.. cast.Select((who, p) => new PlaytestRater(who, [.. Build(session.World, p)]))];
+                Assert.Equal(st.Rated, s.RatingQuestions(i, c, raters).Select(q => q.Id)); // everyone can judge everything it asks
                 if (i == 0) continue;
                 for (int p = 0; p < players; p++) Assert.True(session.Act(new BreakCommand(p, "action/ready")).Ok);
                 for (int t = 0; t < 600 && session.World.Run!.Value.Phase == RunPhase.Break; t++) session.Step(Idle);
@@ -149,14 +150,30 @@ public class ReviewScenarioTests
     }
 
     [Fact]
-    public void RatingQuestions_AskOnlyForCharactersThatPlay()
+    public void OnlyWhoHeldOrPlayedAPiece_CanRateIt()
     {
-        PlaytestScenarioDef s = Review.Single(x => x.Id == "playtest/review-character-breaker");
-        Assert.Equal("character/breaker", Assert.Single(s.RatingQuestions(1, TestContent.Base, ["character/breaker"])).Id);
-        Assert.Empty(s.RatingQuestions(1, TestContent.Base, ["character/twin"]));
-        Assert.Equal(["mutation/wrecking-knuckles"], s.RatingQuestions(2, TestContent.Base, []).Select(q => q.Id));
-        Assert.Empty(s.RatingQuestions(9, TestContent.Base, []));
-        Assert.Equal("Aimed play", PlaytestStationDef.NameOf(TestContent.Base, "style/aimed/hard"));
+        ContentSet c = TestContent.Base;
+        PlaytestScenarioDef breaker = Review.Single(x => x.Id == "playtest/review-character-breaker");
+        Assert.Equal("character/breaker", Assert.Single(breaker.RatingQuestions(1, c, [new("character/breaker", [])])).Id);
+        Assert.Empty(breaker.RatingQuestions(1, c, [new("character/twin", [])]));
+        PlaytestScenarioDef guns = Review.Single(x => x.Id == "playtest/review-weapons-auto-guns");
+        PlaytestRater holds = new("character/baseline", ["weapon/security-smg"]), cannot = new("character/swarm-host", ["weapon/attack-drone"]); // no firearms
+        Assert.Equal(["weapon/security-smg"], guns.RatingQuestions(0, c, [cannot, holds]).Select(q => q.Id));
+        Assert.Empty(guns.RatingQuestions(0, c, [cannot]));
+        Assert.False(guns.CanRate(0, "weapon/security-smg", cannot));
+        PlaytestScenarioDef style = Review.Single(x => x.Id == "playtest/style-aimed");
+        Assert.Empty(style.RatingQuestions(0, c, [new("character/sightline", ["weapon/railgun"])])); // only part of the build
+        Assert.Empty(guns.RatingQuestions(9, c, [holds]));
+        Assert.Equal("Aimed play", PlaytestStationDef.NameOf(c, "style/aimed/hard"));
+    }
+
+    [Fact]
+    public void AScenariosOwnTuning_IsNotCountedAsTuned_ButAnotherValueIs()
+    {
+        PlaytestScenarioDef s = Review.Single(x => x.Id == "playtest/review-fusions-lobs");
+        Assert.True(s.Tunes("enemyHp", 2.5f));
+        Assert.False(s.Tunes("enemyHp", 4f));
+        Assert.False(s.Tunes("budget", 2f));
     }
 
     [Fact]

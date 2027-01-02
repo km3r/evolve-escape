@@ -49,6 +49,8 @@ public partial class Main
     private int _pulseWave = -1, _ptWaveSeen = -1;
     /// <summary>Review scenarios: the station being played, and the one whose wave just ended (−1 = none).</summary>
     private int _station, _stationEnded = -1;
+    /// <summary>What each player held when the last station's wave ended (the next station's build replaces it at once).</summary>
+    private PlaytestRater[] _raters = [];
     private bool _noteFromPause, _questionsAsked;
     /// <summary>An overlay just closed: the keyboard stays suppressed until its closing key (Enter, Esc …) is up, so the
     /// menu, select or pause underneath never reads it as a fresh press.</summary>
@@ -256,6 +258,7 @@ public partial class Main
     {
         // The last station is rated before the run's file closes: the ratings belong to this run.
         bool review = _scenario is { Stations.Length: > 0 } && !_questionsAsked && _recorder.Recording;
+        _raters = Raters();
         if (review && AskRatings(_station, _ => EndAndAsk())) return;
         EndAndAsk();
     }
@@ -281,6 +284,7 @@ public partial class Main
     {
         int next = _stationEnded + 1;
         _stationEnded = -1;
+        _raters = Raters();
         if (_scenario is not { } s || next >= s.Stations.Length || _session!.World.Run is not { Phase: RunPhase.Break }) return;
         _station = next;
         foreach (string line in s.Stations[next].Lines())
@@ -290,6 +294,13 @@ public partial class Main
                 PtToast($"Station {next + 1}: '{line}' failed", 5);
                 return;
             }
+    }
+
+    private PlaytestRater[] Raters()
+    {
+        if (_session?.World is not { } w) return [];
+        return [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(p => !w.IsActive(p) ? new PlaytestRater("", [])
+            : new PlaytestRater(w.Character(p)?.Id ?? "", [.. Enumerable.Range(0, w.WeaponCount(p)).Select(i => w.WeaponId(p, i)), .. w.Items(p), .. w.Mutations(p)]))];
     }
 
     private void StationToast()
@@ -305,25 +316,30 @@ public partial class Main
     private bool AskRatings(int station, Action<bool> done)
     {
         if (_scenario is not { } s || _session is not { } run || !_recorder.Recording) return false;
-        string[] cast = [.. Enumerable.Range(0, SimConstants.MaxPlayers).Select(p => run.World.Character(p)?.Id ?? "")];
-        SurveyQuestionDef[] questions = s.RatingQuestions(station, _content, cast);
-        if (questions.Length == 0 || !SurveyPlayers().Any()) return false;
+        PlaytestRater[] who = _raters;
+        SurveyQuestionDef[] questions = s.RatingQuestions(station, _content, who);
+        List<(int Slot, DeviceId Device)> players = [.. SurveyPlayers().Where(p => questions.Any(q => s.CanRate(station, q.Id, who[p.Slot])))];
+        if (players.Count == 0)
+        {
+            if (s.Stations[station].Rated.Any()) PtToast($"Not rated: nobody held {s.Stations[station].TitleFor(_content)}. This scenario is for {PlaytestStationDef.NameOf(_content, s.Launch.Character ?? "")}", 5);
+            return false;
+        }
         PlaytestEntry here = _recorder.Here("rate", -1);
-        _survey.Open("HOW DID IT FEEL?   1 bad · 5 great · ? couldn't tell", questions, SurveyPlayers(), answers =>
+        _survey.Open("HOW DID IT FEEL?   1 bad · 5 great · ? couldn't tell", questions, players, answers =>
         {
             foreach (var (slot, given) in answers)
             {
-                // Only the player who plays the character rates it.
-                Dictionary<string, string> a = given.Where(x => !x.Key.StartsWith("character/", StringComparison.Ordinal) || x.Key == cast[slot]).ToDictionary(x => x.Key, x => x.Value);
+                // The card is the same for everyone; only what this player held (or played) counts.
+                Dictionary<string, string> a = given.Where(x => s.CanRate(station, x.Key, who[slot])).ToDictionary(x => x.Key, x => x.Value);
                 if (a.Count == 0) continue;
                 var about = new Dictionary<string, string>(StringComparer.Ordinal)
                 {
                     ["build"] = BuildInfo.Version,
                     ["content"] = _content.Fingerprint,
                     ["scenario"] = s.Id,
-                    ["character"] = cast[slot],
+                    ["character"] = who[slot].Character,
                 };
-                if (_runPatches.Count > 0 || run.World.Tuning.Keys.Any(k => !s.Tunes(k))) about["tuned"] = "yes"; // not the numbers the files have
+                if (_runPatches.Count > 0 || run.World.Tuning.Any(k => !s.Tunes(k.Key, k.Value))) about["tuned"] = "yes"; // not the numbers the files have
                 foreach (string id in a.Keys)
                     if (PieceFingerprint.Of(ContentPaths.ContentRoot(), id) is string print) about["piece:" + id] = print;
                 _recorder.Log(here with { Slot = slot, Answers = a, Context = about });

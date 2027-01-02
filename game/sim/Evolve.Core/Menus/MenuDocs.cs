@@ -340,6 +340,9 @@ public sealed record PlaytestStationDef
     }
 }
 
+/// <summary>A player at the end of a station: their character and every weapon, item and mutation they held.</summary>
+public sealed record PlaytestRater(string Character, IReadOnlyCollection<string> Held);
+
 public sealed record PlaytestScenarioDef
 {
     public required string Id { get; init; }
@@ -360,18 +363,32 @@ public sealed record PlaytestScenarioDef
     /// <summary>The console lines of the first start: the scenario's own, then the first station's.</summary>
     public string[] StartLines => [.. Launch.Console, .. Stations.Take(1).SelectMany(s => s.Lines())];
 
-    /// <summary>The scenario's own setup turns this live knob (so a rating isn't marked as given for tuned numbers).</summary>
-    public bool Tunes(string knob) =>
-        Launch.Console.Concat(Stations.SelectMany(s => s.Console)).Any(l => l.StartsWith($"tune {knob} ", StringComparison.OrdinalIgnoreCase));
+    /// <summary>The scenario's own setup turns this live knob to this value (so a rating isn't marked as given for tuned numbers).</summary>
+    public bool Tunes(string knob, float value) =>
+        Launch.Console.Concat(Stations.SelectMany(s => s.Console)).Select(l => l.Split(' '))
+            .Any(t => t.Length == 3 && t[0] == "tune" && t[1].Equals(knob, StringComparison.OrdinalIgnoreCase) &&
+                      float.TryParse(t[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) && v == value);
 
     /// <summary>The feel scale of a rating card: 1 bad to 5 great, or <see cref="NotNoticed"/>.</summary>
     public static readonly string[] RatingScale = [NotNoticed, "1", "2", "3", "4", "5"];
     public const string NotNoticed = "?";
 
-    /// <summary>The rating card after station <paramref name="index"/>, for the characters that are playing.</summary>
-    public SurveyQuestionDef[] RatingQuestions(int index, ContentSet c, IReadOnlyCollection<string> characters) =>
+    /// <summary>
+    /// Whether a player can judge a piece after a station: they held it (or, for a play style, everything handed out), and
+    /// for a character they played it. Someone whose character can't hold the weapon must not rate it.
+    /// </summary>
+    public bool CanRate(int index, string id, PlaytestRater who) =>
+        index >= 0 && index < Stations.Length && id.Split('/')[0] switch
+        {
+            "character" => who.Character == id,
+            "style" => Stations[index].With.All(who.Held.Contains),
+            _ => who.Held.Contains(id),
+        };
+
+    /// <summary>The rating card after station <paramref name="index"/>: what at least one of the players can judge.</summary>
+    public SurveyQuestionDef[] RatingQuestions(int index, ContentSet c, IReadOnlyCollection<PlaytestRater> players) =>
         index < 0 || index >= Stations.Length ? []
-        : [.. Stations[index].Rated.Where(id => !id.StartsWith("character/", StringComparison.Ordinal) || characters.Contains(id))
+        : [.. Stations[index].Rated.Where(id => players.Any(p => CanRate(index, id, p)))
             .Select(id => new SurveyQuestionDef { Id = id, Text = PlaytestStationDef.NameOf(c, id), Options = RatingScale, Start = 3 })];
 
     /// <summary>Why this scenario can't launch with this content (a missing ID), or null when it can.</summary>

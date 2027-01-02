@@ -182,7 +182,7 @@ class Ratings:
 
     def image(self, piece):
         with self.lock:
-            return self.pieces().picture_file(piece)
+            return (self.cache or self.pieces()).picture_file(piece)      # a page asks for dozens: no check for changed files each time
 
 
 def _utc():

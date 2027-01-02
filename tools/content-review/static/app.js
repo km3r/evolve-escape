@@ -72,7 +72,7 @@ async function send() {
       if (pending.get(id) === sent) pending.delete(id);          // changed meanwhile: goes round again
       keep(id);
       delay = 2000;
-      if (x && !("note" in sent && document.activeElement?.closest?.(".card")?.id === id)) refresh(x);
+      if (x && !(document.activeElement?.matches("textarea") && document.activeElement.closest(".card")?.id === id)) refresh(x);   // never under someone typing
     } catch (e) {
       failure = e;
       if (e.refused) { refused.add(id); continue; }
@@ -101,7 +101,7 @@ const find = id => data?.groups.flatMap(g => g.pieces).find(x => x.id === id);
 // The rating the page shows: the one being saved, else the newest.
 function rating(x) {
   const p = pending.get(x.id);
-  if (p && "rating" in p) return p.rating === null ? undefined : { rating: p.rating === "?" ? null : p.rating, by: "page" };
+  if (p && "rating" in p) return p.rating === null ? undefined : { rating: p.rating === "?" ? null : p.rating, by: "page", version: data.version };
   return x.state.ratings[0];
 }
 const verdict = x => "verdict" in (pending.get(x.id) ?? {}) ? pending.get(x.id).verdict : x.state.verdict?.verdict ?? null;
@@ -148,7 +148,7 @@ function alike(x) {
 
 function card(x) {
   const r = rating(x), v = verdict(x), rs = x.state.ratings;
-  const pick = value => change(x, { rating: r && (r.rating ?? "?") === value && r.by === "page" ? null : value });
+  const pick = value => change(x, { rating: r && (r.rating ?? "?") === value && r.by === "page" && r.version === data.version && !r.changed ? null : value });   // the same tap again takes it back
   return el("article", { class: "card", id: x.id },
     el("div", { class: "top" },
       x.picture && el("img", { class: x.glyph ? "pic glyph" : "pic", src: x.picture, alt: "", loading: "lazy" }),
@@ -217,9 +217,11 @@ async function load() {
 addEventListener("hashchange", route);
 $("search").addEventListener("input", paint);
 // Back from the game or another app: show ratings given meanwhile, unless something is being typed or saved.
-document.addEventListener("visibilitychange", async () => {
+async function reload() {
   if (document.hidden || !data || pending.size || document.activeElement?.matches("textarea, input")) return;
   const y = scrollY;
   try { data = await call("/api/state"); paint(); scrollTo(0, y); } catch { /* the next save says so */ }
-});
+}
+document.addEventListener("visibilitychange", reload);
+addEventListener("focus", reload);              // the game ran in a window over this one
 load();
