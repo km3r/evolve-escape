@@ -4,7 +4,8 @@
 param(
     [string]$Godot = $(if ($env:EVOLVE_GODOT) { $env:EVOLVE_GODOT } else { "godot" }),
     [string]$Only = "",
-    [int]$Jobs = 3
+    [int]$Jobs = 3,
+    [int]$TimeoutSeconds = 120
 )
 $game = Split-Path $PSScriptRoot -Parent
 $client = Join-Path $game "client"
@@ -36,8 +37,19 @@ $results = $names | ForEach-Object -ThrottleLimit $Jobs -Parallel {
     $profile_ = Join-Path $using:logs "$name.profile.json"
     Remove-Item $profile_ -ErrorAction SilentlyContinue
     $all = $using:cases
-    $out = & $using:Godot --headless --path $using:client --resolution 1280x800 -- --mute --no-playtest-log --profile $profile_ @($all[$name]) 2>&1
-    $code = $LASTEXITCODE
+    # The probe's own 60 s limit starts once the game is up: a launch that never gets there (content errors) is ended from here.
+    $start = [System.Diagnostics.ProcessStartInfo]::new($using:Godot)
+    $start.RedirectStandardOutput = $start.RedirectStandardError = $true
+    $start.StandardOutputEncoding = $start.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+    foreach ($a in @("--headless", "--path", $using:client, "--resolution", "1280x800", "--", "--mute", "--no-playtest-log", "--profile", $profile_) + $all[$name]) { $start.ArgumentList.Add($a) }
+    $game_ = [System.Diagnostics.Process]::Start($start)
+    $texts = $game_.StandardOutput.ReadToEndAsync(), $game_.StandardError.ReadToEndAsync()
+    $late = -not $game_.WaitForExit($using:TimeoutSeconds * 1000)
+    if ($late) { $game_.Kill($true) }
+    $game_.WaitForExit()
+    $code = if ($late) { 124 } else { $game_.ExitCode }
+    $out = @($texts | ForEach-Object { $_.Result -split "`r?`n" })
+    if ($late) { $out += "FAIL  no result after $($using:TimeoutSeconds) s: the game was ended" }
     $out | Out-File $log -Encoding utf8
     $ok = $code -eq 0 -and ($out | Select-String -SimpleMatch "QA-PROBE PASS" -Quiet) -and -not ($out | Select-String -Pattern "^ERROR: System\.|Unhandled exception" -Quiet)
     [pscustomobject]@{ Name = $name; Ok = $ok; Lines = @($out | ForEach-Object { "$_" } | Where-Object { $_ -match "^(PASS|FAIL) |ERROR: System" }) }

@@ -23,17 +23,19 @@ public class VoteLeaveTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void AVoteForTheExchange_WhenOnePlayerIsLeft_FallsBackToTheDefault(ulong seed)
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    [InlineData(1, true)] // P1 was ready already: the run goes on by itself once P2 is gone
+    public void AVoteForTheExchange_WhenOnePlayerIsLeft_FallsBackToTheDefault(ulong seed, bool readyFirst)
     {
         RunSession s = AtExchangeChoice(2, seed);
         Assert.True(s.Act(new BreakCommand(0, "action/vote", Index: 2)).Ok);
+        if (readyFirst) Assert.True(s.Act(new BreakCommand(0, "action/ready")).Ok);
         Assert.True(s.Console("leave 2").Ok);
         Assert.DoesNotContain(2, s.World.ValidBranches(5));
-        Assert.True(s.Act(new BreakCommand(0, "action/ready")).Ok);
-        for (int t = 0; t < 10; t++) s.Step(Idle);
+        if (!readyFirst) Assert.True(s.Act(new BreakCommand(0, "action/ready")).Ok);
+        for (int t = 0; t < 20 * SimConstants.TickRate && s.World.InBreak; t++) s.Step(Idle); // the last call for a vote, at most
         Assert.False(s.World.InBreak);
         Assert.Contains(s.World.ChosenBranch(5), s.World.ValidBranches(5));
     }

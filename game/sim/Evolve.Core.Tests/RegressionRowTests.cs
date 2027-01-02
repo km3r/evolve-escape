@@ -137,7 +137,6 @@ public class RegressionRowTests
         string partner = TestContent.Base.RecipeList.First(k => k.Parents.Contains(card!.Value.Id)).Parents.First(x => x != card!.Value.Id);
         shop.Console($"give weapon {partner[7..]} 4 2");
         Do(shop, 3, "action/buy-fuse", (w.WeaponCount(3) - 1).ToString(System.Globalization.CultureInfo.InvariantCulture), at);
-        // No ReadyAll replay step beyond the boss slot: it runs for 5 s.
         Done(shop);
 
         // The Exchange: gifts, passes and pools.
