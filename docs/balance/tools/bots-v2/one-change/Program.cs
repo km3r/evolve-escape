@@ -1,7 +1,7 @@
 // One-off measurements behind docs/balance/2027-01-01-lockdown-and-stacking.md and 2027-01-01-broken-builds.md.
 //   boss  <content> <step> <bot> <variants file> [runs] [jobs] [wave]   real runs up to a wave; then every build that got there fights that wave again, with one thing changed at a time
 //   stack <content> <step> [builds] [jobs]                             how much of a good shopper's strength comes from several copies of the same item
-//   given <content> <step> <character> <ids,comma separated> [builds] [jobs]  ordinary builds of one character (or any), handed these pieces at the end: how strong next to the step's ordinary build
+//   given <content> <step> <character> <ids,comma separated> [builds] [jobs] [scale]  ordinary builds of one character (or any), handed these pieces at the end: how strong next to the step's ordinary build
 //   caps  <content> <step> [runs] [jobs]                               whole runs by a good player who never buys more than N copies of an item
 using System.Globalization;
 using Evolve.Core.Balance;
@@ -23,7 +23,7 @@ switch (args[0])
 {
     case "boss": Boss(BotProfile.ByName(args[3]), args[4], Number(5, 360), Number(6, 8), Number(7, 7) - 1); break;
     case "stack": Stack(Number(3, 130), Number(4, 8)); break;
-    case "given": Given(args[3], args[4].Split(','), Number(5, 96), Number(6, 8)); break;
+    case "given": Given(args[3], args[4].Split(','), Number(5, 96), Number(6, 8), args.Length > 7 ? double.Parse(args[7]) : LastStand.RealScale); break;
     case "caps": Caps(Number(3, 390), Number(4, 8)); break;
 }
 
@@ -119,7 +119,7 @@ void Caps(int runs, int jobs)
     }
 }
 
-void Given(string who, string[] pieces, int n, int jobs)
+void Given(string who, string[] pieces, int n, int jobs, double scale)
 {
     BotRunOptions o = Options(jobs);
     RunIncome income = RunIncome.Measure(shipped, o);
@@ -133,7 +133,7 @@ void Given(string who, string[] pieces, int n, int jobs)
     (double Mean, double Error) Climb(HeldBuild[] b)
     {
         var p = new double[b.Length];
-        All(b.Length, jobs, i => p[i] = stand.Climb(b[i], (ulong)(300 + i)).Power * LastStand.RealScale);
+        All(b.Length, jobs, i => p[i] = stand.Climb(b[i], (ulong)(300 + i)).Power * scale);
         double m = p.Average();
         return (m, Math.Sqrt(p.Sum(x => (x - m) * (x - m)) / (p.Length - 1) / p.Length));
     }
