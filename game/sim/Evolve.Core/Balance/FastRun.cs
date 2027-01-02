@@ -55,13 +55,13 @@ public sealed record RunIncome(double[] Currency, double[] Xp)
 /// </summary>
 public static class FastRun
 {
-    /// <summary>Play one seed up to the last wave (its shop is done, the boss is next).</summary>
-    public static World Play(ContentSet content, BotRunOptions o, ulong seed, IReadOnlyList<IBotPolicy> team, RunIncome income, Dictionary<string, int>? log = null)
+    /// <summary>Play one seed up to the start of wave <paramref name="until"/> (0-based; the shops before it are done). Null: the last wave.</summary>
+    public static World Play(ContentSet content, BotRunOptions o, ulong seed, IReadOnlyList<IBotPolicy> team, RunIncome income, Dictionary<string, int>? log = null, int? until = null)
     {
         var session = new RunSession(content, BotRunner.SetupFor(content, o, seed));
         World w = session.World;
         w.ExplainHits = false;
-        int last = content.RunSlotCount(o.Run!) - 1;
+        int last = until ?? content.RunSlotCount(o.Run!) - 1;
         var idle = new PlayerCommand[SimConstants.MaxPlayers];
         for (int guard = 0; guard < 200_000 && w.Run is RunView r && r.Phase is RunPhase.Wave or RunPhase.Break; guard++)
         {
@@ -144,14 +144,15 @@ public sealed class LastStand
     private readonly string[]? _open;
     private readonly int _from;
 
-    public LastStand(ContentSet content, string step, BotProfile pilot)
+    /// <param name="from">The wave it starts in (0-based) and how tough that is; null = the last biome's second wave, and a start that suits it.</param>
+    public LastStand(ContentSet content, string step, BotProfile pilot, int? from = null, double? start = null)
     {
         (_content, _step, _pilot, _run) = (content, step, pilot, content.Difficulty(step)!.Run!);
         _open = Profile.UnlockRules.EverythingOn(content, step);
         int slots = content.RunSlotCount(_run);
-        _from = Math.Max(1, slots - content.Biome(content.Run(_run).Biomes[^1]).Slots.Length + 1);
+        _from = from ?? Math.Max(1, slots - content.Biome(content.Run(_run).Biomes[^1]).Slots.Length + 1);
         // Builds that saw more biomes outgrow their step further: start their climb higher, so it says something sooner.
-        Start = content.Run(_run).Biomes.Length switch { >= 3 => 3, 2 => 1.5, _ => 1 };
+        Start = start ?? content.Run(_run).Biomes.Length switch { >= 3 => 3, 2 => 1.5, _ => 1 };
     }
 
     public double Start { get; }
