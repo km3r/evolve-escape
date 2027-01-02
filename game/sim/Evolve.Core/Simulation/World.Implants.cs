@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Evolve.Core.Content;
 using Evolve.Core.Effects;
@@ -77,6 +78,26 @@ public sealed partial class World
         RefreshCountModifiers(slot);
         _hp[slot] = MathF.Min(_hp[slot], MaxHp(slot)); // clamps down, never up (no free heal)
         return true;
+    }
+
+    /// <summary>
+    /// Take a player's whole build: weapons, items, mutations and the buffs they left (console <c>strip</c>: a playtest
+    /// scenario's next station starts from nothing). Level, stat picks and currency stay.
+    /// </summary>
+    public void ClearBuild(int slot)
+    {
+        while (RemoveWeapon(slot, 0)) { }
+        while (_mutations[slot].Count > 0) RemoveMutation(slot, _mutations[slot][^1]);
+        foreach (string id in _ownedItems[slot].ToArray())
+        {
+            _ownedItems[slot].Remove(id);
+            RemoveModifiers(slot, _content.Item(id).Modifiers);
+            foreach (CompiledEffect fx in _content.ItemEffects(id)) _itemEffects[slot].Remove(fx);
+        }
+        foreach (string key in _buffs[slot].Select(b => b.Key).Distinct().ToArray()) EndBuffs(slot, key);
+        RefreshSetBonuses(slot);
+        RefreshCountModifiers(slot);
+        _hp[slot] = MathF.Min(_hp[slot], MaxHp(slot));
     }
 
     /// <summary>Apply a buff stack (refreshing every stack) up to the cap.</summary>

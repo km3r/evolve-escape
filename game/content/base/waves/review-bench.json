@@ -1,0 +1,89 @@
+{
+  "id": "wave/review-bench",
+  "display": "Review bench",
+  "notes": "Testing only (0.2 Issue 11): one station of a review scenario. Short, gentle and the same every time, so the piece is what differs: small fry, a few that dodge or shoot, and one big target now and then. Scenarios make the enemies tougher with 'tune enemyHp'.",
+  "type": "wave-type/survive",
+  "params": {
+    "seconds": 45
+  },
+  "spawns": {
+    "pool": [
+      "enemy/crawler",
+      "enemy/guard",
+      "enemy/lunger",
+      "enemy/stalker",
+      "enemy/spitter",
+      "enemy/brute"
+    ],
+    "poolWeights": [
+      9,
+      3,
+      2,
+      2,
+      1,
+      1
+    ],
+    "startDelaySeconds": 1,
+    "minPlayerDistance": 7,
+    "spawnMarkerTicks": 30,
+    "points": [
+      [
+        -19.5,
+        8
+      ],
+      [
+        -19.5,
+        -8
+      ],
+      [
+        19.5,
+        8
+      ],
+      [
+        19.5,
+        -8
+      ],
+      [
+        -6,
+        12
+      ],
+      [
+        6,
+        -12
+      ]
+    ],
+    "pointMinPlayerDistance": 4,
+    "budget": {
+      "rate": 3,
+      "rampSeconds": 8,
+      "rampFrom": 0.5,
+      "playerMultiplier": [
+        0.7,
+        1.2,
+        1.95,
+        2.7
+      ],
+      "maxAlive": [
+        40,
+        60,
+        80,
+        100
+      ],
+      "enemyHpMultiplier": [
+        0.65,
+        0.72,
+        0.78,
+        0.85
+      ],
+      "eliteChance": 0,
+      "eliteChanceMultiplier": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "eliteThreatMultiplier": 3
+    }
+  },
+  "hardLimitSeconds": 60
+}

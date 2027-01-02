@@ -232,6 +232,9 @@ public sealed record PlaytestLaunchDef
     /// </summary>
     public PlaytestVariantDef[] Variants { get; init; } = [];
 
+    /// <summary>A character ID select starts on for every player; they can still pick another.</summary>
+    public string? Character { get; init; }
+
     /// <summary>The scenario ignores the profile's unlocks (<see cref="Unlocks"/> is <c>all</c>).</summary>
     public bool AllUnlocked => Unlocks == "all";
 }
@@ -276,6 +279,70 @@ public sealed record SurveyQuestionDef
     public int Start { get; init; } = -1;
 }
 
+/// <summary>
+/// One wave of a review scenario (0.2 Issue 11): what everyone holds in it, and what they rate when it ends. The run must
+/// have one slot per station. A station starts from an empty build unless it says <see cref="Keep"/>.
+/// </summary>
+public sealed record PlaytestStationDef
+{
+    /// <summary>Most pieces one rating card has room for.</summary>
+    public const int MaxRated = 4;
+
+    /// <summary>Shown when the station starts; the names of <see cref="Give"/> when absent.</summary>
+    public string? Title { get; init; }
+    /// <summary>Weapons, items and mutations by full ID: handed out, and rated when the wave ends.</summary>
+    public string[] Give { get; init; } = [];
+    /// <summary>Handed out too, but not rated: what the rated pieces need to show what they do.</summary>
+    public string[] With { get; init; } = [];
+    /// <summary>Rated on top of <see cref="Give"/>: a character, or a play-style cell (<c>style/aimed/hard</c>).</summary>
+    public string[] Rate { get; init; } = [];
+    /// <summary>The last station's build stays and this one adds to it.</summary>
+    public bool Keep { get; init; }
+    /// <summary>The tier of the weapons this station hands out.</summary>
+    public int Tier { get; init; } = 1;
+    /// <summary>More console lines, after the build (tougher enemies, money).</summary>
+    public string[] Console { get; init; } = [];
+
+    /// <summary>The console lines that set the station up, for every player. Recorded in the replay like any other.</summary>
+    public IEnumerable<string> Lines()
+    {
+        if (!Keep) yield return "strip all";
+        foreach (string id in With.Concat(Give))
+            yield return $"give {id[..id.IndexOf('/')]} {id} all" + (Tier > 1 && id.StartsWith("weapon/", StringComparison.Ordinal) ? $" {Tier}" : "");
+        foreach (string line in Console) yield return line;
+    }
+
+    /// <summary>Everything rated after this station.</summary>
+    public IEnumerable<string> Rated => Give.Concat(Rate);
+
+    public string TitleFor(ContentSet c) => Title ?? string.Join(" · ", Give.Select(id => NameOf(c, id)));
+
+    /// <summary>A piece's display name; a play-style cell reads "Aimed" from its ID.</summary>
+    public static string NameOf(ContentSet c, string id) => id.Split('/') switch
+    {
+        ["weapon", _] when c.HasWeapon(id) => c.Weapon(id).Display,
+        ["item", _] when c.HasItem(id) => c.Item(id).Display,
+        ["mutation", _] when c.HasMutation(id) => c.Mutation(id).Display,
+        ["character", _] => c.CharacterList.FirstOrDefault(x => x.Id == id)?.Display ?? id,
+        ["style", var s, ..] when s.Length > 0 => char.ToUpperInvariant(s[0]) + s[1..].Replace('-', ' ') + " play",
+        _ => id,
+    };
+
+    /// <summary>Why this station can't run with this content, or null.</summary>
+    public string? Problem(ContentSet c)
+    {
+        foreach (string id in Give.Concat(With))
+            if (!(id.StartsWith("weapon/", StringComparison.Ordinal) && c.HasWeapon(id) || id.StartsWith("item/", StringComparison.Ordinal) && c.HasItem(id) ||
+                  id.StartsWith("mutation/", StringComparison.Ordinal) && c.HasMutation(id))) return $"no weapon, item or mutation {id}";
+        foreach (string id in Rate)
+            if (id.StartsWith("character/", StringComparison.Ordinal) ? c.CharacterList.All(x => x.Id != id) : !id.StartsWith("style/", StringComparison.Ordinal)) return $"can't rate {id}";
+        return Rated.Count() > MaxRated ? $"rates {Rated.Count()} pieces (max {MaxRated})" : null;
+    }
+}
+
+/// <summary>A player at the end of a station: their character and every weapon, item and mutation they held.</summary>
+public sealed record PlaytestRater(string Character, IReadOnlyCollection<string> Held);
+
 public sealed record PlaytestScenarioDef
 {
     public required string Id { get; init; }
@@ -288,6 +355,41 @@ public sealed record PlaytestScenarioDef
     public PlaytestLaunchDef Launch { get; init; } = new();
     /// <summary>Asked when the run ends (results), each player on their own pad: the scenario's own question.</summary>
     public SurveyQuestionDef[] Questions { get; init; } = [];
+    /// <summary>The list it is shown in (<see cref="PlaytestDoc.Groups"/>).</summary>
+    public string Group { get; init; } = PlaytestDoc.PlayGroup;
+    /// <summary>A review scenario: one station a wave, each rated when its wave ends. Empty = an ordinary scenario.</summary>
+    public PlaytestStationDef[] Stations { get; init; } = [];
+
+    /// <summary>The console lines of the first start: the scenario's own, then the first station's.</summary>
+    public string[] StartLines => [.. Launch.Console, .. Stations.Take(1).SelectMany(s => s.Lines())];
+
+    /// <summary>The scenario's own setup turns this live knob to this value (so a rating isn't marked as given for tuned numbers).</summary>
+    public bool Tunes(string knob, float value) =>
+        Launch.Console.Concat(Stations.SelectMany(s => s.Console)).Select(l => l.Split(' '))
+            .Any(t => t.Length == 3 && t[0] == "tune" && t[1].Equals(knob, StringComparison.OrdinalIgnoreCase) &&
+                      float.TryParse(t[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) && v == value);
+
+    /// <summary>The feel scale of a rating card: 1 bad to 5 great, or <see cref="NotNoticed"/>.</summary>
+    public static readonly string[] RatingScale = [NotNoticed, "1", "2", "3", "4", "5"];
+    public const string NotNoticed = "?";
+
+    /// <summary>
+    /// Whether a player can judge a piece after a station: they held it (or, for a play style, everything handed out), and
+    /// for a character they played it. Someone whose character can't hold the weapon must not rate it.
+    /// </summary>
+    public bool CanRate(int index, string id, PlaytestRater who) =>
+        index >= 0 && index < Stations.Length && id.Split('/')[0] switch
+        {
+            "character" => who.Character == id,
+            "style" => Stations[index].With.All(who.Held.Contains),
+            _ => who.Held.Contains(id),
+        };
+
+    /// <summary>The rating card after station <paramref name="index"/>: what at least one of the players can judge.</summary>
+    public SurveyQuestionDef[] RatingQuestions(int index, ContentSet c, IReadOnlyCollection<PlaytestRater> players) =>
+        index < 0 || index >= Stations.Length ? []
+        : [.. Stations[index].Rated.Where(id => players.Any(p => CanRate(index, id, p)))
+            .Select(id => new SurveyQuestionDef { Id = id, Text = PlaytestStationDef.NameOf(c, id), Options = RatingScale, Start = 3 })];
 
     /// <summary>Why this scenario can't launch with this content (a missing ID), or null when it can.</summary>
     public string? Unavailable(ContentSet c)
@@ -298,6 +400,9 @@ public sealed record PlaytestScenarioDef
         if (Launch.Wave != null && !c.HasWave(Launch.Wave)) return $"no wave {Launch.Wave}";
         if (Launch.Arena != null && !c.HasArena(Launch.Arena)) return $"no arena {Launch.Arena}";
         if (Launch.Difficulty != null && c.Difficulty(Launch.Difficulty) == null) return $"no difficulty {Launch.Difficulty}";
+        if (Launch.Character != null && c.CharacterList.All(x => x.Id != Launch.Character)) return $"no character {Launch.Character}";
+        if (Stations.Length > 0 && (Launch.Run == null || c.Run(Launch.Run) is var run && run.Waves.Length + run.Biomes.Sum(b => c.Biome(b).Slots.Length) != Stations.Length)) return $"{Launch.Run ?? "no run"} needs one wave per station ({Stations.Length})";
+        if (Stations.Select(s => s.Problem(c)).FirstOrDefault(p => p != null) is string bad) return bad;
         if (Launch.Unlocks is not (null or "all")) return $"unlocks must be \"all\" or absent, not {Launch.Unlocks}";
         return null;
     }
@@ -327,17 +432,37 @@ public sealed record PlaytestGuideDef
 
 public sealed record PlaytestDoc
 {
-    /// <summary>The list scrolls; past this the menu stops adding rows (keep the list short enough to browse).</summary>
+    /// <summary>A group's list scrolls; past this the menu stops adding rows (keep each list short enough to browse).</summary>
     public const int MaxScenarios = 40;
+    public const string PlayGroup = "play";
+    /// <summary>The review scenarios (0.2 Issue 11), next to playtest.json: same format, added after its own.</summary>
+    public const string ReviewFile = "playtest-review.json";
     public string? Notes { get; init; }
     public PlaytestGuideDef? Guide { get; init; }
     public PlaytestScenarioDef[] Scenarios { get; init; } = [];
+    /// <summary>The scenario lists, in menu order; ◀▶ steps through them.</summary>
+    public PlaytestGroupDef[] Groups { get; init; } = [];
     /// <summary>The after-wave pulse survey (each player, one tap per question); empty = no pulse.</summary>
     public SurveyQuestionDef[] Pulse { get; init; } = [];
     /// <summary>Tags offered on the feedback card (Bug, Too hard …), in order.</summary>
     public string[] NoteTags { get; init; } = [];
 
-    public static PlaytestDoc Load(string path) => MenuJson.Read<PlaytestDoc>(path) ?? new PlaytestDoc();
+    public static PlaytestDoc Load(string path)
+    {
+        PlaytestDoc doc = MenuJson.Read<PlaytestDoc>(path) ?? new PlaytestDoc();
+        PlaytestDoc? review = MenuJson.Read<PlaytestDoc>(Path.Combine(Path.GetDirectoryName(path) ?? "", ReviewFile));
+        doc = review == null ? doc : doc with { Scenarios = [.. doc.Scenarios, .. review.Scenarios], Groups = [.. doc.Groups, .. review.Groups] };
+        return doc.Groups.Length > 0 ? doc : doc with { Groups = [new PlaytestGroupDef { Id = PlayGroup, Title = "Play" }] };
+    }
+
+    public PlaytestScenarioDef[] InGroup(string id) => [.. Scenarios.Where(s => s.Group == id).Take(MaxScenarios)];
+}
+
+/// <summary>A list of scenarios in the menu.</summary>
+public sealed record PlaytestGroupDef
+{
+    public required string Id { get; init; }
+    public required string Title { get; init; }
 }
 
 internal static class MenuJson

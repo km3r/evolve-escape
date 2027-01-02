@@ -26,13 +26,30 @@ public sealed partial class MainMenu
     public PlaytestScenarioDef? ChosenScenario { get; private set; }
 
     /// <summary>The guide, TUNING &amp; TOOLS, then the scenarios (at most <see cref="PlaytestDoc.MaxScenarios"/>; the list scrolls).</summary>
-    private int PlaytestEntries => FirstScenarioRow + Math.Min(Playtest.Scenarios.Length, PlaytestDoc.MaxScenarios);
+    private int PlaytestEntries => FirstScenarioRow + GroupScenarios.Length;
+
+    /// <summary>The list on show (playtest.json <c>groups</c>): LB/RB step through them; ◀▶ too, except on the guide.</summary>
+    private int _ptGroup;
+    private PlaytestGroupDef Group => Playtest.Groups.Length > 0 ? Playtest.Groups[Math.Clamp(_ptGroup, 0, Playtest.Groups.Length - 1)] : new PlaytestGroupDef { Id = PlaytestDoc.PlayGroup, Title = "Play" };
+    private PlaytestScenarioDef[] GroupScenarios => Playtest.InGroup(Group.Id);
+
+    private void StepGroup(int dir)
+    {
+        int n = Playtest.Groups.Length;
+        if (n < 2) return;
+        _ptGroup = (_ptGroup + dir + n) % n;
+        _ptRow = Math.Min(FirstScenarioRow, PlaytestEntries - 1); // straight to the group's first scenario
+        _ptPage = _ptScroll = 0;
+        _toolsEditing = false;
+    }
+
+    private void ShowPlaytestRow(int group, int row) { _ptGroup = group; _ptRow = row; _ptPage = 0; }
 
     /// <summary>Row 1 is TUNING &amp; TOOLS (docs/tech/playtest-tools.md); scenarios start at row 2.</summary>
     private const int ToolsRow = 1, FirstScenarioRow = 2, ListRowsShown = 9;
     private int _ptScroll;
 
-    private PlaytestScenarioDef ScenarioAt(int row) => Playtest.Scenarios[row - FirstScenarioRow];
+    private PlaytestScenarioDef ScenarioAt(int row) => GroupScenarios[row - FirstScenarioRow];
 
     private PlaytestGuideDef Guide => Playtest.Guide ?? new PlaytestGuideDef
     {
@@ -118,6 +135,18 @@ public sealed partial class MainMenu
         Ui.Box(c, new Rect2(tx, 30, tw, 32), Colors.Transparent, Ui.Rule, 1, 4);
         Ui.TextMid(c, new Vector2(tx, 30), 32, "TEMPORARY · test builds", 22, Ui.Txt2, null, tw, HorizontalAlignment.Center);
         c.DrawLine(new Vector2(38, 88), new Vector2(1242, 88), Ui.Rule, 1);
+        if (Playtest.Groups.Length > 1)
+        {
+            // ◀ Weapons · 2 of 7 ▶, at the right of the title bar; each half is a click target.
+            string name = $"{Group.Title} · {_ptGroup + 1} of {Playtest.Groups.Length}";
+            var bar = new Rect2(842, 26, 400, 44);
+            Ui.Box(c, bar, Ui.Card, Ui.CardLine, 1, 6);
+            float keys = Ui.Button(c, bar.Position + new Vector2(10, 8), "LB", Kb, 28);
+            Ui.Button(c, new Vector2(bar.End.X - 10 - keys, bar.Position.Y + 8), "RB", Kb, 28);
+            Ui.TextMid(c, new Vector2(bar.Position.X + keys + 16, bar.Position.Y), 44, name, 24, Ui.Txt, Ui.Bold, bar.Size.X - 2 * keys - 32, HorizontalAlignment.Center);
+            _hits.Add((new Rect2(bar.Position, new Vector2(200, 44)), -3, -1));
+            _hits.Add((new Rect2(bar.Position + new Vector2(200, 0), new Vector2(200, 44)), -3, +1));
+        }
         _ptRow = Math.Clamp(_ptRow, 0, PlaytestEntries - 1);
         // The list: the guide, TUNING & TOOLS, then the scenarios (title + meta, 64 px rows); it scrolls to keep the focus in view.
         _ptScroll = Math.Clamp(_ptScroll, Math.Max(0, _ptRow - ListRowsShown + 1), Math.Min(_ptRow, Math.Max(0, PlaytestEntries - ListRowsShown)));

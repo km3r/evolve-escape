@@ -2,7 +2,7 @@
 
 Status: Draft
 Owner: tech-architect (data and tuning: balance-analyst; scenarios and surveys: qa-lead)
-Last updated: 2026-12-11
+Last updated: 2027-01-01
 
 Temporary tooling for test builds: logging, live feedback, scenarios, tuning and stats. Remove the in-game parts (SCENARIOS menu, NOTE item, F-keys) before anything public. The sim pieces (content patches, `tune`, telemetry) can stay: bots and balance work use them.
 
@@ -15,6 +15,7 @@ Temporary tooling for test builds: logging, live feedback, scenarios, tuning and
 | Quick mark | **View** (pad) or **F1** in a wave | A timestamped marker + screenshot, no pause ("something happened here") |
 | Pulse | After each wave, every player on their own pad | `playtest.json` `pulse` questions (default: difficulty 5-point, fun 1–5). B skips. Mode: always / scenarios only / off (SCENARIOS › TUNING & TOOLS) |
 | Scenario questions | When a scenario's run ends (results) | The scenario's `questions` |
+| Feel ratings | After each wave of a review scenario, every player on their own pad | 1 to 5 per piece, or `?` (couldn't tell). Read by the content review page (`tools/content-review`) |
 | Live stats | **F4** | Per player: DPS (5 s and average), damage by mode (hand, fallback, auto, status, reaction), top weapons, this wave's damage and lowest HP, downs, close calls, what hurt them, aim-state time |
 | Live tuning | **F6** (keyboard, then arrows or any pad) | The run's difficulty knobs, mid-run, as `tune` console lines (recorded) |
 | Start-of-run tuning | SCENARIOS › TUNING & TOOLS | Knobs from `presentation/tuning.json`, applied to the next runs; shown as `TUNED` in the HUD |
@@ -56,11 +57,24 @@ New fields on top of the M4 ones:
 | `questions` | Asked at results, each player on their own pad |
 | top-level `pulse`, `noteTags` | The after-wave survey and the note card's tags |
 
-The list scrolls (up to 24 scenarios). Shipped additions: Blind A/B Cellblock pace, Glass cannon, Hand-aim loadout, Elite gauntlet, Fixed seed full run.
+The list scrolls (up to 40 scenarios a group); LB / RB steps through the groups. Shipped additions: Blind A/B Cellblock pace, Glass cannon, Hand-aim loadout, Elite gauntlet, Fixed seed full run.
+
+### Review scenarios (`presentation/playtest-review.json`, 0.2 Issue 11)
+Same format, added after the scenarios of `playtest.json`. Every piece and play style has one of at most 5 minutes (`ReviewScenarioTests`).
+
+| Field | Meaning |
+|---|---|
+| `group` | The list it is shown in (`groups`) |
+| `launch.character` | The character select starts on; players can still pick another |
+| `stations` | One per wave of the run (`run/review-3`, `run/review-4`). `give`: handed out and rated. `with`: only handed out. `rate`: only rated (a character, or a play-style cell like `style/aimed/hard`). `keep`: add to the last station's build instead of starting empty. `tier`, `console`, `title` |
+
+- The next station's build is handed out as soon as a wave ends, so the break already shows it. The console command `strip [slot\|all]` empties a build.
+- A rating is a `rate` line in `log.jsonl`: `answers` is piece ID to `1`…`5` or `?`; `context` holds `build`, `content` (fingerprint), `scenario`, `character`, `piece:<id>` (the piece's own fingerprint, `PieceFingerprint`) and `tuned` when knobs or live tuning beyond the scenario's own were on.
+- A character is rated only by whoever plays it. Alone, team pieces show little: play those with two.
 
 ## Flags
 
-Client: `--playtest-log` (record in scripted agent runs, which are off by default), `--no-playtest-log`, `--playtest-dir <dir>` (sessions and prefs there), `--tune ...`, `--note-at <s>`, `--tune-at <s>`, `--stats-panel`.
+Client: `--playtest-log` (record in scripted agent runs, which are off by default), `--no-playtest-log`, `--playtest-dir <dir>` (sessions and prefs there), `--tune ...`, `--note-at <s>`, `--tune-at <s>`, `--stats-panel`, `--scenario <id>` (straight to select), `--survey-keys "right A"` (scripted presses on the survey cards).
 Runner: `--tune ...`, `run --console <line>` (repeatable), `run --telemetry <dir>`, `playtest-report <dir>`.
 
 ## Co-op
