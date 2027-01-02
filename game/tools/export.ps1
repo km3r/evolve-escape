@@ -51,6 +51,14 @@ Get-ChildItem $out -Force | Remove-Item -Recurse -Force
 $env:EVOLVE_VERSION = $null # don't stamp later builds in the same shell
 if (-not (Test-Path (Join-Path $out $binary))) { throw "export failed" }
 
+# The file details in Explorer (Godot takes the number from config/version; 0.1.1+57.ab12cd3 and 0.1.1-beta.1 show as 0.1.1.0).
+# Only Windows can read them: CI, which exports on Linux, checks them in its Windows job.
+if ($Platform -eq "Windows" -and -not $IsLinux) {
+    $shown = (Get-Item (Join-Path $out $binary)).VersionInfo.ProductVersion
+    $number = (Get-Content (Join-Path $client "project.godot") | Select-String '^config/version="([^"]+)"').Matches[0].Groups[1].Value
+    if ($shown -ne "$number.0") { throw "the exported program's file details say version '$shown', not $number.0" }
+}
+
 Copy-Item (Join-Path $game "content") (Join-Path $out "content") -Recurse
 Write-Host "exported: $out (content copied)"
 

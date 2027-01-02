@@ -39,6 +39,7 @@ namespace Evolve.Client;
 ///   ... -- --boss warden-unit [--phase 2]               fight a boss directly in its own wave and arena, from phase n (N1 Issue 13; with --demo: scripted P1)
 ///   ... -- --console-at "3:boss phase 2" [...]          run a console line once the session has run that many seconds (N1 Issue 8 screenshots)
 ///   ... -- --bench --bench-run <scene>                 a real 4P Biome 1 scene instead of the crowd (w3-survive, w5-hold, warden, escape, lockdown-ai, break)
+///   ... -- --demo --crash-at 3                         force a sim crash after that many seconds (checks the crash bundle; exit code 3)
 ///   ... -- --crowd                                     render stress scene: 300 enemies, 2,000 projectiles, ground-effect edge rule
 ///   ... -- --bench [--bench-seconds 20] [--bench-warmup 5] [--bench-label x] [--bench-out file.md] [--bench-art]
 ///                                                      crowd scene with bots; writes a Markdown row + CSV, then quits.
@@ -620,6 +621,7 @@ public partial class Main : Node3D
         _profileReadOnly = loaded.ReadOnly;
         _settings = new GS(_profile.Settings);
         _profileNotices = [.. loaded.Notices];
+        if (File.Exists(_profilePath)) GD.Print("profile: " + Evolve.Core.Profile.ProfileStore.Describe(_profile));
         foreach (string notice in loaded.Notices) GD.Print("profile: " + notice);
         _breaks.Discovered.UnionWith(Evolve.Core.Profile.ProfileStore.Installed(_profile.DiscoveredRecipes, _content)); // dormant ones stay in _profile (Q-102)
         _seenTypes.UnionWith(_profile.SeenWaveTypes);
@@ -672,7 +674,7 @@ public partial class Main : Node3D
     private bool SaveProfile()
     {
         if (_profileReadOnly || _profilePath == "") return false;
-        if (Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile)) return true;
+        if (Evolve.Core.Profile.ProfileStore.Save(_profilePath, _profile, BuildInfo.Version)) return true;
         GD.Print("profile: not saved (the file is from a newer version of the game)");
         return false;
     }
@@ -925,7 +927,7 @@ public partial class Main : Node3D
         if (mode == Mode.Demo && _motionDemo) _view.ReviewOut = p => _session != null && MotionDemo.IsOut(_session.World.Tick, p);
         ContentSet runContent = mode == Mode.Playing ? RunContent() : _content; // playtest tuning (start-of-run patches)
         if (mode != Mode.Playing) _runPatches = [];
-        _session = new RunSession(runContent, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes"), Tuning = _runPatches });
+        _session = new RunSession(runContent, setup, SessionOptions());
         _bossPhasePending = _bossId != null && _bossPhase > 1; // every (re)start of a --boss session enters the phase again
         _panels.Objectives.Reset(); // a new run's HUD starts clean (no banner or results from the last one)
         if (mode == Mode.Demo) _session.Console("god on"); // scripted demo for screenshots: P1 must not die
@@ -939,7 +941,7 @@ public partial class Main : Node3D
         if (_scenarioFailed != null)
         {
             // §18.10: a scenario whose setup fails starts plainly instead (the HUD line says which line failed).
-            _session = new RunSession(runContent, setup, new RunSessionOptions { CrashDirectory = ContentPaths.UserDir("crashes"), Tuning = _runPatches });
+            _session = new RunSession(runContent, setup, SessionOptions());
             GD.PrintErr($"playtest scenario {_scenario!.Id}: '{_scenarioFailed}' failed; starting plainly");
         }
         BeginPlaytestRun();
@@ -1040,6 +1042,17 @@ public partial class Main : Node3D
         foreach (string keys in Args(OS.GetCmdlineUserArgs(), "--results-keys"))
             if (keys.IndexOf(':') is int at && at > 0 && int.TryParse(keys[..at], out int who) && who is >= 1 and <= 4) _results.Script(who - 1, keys[(at + 1)..]);
     }
+
+    /// <summary>Every played session: where its crash bundle goes and the build it names (0.2 Issue 2); <c>--crash-at</c> forces a crash.</summary>
+    private RunSessionOptions SessionOptions() => new()
+    {
+        CrashDirectory = ContentPaths.UserDir("crashes"),
+        Build = BuildInfo.Version,
+        Tuning = _runPatches,
+        BeforeStep = Arg(OS.GetCmdlineUserArgs(), "--crash-at") is string at && double.Parse(at, System.Globalization.CultureInfo.InvariantCulture) * SimConstants.TickRate is double tick
+            ? t => { if (t >= tick) throw new InvalidOperationException("forced by --crash-at"); }
+            : null,
+    };
 
     /// <summary>The confirm card's research line (pause-menu §6): the profile rules on this run as if abandoned now.</summary>
     private (string Headline, string Breakdown, bool Scored) AbandonPreview()
@@ -1146,7 +1159,7 @@ public partial class Main : Node3D
         {
             if (failSaves || _profilePath == "") return false;
             if (!_saveSettings) { GD.Print("lab: purchase kept in memory (scripted run without --profile)"); return true; }
-            return Evolve.Core.Profile.ProfileStore.Save(_profilePath, next);
+            return Evolve.Core.Profile.ProfileStore.Save(_profilePath, next, BuildInfo.Version);
         }, _profileReadOnly);
         if (r.Ok) _profile = r.Profile;
         GD.Print($"lab: {id}: {(r.Ok ? "unlocked and saved" : r.Reason)}");
@@ -1351,7 +1364,7 @@ public partial class Main : Node3D
             }
             catch (SimCrashException crash)
             {
-                GD.PrintErr($"SIM CRASH at tick {crash.Tick}: {crash.InnerException?.Message}\ncrash bundle: {crash.BundlePath}");
+                GD.PrintErr($"SIM CRASH in {BuildInfo.Version} at tick {crash.Tick}: {crash.InnerException?.Message}\ncrash bundle: {crash.BundlePath}");
                 _stopped = true;
                 GetTree().Quit(3);
                 return false;
@@ -1400,7 +1413,7 @@ public partial class Main : Node3D
             else GD.PrintErr($"replay tuning failed to load:\n{tuned.Report}");
             GD.Print($"replay tuning: {string.Join("; ", replay.Tuning)}");
         }
-        GD.Print(ReplayVerifier.Verify(rc, replay).ToString());
+        GD.Print(ReplayVerifier.Verify(rc, replay, BuildInfo.Version).ToString());
         _replayWorld = new World(rc, replay.Setup);
         _replayStream = new CommandStream(replay);
         _replayEnd = replay.EndTick;
