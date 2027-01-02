@@ -164,12 +164,11 @@ public sealed partial class BreakScreen
         }
         // The branch cards. A looked-at card lifts 8 px (§19.4); solo it also has the focus frame.
         int k = valid.Count;
-        float cw = k <= 2 ? 420 : 360, gap = 24, all = k * cw + (k - 1) * gap, cx = (Ui.W - all) / 2, y0 = 104, y1 = solo ? 680 : 600;
-        Ticks(c, new Rect2(cx - 12, y0 - 12, all + 24, y1 - y0 + 24));
+        float cw = k <= 2 ? 420 : 360, gap = 24, all = k * cw + (k - 1) * gap, cx = (Ui.W - all) / 2, y0 = 104, y1 = solo ? 620 : 600;
         int[] votes = valid.Select(b => Enumerable.Range(0, 4).Count(p => w.IsActive(p) && w.VoteOf(p) == b)).ToArray();
         int best = votes.Length > 0 ? votes.Max() : 0;
         bool tie = best > 0 && votes.Count(v => v == best) > 1;
-        // The rewards start on one line, whatever each goal needs.
+        // The prizes start on one line, whatever each goal needs.
         float goalH = valid.Max(b => Ui.Layout(GoalOf(w, vs, b), TBody, cw - 2 * S4, Line(TBody) * 2 + 1, null, 2).Height);
         for (int i = 0; i < k; i++)
         {
@@ -177,7 +176,12 @@ public sealed partial class BreakScreen
             var r = new Rect2(cx + i * (cw + gap), y0 - (looked ? 8 : 0), cw, y1 - y0);
             Ui.Box(c, r, looked ? Ui.Card.Lightened(0.05f) : Ui.Card, solo && looked ? Ui.Focus : Ui.CardLine, solo && looked ? FocusW : Hair, RMd);
             _mouse.Spot(r, BranchSpot + i);
-            BranchCard(c, w, vs, valid[i], new Rect2(r.Position + new Vector2(S4, S4), r.Size - new Vector2(2 * S4, 2 * S4)), goalH);
+            BranchCard(c, w, vs, valid[i], new Rect2(r.Position + new Vector2(S4, S4), r.Size - new Vector2(2 * S4, 2 * S4)), goalH, solo ? 0 : MathF.Max(48, Line(TMin) + 24) + S2);
+            if (solo) // one player: a tick is all a vote needs
+            {
+                if (votes[i] > 0) Ui.Draw(c, G.Check, new Vector2(r.End.X - S3 - IconCard, r.Position.Y + S3), IconCard, Ui.Txt);
+                continue;
+            }
             // The votes band: a pip per voter in slot order, then who leads.
             float bh = MathF.Max(48, Line(TMin) + 24);
             var band = new Rect2(r.Position.X + S2, r.End.Y - bh - S2, r.Size.X - 2 * S2, bh);
@@ -189,12 +193,14 @@ public sealed partial class BreakScreen
                 Ui.Draw(c, Ui.Shape(p), new Vector2(px, band.Position.Y + (bh - 32) / 2), 32, Ui.PlayerColor(p));
                 px += 32 + S1;
             }
-            string lead = votes[i] == 0 || votes[i] < best ? "" : solo ? "✓ YOUR VOTE" : tie ? "TIE" : "▸ LEADING";
+            string lead = votes[i] == 0 || votes[i] < best ? "" : tie ? "TIE" : "LEADING";
             if (lead.Length > 0) Ui.TextMid(c, new Vector2(px + S2, band.Position.Y), bh, lead, TMin, Ui.Txt, Ui.Bold, band.End.X - px - S3);
-            if (!solo)
-                for (int p = 0; p < SimConstants.MaxPlayers; p++)
-                    if (w.IsActive(p) && _boardFocus[p] == i) Bracket(c, r, p);
+            for (int p = 0; p < SimConstants.MaxPlayers; p++)
+                if (w.IsActive(p) && _boardFocus[p] == i) Bracket(c, r, p);
         }
+        // The rule about failing, once for all of them.
+        if (valid.Any(b => w.BranchAt(vs, b).Reward is string id && w.Content.BranchReward(id).Def is { Prize: true, KeptOnFail: false }))
+            Ui.Text(c, new Vector2(cx, y1 + S2), "Fail the wave and you lose its prize, not the run.", TMin, Ui.Txt2, null, all, HorizontalAlignment.Center);
         float hintH = MathF.Max(32, Line(TMin) + 8);
         if (solo)
         {
@@ -218,9 +224,9 @@ public sealed partial class BreakScreen
     {
         int v = w.VoteOf(p);
         if (v >= 0) return "✓ voted";
-        if (v == World.NoVote) return "— no vote";
+        if (v == World.NoVote) return "no vote";
         if (LastCall(w)) return "waiting on you";
-        return _board[p] == BoardState.Later ? "» later" : "◌ choosing";
+        return _board[p] == BoardState.Later ? "later" : "choosing";
     }
 
     /// <summary>Pause › THE BREAK: what comes next, and how the vote stands (each branch with who chose it).</summary>
@@ -231,13 +237,12 @@ public sealed partial class BreakScreen
         List<string> lines = [next.Length > 0 ? "Next: " + next : "The run is nearly over"];
         if (w.VoteSlot >= 0)
         {
-            string[] shapes = ["●", "▲", "■", "◆"];
             foreach (int b in w.ValidBranches(w.VoteSlot))
             {
                 BranchDef branch = w.BranchAt(w.VoteSlot, b);
                 WaveTypeDef t = w.Content.Wave(branch.Wave).Type;
                 string reward = branch.Reward is string id && w.Content.BranchReward(id).Def is { Prize: true } rw ? $" · {rw.Icon} {rw.Display}" : "";
-                string who = string.Join(" ", Enumerable.Range(0, SimConstants.MaxPlayers).Where(p => w.IsActive(p) && w.VoteOf(p) == b).Select(p => shapes[p]));
+                string who = string.Join(" ", Enumerable.Range(0, SimConstants.MaxPlayers).Where(p => w.IsActive(p) && w.VoteOf(p) == b).Select(p => Ui.ShapeMark(p)));
                 lines.Add($"{t.Icon} {t.Display}{reward}{(who.Length > 0 ? ": " + who : "")}");
             }
             lines.Add(Enumerable.Range(0, SimConstants.MaxPlayers).Any(p => w.IsActive(p) && w.VoteOf(p) >= 0) ? "The branch with the most votes plays" : "No votes yet: " + DefaultName(w));
@@ -261,26 +266,33 @@ public sealed partial class BreakScreen
         return [("A", "Vote"), ("B", _board[p] == BoardState.Later ? "Choose" : "Later")];
     }
 
-    /// <summary>A branch: wave, goal, reward and what it does. The limits show in Pause › THIS WAVE once the wave starts.</summary>
-    private static void BranchCard(CanvasItem c, World w, int vs, int branch, Rect2 a, float goalH)
+    /// <summary>
+    /// A branch: the wave as a big picture, its name and goal, and what winning it gets you. What failing costs is said once
+    /// under the cards; the limits show in Pause › THIS WAVE once the wave starts.
+    /// </summary>
+    private static void BranchCard(CanvasItem c, World w, int vs, int branch, Rect2 a, float goalH, float band)
     {
         BranchDef b = w.BranchAt(vs, branch);
         WaveTypeDef t = w.Content.Wave(b.Wave).Type;
-        float x = a.Position.X, wid = a.Size.X, y = a.Position.Y;
-        Ui.Text(c, new Vector2(x, y), $"{t.Icon} {t.Display.ToUpperInvariant()}", TNum, Ui.Txt, Ui.Bold, wid);
-        y += Line(TNum) + S2;
-        TextBlock(c, new Rect2(x, y, wid, Line(TBody) * 2 + 1), GoalOf(w, vs, branch), TBody, Ui.Txt);
-        y += goalH + S5;
-        BranchRewardDef? rw = b.Reward is string id ? w.Content.BranchReward(id).Def : null;
-        Ui.Text(c, new Vector2(x, y), rw != null ? $"{rw.Icon} {rw.Display.ToUpperInvariant()}" : "— NORMAL", TLabel, Ui.Txt, Ui.Bold, wid);
-        y += Line(TLabel) + S2;
-        var does = new List<string>();
-        if (rw is { Prize: true }) does.Add((rw.CardText ?? "").TrimEnd('.') + ".");
+        BranchRewardDef? rw = b.Reward is string id && w.Content.BranchReward(id).Def is { Prize: true } prize ? prize : null;
+        float x = a.Position.X, wid = a.Size.X, bottom = a.End.Y - band;
+        List<string> does = rw != null ? [(rw.CardText ?? "").TrimEnd('.') + "."] : [];
         if (rw is { KeptOnFail: true }) does.Add("Opens even if you fail.");
-        else if (rw is { Prize: true }) does.Add("Failing the wave loses it.");
-        if (b.Default) does.Add("Plays if nobody votes.");
-        if (does.Count == 0) does.Add("No extra prize.");
-        TextBlock(c, new Rect2(x, y, wid, Line(TBody) * 7), string.Join(" ", does), TBody, Ui.Txt2);
+        if (b.Default) does.Add("Played if nobody votes.");
+        Ui.Block say = Ui.Layout(string.Join(" ", does), TMin, wid, Line(TMin) * 3 + 1, null, 3);
+        float prizeH = Line(TMin) + S1 + Line(TLabel) + S1 + MathF.Max(say.Height, Line(TMin) * 2), words = Line(TNum) + S1 + goalH;
+        float side = Math.Clamp(bottom - a.Position.Y - words - prizeH - 2 * S5 - 2 * S4, 56, band > 0 ? 120 : 160), y = a.Position.Y + S4;
+        Ui.Draw(c, Theme.Glyphs.Symbol(t.Icon), new Vector2(x + (wid - side) / 2, y), side, Ui.Txt);
+        y += side + S4;
+        Ui.Text(c, new Vector2(x, y), t.Display.ToUpperInvariant(), TNum, Ui.Txt, Ui.Bold, wid, HorizontalAlignment.Center);
+        y += Line(TNum) + S1;
+        Ui.Para(c, new Vector2(x, y), GoalOf(w, vs, branch), TBody, Ui.Txt, wid, Line(TBody) * 2 + 1, null, 2, HorizontalAlignment.Center);
+        y = bottom - prizeH;
+        c.DrawLine(new Vector2(x, y - S4), new Vector2(x + wid, y - S4), Ui.Rule, 1);
+        if (rw != null) Ui.Text(c, new Vector2(x, y), "WIN IT, GET", TMin, Ui.Txt2, Ui.Bold, wid, HorizontalAlignment.Center);
+        y += Line(TMin) + S1;
+        Ui.Text(c, new Vector2(x, y), rw != null ? $"{rw.Icon} {rw.Display}" : "No prize", TLabel, rw != null ? Ui.Txt : Ui.Txt2, Ui.Bold, wid, HorizontalAlignment.Center);
+        Ui.Draw(c, new Vector2(x, y + Line(TLabel) + S1), say, Ui.Txt2, wid, HorizontalAlignment.Center);
     }
 
     /// <summary>The select corner bracket in the player's colour, at a fixed corner per slot (P1 top-left … P4 bottom-right).</summary>
@@ -305,14 +317,13 @@ public sealed partial class BreakScreen
         int best = votes.Max();
         bool tie = best > 0 && votes.Count(v => v == best) > 1;
         var parts = new List<string>();
-        string[] shapes = ["●", "▲", "■", "◆"];
         for (int i = 0; i < valid.Count; i++)
         {
             WaveTypeDef t = w.Content.Wave(w.BranchAt(vs, valid[i]).Wave).Type;
-            string voters = string.Concat(Enumerable.Range(0, 4).Where(p => w.IsActive(p) && w.VoteOf(p) == valid[i]).Select(p => shapes[p]));
-            parts.Add($"{(votes[i] == best && best > 0 ? "▸ " : "")}{t.Icon} {t.Display.ToUpperInvariant()} {(voters.Length > 0 ? voters : "—")}");
+            string voters = string.Concat(Enumerable.Range(0, 4).Where(p => w.IsActive(p) && w.VoteOf(p) == valid[i]).Select(p => Ui.ShapeMark(p)));
+            parts.Add($"{(votes[i] == best && best > 0 ? "▶ " : "")}{t.Icon} {t.Display.ToUpperInvariant()} {(voters.Length > 0 ? voters : "—")}");
         }
-        string none = string.Concat(Enumerable.Range(0, 4).Where(p => w.IsActive(p) && w.VoteOf(p) < 0).Select(p => shapes[p]));
+        string none = string.Concat(Enumerable.Range(0, 4).Where(p => w.IsActive(p) && w.VoteOf(p) < 0).Select(p => Ui.ShapeMark(p)));
         return string.Join(" · ", parts) + (none.Length > 0 ? $" · no vote: {none}" : "") + (tie ? " · TIE" : "");
     }
 

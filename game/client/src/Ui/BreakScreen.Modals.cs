@@ -75,7 +75,7 @@ public sealed partial class BreakScreen
             }
             string[] tags = w.EffectiveTags(p, ws.Weapon);
             foreach (ModifierDef m in mods)
-                if (m.Filter != null && TagFilter.Matches(m.Filter, tags, out _)) { rows.Add($"{(m.Value >= 0 ? "▲" : "▼")} {wd.ShortDisplay}"); break; }
+                if (m.Filter != null && TagFilter.Matches(m.Filter, tags, out _)) { rows.Add($"{(m.Value >= 0 ? "⬆" : "⬇")} {wd.ShortDisplay}"); break; }
         }
         return rows;
     }
@@ -88,9 +88,6 @@ public sealed partial class BreakScreen
     private static IEnumerable<StatChange> Ordered(IReadOnlyList<StatChange> changes) =>
         changes.Where(c => c.Changed).OrderBy(c => c.After < c.Before ? 0 : 1)
             .ThenByDescending(c => MathF.Abs(c.After - c.Before) / MathF.Max(0.01f, MathF.Abs(c.Before) + 1f));
-
-    /// <summary>"▲ 0 → 2 Armor": the sign as a mark, never colour alone.</summary>
-    private static string Delta(StatChange c) => $"{(c.After > c.Before ? "▲" : "▼")} {BreakSections.Format(c.Stat, c.Before)} → {BreakSections.Format(c.Stat, c.After)} {c.Stat.Display}";
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
@@ -188,7 +185,7 @@ public sealed partial class BreakScreen
         {
             List<StatChange> list = [.. Ordered(ch)];
             if (list.Count > 0) lines.Add(new("Stats", t2, Caps: true));
-            foreach (StatChange d in list) lines.Add(new(Delta(d), tx));
+            foreach (StatChange d in list) lines.Add(new(ChangeOf(d), tx));
         }
         void WithBuild(IEnumerable<string> rows)
         {
@@ -315,7 +312,7 @@ public sealed partial class BreakScreen
             else
             {
                 if (pv.TwinIndex >= 0) lines.Add(new($"You hold {wd.Display} T{tier} → combine to T{tier + 1} in BUILD (free)", tx, Bold: true));
-                if (n < max) lines.Add(new($"▲ Weapons {n}/{max} → {n + 1}/{max}", tx));
+                if (n < max) lines.Add(new($"⬆ Weapons {n}/{max} → {n + 1}/{max}", tx));
             }
         }
         else

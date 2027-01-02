@@ -39,7 +39,7 @@ public class EscapeBreakoutTests
         Assert.Equal(3, w.Walls.Count);
         Assert.Single(LivePanels(w));
         Assert.Empty(w.ObjectiveZones); // no pad ring while the lift is closed
-        Assert.Contains("OPEN BULKHEAD 1 / 3", w.Wave!.Value.Text);
+        Assert.Contains("0 / 3 bulkheads open", w.Wave!.Value.Text);
     }
 
     [Fact]

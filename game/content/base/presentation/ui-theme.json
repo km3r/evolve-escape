@@ -92,6 +92,8 @@
     "hud.lag": "#BFC4CC",
     "hud.zone": "#73FF8C",
     "hud.vent": "#FF9A3D",
+    "money": "#FFC83D",
+    "money.light": "#FFE9A3",
     "pad.a": "#5FBF6E",
     "pad.b": "#E0705F",
     "pad.x": "#4F9DE0",

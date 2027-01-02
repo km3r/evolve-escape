@@ -102,7 +102,7 @@ public sealed partial class World
     private string? ReceiverBlocked(int to, string weaponId)
     {
         if (WhyCannotHold(to, weaponId) is string cant) return Fmt($"P{to + 1}: {cant}");
-        if (_loadout[to].Count >= _weaponSlots[to]) return Fmt($"P{to + 1}'s loadout is full");
+        if (_loadout[to].Count >= _weaponSlots[to]) return Fmt($"P{to + 1}'s weapon slots are full");
         return null;
     }
 

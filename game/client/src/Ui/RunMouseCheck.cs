@@ -91,15 +91,15 @@ internal static class RunMouseCheck
         On(Shop(items), "an offer"); yield return true;
         Want(w.ShopOffers(0)[items] == null, "a click on an offer doesn't buy it");
         RestOn(Shop(Enumerable.Range(0, w.ShopOffers(0).Length).First(i => w.ShopOffers(0)[i] != null)), "an offer"); yield return true;
-        On(-1, "About this", "Y"); yield return true;
-        Want(b.ModalOf(0) == "Detail", "a click on About this doesn't open it");
+        On(-1, "Details", "Y"); yield return true;
+        Want(b.ModalOf(0) == "Detail", "a click on Details doesn't open it");
         Want(b.Mouse.Centre(BreakScreen.TabSpotOf(Evolve.Ui.Break.SectionIds.Loadout)) == null, "the tabs can be clicked through a card");
         Click(b.Mouse, new Vector2(300, 300), Frame, right: true); yield return true;
         Want(b.ModalOf(0) == "None", "a right-click doesn't close a card");
-        On(-1, "My build", "View"); yield return true;
-        Want(b.ModalOf(0) == "Sheet", "a click on My build doesn't open it");
+        On(-1, "Full build", "View"); yield return true;
+        Want(b.ModalOf(0) == "Sheet", "a click on Full build doesn't open it");
         On(-1, "Back", "B"); yield return true;
-        Want(b.ModalOf(0) == "None", "a click on Back doesn't close my build");
+        Want(b.ModalOf(0) == "None", "a click on Back doesn't close the full build");
 
         // BUILD: a body slot, sell from the box, craft with the hold button.
         On(BreakScreen.TabSpotOf(Evolve.Ui.Break.SectionIds.Loadout), "the BUILD tab"); yield return true;
@@ -275,7 +275,7 @@ internal static class RunMouseCheck
         }
         res.ProbeState(card: false, research: false, details: false);
         Frame(); yield return true;
-        On(-1, "Build", "Y"); yield return true;
+        On(-1, "Full build", "Y"); yield return true;
         Want(res.Mouse.Centre(0) == null, "the exits can be clicked through the open build");
         On(-1, "Back from the build", "B"); yield return true;
         Want(res.Mouse.Centre(0) != null, "Back doesn't close the build");

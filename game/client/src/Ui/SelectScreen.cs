@@ -453,8 +453,8 @@ public sealed class SelectScreen
         {
             if (leaving > 0f && _state.Players > 1) c.DrawRect(new Rect2(_menuAt.Position.X, _menuAt.End.Y - 6, _menuAt.Size.X * leaving, 4), Ui.Txt);
         }
-        x = (_setupAt.Size.X > 0f ? _setupAt.Position.X : _menuAt.Size.X > 0f ? _menuAt.Position.X : X1) - S3 - ChipWidth(_state.Difficulty, G.Diamond);
-        Chip(c, new Vector2(x, chipY), ChipKind.Difficulty, _state.Difficulty, G.Diamond);
+        x = (_setupAt.Size.X > 0f ? _setupAt.Position.X : _menuAt.Size.X > 0f ? _menuAt.Position.X : X1) - S3 - ChipWidth(_state.Difficulty, "rank");
+        Chip(c, new Vector2(x, chipY), ChipKind.Difficulty, _state.Difficulty, "rank");
         x -= S3;
         var bar = new Rect2(barX, Top + (at.TitleH - ReadyBarH) / 2, x - barX, ReadyBarH);
         // The bar shows a box per joined slot (slots are compact); the words shorten to the room left of them.
@@ -752,9 +752,9 @@ public sealed class SelectScreen
         _setupBy == s ? _state.Players > 1 ? [("LB", ""), ("RB", "Field"), ("B", "Done")] : [("", "◀▶ Change"), ("B", "Done")]
         : _modal[s] == Sheet.Weapon ? [("A", "Choose"), ("RB", "Next")]
         : _modal[s] != Sheet.None ? [("B", "Close"), ("LB", ""), ("RB", "Page")]
-        : _state.IsReady(s) ? [("B", "Not ready"), ("Y", "Info")]
-        : locked ? [("Y", "How to unlock"), ("X", "Ctrl")]
-        : [("A", "Ready"), ("Y", "Info"), ("X", "Ctrl")];
+        : _state.IsReady(s) ? [("B", "Not ready"), ("Y", "Details")]
+        : locked ? [("Y", "How to unlock"), ("X", "Controls")]
+        : [("A", "Ready"), ("X", "Controls"), ("Y", "Details")];
 
     /// <summary>Where each column drew its starting weapon and its tips switch last (for the mouse).</summary>
     private readonly Rect2[] _startRow = new Rect2[SimConstants.MaxPlayers], _tipsAt = new Rect2[SimConstants.MaxPlayers];
@@ -915,8 +915,8 @@ public sealed class SelectScreen
         if (_modal[s] == Sheet.Controls)
         {
             pages.Add((kb ? "Keyboard + mouse" : "Controller", kb
-                ? [Row("WASD", "Move"), Row("hold LMB", "Fire, aim with the mouse"), Row("Space", "Dash"), Row("E", "Interact")]
-                : [Row("LS", "Move"), Row("RS", "Aim"), Row("RT", "Fire / focus"), Row("LT", "Dash"), Row("LB", "Interact")]));
+                ? [Row("WASD", "Move"), Row("hold LMB", "Fire, aim with the mouse"), Row("Space", "Dash")]
+                : [Row("LS", "Move"), Row("RS", "Aim"), Row("RT", "Fire / focus"), Row("LT", "Dash")]));
             pages.Add(("Tips", [Row("View", "Help lines in the break"), Row("hold View", "In a break: label everything")]));
             pages.Add(("Settings", ["Aim assist, deadzones, hold or toggle and remapping arrive with per-player settings."]));
         }
@@ -931,7 +931,7 @@ public sealed class SelectScreen
                     goal ? "Checked at the end of each run." : "Unlocks are bought in the LAB (main menu)."])); // first for a locked subject (§20.3)
             }
             pages.Add(("How it plays", [ch.Description, ch.Rule]));
-            List<string> stats = [.. Mods(ch).Select(m => $"{(m.Sign < 0 ? "▼" : "▲")} {m.Name} {m.From} → {m.To}")];
+            List<string> stats = [.. Mods(ch).Select(m => $"{(m.Sign < 0 ? "⬇" : "⬆")} {m.Name} {m.From} → {m.To}")];
             pages.Add(("Stats", [.. stats.Count > 0 ? stats : ["Every stat at base"], $"Weapon slots: {ch.WeaponSlots}"]));
             IReadOnlyList<string> starts = _state.StartOptions(s);
             foreach (WeaponDef wd in (starts.Count > 1 ? [StartWeapon(s, ch)] : ch.StartingWeapons).Where(_content.HasWeapon).Select(_content.Weapon))

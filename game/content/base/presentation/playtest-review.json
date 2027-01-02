@@ -40,7 +40,7 @@
       ],
       "watch": [
         "Could you tell them apart with your eyes half closed?",
-        "Which one would you buy at 15 coins?"
+        "Which one would you buy at 15 money?"
       ],
       "launch": {
         "run": "run/review-4",
@@ -896,7 +896,7 @@
       "try": [
         "Wave 1: dash as often as you can, also through kills",
         "Wave 3: stay above 90% HP for Overflow Valve",
-        "Wave 4: you start with 180 coins; don't spend them"
+        "Wave 4: you start with 180 money; don't spend them"
       ],
       "watch": [
         "Do the dash items make you dash more?",
@@ -1826,7 +1826,7 @@
       "minutes": 4,
       "summary": "First starting weapon, then the second, then the implant or serum only this character gets. Everyone plays Medic Specimen.",
       "try": [
-        "Pick up currency: every eighth sends out a heal",
+        "Pick up money: every eighth sends out a heal",
         "2 or more players: collect it next to someone who is hurt"
       ],
       "watch": [
@@ -2874,7 +2874,7 @@
       "minutes": 4,
       "summary": "Keep everyone up. Better with two players. Three waves: what Easy to Hard gives you, then serums and implants, then a fusion.",
       "try": [
-        "Collect currency near whoever is hurt",
+        "Collect money near whoever is hurt",
         "From wave 2: dash next to them"
       ],
       "watch": [

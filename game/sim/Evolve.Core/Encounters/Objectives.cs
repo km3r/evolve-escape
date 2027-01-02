@@ -127,6 +127,6 @@ public sealed class PurgeObjective : ObjectiveType<PurgeParams>, IObjectiveDirec
         int need = QuotaFor(p, ctx.PlayerCount, ctx.Scaling);
         return ctx.Kills >= need
             ? new(ObjectiveStatus.Success, "Purged", 1f)
-            : new(ObjectiveStatus.Running, $"PURGE  {ctx.Kills} / {need}", ctx.Kills / (float)need);
+            : new(ObjectiveStatus.Running, $"PURGE · {ctx.Kills} / {need} kills", ctx.Kills / (float)need);
     }
 }

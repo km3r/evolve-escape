@@ -212,10 +212,10 @@ public sealed partial class BreakScreen
             Ui.Draw(c, new Vector2(r.Position.X + pad, top.Position.Y), nb, fits ? Ui.Txt : Ui.Txt2, width);
             var art = new Rect2(top.Position.X, top.Position.Y + MathF.Max(one, nb.Height), top.Size.X, foot - top.Position.Y - MathF.Max(one, nb.Height));
             bool roomy = art.Size.Y >= one - 2; // a short tile (large text, a banner): no picture, and the tag takes the tier's place
-            // Five offers, large text and a three-digit price: the tag shrinks to its sign (a full loadout's is the grey name).
+            // Five offers, large text and a three-digit price: the tag shrinks to its sign (with no free slot it's the grey name).
             if (!roomy && tag.Length > 0 && r.Position.X + S1 + tw + 2 > px)
             {
-                tag = tag switch { "FUSE" => "⛓", "FEED" => "▲", "FULL" => "", _ => "→" };
+                tag = tag switch { "FUSE" => "⛓", "FEED" => "⬢", "FULL" => "", _ => "→" };
                 tw = tag.Length > 0 ? Ui.Width(tag, TMin, Ui.Bold) + S2 : 0;
             }
             float lockW = o.Locked && roomy ? IconMin + S1 : 0;
@@ -316,15 +316,15 @@ public sealed partial class BreakScreen
 
     private static Act NeedMore(World w, int p, int price) => new([$"Need ◎{price - w.Currency(p)} more"], Can: false);
 
-    /// <summary>"100 → 105 Max HP".</summary>
-    private static string ChangeOf(StatChange x) => $"{(x.After < x.Before ? "▼ " : "")}{BreakSections.Format(x.Stat, x.Before)} → {BreakSections.Format(x.Stat, x.After)} {x.Stat.Display}";
+    /// <summary>"⬆ Max HP 100 → 105": every stat change reads like this, the sign as a mark and never colour alone.</summary>
+    private static string ChangeOf(StatChange x) => $"{(x.After < x.Before ? "⬇" : "⬆")} {x.Stat.Display} {BreakSections.Format(x.Stat, x.Before)} → {BreakSections.Format(x.Stat, x.After)}";
 
     /// <summary>Whether its stat changes are all it does, so "0 → 1 Armor" says it and the description would only repeat it.</summary>
     private static bool OnlyStats(ItemDef d) => PlainStats(d.Modifiers) && d.Effects.Length == 0 && d.CountModifiers.Length == 0 && d.Links.Length == 0 && d.Aura == null && d.PriceRisePerCopy == 0 && !d.RevealsRecipes;
     private static bool OnlyStats(MutationDef d) => PlainStats(d.Modifiers) && d.Effects.Length == 0 && d.CountModifiers.Length == 0 && d.Fill == null && d.Aura == null;
     private static bool PlainStats(ModifierDef[] mods) => mods.Length > 0 && mods.All(m => m.Filter == null && m.When == null);
 
-    /// <summary>"▼ 0% → -4% Move speed · 0 → 2 Armor": what changes, losses first.</summary>
+    /// <summary>"⬇ Move speed 0% → -4% · ⬆ Armor 0 → 2": what changes, losses first.</summary>
     private static string Changes(IReadOnlyList<StatChange> changes) =>
         string.Join(" · ", Ordered(changes).Select(ChangeOf));
 

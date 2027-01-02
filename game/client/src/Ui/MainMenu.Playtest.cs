@@ -150,8 +150,8 @@ public sealed partial class MainMenu
         _ptRow = Math.Clamp(_ptRow, 0, PlaytestEntries - 1);
         // The list: the guide, TUNING & TOOLS, then the scenarios (title + meta, 64 px rows); it scrolls to keep the focus in view.
         _ptScroll = Math.Clamp(_ptScroll, Math.Max(0, _ptRow - ListRowsShown + 1), Math.Min(_ptRow, Math.Max(0, PlaytestEntries - ListRowsShown)));
-        if (_ptScroll > 0) Ui.Text(c, new Vector2(38 + PtListW - 30, 92), "▲", 16, Ui.Txt2);
-        if (_ptScroll + ListRowsShown < PlaytestEntries) Ui.Text(c, new Vector2(38 + PtListW - 30, 714), "▼", 16, Ui.Txt2);
+        if (_ptScroll > 0) Ui.Text(c, new Vector2(38 + PtListW - 30, 92), "⬆", 16, Ui.Txt2);
+        if (_ptScroll + ListRowsShown < PlaytestEntries) Ui.Text(c, new Vector2(38 + PtListW - 30, 714), "⬇", 16, Ui.Txt2);
         for (int i = _ptScroll; i < Math.Min(PlaytestEntries, _ptScroll + ListRowsShown); i++)
         {
             var r = new Rect2(38, 104 + (i - _ptScroll) * 68, PtListW, 64);

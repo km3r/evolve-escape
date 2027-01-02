@@ -127,12 +127,10 @@ public sealed partial class ResultsScreen
             ? Evolve.Core.Profile.ChallengeRules.Highlights(r.Applied.Challenges, n == 1 ? 2 : 1)
             : [];
 
-    /// <summary>"Steady Hand ✔ COMPLETE · by P3" (never "failed").</summary>
+    /// <summary>"Steady Hand ✓ COMPLETE · by P3" (never "failed").</summary>
     private static string ChallengeLine(Evolve.Core.Profile.ChallengeOutcome o, int n) =>
-        o.Completed ? $"{o.Display} ✓ COMPLETE" + (o.Slot >= 0 && n > 1 ? $" · by {Shapes[o.Slot]} P{o.Slot + 1}" : "")
+        o.Completed ? $"{o.Display} ✓ COMPLETE" + (o.Slot >= 0 && n > 1 ? $" · by {Ui.ShapeMark(o.Slot)} P{o.Slot + 1}" : "")
         : $"{o.Display} · {o.Text}" + (o.After != o.Before ? " (this run)" : "");
-
-    private static readonly string[] Shapes = ["●", "▲", "■", "◆"];
 
     private static string StepLine(DifficultyDef d) => d.NewHere.Length > 0 ? $"{d.Display} is open: {d.NewHere}" : $"{d.Display} is open";
 
@@ -191,7 +189,7 @@ public sealed partial class ResultsScreen
             for (int i = 0; i < w.WeaponCount(p); i++)
                 if (w.Content.WeaponList[w.WeaponAt(p, i).Weapon] is WeaponDef d && d.Id == top.Id) { best += $" {(Ui.IsEvolved(d.Tags) ? "E" : "T")}{w.WeaponAt(p, i).Tier}"; break; }
         }
-        return [("Damage dealt", N(s.DamageDealt)), ("Kills", N(s.Kills)), ("Best weapon", best), ("HP healed", N(s.Healed)), ("Revived", N(s.Revived)), ("◎ spent", N(s.Spent))];
+        return [("Damage dealt", N(s.DamageDealt)), ("Kills", N(s.Kills)), ("Best weapon", best), ("HP healed", N(s.Healed)), ("Revived", N(s.Revived)), ("Money spent", N(s.Spent))];
     }
 
     /// <summary>One run stat on a line: its name, and its value at the right. Returns the height.</summary>
@@ -226,7 +224,7 @@ public sealed partial class ResultsScreen
         if (_research is not ResearchView r) return list;
         foreach (Evolve.Core.Profile.ChallengeOutcome o in r.Applied.Challenges.Where(o => o.Unlocked.Length > 0))
         {
-            string by = (o.Slot >= 0 ? $"completed by {Shapes[o.Slot]} P{o.Slot + 1}" : "completed") + $" · {o.Display}";
+            string by = (o.Slot >= 0 ? $"completed by {Ui.ShapeMark(o.Slot)} P{o.Slot + 1}" : "completed") + $" · {o.Display}";
             string id = o.Unlocked.FirstOrDefault(w.Content.HasCharacter) ?? o.Unlocked[0];
             list.Add((id, string.Join(" · ", o.Lines.Select(l => l.Replace(" unlocked", "", StringComparison.Ordinal))), by,
                 w.Content.HasCharacter(id) ? "Playable now in character select" : "In shops and level-ups from your next run"));
@@ -305,7 +303,11 @@ public sealed partial class ResultsScreen
         foreach (MenuEdges e in _e) e.Reset();
     }
 
-    public void Close() => _layer.Visible = false;
+    public void Close()
+    {
+        if (_layer.Visible) BuildModels.Release(); // the characters and weapons it showed
+        _layer.Visible = false;
+    }
 
     /// <summary>Text-fit probe (self-test): past the input guard, with the NEW UNLOCK card, the research lines or the builds (on a page) up.</summary>
     internal void ProbeState(bool card, bool research, bool details, int page = 0, bool step = false)
@@ -466,7 +468,7 @@ public sealed partial class ResultsScreen
             if (s.IsChoice && o.Branch >= 0 && w.BranchAt(i, o.Branch).Reward is string rid)
             {
                 CompiledBranchReward r = w.Content.BranchReward(rid);
-                if (!r.IsNone) parts.Add(($"◇ {r.Def.Icon}", false));
+                if (!r.IsNone) parts.Add((r.Def.Icon, false));
             }
             parts.Add((s.Role != null ? $"{t.Icon} {mark}" : $"{ObjectiveHud.SlotLabel(w, i)} {t.Icon}{mark}", o.Result != SlotResult.Cleared));
         }
@@ -515,11 +517,15 @@ public sealed partial class ResultsScreen
     /// <summary>1P: the weapons and strain rings; the research total and three run stats on the right.</summary>
     private void Solo(UiCanvas c, World w, float top, float bottom)
     {
-        float width = 768, y = top;
-        y += Caps(c, new Vector2(X0, y), "YOUR BUILD", width) + S2;
-        float tw = (width - S2) / 2, th = MathF.Max(92, TileMin(tw).Y);
-        y += Tiles(c, w, 0, new Vector2(X0, y), tw, th, S2) + S4;
-        Rings(c, w, 0, new Vector2(X0, y), IconCard, S5, width, 99);
+        // Who you were and what you built: your character in its implants, the weapons, strains, then every serum and item.
+        const float width = 768, bodyW = 236;
+        Body(c, w, 0, new Rect2(X0, top, bodyW, MathF.Min(bottom - top, bodyW / BuildModels.BodyAspect)));
+        float bx0 = X0 + bodyW + S5, bw0 = width - bodyW - S5, y = top, tw = (bw0 - S2) / 2, rows0 = Math.Max(2, (w.WeaponCount(0) + 1) / 2);
+        y += Caps(c, new Vector2(bx0, y), "WEAPONS", bw0) + S1;
+        float th = MathF.Min(168, (bottom - y - 2 * (IconCard + S4) - IconCard - (rows0 - 1) * S2) / rows0);
+        y += Tiles(c, w, 0, new Vector2(bx0, y), tw, th, S2) + S4;
+        if (w.Mutations(0).Count > 0) { Rings(c, w, 0, new Vector2(bx0, y), IconCard, S5, bw0, 99); y += IconCard + S4; }
+        Owned(c, w, 0, new Rect2(bx0, y, bw0, bottom - y));
 
         float rx = 830, rw = X1 - 830, ry = top;
         if (_researchModal[0])
@@ -584,7 +590,7 @@ public sealed partial class ResultsScreen
                 Ui.Box(c, col, Ui.Panel, Ui.PlayerColor(p), FrameW, RMd);
                 var hint = new Rect2(col.Position.X + S3, col.End.Y - S2 - HintH, col.Size.X - 2 * S3, HintH);
                 var r = new Rect2(col.Position + new Vector2(FrameW, FrameW), new Vector2(col.Size.X - 2 * FrameW, hint.Position.Y - S1 - col.Position.Y - FrameW));
-                if (_details[p]) _sheets[p].Draw(c, r, w, p, SheetSize.Column, "BUILD");
+                if (_details[p]) _sheets[p].Draw(c, r, w, p, SheetSize.Column);
                 else ResearchLines(c, Modal(c, r, "RESEARCH DATA", 0, 1, false));
                 HintBar(c, hint, _details[p] ? _sheets[p].Hints() : [("B", "Back")], kb);
                 continue;
@@ -592,32 +598,69 @@ public sealed partial class ResultsScreen
             string words = left ? LeftAt[p].Length > 0 ? $"Left at {LeftAt[p]}" : "Left the run" : gone ? "Controller disconnected" : "";
             Rect2 b = PlayerFrame(c, col, p, words.Length > 0 ? FrameState.Disconnected : FrameState.Active, BuildSheet.CharacterName(w.Character(p)?.Display ?? ""), _time, kb, words: words);
             float x = b.Position.X, y = b.Position.Y + (words.Length > 0 ? Line(TBody) + S2 : 0), tw = (b.Size.X - S1) / 2;
-            y += Tiles(c, w, p, new Vector2(x, y), tw, TileMin(tw).Y, S1) + S3;
+            int rows = Math.Max(2, (w.WeaponCount(p) + 1) / 2);
+            float th = TMinTile, foot = b.End.Y - HintH - S2 - IconMin - S3 - rows * (th + S1);
+            if (foot - y >= 90) Body(c, w, p, new Rect2(x, y, b.Size.X, foot - y - S2));
+            else foot = y;
+            y = foot;
+            y += Tiles(c, w, p, new Vector2(x, y), tw, th, S1) + S3;
             Rings(c, w, p, new Vector2(x, y), IconMin, S2, b.Size.X, 3);
-            if (!gone) HintBar(c, new Rect2(x, b.End.Y - HintH, b.Size.X, HintH), _research != null ? [("Y", "Build"), ("X", "Research")] : [("Y", "Build")], kb);
+            if (!gone) HintBar(c, new Rect2(x, b.End.Y - HintH, b.Size.X, HintH), _research != null ? [("Y", "Full build"), ("X", "Research")] : [("Y", "Full build")], kb);
         }
     }
 
-    /// <summary>A player's weapons, 2 across; a slot they didn't fill draws nothing. Returns the height (at least two rows).</summary>
+    private static float TMinTile => 62 + Line(TMin);
+
+    /// <summary>The player's own character wearing their implants, as large as <paramref name="r"/> takes (its portrait where there is no such picture).</summary>
+    private static void Body(CanvasItem c, World w, int p, Rect2 r)
+    {
+        float h = MathF.Min(r.Size.Y, r.Size.X / BuildModels.BodyAspect);
+        var at = new Rect2(r.Position.X + (r.Size.X - h * BuildModels.BodyAspect) / 2, r.Position.Y + (r.Size.Y - h) / 2, h * BuildModels.BodyAspect, h);
+        if (BuildModels.BodyOf(w, p, false) is BuildModels.Body body) c.DrawTextureRect(body.Picture(c, at.Size), at, false);
+    }
+
+    /// <summary>A player's weapons as pictures, 2 across, with name, tier and element; a slot they didn't fill draws nothing. Returns the height (at least two rows).</summary>
     private static float Tiles(CanvasItem c, World w, int p, Vector2 at, float tw, float th, float gap)
     {
+        float line = Line(TMin);
         for (int i = 0; i < w.WeaponCount(p); i++)
         {
             var r = new Rect2(at + new Vector2(i % 2 * (tw + gap), i / 2 * (th + gap)), new Vector2(tw, th));
             WeaponSlot ws = w.WeaponAt(p, i);
             WeaponDef d = w.Content.WeaponList[ws.Weapon];
-            string[] tags = w.EffectiveTags(p, ws.Weapon);
-            float room = tw - 2 * S2 - IconMin - S1;
             bool evolved = Ui.IsEvolved(d.Tags);
-            string name = Ui.First(room, TLabel, Ui.Bold, d.Display, d.ShortDisplay, d.ShortDisplay.Split(' ')[0]);
-            Tile(c, r, TileState.Filled, name, Ui.ModeIcon(tags) switch { G.Aimed => CardKind.Aimed, G.Hybrid => CardKind.Hybrid, _ => CardKind.Auto }, ws.Tier, evolved);
+            string tier = $"{(evolved ? "E" : "T")}{ws.Tier}";
+            Ui.Box(c, r, Ui.Tile, Ui.LineIdle, Hair, RSm);
             if (evolved) Ui.Frame(c, r.Grow(-3), Ui.Txt2, 1, RSm);
-            // The element sits on the tier row, so it never takes the name's room; hollow = given by a mutation.
-            if (w.WeaponElement(p, ws.Weapon) is ElementDef el)
-                Ui.Element(c, el.Tag, new Vector2(r.End.X - S2 - IconMin, r.Position.Y + S2 + Line(TLabel) + S1 + (Line(TMin) - IconMin) / 2), IconMin, w.FillSourceOf(p, ws.Weapon) != null);
+            float ph = MathF.Min(th - line - S2, (tw - 2 * S2) / BuildModels.WeaponAspect), room = tw - 2 * S2;
+            if (ph > 16 && BuildModels.Weapon(d.Id, c, ph) is Texture2D pic)
+                c.DrawTextureRect(pic, new Rect2(r.Position + new Vector2((tw - ph * BuildModels.WeaponAspect) / 2, 4), new Vector2(ph * BuildModels.WeaponAspect, ph)), false);
+            string name = Ui.First(room, TMin, Ui.Bold, $"{d.Display} {tier}", $"{d.ShortDisplay} {tier}", $"{d.ShortDisplay.Split(' ')[0]} {tier}", tier);
+            Ui.Text(c, new Vector2(r.Position.X + S2, r.End.Y - line - 2), name, TMin, Ui.Txt, Ui.Bold, room, HorizontalAlignment.Center);
+            if (w.WeaponElement(p, ws.Weapon) is ElementDef el) // striped = given by a mutation
+                Ui.Element(c, el.Tag, new Vector2(r.End.X - S1 - IconMin, r.Position.Y + S1), IconMin, w.FillSourceOf(p, ws.Weapon) != null);
         }
         int rows = Math.Max(2, (w.WeaponCount(p) + 1) / 2);
         return rows * th + (rows - 1) * gap;
+    }
+
+    /// <summary>Every serum and item you ended with, as its picture ("×2" for copies), as many rows as fit, then "+n".</summary>
+    private static void Owned(CanvasItem c, World w, int p, Rect2 r)
+    {
+        var own = w.Mutations(p).ToArray().Where(id => w.Content.Mutation(id).Kind == MutationKind.Serum).Select(id => (Id: id, Picture: Ui.PictureOf(w.Content.Mutation(id))))
+            .Concat(w.Items(p).ToArray().Select(id => (Id: id, Picture: Ui.PictureOf(w.Content.Item(id))))).GroupBy(x => x).Select(g => (g.Key.Picture, Count: g.Count())).ToList();
+        float x = r.Position.X, y = r.Position.Y, s = IconCard + S1;
+        for (int i = 0; i < own.Count; i++)
+        {
+            string times = own[i].Count > 1 ? $"×{own[i].Count}" : "";
+            float wide = s + (times.Length > 0 ? Ui.Width(times, TMin) + 2 : 0);
+            if (x + wide > r.End.X) { x = r.Position.X; y += s + S2; }
+            if (y + s > r.End.Y + 0.5f) return;
+            if (y + 2 * s + S2 > r.End.Y && i < own.Count - 1 && x + wide + S3 + Ui.Width("+99", TMin) > r.End.X) { Ui.TextMid(c, new Vector2(x, y), s, $"+{own.Count - i}", TMin, Ui.Txt2, Ui.Bold); return; }
+            Ui.Draw(c, own[i].Picture, new Vector2(x, y), s, Ui.Txt2);
+            if (times.Length > 0) Ui.TextMid(c, new Vector2(x + s + 2, y), s, times, TMin, Ui.Txt2);
+            x += wide + S3;
+        }
     }
 
     /// <summary>The player's strains, most complete first: ring and pips each, "+n" for what doesn't fit.</summary>
@@ -644,7 +687,7 @@ public sealed partial class ResultsScreen
         {
             var r = new Rect2(X0 + i * 422, ExitY, 360, bh);
             bool on = open && i == _focus, off = i == 0 && blocked;
-            ListRow(c, r, ExitNames[i], focus: on, disabled: off, reason: off ? $"{Shapes[gone]} P{gone + 1} left" : "");
+            ListRow(c, r, ExitNames[i], focus: on, disabled: off, reason: off ? $"{Ui.ShapeMark(gone)} P{gone + 1} left" : "");
             if (open) _mouse.Spot(r, i);
             int by = n == 1 ? 0 : _focusBy;
             if (on && by >= 0) Ui.Draw(c, Ui.Shape(by), r.Position - new Vector2(IconMin, IconMin) * 0.5f, IconMin, Ui.PlayerColor(by));
@@ -659,7 +702,7 @@ public sealed partial class ResultsScreen
             Ui.TextMid(c, new Vector2(X0 + IconMin + S2, hy), HintH, $"P{_launchBy + 1}: {what} in {left} · {(Ui.IsKeyboard(DeviceOf(_launchBy)) ? "Bksp" : "Ⓑ")} cancels", TMin, Ui.Txt, Ui.Bold, 700);
         }
         else if (open && !(n == 1 && (_details[0] || _researchModal[0])))
-            HintBar(c, new Rect2(X0, hy, 640, HintH), n > 1 ? [("A", "Select")] : _research != null ? [("A", "Select"), ("Y", "Build"), ("X", "Research")] : [("A", "Select"), ("Y", "Build")], kb);
+            HintBar(c, new Rect2(X0, hy, 640, HintH), n > 1 ? [("A", "Select")] : _research != null ? [("A", "Select"), ("Y", "Full build"), ("X", "Research")] : [("A", "Select"), ("Y", "Full build")], kb);
         if (_time < _toastUntil)
         {
             float tw = Ui.Width(_toast, TMin, Ui.Bold);

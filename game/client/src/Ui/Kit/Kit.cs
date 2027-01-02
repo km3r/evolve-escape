@@ -163,7 +163,7 @@ public static partial class Kit
     }
 
     /// <summary>A banner: a strip with a glyph and words (shared notices, the nudge line).</summary>
-    public static void Banner(CanvasItem c, Rect2 r, string text, Color line, string glyph = G.Flag)
+    public static void Banner(CanvasItem c, Rect2 r, string text, Color line, string glyph = G.Ring)
     {
         Ui.Box(c, r, Ui.SlotBg, line, FrameW, RSm);
         float g = MathF.Min(IconMin, r.Size.Y - 8);
@@ -305,13 +305,11 @@ public static partial class Kit
     /// row, never its word. <paramref name="strain"/>: a mutation's strain (tag and name), its mark in the same place, with the name where the row has room. <paramref name="need"/>: how much money is missing (the chip's number; the price when not given).
     /// Returns whether the card shows all of <paramref name="detail"/>.
     /// </summary>
-    /// <summary>What stands before a price: the coin, or ▼/▲ when this player's price is below or above the normal one (The Gambler).</summary>
+    /// <summary>What stands before a price: the money icon, or a down / up arrow when this player's price is below or above the normal one (The Gambler).</summary>
     public static void PriceMark(CanvasItem c, Vector2 at, int price, int normal, Color coin, Color arrow)
     {
-        if (normal == 0 || normal == price) { Ui.Draw(c, G.Coin, at, IconMin, coin); return; }
-        float up = price > normal ? 1 : -1, half = IconMin * 0.36f;
-        Vector2 mid = at + new Vector2(IconMin, IconMin) / 2;
-        c.DrawColoredPolygon([mid + new Vector2(-half, half * 0.8f * up), mid + new Vector2(half, half * 0.8f * up), mid - new Vector2(0, half * up)], arrow);
+        if (normal == 0 || normal == price) { Ui.Draw(c, G.Money, at, IconMin, coin); return; }
+        Ui.Draw(c, price > normal ? G.Up : G.Down, at, IconMin, arrow);
     }
 
     public static bool Card(CanvasItem c, Rect2 r, CardKind kind, CardState state, string name, int price, string ribbon = "", int[]? hoveredBy = null, int nameLines = 2, string? shortName = null,
@@ -485,7 +483,7 @@ public static partial class Kit
         Ui.Text(c, new Vector2(x + IconMin + S1, y), name, TLabel, Ui.Txt, Ui.Bold, MathF.Max(8, w - IconMin - S1 - ex));
         if (element != null) Ui.Element(c, element, new Vector2(r.End.X - S2 - IconMin, y + (Line(TLabel) - IconMin) / 2), IconMin);
         y += Line(TLabel) + S1;
-        string t = evolved ? "E-TIER" : $"TIER {tier}";
+        string t = $"{(evolved ? "E" : "T")}{tier}";
         if (evolved) Ui.Draw(c, G.Evolved, new Vector2(x, y + (Line(TMin) - IconMin) / 2), IconMin, Ui.Txt);
         // The tier is what you compare weapons by: label size where the tile has the row, never grey (playtest 2026-12-24).
         Ui.Text(c, new Vector2(x + (evolved ? IconMin + S1 : 0), y), t, y + Line(TLabel) <= r.End.Y - 2 ? TLabel : TMin, Ui.Txt, Ui.Bold, w - (evolved ? IconMin + S1 : 0));
@@ -543,16 +541,16 @@ public static partial class Kit
 
     /// <summary>A row's height at width <paramref name="w"/>: one line, or two when the name and the values don't fit side by side.</summary>
     public static float DeltaRowH(float w, string name, string before, string after) =>
-        Ui.Fits(name, TMin, w - Ui.Width($"{before} → {after} ▲", TMin, Ui.Bold) - S2) ? DeltaH(DeltaVariant.Row) : Line(TMin) * 2 + S1;
+        Ui.Fits($"⬆ {name}", TMin, w - Ui.Width($"{before} → {after}", TMin, Ui.Bold) - S2) ? DeltaH(DeltaVariant.Row) : Line(TMin) * 2 + S1;
 
     /// <summary>
-    /// Before → after (design-system §7): ▲ / ▼ always shown, losses never hidden, numbers right-aligned in a tabular
-    /// column. Row: name left, values right. Inline: "name before → after ▲". Compact: "▲ +3".
+    /// Before → after (design-system §7): ⬆ / ⬇ always in front, losses never hidden, numbers right-aligned in a tabular
+    /// column. Row: name left, values right. Inline: "⬆ name before → after". Compact: "⬆ +3".
     /// </summary>
     public static void StatDelta(CanvasItem c, Rect2 r, DeltaVariant v, string name, string before, string after, string delta, int sign)
     {
         Color col = sign < 0 ? Theme.C(UiTokens.Text2) : Gain;
-        string arrow = sign > 0 ? "▲" : sign < 0 ? "▼" : "=";
+        string arrow = sign > 0 ? "⬆" : sign < 0 ? "⬇" : "=";
         float y = r.Position.Y;
         switch (v)
         {
@@ -560,11 +558,12 @@ public static partial class Kit
                 Ui.Text(c, r.Position, $"{arrow} {delta}", TMin, col, Ui.Bold, r.Size.X);
                 break;
             case DeltaVariant.Inline:
-                Ui.Text(c, r.Position, $"{name} {before} → {after} {arrow}", TMin, col, sign < 0 ? Ui.Bold : null, r.Size.X);
+                Ui.Text(c, r.Position, $"{arrow} {name} {before} → {after}", TMin, col, sign < 0 ? Ui.Bold : null, r.Size.X);
                 break;
             default:
             {
-                string vals = $"{before} → {after} {arrow}";
+                string vals = $"{before} → {after}";
+                name = $"{arrow} {name}";
                 float vw = Ui.Width(vals, TMin, Ui.Bold);
                 float nw = r.Size.X - vw - S2;
                 bool two = !Ui.Fits(name, TMin, nw) && r.Size.Y >= Line(TMin) * 2; // the values move to a second line

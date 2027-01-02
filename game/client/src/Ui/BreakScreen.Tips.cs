@@ -96,7 +96,7 @@ public sealed partial class BreakScreen
             1 => ["What's for sale. The box says what the one you're on does", "The box explains what you're on"],
             2 => ["Your body and weapons. The box says what the one you're on does", "The box explains what you're on"],
             ReadySection => ["What's left to do. The wave starts when everyone is ready", "What's left to do"],
-            _ => ["Trade coins or weapons with a teammate", "Trade with a teammate"],
+            _ => ["Trade money or weapons with a teammate", "Trade with a teammate"],
         };
         var rows = new List<(Vector2 At, string[] Text)>();
         if (!w.IsPrepBreak) rows.Add((l.Tabs.Position, ["Sections: LB and RB. The number is how many things wait there", "Sections: LB and RB to switch"]));
@@ -106,7 +106,7 @@ public sealed partial class BreakScreen
             rows.Add((PickPageFor(w, l, o).Foot.Position, o.Kind == PickKind.Mutation ? ["New cards, your body slots, and your strains: the bars count toward a set bonus", "New cards, body slots, strains"] : ["New cards"]));
         if (l.Weapons) rows.Add((l.Strip.Position, w.HasSerums ? ["Your weapons. Hex = element, striped = a mutation gave it", "Your weapons. Hex = element"] : ["Your weapons. Hex = element"]));
         if (!l.Small) rows.Add((l.Hints.Position, ["Buttons for what you're on", "Buttons"]));
-        rows.Add((new Vector2(l.Ready.Position.X - IconMin - 2, l.Ready.Position.Y), w.IsPrepBreak ? ["READY when you're done: ↑ from the top row"] : ["Coins, and READY: RB past the last tab, or ↑ from the top row", "Coins and READY"]));
+        rows.Add((new Vector2(l.Ready.Position.X - IconMin - 2, l.Ready.Position.Y), w.IsPrepBreak ? ["READY when you're done: ↑ from the top row"] : ["Money, and READY: RB past the last tab, or ↑ from the top row", "Money and READY"]));
         float lh = Line(TMin) + S1, wd = MathF.Min(l.Section.Size.X - IconMin - S1, 860), tw = wd - 2 * S3 - IconMin - S2;
         float bh = (rows.Count + 1) * lh + 2 * S2, room = l.Hints.Position.Y - S1 - (l.Weapons ? l.Strip.Size.Y + S2 : 0) - l.Section.Position.Y;
         bool title = bh <= room;

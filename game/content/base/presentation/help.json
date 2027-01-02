@@ -13,8 +13,7 @@
                 { "key": "LS", "text": "Move" },
                 { "key": "RS", "text": "Aim your aimed weapons" },
                 { "key": "RT", "text": "Focus: keep firing where you last aimed" },
-                { "key": "LT", "text": "Dash: short, dodges hits" },
-                { "key": "LB", "text": "Interact" }
+                { "key": "LT", "text": "Dash: short, dodges hits" }
               ],
               "footer": "Aimed weapons fire on their own, slower, when you don't aim. Auto weapons always fire on their own."
             },
@@ -28,7 +27,7 @@
                 { "key": "hold X", "text": "Sell a weapon" },
                 { "key": "Y", "text": "Details" },
                 { "key": "LB RB", "text": "Sections · pages" },
-                { "key": "View", "text": "Build sheet" },
+                { "key": "View", "text": "Full build" },
                 { "key": "Start", "text": "Run setup (select) · menu (results)" }
               ],
               "footer": "In the break everyone acts at once. The next wave starts when every player is READY."
@@ -45,7 +44,6 @@
                 { "key": "Mouse", "text": "Aim (while LMB is held)" },
                 { "key": "LMB", "text": "Fire · aim at the cursor" },
                 { "key": "Space", "text": "Dash: short, dodges hits" },
-                { "key": "E", "text": "Interact" },
                 { "key": "F11", "text": "Fullscreen on / off (also Alt+Enter)" }
               ],
               "footer": "Let go of LMB and aimed weapons fire on their own, slower. Auto weapons always fire on their own."
@@ -60,7 +58,7 @@
                 { "key": "hold L", "text": "Sell a weapon" },
                 { "key": "Tab", "text": "Details" },
                 { "key": "Q E", "text": "Sections · pages" },
-                { "key": "C", "text": "Build sheet" },
+                { "key": "C", "text": "Full build" },
                 { "key": "Esc", "text": "Run setup (select) · menu (results)" }
               ],
               "footer": "One keyboard player at a time; everyone else on pads. Menus and the shop take the mouse too; right-click is Back."
@@ -77,20 +75,20 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "circle", "heading": "Waves", "text": "Short arena fights. The goal is at the top of the screen; complete it to end the wave." },
-                { "icon": "coin", "heading": "The break", "text": "After every wave: level-up picks, then the shop. Everyone shops at once; the next wave starts when all are READY." },
-                { "icon": "stat", "heading": "Levels", "text": "Kills give XP to every player. Level-ups alternate a stat pick with a free item or, from Ascension 1, a mutation. You pick in the break." },
-                { "icon": "check", "heading": "Route votes", "text": "Before waves 3 and 5 you vote on the next wave and its reward. See Choices & rewards." },
+                { "icon": "wave-purge", "heading": "Waves", "text": "Short arena fights. The goal is at the top of the screen; complete it to end the wave." },
+                { "icon": "money", "heading": "The break", "text": "After every wave: level-up picks, then the shop. Everyone shops at once; the next wave starts when all are READY." },
+                { "icon": "level-up", "heading": "Levels", "text": "Kills give XP to every player. Level-ups alternate a stat pick with a free item or, from Ascension 1, a mutation. You pick in the break." },
+                { "icon": "check", "heading": "Route votes", "text": "Before waves 3 and 5 you vote on the next wave and its prize. See Choices & prizes." },
                 { "icon": "star", "heading": "Biomes", "text": "Containment, Overgrown Labs and the Long Lift: each has six waves, with a mini-boss and a biome boss, about 12 minutes." }
               ]
             },
             {
               "blocks": [
-                { "icon": "lock", "heading": "The limit track", "text": "Most waves have a LIMIT rail under the goal. Finish early for the quick-clear bonus shown next to it." },
-                { "icon": "triangle", "heading": "Soft limit", "text": "Past the soft limit mark the rail is hatched: more enemies arrive the longer you take." },
-                { "icon": "square", "heading": "Fail", "text": "When the rail fills, the wave fails. The run goes on: you keep XP and currency and lose only that wave's prize." },
-                { "icon": "coin", "heading": "Wave end", "text": "Leftover currency is pulled in to you, everyone heals about a third, and dashes are ready again." },
-                { "icon": "diamond", "heading": "Survive waves", "text": "Survive has a countdown instead of a limit: stay alive until it reaches zero." }
+                { "icon": "wave-survive", "heading": "The time limit", "text": "The bar under the goal fills as time runs. Finish before the gold mark for the full bonus; after it, the bonus shrinks." },
+                { "icon": "wave-hunt", "heading": "Red stripes", "text": "From here there is no bonus, and more enemies come the longer you take." },
+                { "icon": "cross", "heading": "Red end", "text": "When the bar is full, the wave fails. The run goes on: you keep XP and money and lose only that wave's prize." },
+                { "icon": "money", "heading": "Wave end", "text": "Leftover money is pulled in to you, everyone heals about a third, and dashes are ready again." },
+                { "icon": "wave-survive", "heading": "Survive waves", "text": "Survive has a countdown instead of a limit: stay alive until it reaches zero." }
               ]
             },
             {
@@ -106,15 +104,15 @@
         },
         { "id": "wave-types", "title": "Wave types", "generate": "waveTypes" },
         {
-          "id": "choices", "title": "Choices & rewards", "generate": "branchRewards",
+          "id": "choices", "title": "Choices & prizes", "generate": "branchRewards",
           "pages": [
             {
               "blocks": [
                 { "icon": "check", "heading": "The vote board", "text": "At a choice break a board opens first. Move your bracket to a branch and press A to vote; B votes later." },
-                { "icon": "chain", "heading": "Branches", "text": "Each branch is a wave type plus a reward for winning it. The card shows both." },
+                { "icon": "swap", "heading": "Branches", "text": "Each branch is a wave plus a prize for winning it. The card shows both." },
                 { "icon": "star", "heading": "Who wins", "text": "Most votes wins and a tie is picked at random. With no votes at all, the default branch is played." },
                 { "icon": "lock", "heading": "Timing", "text": "With 2+ players the board has a short timer, and a last call if someone readies without voting." },
-                { "icon": "item", "heading": "Exchange", "text": "A 2+ player branch for trading with each other. Trading isn't in this build yet." }
+                { "icon": "swap", "heading": "Exchange", "text": "A branch for 2+ players. After the wave, a TRADE tab lets you send each other money and weapons, for a tax." }
               ]
             }
           ]
@@ -124,11 +122,10 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "star", "heading": "Two bosses per biome", "text": "A mini-boss halfway through (the Warden Unit) and the biome boss at the end (the Lockdown AI)." },
-                { "icon": "stat", "heading": "The boss bar", "text": "HP with phase marks, and a word that says if it can be hurt right now: SHIELDED, CORE SEALED, CORE OPEN." },
-                { "icon": "triangle", "heading": "Warden Unit", "text": "Sweep beam, ram charge, shock rings and sentry pods over 3 phases. Pillars give cover, until they break." },
-                { "icon": "square", "heading": "Lockdown AI", "text": "Break lit terminals in different sectors at the same time to open the core, then hit the core while it's open." },
-                { "icon": "lock", "heading": "Withdraw", "text": "Beat a boss for a free item pick. If its limit runs out it withdraws: no pick, and after the last boss the run ends as survived." }
+                { "icon": "boss", "heading": "Two bosses per biome", "text": "A mini-boss halfway through, and the biome's boss at the end." },
+                { "icon": "stat-max-hp", "heading": "The boss bar", "text": "HP, with a mark where each phase ends. A word beside the name says when it can't be hurt, and when it is wide open." },
+                { "icon": "stat-threat", "heading": "How to beat one", "text": "Every boss rests after its big attack. Learn what comes before the rest, then hit it hard. Bosses you have met are in the CODEX, with how they fight." },
+                { "icon": "wave-escape", "heading": "Withdraw", "text": "Beat a boss for a free item pick. If its limit runs out it withdraws: no pick, and after the last boss the run ends as survived." }
               ]
             }
           ]
@@ -162,7 +159,7 @@
                 { "icon": "evolved", "heading": "Fusion", "text": "From Ascension 3, some pairs of different weapons fuse into an Evolved weapon. Both must be tier 2 or higher, and fusing costs a fee." },
                 { "icon": "star", "heading": "Evolved weapons", "text": "Usually keep both parents' tags, so more of your mutations apply. An Evolved weapon is never fused again." },
                 { "icon": "lock", "heading": "Recipes", "text": "Weapons hint at what kind of weapon they fuse with. Finding the pair is up to you; it's remembered in later runs." },
-                { "icon": "coin", "heading": "Where", "text": "Combine and fuse from your loadout in the break. The fee is shown before you confirm." }
+                { "icon": "money", "heading": "Where", "text": "Combine and fuse in BUILD, in the break. The fee is shown before you confirm." }
               ]
             }
           ]
@@ -194,11 +191,11 @@
             },
             {
               "blocks": [
-                { "icon": "star", "heading": "Strains", "text": "Every mutation belongs to one strain, shown by its coloured chip. Count your mutations in each strain; serum copies count too." },
+                { "icon": "star", "heading": "Strains", "text": "Every mutation belongs to one strain, shown by its picture in a white ring. Count your mutations in each strain; serum copies count too." },
                 { "icon": "star", "heading": "Set bonuses", "text": "Have 2 from one strain and its 2-set bonus turns on. Have 3 and the 3-set bonus turns on as well. They stay on while you keep the count." },
-                { "icon": "check", "heading": "Before you pick", "text": "A card shows the strain count, like 1→2, and ★ SET when it turns a set on. The line under the cards says what the set does, or how many more you need." },
+                { "icon": "check", "heading": "Before you pick", "text": "A card shows the strain count, like 1→2, and ★ SET when it turns a set on. The box under the cards says what the set does." },
                 { "icon": "ban", "heading": "Losing a set", "text": "Replacing an implant can drop a strain below a set. The card warns you first and shows what you'd lose." },
-                { "icon": "item", "heading": "Checking your build", "text": "BUILD lists each strain with every set: active, or how many more. The full build sheet has the same list. Each strain's sets follow on the next pages." }
+                { "icon": "item", "heading": "Checking your build", "text": "BUILD and FULL BUILD show each strain and how many you have. Each strain's sets follow on the next pages." }
               ]
             }
           ]
@@ -208,19 +205,19 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "stat", "heading": "Stat picks", "text": "Every other level: pick one of several stat cards (tiers I to III). You can reroll the offer." },
+                { "icon": "stat-damage", "heading": "Stat picks", "text": "Every other level: pick one of several stat cards (tiers I to III). You can reroll the offer." },
                 { "icon": "serum", "heading": "Other picks", "text": "The levels between: one of 3 free items on Easy to Hard, one of 3 mutations from Ascension 1." },
-                { "icon": "check", "heading": "Previews", "text": "Pick and item cards show your stats before and after. Weapon previews come in a later build." },
-                { "icon": "coin", "heading": "Currency", "text": "Each player has their own wallet. Enemies drop currency; what's left on the floor is pulled in at wave end." },
-                { "icon": "diamond", "heading": "Picks wait", "text": "Level-ups during a wave are saved for the break, so you never stop to choose mid-fight." }
+                { "icon": "check", "heading": "Previews", "text": "The box under the cards says what changes before you take one: your stats before and after, or a weapon's damage beside yours." },
+                { "icon": "money", "heading": "Money", "text": "Enemies drop gold shards. Each player has their own money; what's left on the floor is pulled in at wave end." },
+                { "icon": "level-up", "heading": "Picks wait", "text": "Level-ups during a wave are saved for the break, so you never stop to choose mid-fight." }
               ]
             },
             {
               "blocks": [
                 { "icon": "item", "heading": "The shop", "text": "Your own offers after every wave: weapons and items. Prices rise a little each wave." },
                 { "icon": "lock", "heading": "Lock", "text": "Lock a card to keep it for the next shop." },
-                { "icon": "reroll", "heading": "Reroll", "text": "New offers for a little currency; each reroll costs more." },
-                { "icon": "coin", "heading": "Sell", "text": "Hold to sell a weapon for part of its price. Items stay for the run and can't be sold." },
+                { "icon": "reroll", "heading": "Reroll", "text": "New offers for a little money; each reroll costs more." },
+                { "icon": "money", "heading": "Sell", "text": "Hold to sell a weapon for part of its price. Items stay for the run and can't be sold." },
                 { "icon": "star", "heading": "Items", "text": "Passive upgrades to your stats or weapons. Check their tags against the weapons you own." }
               ]
             }
@@ -236,11 +233,11 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "implant", "heading": "HP", "text": "In your corner panel and as a bar over your character. Armor takes some damage off every hit." },
-                { "icon": "auto", "heading": "Dash", "text": "A short dash with a moment of invulnerability. It dodges attacks, but not zones like gas or a live floor." },
-                { "icon": "triangle", "heading": "Telegraphs", "text": "Every enemy attack shows its shape on the floor first. Step out of it, or dash through as it fires." },
-                { "icon": "serum", "heading": "Solo: second wind", "text": "Once per run you get back up at half HP after a moment. The pip next to Lv shows if you still have it." },
-                { "icon": "diamond", "heading": "2+ players", "text": "At 0 HP you leave a revive marker. A teammate standing in its ring for 2 s brings you back and spends one team revive charge; getting hit pauses it. With no charges left you're back at wave end. Everyone out = run over." }
+                { "icon": "stat-max-hp", "heading": "HP", "text": "In your corner panel and as a bar over your character. Armor takes some damage off every hit." },
+                { "icon": "stat-dash-cooldown", "heading": "Dash", "text": "A short dash with a moment of invulnerability. It dodges attacks, but not zones like gas or a live floor." },
+                { "icon": "stat-threat", "heading": "Warnings", "text": "Every enemy attack shows its shape on the floor first. Step out of it, or dash through as it fires." },
+                { "icon": "revive", "heading": "Solo: second wind", "text": "Once per run you get back up at half HP after a moment. This sign by your HP shows you still have it." },
+                { "icon": "revive", "heading": "2+ players", "text": "At 0 HP you leave a revive marker. A teammate standing in its ring for 2 s brings you back and spends one team revive charge; getting hit pauses it. With no charges left you're back at wave end. Everyone out = run over." }
               ]
             }
           ]
@@ -250,10 +247,10 @@
           "pages": [
             {
               "blocks": [
-                { "icon": "circle", "heading": "Join", "text": "Press A or Enter at character select. Up to 4 players: pads plus one keyboard. The count locks when the run starts." },
-                { "icon": "square", "heading": "Colour and shape", "text": "Each player has a colour and a shape (circle, triangle, square, diamond) on their character, panel and cursor." },
+                { "icon": "stat-support-power", "heading": "Join", "text": "Press A or Enter at character select. Up to 4 players: pads plus one keyboard. The count locks when the run starts." },
+                { "icon": "circle", "heading": "Colour and shape", "text": "Each player has a colour and a shape (circle, triangle, square, diamond) on their character, panel and cursor." },
                 { "icon": "aimed", "heading": "One screen", "text": "The camera keeps everyone in view and stops at a wall, so stay close. Friendly fire is off." },
-                { "icon": "coin", "heading": "Your own build", "text": "Own wallet, picks and shop. XP goes to everyone. Route votes are shared: each player votes." },
+                { "icon": "money", "heading": "Your own build", "text": "Own money, picks and shop. XP goes to everyone. Route votes are shared: each player votes." },
                 { "icon": "check", "heading": "Disconnects", "text": "If a pad is unplugged mid-run, the game pauses until it's plugged back in." }
               ]
             }
@@ -276,6 +273,14 @@
       { "title": "Families", "from": "tags:family" },
       { "title": "Elements", "from": "elements" },
       { "title": "Strains", "from": "strains" },
+      {
+        "title": "On screen",
+        "rows": [
+          { "key": "icon:money", "word": "Money", "hint": "gold shards you pick up" },
+          { "key": "icon:level-up", "word": "Picks", "hint": "waiting for the break" },
+          { "key": "icon:revive", "word": "Revives", "hint": "the team has left" }
+        ]
+      },
       {
         "title": "Card marks",
         "rows": [
@@ -321,8 +326,8 @@
     "fuse": "Fuse two partners (both T2+) into one Evolved weapon. Can't be undone.",
     "hint": "A hint names what a weapon fuses with: look for it in the shop.",
     "reroll": "Reroll swaps the cards for new ones. Each reroll costs more.",
-    "breakdown": "My build: implants on the body, and where every stat comes from.",
-    "ready": "The wave starts when everyone is ready. Unspent coins carry over.",
+    "breakdown": "Full build: your implants, and where every stat comes from.",
+    "ready": "The wave starts when everyone is ready. Unspent money stays yours.",
     "explain": "Hold View to label every part of this screen; let go to return."
   }
 }

@@ -20,7 +20,7 @@
             "text": "Any of the 4 characters, no console. Play to the end, win or lose. Note the wave you died on, your HP after W2 and the Warden."
           },
           {
-            "icon": "coin",
+            "icon": "money",
             "heading": "3. Results and the Lab",
             "text": "Read the research line and \"Next:\". In the menu open LAB: see what's locked, and buy something once you can (Triage costs 80)."
           },
@@ -60,7 +60,7 @@
             "text": "F4 shows live stats (DPS, damage by weapon, what hurts you). F6 opens live tuning (enemy HP, damage, spawns) mid-run. Start-of-run tuning is in SCENARIOS › TUNING."
           },
           {
-            "icon": "coin",
+            "icon": "money",
             "heading": "Where it goes",
             "text": "Every run is kept: replay, stats and a report (report.html) in the session folder. SCENARIOS › TUNING shows the folder. Send the folder, or run /playtest-debrief on it."
           }
@@ -75,7 +75,7 @@
             "text": "Average-player bots die in the W2 Purge and at the Warden. Your runs set that bot: note HP lost and close calls per wave."
           },
           {
-            "icon": "coin",
+            "icon": "money",
             "heading": "Research pace",
             "text": "Did each run's research feel fair, win or lose? How many runs until Triage? The target is 2–3 runs."
           },
@@ -165,7 +165,7 @@
       "minutes": 10,
       "summary": "Pick one each. The first shop opens at once with 150 to spend.",
       "try": [
-        "The Gambler: every wave starts with a random bonus, shown by your panel. In the shop, ▼ is cheaper than normal, ▲ dearer",
+        "The Gambler: every wave starts with a random bonus, shown by your panel. In the shop, ⬇ is cheaper than normal, ⬆ dearer",
         "Twin, 2P+: stay linked (the line on the floor) and let one of you take too many hits. Once a wave the link breaks and saves them",
         "Breaker: chain kills. Each one makes you faster and tougher for 4 seconds"
       ],
@@ -219,7 +219,7 @@
       "minutes": 8,
       "summary": "Pick Medic Specimen. You start with two Cardio pieces: dashing heals, and you slowly recover HP.",
       "try": [
-        "Run through the coins: every 8th one sends out a heal, with a ring as far as it reaches",
+        "Run through the money: every 8th piece sends out a heal, with a ring as far as it reaches",
         "Take a third Cardio card at the first break, then get hit below 30% HP",
         "2P+: stay close to the player who is losing HP"
       ],
@@ -304,7 +304,7 @@
       "summary": "Any character. You start with one implant of each new strain that works with every weapon.",
       "try": [
         "Play your usual build and take the new cards when they come up",
-        "Look at the new cards, the Codex and MY BUILD: is every text clear?"
+        "Look at the new cards, the Codex and FULL BUILD: is every text clear?"
       ],
       "watch": [
         "Which new card did you skip, and why?",
@@ -1035,7 +1035,7 @@
       ],
       "watch": [
         "Does it feel like an abandoned warehouse?",
-        "Do enemies, warnings and coins stand out on this floor?"
+        "Do enemies, warnings and money stand out on this floor?"
       ],
       "questions": [
         {
@@ -1300,7 +1300,7 @@
     },
     {
       "id": "playtest/hand-aim",
-      "title": "Hand-aim loadout",
+      "title": "Hand-aim build",
       "players": "1–4",
       "minutes": 6,
       "summary": "P1 swaps their first weapon for three aimed ones (Railgun, Acid Sprayer, Incinerator). Is aiming by hand worth it over the auto fallback?",
@@ -1436,7 +1436,7 @@
         "Triage: stay near a teammate (2P): every 4 s the one hurt most gets a heal",
         "Sightline: aim by hand with the right stick; then let it idle",
         "Sightline: take Spotter Lens if offered; crit by hand to mark",
-        "+120 currency and 1 level are P1 only; relaunch for the other"
+        "+120 money and 1 level are P1 only; relaunch for the other"
       ],
       "watch": [
         "Triage: does the mist read on screen? Does the heal matter?",
@@ -1461,7 +1461,7 @@
       "minutes": 5,
       "summary": "The break before W2 with a W1-sized wallet, on Normal. Bots die here most: is it you, or the wave?",
       "try": [
-        "Shop with the +60 currency and the level pick (P1 only), then ready",
+        "Shop with the +60 money and the level pick (P1 only), then ready",
         "Play the Purge with no console; note your HP at the end",
         "Relaunch and pick Easy in select; then once on Hard"
       ],
@@ -1487,7 +1487,7 @@
       "minutes": 6,
       "summary": "The break before the Warden (slot 4) with a W3-sized wallet, on Normal. Every bot run that reaches it dies here.",
       "try": [
-        "Spend the +150 currency and 2 level picks (P1 only), then ready",
+        "Spend the +150 money and 2 level picks (P1 only), then ready",
         "Walk the ram charge sideways, dash through the shock ring",
         "Relaunch on Easy, then on Hard (boss HP ×0.8 / ×1.5)",
         "Bring only aimed weapons to feel Steady Hand (it only counts in PLAY)"
@@ -1515,7 +1515,7 @@
       "minutes": 7,
       "summary": "The break before the biome boss (slot 7) with a late-run wallet. Build up, then take on the Lockdown AI in its core.",
       "try": [
-        "Spend the +400 currency and 5 level picks (P1 only), then ready",
+        "Spend the +400 money and 5 level picks (P1 only), then ready",
         "Hit a lit terminal to open the core, then shoot the core",
         "With flash reduction on, then off (Settings, before launching)",
         "Win or lose, read the results (skipped waves count as won here)"
@@ -1543,7 +1543,7 @@
       "minutes": 5,
       "summary": "The Choice 2 break on Hard with a W4-sized wallet. Vote hardened Lockdown and see what Hard adds (more enemies, more elites, faster elites).",
       "try": [
-        "Spend the +230 currency and 4 levels (P1 only)",
+        "Spend the +230 money and 4 levels (P1 only)",
         "Vote hardened Lockdown, play it with no console",
         "Count the elites: Hard has ×1.5 the chance, and they move faster"
       ],
@@ -1618,7 +1618,7 @@
       "summary": "The Exchange break (after the Hold wave) with 400 on P1 and a spare Flare Pistol on P1. Open the TRADE tab (RB) and try every kind of trade.",
       "try": [
         "GIFT: pick a teammate and an amount, read the tax before you send; they answer in their banner (A take, X no)",
-        "PASS: send the Flare Pistol to a teammate for the fee; try it when their loadout is full",
+        "PASS: send the Flare Pistol to a teammate for the fee; try it when their weapon slots are full",
         "POOL: gift teammates some money first (taxed), then pool for a shop card you can't afford alone",
         "Say no, wait out the 15 s, or ready up with a request waiting: nothing should move"
       ],

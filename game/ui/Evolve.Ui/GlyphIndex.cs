@@ -27,11 +27,16 @@ public sealed class GlyphIndex
     public string[] Families { get; }
     /// <summary>The player shape glyphs, P1 first (ui-ux §2: shape is the primary player identity).</summary>
     public string[] Players { get; }
+    /// <summary>The characters text may use as symbols, and the glyph each one is drawn with (the symbol font is built from these: tools/symbol-font.py).</summary>
+    public IReadOnlyDictionary<string, string> Symbols { get; }
     public List<string> Errors { get; } = [];
 
     public bool Has(string? name) => name != null && _glyphs.ContainsKey(name);
 
     public GlyphDef? Get(string? name) => name != null && _glyphs.TryGetValue(name, out GlyphDef? g) ? g : null;
+
+    /// <summary>The glyph a text symbol is drawn with ("⧗" → "wave-survive"), or "": for showing one large.</summary>
+    public string Symbol(string? text) => text != null && Symbols.TryGetValue(text, out string? name) ? name : "";
 
     /// <summary>The player shape for a slot (0–3).</summary>
     public string Player(int slot) => Players.Length == 0 ? "" : Players[Math.Clamp(slot, 0, Players.Length - 1)];
@@ -51,6 +56,7 @@ public sealed class GlyphIndex
         JsonObject json = merged?.Json ?? [];
         Families = UiData.Strs(json["families"]);
         Players = UiData.Strs(json["players"]);
+        Symbols = (json["symbols"] as JsonObject ?? []).ToDictionary(s => s.Key, s => UiData.Str(s.Value), StringComparer.Ordinal);
         // Each glyph's files are relative to the presentation folder of the pack that defined it last.
         var origin = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((string dir, JsonObject part) in merged?.Parts ?? [])
@@ -85,6 +91,8 @@ public sealed class GlyphIndex
             }
         foreach (string p in Players)
             if (!_glyphs.ContainsKey(p)) Errors.Add($"presentation/glyphs.json [players]: unknown glyph '{p}'");
+        foreach ((string symbol, string name) in Symbols)
+            if (!_glyphs.ContainsKey(name)) Errors.Add($"presentation/glyphs.json [symbols]: '{symbol}' names an unknown glyph '{name}'");
         if (Players.Length < 4) Errors.Add("presentation/glyphs.json [players]: needs a shape for each of P1–P4");
     }
 
@@ -101,6 +109,10 @@ public sealed class GlyphIndex
             if (s.Glyph != null && !Has(s.Glyph)) list.Add($"strains [{s.Id}.glyph]: '{s.Glyph}' is not in presentation/glyphs.json; shows the letter {s.Display[0]}");
         foreach (ReactionDef r in c.Reactions)
             if (r.Glyph != null && !Has(r.Glyph)) list.Add($"registries/reactions.json [{r.Id}.glyph]: '{r.Glyph}' is not in presentation/glyphs.json; shows a spark");
+        foreach (StatDef s in c.Stats.All)
+            if (s.Glyph != null && !Has(s.Glyph)) list.Add($"registries/stats.json [{s.Id}.glyph]: '{s.Glyph}' is not in presentation/glyphs.json; shows a plus");
+        foreach (WaveTypeDef t in c.WaveTypes)
+            if (Symbol(t.Icon).Length == 0) list.Add($"registries/wave-types.json [{t.Id}.icon]: '{t.Icon}' is not one of presentation/glyphs.json's symbols");
         foreach (string ns in c.Tags.Namespaces)
             foreach (string v in c.Tags.Values(ns))
                 if (c.Tags.Def($"{ns}:{v}") is TagValueDef d && d.Glyph != null && !Has(d.Glyph))

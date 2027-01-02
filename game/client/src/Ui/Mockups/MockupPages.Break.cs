@@ -69,7 +69,7 @@ public sealed partial class MockupPages
             string money = D.S($"cast.{p}.money");
             float mw = Ui.Width(money, TLabel, Ui.Bold), mx = btn.Position.X - S4 - mw;
             Ui.TextMid(c, new Vector2(mx, fr.Position.Y), hh, money, TLabel, Ui.Txt, Ui.Bold);
-            Ui.Draw(c, G.Coin, new Vector2(mx - S1 - IconMin, fr.Position.Y + (hh - IconMin) / 2), IconMin, Ui.Txt2);
+            Ui.Draw(c, G.Money, new Vector2(mx - S1 - IconMin, fr.Position.Y + (hh - IconMin) / 2), IconMin, Ui.Txt2);
         }
         else if (large)
         {
@@ -128,7 +128,7 @@ public sealed partial class MockupPages
             "TRADE" => p == 2 ? "1" : "", // ✉ falls back to a colour emoji in the font: an atlas glyph is a §13.3 gap
             _ => "",
         };
-        string Glyph(string id) => id switch { "PICKS" => G.Stat, "SHOP" => G.Coin, "BUILD" => G.Chain, "TRADE" => G.Link, _ => G.None };
+        string Glyph(string id) => id switch { "PICKS" => G.Stat, "SHOP" => G.Money, "BUILD" => G.Chain, "TRADE" => G.Link, _ => G.None };
         TabState State(string id) => id == section ? TabState.Current : TabState.Available;
         Color owner = Ui.PlayerColor(p);
         float tw = r.Size.X / ids.Count;

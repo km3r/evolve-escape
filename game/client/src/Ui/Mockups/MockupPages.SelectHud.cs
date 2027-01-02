@@ -198,7 +198,7 @@ public sealed partial class MockupPages
         float mx = r.End.X - 8 - Ui.Width(money, TMin, Ui.Bold);
         Ui.Text(c, new Vector2(mx, y), money, TMin, Ui.Txt, Ui.Bold);
         mx -= S1 + IconMin;
-        Ui.Draw(c, G.Coin, new Vector2(mx, y + (lh - IconMin) / 2), IconMin, Ui.Txt2);
+        Ui.Draw(c, G.Money, new Vector2(mx, y + (lh - IconMin) / 2), IconMin, Ui.Txt2);
         if (D.I($"cast.{p}.picks") is int pk and > 0) Ui.Text(c, new Vector2(mx - S2 - Ui.Width($"⇧{pk}", TMin, Ui.Bold), y), $"⇧{pk}", TMin, Ui.Txt, Ui.Bold);
         y += lh + 2;
         float rowH = Line(TLabel);
@@ -241,8 +241,8 @@ public sealed partial class MockupPages
         Ui.TextMid(c, new Vector2(x, y + S1), lh, D.S("hud.row1"), TLabel, Ui.Txt, Ui.Bold, w, HorizontalAlignment.Center);
         if (n > 1)
         {
-            float cw = ChipWidth(D.S("hud.charges"), G.Flag);
-            Chip(c, new Vector2(box.End.X - S2 - cw, y + S1 + (lh - ChipH) / 2), ChipKind.Count, D.S("hud.charges"), G.Flag);
+            float cw = ChipWidth(D.S("hud.charges"), G.Revive);
+            Chip(c, new Vector2(box.End.X - S2 - cw, y + S1 + (lh - ChipH) / 2), ChipKind.Count, D.S("hud.charges"), G.Revive);
         }
         float ty = y + S1 + lh + S1, bw = ChipWidth(D.S("hud.chip"));
         ObjectiveHud.Track(c, new Rect2(x + S4, ty + (ChipH - 10) / 2, w - S4 * 2 - S3 - bw, 10), new WaveLimitView(1260, 2400, 1680, 1200, 120, 2160, 4, 3, 60), true);

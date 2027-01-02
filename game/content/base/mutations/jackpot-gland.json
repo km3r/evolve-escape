@@ -1,7 +1,7 @@
 {
   "id": "mutation/jackpot-gland",
   "display": "Jackpot Gland",
-  "description": "4% of your kills pay 5 extra currency.",
+  "description": "4% of your kills pay 5 extra money.",
   "kind": "implant",
   "strain": "strain:neural",
   "slot": "slot:head",
@@ -26,7 +26,7 @@
     }
   ],
   "mk2": {
-    "description": "4% of your kills pay 9 extra currency.",
+    "description": "4% of your kills pay 9 extra money.",
     "effects": [
       {
         "on": "trigger:on-kill",

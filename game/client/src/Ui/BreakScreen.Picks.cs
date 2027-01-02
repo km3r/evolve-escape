@@ -27,7 +27,7 @@ public sealed partial class BreakScreen
         float foot = !CanReroll(w, offer) ? 0 : MathF.Max(38, Line(TMin) + 6), room = sec.Size.Y - S2 - (foot > 0 ? foot + S2 : 0);
         // As many lines of words as leave the tiles room for a name on two lines and a mark under it.
         float least = 1.8f * Line(TMin) + IconMin + S2;
-        int lines = offer.Kind == PickKind.Stat ? 1 : 3; // a stat is one line: its number gets the room
+        int lines = offer.Kind == PickKind.Stat ? 2 : 3; // a stat is one sentence: its number gets the room
         while (lines > 1 && room - BoxH(lines) < least) lines--;
         float tile = MathF.Min(140, room - BoxH(lines));
         return new(tile, new Rect2(sec.Position.X, sec.Position.Y + tile + S2, sec.Size.X, room - tile), new Rect2(sec.Position.X, sec.End.Y - foot, sec.Size.X, foot), TMin);
@@ -108,11 +108,18 @@ public sealed partial class BreakScreen
         Rect2 b = r.GrowIndividual(-pad, large ? -S2 : -S1 - 2, -pad, large ? -S2 : -S1 - 2);
         if (offer.Kind == PickKind.Stat)
         {
+            // Its name, then its picture beside its number (a narrow card: the picture over the number's row, or the number alone).
             string stat = w.Content.Stats.Contains(card.Id) ? w.Content.Stats.Get(card.Id).Display : card.Id, value = BreakSections.Describe(w.Content, card).Split(' ')[0];
             Ui.Block nb = Ui.Layout(stat, words, b.Size.X, 2 * line, Ui.Bold, 2, lineK: 1.06f);
-            float top = b.Position.Y + Ui.Draw(c, b.Position, nb, Ui.Txt2, b.Size.X), left = b.End.Y - top;
+            float top = b.Position.Y + Ui.Draw(c, b.Position, nb, Ui.Txt, b.Size.X), left = b.End.Y - top;
             int size = new[] { large ? 84 : 49, 49, TTitle, TLabel }.FirstOrDefault(s => Line(s) <= left + 2 && Ui.FitsAt(value, Ui.Scaled(s), b.Size.X, Ui.Bold), TMin);
-            Ui.TextMid(c, new Vector2(b.Position.X, top), left, value, size, Ui.Txt, Ui.Bold, b.Size.X, HorizontalAlignment.Center);
+            string picture = w.Content.Stats.Contains(card.Id) ? Ui.PictureOf(w.Content.Stats.Get(card.Id)) : G.Stat;
+            float gap = large ? S4 : S2, side = MathF.Min(left, large ? 84 : 44);
+            while (size > TMin && Ui.Width(value, size, Ui.Bold) + gap + side > b.Size.X) size--;
+            float vw = Ui.Width(value, size, Ui.Bold), from = b.Position.X + (b.Size.X - vw - gap - side) / 2;
+            if (side < IconMin || from < b.Position.X - 0.5f) { Ui.TextMid(c, new Vector2(b.Position.X, top), left, value, size, Ui.Txt, Ui.Bold, b.Size.X, HorizontalAlignment.Center); return; }
+            Ui.Draw(c, picture, new Vector2(from, top + (left - side) / 2), side, Ui.Txt2);
+            Ui.TextMid(c, new Vector2(from + side + gap, top), left, value, size, Ui.Txt, Ui.Bold);
             return;
         }
         bool item = offer.Kind == PickKind.Item;
@@ -149,13 +156,13 @@ public sealed partial class BreakScreen
                 text = b with { Size = new Vector2(b.Size.X - room - S1, b.Size.Y) };
             }
         }
-        else if (m is { Kind: MutationKind.Serum, Glyph: not null })
+        else if (item || m is { Kind: MutationKind.Serum, Glyph: not null })
         {
-            // A serum's pictogram in its strain's colour, where an implant shows its piece.
+            // An item's or serum's own pictogram, where an implant shows its piece.
             float need = name.Split(' ').Max(x => Ui.Width(x, words, Ui.Bold)) + 1, side = MathF.Min(MathF.Min(b.Size.Y - th, b.Size.X - need - S1), IconMin * 2.4f);
             if (side >= IconMin)
             {
-                Ui.Draw(c, Ui.PictureOf(m), new Vector2(b.End.X - side, b.Position.Y + (b.Size.Y - th - side) / 2), side, Ui.StrainColor(m.Strain));
+                Ui.Draw(c, item ? Ui.PictureOf(w.Content.Item(card.Id)) : Ui.PictureOf(m!), new Vector2(b.End.X - side, b.Position.Y + (b.Size.Y - th - side) / 2), side, item ? Ui.Txt2 : Ui.StrainColor(m!.Strain));
                 text = b with { Size = new Vector2(b.Size.X - side - S1, b.Size.Y) };
             }
         }
@@ -166,8 +173,7 @@ public sealed partial class BreakScreen
         if (!n.Fits) n = Ui.Layout(BuildSheet.ShortName(name), words, text.Size.X, text.Size.Y - icon, Ui.Bold, 2, lineK: 1.06f);
         Ui.Draw(c, text.Position, n, Ui.Txt, text.Size.X);
         var mark = new Vector2(b.Position.X, b.End.Y - icon);
-        if (m == null) Ui.Draw(c, G.Item, mark, icon, Ui.Txt2);
-        else Ui.TagMark(c, m.Strain, mark, icon);
+        if (m != null) Ui.TagMark(c, m.Strain, mark, icon);
         if (tag.Length == 0) return;
         bool good = tag != "SWAP"; // blue adds to what you hold; a swap costs you a piece
         var tr = new Rect2(b.End.X - tw, b.End.Y - th, tw, th);
@@ -190,7 +196,7 @@ public sealed partial class BreakScreen
         string[] all = [.. rows.Distinct()];
         string Of(char mark, string word) => all.Where(x => x[0] == mark).Select(x => x[2..]).ToArray() is { Length: > 0 } names ? $"{word} {string.Join(", ", names)}" : "";
         IEnumerable<string> gains = all.Select(x => x.Split(" becomes ")).Where(x => x.Length == 2).GroupBy(x => x[1], x => x[0]).Select(g => $"{g.Key}: {string.Join(", ", g)}");
-        return Cap(string.Join(" · ", gains.Prepend(Of('▼', "hurts")).Prepend(Of('▲', "helps")).Where(x => x.Length > 0)));
+        return Cap(string.Join(" · ", gains.Prepend(Of('⬇', "hurts")).Prepend(Of('⬆', "helps")).Where(x => x.Length > 0)));
     }
 
     private static string ChangeWords(World w, int p, int index)
@@ -224,7 +230,7 @@ public sealed partial class BreakScreen
         var also = new List<Say>();
         // A set bonus this turns off or on comes first, then what it does with your weapons.
         SetBonusDef[] sets = [.. (st?.Sets ?? []).OrderBy(x => x.Count)];
-        string off = LostSet(w, p, m) is var (lost, bonus) ? $"▼ {lost.Display} {bonus.Count}-set off" : "";
+        string off = LostSet(w, p, m) is var (lost, bonus) ? $"⬇ {lost.Display} {bonus.Count}-set off" : "";
         SetBonusDef? starts = sets.LastOrDefault(x => now < x.Count && next >= x.Count);
         string on = starts != null ? $"★ {st!.Display} {starts.Count}-set on" : "";
         if (off.Length > 0 && on.Length > 0) also.Add(new([$"{off} · {on}"], Keep: true));

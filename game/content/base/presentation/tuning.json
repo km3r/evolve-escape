@@ -19,7 +19,7 @@
     { "id": "enemy-attack", "label": "Enemy attack damage", "group": "Enemies",
       "patches": [ { "files": "enemies/*.json", "path": "behaviours.*.params.damage" } ] },
 
-    { "id": "currency", "label": "Currency per kill", "group": "Economy",
+    { "id": "currency", "label": "Money per kill", "group": "Economy",
       "patches": [ { "files": "registries/progression.json", "path": "currencyPerThreat" } ] },
     { "id": "xp", "label": "XP per kill", "group": "Economy",
       "patches": [ { "files": "registries/progression.json", "path": "xpPerThreat" } ] },

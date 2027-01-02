@@ -1,5 +1,5 @@
 {
-  "notes": "Glyph atlas index (design-system §6.1, ADR-0006 §5; N1 Issue 20; replaces the client's Icon enum and Glyphs map). Each glyph is one white SVG on a 24-unit square (strokes >= 2 units) in presentation/glyphs/, or several layers, each tinted: 'main' = the colour the screen draws it in, 'a' / 'b' = a reaction's first / second element colour, '@token' = a ui-theme.json colour. Content names glyphs (elements.json, strains, reactions.json, tags.json, help.json and playtest.json icons), so a new strain, element, reaction or item glyph is one SVG plus one entry here, in any pack. The client rasterizes them at runtime into one atlas texture, at the sizes in use × the window scale. Frames (reaction hex, strain pill, family tag, mode badge) stay components drawn by the kit around the glyph. players: the P1–P4 shape glyphs. Device button glyphs (pad.*, key.*) are still drawn by the kit (Issue 21).",
+  "notes": "Glyph atlas index (design-system §6.1, ADR-0006 §5; N1 Issue 20; replaces the client's Icon enum and Glyphs map). Each glyph is one white SVG on a 24-unit square (strokes >= 2 units) in presentation/glyphs/, or several layers, each tinted: 'main' = the colour the screen draws it in, 'a' / 'b' = a reaction's first / second element colour, '@token' = a ui-theme.json colour. Content names glyphs (elements.json, strains, reactions.json, tags.json, help.json and playtest.json icons), so a new strain, element, reaction or item glyph is one SVG plus one entry here, in any pack. The client rasterizes them at runtime into one atlas texture, at the sizes in use × the window scale. Frames (reaction hex, strain pill, family tag, mode badge) stay components drawn by the kit around the glyph. players: the P1–P4 shape glyphs. Device button glyphs (pad.*, key.*) are still drawn by the kit (Issue 21). symbols: characters that text may use, each drawn by the glyph it names. tools/symbol-font.py turns them into assets/fonts/symbols/EvolveSymbols.ttf, so they sit in a line of text and never come from the computer's own fonts; run it after changing one (the tests say when). The four player shapes mean players only.",
   "families": [
     "item",
     "serum",
@@ -429,10 +429,6 @@
       "family": "ui",
       "file": "glyphs/stat.svg"
     },
-    "coin": {
-      "family": "ui",
-      "file": "glyphs/coin.svg"
-    },
     "star": {
       "family": "ui",
       "file": "glyphs/star.svg"
@@ -464,10 +460,6 @@
     "unlock": {
       "family": "ui",
       "file": "glyphs/unlock.svg"
-    },
-    "flag": {
-      "family": "ui",
-      "file": "glyphs/flag.svg"
     },
     "chip": {
       "family": "ui",
@@ -554,6 +546,248 @@
           "tint": "@text.1"
         }
       ]
+    },
+    "money": {
+      "family": "ui",
+      "layers": [
+        {
+          "file": "glyphs/money.svg",
+          "tint": "@money"
+        },
+        {
+          "file": "glyphs/money-facet.svg",
+          "tint": "@money.light"
+        }
+      ]
+    },
+    "wave-survive": {
+      "family": "ui",
+      "file": "glyphs/wave-survive.svg"
+    },
+    "wave-purge": {
+      "family": "ui",
+      "file": "glyphs/wave-purge.svg"
+    },
+    "wave-hunt": {
+      "family": "ui",
+      "file": "glyphs/wave-hunt.svg"
+    },
+    "wave-hold": {
+      "family": "ui",
+      "file": "glyphs/wave-hold.svg"
+    },
+    "wave-lockdown": {
+      "family": "ui",
+      "file": "glyphs/wave-lockdown.svg"
+    },
+    "wave-escape": {
+      "family": "ui",
+      "file": "glyphs/wave-escape.svg"
+    },
+    "wave-ascend": {
+      "family": "ui",
+      "file": "glyphs/wave-ascend.svg"
+    },
+    "boss": {
+      "family": "ui",
+      "file": "glyphs/boss.svg"
+    },
+    "revive": {
+      "family": "ui",
+      "file": "glyphs/revive.svg"
+    },
+    "shield": {
+      "family": "ui",
+      "file": "glyphs/shield.svg"
+    },
+    "level-up": {
+      "family": "ui",
+      "file": "glyphs/level-up.svg"
+    },
+    "cross": {
+      "family": "ui",
+      "file": "glyphs/cross.svg"
+    },
+    "swap": {
+      "family": "ui",
+      "file": "glyphs/swap.svg"
+    },
+    "rank": {
+      "family": "ui",
+      "file": "glyphs/rank.svg"
+    },
+    "box": {
+      "family": "ui",
+      "file": "glyphs/box.svg"
+    },
+    "ring": {
+      "family": "ui",
+      "file": "glyphs/ring.svg"
+    },
+    "gain": {
+      "family": "ui",
+      "file": "glyphs/gain.svg"
+    },
+    "loss": {
+      "family": "ui",
+      "file": "glyphs/loss.svg"
+    },
+    "arrow-right": {
+      "family": "ui",
+      "file": "glyphs/arrow-right.svg"
+    },
+    "arrow-left": {
+      "family": "ui",
+      "file": "glyphs/arrow-left.svg"
+    },
+    "arrow-up": {
+      "family": "ui",
+      "file": "glyphs/arrow-up.svg"
+    },
+    "arrow-down": {
+      "family": "ui",
+      "file": "glyphs/arrow-down.svg"
+    },
+    "step-right": {
+      "family": "ui",
+      "file": "glyphs/step-right.svg"
+    },
+    "step-left": {
+      "family": "ui",
+      "file": "glyphs/step-left.svg"
+    },
+    "key-b": {
+      "family": "pad",
+      "file": "glyphs/key-b.svg"
+    },
+    "key-x": {
+      "family": "pad",
+      "file": "glyphs/key-x.svg"
+    },
+    "key-y": {
+      "family": "pad",
+      "file": "glyphs/key-y.svg"
+    },
+    "stat-max-hp": {
+      "family": "ui",
+      "file": "glyphs/stat-max-hp.svg"
+    },
+    "stat-hp-regen": {
+      "family": "ui",
+      "file": "glyphs/stat-hp-regen.svg"
+    },
+    "stat-lifesteal": {
+      "family": "ui",
+      "file": "glyphs/stat-lifesteal.svg"
+    },
+    "stat-armor": {
+      "family": "ui",
+      "file": "glyphs/stat-armor.svg"
+    },
+    "stat-dodge": {
+      "family": "ui",
+      "file": "glyphs/stat-dodge.svg"
+    },
+    "stat-damage": {
+      "family": "ui",
+      "file": "glyphs/stat-damage.svg"
+    },
+    "stat-firearm-damage": {
+      "family": "ui",
+      "file": "glyphs/stat-firearm-damage.svg"
+    },
+    "stat-melee-damage": {
+      "family": "ui",
+      "file": "glyphs/stat-melee-damage.svg"
+    },
+    "stat-bio-damage": {
+      "family": "ui",
+      "file": "glyphs/stat-bio-damage.svg"
+    },
+    "stat-tech-damage": {
+      "family": "ui",
+      "file": "glyphs/stat-tech-damage.svg"
+    },
+    "stat-attack-speed": {
+      "family": "ui",
+      "file": "glyphs/stat-attack-speed.svg"
+    },
+    "stat-crit-chance": {
+      "family": "ui",
+      "file": "glyphs/stat-crit-chance.svg"
+    },
+    "stat-range": {
+      "family": "ui",
+      "file": "glyphs/stat-range.svg"
+    },
+    "stat-move-speed": {
+      "family": "ui",
+      "file": "glyphs/stat-move-speed.svg"
+    },
+    "stat-dash-cooldown": {
+      "family": "ui",
+      "file": "glyphs/stat-dash-cooldown.svg"
+    },
+    "stat-freeze-duration": {
+      "family": "ui",
+      "file": "glyphs/stat-freeze-duration.svg"
+    },
+    "stat-luck": {
+      "family": "ui",
+      "file": "glyphs/stat-luck.svg"
+    },
+    "stat-pickup-range": {
+      "family": "ui",
+      "file": "glyphs/stat-pickup-range.svg"
+    },
+    "stat-support-power": {
+      "family": "ui",
+      "file": "glyphs/stat-support-power.svg"
+    },
+    "stat-threat": {
+      "family": "ui",
+      "file": "glyphs/stat-threat.svg"
     }
+  },
+  "symbols": {
+    "●": "circle",
+    "▲": "triangle",
+    "■": "square",
+    "◆": "diamond",
+    "◎": "money",
+    "★": "star",
+    "✓": "check",
+    "✗": "cross",
+    "→": "arrow-right",
+    "←": "arrow-left",
+    "↑": "arrow-up",
+    "↓": "arrow-down",
+    "▶": "step-right",
+    "◀": "step-left",
+    "⬆": "gain",
+    "⬇": "loss",
+    "⇧": "level-up",
+    "⛓": "chain",
+    "⬢": "evolved",
+    "♛": "boss",
+    "✚": "revive",
+    "⛨": "shield",
+    "◈": "rank",
+    "↻": "reroll",
+    "▣": "item",
+    "⇄": "swap",
+    "☐": "box",
+    "○": "ring",
+    "⊘": "ban",
+    "⧗": "wave-survive",
+    "⫴": "wave-purge",
+    "☠": "wave-hunt",
+    "⬡": "wave-hold",
+    "▦": "wave-lockdown",
+    "⇥": "wave-escape",
+    "⤒": "wave-ascend",
+    "Ⓑ": "key-b",
+    "Ⓧ": "key-x",
+    "Ⓨ": "key-y"
   }
 }

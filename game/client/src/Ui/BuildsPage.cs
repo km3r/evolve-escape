@@ -60,6 +60,7 @@ public sealed class BuildsPage
     public void Hide()
     {
         _layer.Visible = false;
+        if (_w is { InBreak: false }) BuildModels.Release(); // a break keeps its pictures
         _w = null;
     }
 
@@ -127,6 +128,6 @@ public sealed class BuildsPage
         }
         if ((q.Strip ?? q.SharedQuadrant) is not RectF s) return;
         Ui.Box(c, R(s), Ui.Strip, Ui.LineFrame, Hair, RSm);
-        Ui.TextMid(c, R(s).Position, s.H, "BUILDS", TMin, Ui.Txt, Ui.Bold, s.W, HorizontalAlignment.Center);
+        Ui.TextMid(c, R(s).Position, s.H, "FULL BUILD", TMin, Ui.Txt, Ui.Bold, s.W, HorizontalAlignment.Center);
     }
 }

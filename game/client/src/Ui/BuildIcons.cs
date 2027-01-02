@@ -18,12 +18,15 @@ public static partial class Ui
     /// <summary>The strain chip's pictogram colour (ui-ux §21.2; ui-theme.json <c>ink</c>, linted against palette.json buildLint).</summary>
     public static readonly Color Ink = Theme.C(UiTokens.Ink);
 
-    /// <summary>A named glyph for data that names one (help.json, playtest.json, tags.json): the name itself when glyphs.json has it, else none.</summary>
     /// <summary>A mutation's pictogram (Q-169): a serum's own, else its kind's.</summary>
     public static string PictureOf(MutationDef m) => Theme.Glyphs.Has(m.Glyph) ? m.Glyph! : m.Kind == MutationKind.Serum ? G.Serum : G.Implant;
     /// <summary>An item's pictogram: its own, else the item mark.</summary>
     public static string PictureOf(ItemDef i) => Theme.Glyphs.Has(i.Glyph) ? i.Glyph! : G.Item;
 
+    /// <summary>A stat's pictogram, else the plus.</summary>
+    public static string PictureOf(StatDef s) => Theme.Glyphs.Has(s.Glyph) ? s.Glyph! : G.Stat;
+
+    /// <summary>A named glyph for data that names one (help.json, playtest.json, tags.json): the name itself when glyphs.json has it, else none.</summary>
     public static string IconByName(string? name) => Theme.Glyphs.Has(name) ? name! : G.None;
 
     // ---------------------------------------------------------------- the tag resolver

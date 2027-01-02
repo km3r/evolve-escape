@@ -19,8 +19,6 @@ namespace Evolve.Client.Ui;
 /// </summary>
 public sealed partial class BreakScreen
 {
-    private static readonly string[] ShapeMarks = ["●", "▲", "■", "◆"]; // a player's shape inside a line of text
-
     /// <summary>One player's regions at this player count, text size and section.</summary>
     private sealed class Lay
     {
@@ -172,7 +170,7 @@ public sealed partial class BreakScreen
 
     private static string NextWaveName(World w)
     {
-        // One numbering scheme with the HUD (UI review): "W4 · ⬡ HOLD", "♜ BOSS · Lockdown AI", "W5 · your vote".
+        // One numbering scheme with the HUD (UI review): "W4 · ⬡ HOLD", "♛ BOSS · Lockdown AI", "W5 · your vote".
         RunView run = w.Run!.Value;
         int index = w.NextSlot; // the prep break leads into wave 1 (Q-110)
         if (index >= run.WaveCount) return "";
@@ -180,7 +178,7 @@ public sealed partial class BreakScreen
         string label = next.BiomeId != null ? ObjectiveHud.SlotLabel(w, index) : $"WAVE {index + 1}/{run.WaveCount}";
         if (next.IsChoice) return $"{label} · your vote";
         CompiledWave cw = w.Content.Wave(w.WaveIdAt(index));
-        if (next.Role != null) return $"♜ {label} · {cw.Def.Display}";
+        if (next.Role != null) return $"♛ {label} · {cw.Def.Display}";
         return $"{label} · {cw.Type.Icon} {cw.Type.Display.ToUpperInvariant()}";
     }
 
@@ -193,7 +191,7 @@ public sealed partial class BreakScreen
         if (count != 1 || w.Setup.PlayerCount < 2) return "";
         int left = (int)MathF.Ceiling(w.Run!.Value.NudgeTicksLeft / (float)SimConstants.TickRate); // rounded as the banner rounds it
         string t = left > 0 ? $" · {left / 60}:{left % 60:00}" : "";
-        return $"Waiting on {ShapeMarks[notReady]} P{notReady + 1}{t}";
+        return $"Waiting on {Ui.ShapeMark(notReady)} P{notReady + 1}{t}";
     }
 
     /// <summary>The nudge for this player (the last one not ready, 2P+): seconds left (0 = run out), or null.</summary>
@@ -279,7 +277,7 @@ public sealed partial class BreakScreen
             int size = l.HeadText;
             float mx = right - Ui.Width(money, size, Ui.Bold);
             Ui.TextMid(c, new Vector2(mx, fr.Position.Y), l.Head, money, size, Ui.Txt, Ui.Bold);
-            Ui.Draw(c, G.Coin, new Vector2(mx - S1 - IconMin, fr.Position.Y + (l.Head - IconMin) / 2), IconMin, Ui.Txt2);
+            Ui.Draw(c, G.Money, new Vector2(mx - S1 - IconMin, fr.Position.Y + (l.Head - IconMin) / 2), IconMin, Ui.Txt2);
         }
     }
 
@@ -428,9 +426,9 @@ public sealed partial class BreakScreen
         if (cur is Item it)
             switch (it.Kind)
             {
-                case Kind.PickCard: case Kind.ShopCard: case Kind.Tile: h.Add(("Y", "About this")); break; // the box says what A and X do
-                case Kind.Slot when !EmptySlot(w, p, it): case Kind.Owned: h.Add(("Y", "About this")); break;
-                case Kind.TradeCard: h.Add(("A", "Open")); h.Add(("Y", "About this")); break;
+                case Kind.PickCard: case Kind.ShopCard: case Kind.Tile: h.Add(("Y", "Details")); break; // the box says what A and X do
+                case Kind.Slot when !EmptySlot(w, p, it): case Kind.Owned: h.Add(("Y", "Details")); break;
+                case Kind.TradeCard: h.Add(("A", "Open")); h.Add(("Y", "Details")); break;
                 case Kind.TradeOut: h.Add(("X", "Cancel")); break;
                 case Kind.TradeIn: h.Add(("A", "Yes")); h.Add(("X", "No")); break;
                 case Kind.Ready:
@@ -440,7 +438,7 @@ public sealed partial class BreakScreen
                     break;
                 case Kind.Check: h.Add(("A", "Go")); break;
             }
-        if (!w.IsPrepBreak) h.Add(("View", "My build"));
+        if (!w.IsPrepBreak) h.Add(("View", "Full build"));
         if (l.Large || w.IsPrepBreak) return;
         h.Add(("LB", ""));
         h.Add(("RB", "Tabs"));

@@ -1,7 +1,7 @@
 {
   "id": "challenge/high-roller",
   "display": "High Roller",
-  "description": "End a wave holding 150 currency.",
+  "description": "End a wave holding 150 money.",
   "use": "challenge/hold-currency",
   "params": {
     "amount": 150

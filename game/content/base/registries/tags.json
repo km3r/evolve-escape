@@ -159,7 +159,7 @@
         },
         {
           "id": "on-pickup",
-          "description": "When the owner picks up currency from the floor (Q-220: Medic Specimen)"
+          "description": "When the owner picks up money from the floor (Q-220: Medic Specimen)"
         },
         {
           "id": "on-heal",
@@ -200,7 +200,7 @@
         },
         {
           "id": "economy",
-          "description": "Changes currency, prices or rerolls"
+          "description": "Changes money, prices or rerolls"
         },
         {
           "id": "bridge",

@@ -6,6 +6,8 @@ Source: N1 Issue 1 (UI design-system spec); built by Issues 19 (ADR-0006), 20 (t
 
 Numbers here are starting points and ranges. The values live in data (§2). Positions are in the 1280×800 design space, which `UiCanvas` scales by window height.
 
+**The rules in force today (names, symbols, numbers, button order) are on one page: `rules.md`.**
+
 ## 1. Boundaries (what ADR-0006 records)
 | Layer | Lives in | Rule |
 |---|---|---|
@@ -80,14 +82,14 @@ All motion goes through the `A11y` gate (`client/src/Accessibility.cs`), so the 
 ### 3.1 Scale (design px at 800p × the text-size setting 100 / 115 / 130%, Q-117)
 | Token | px | % of height | Use |
 |---|---|---|---|
-| `type.min` | **22** | 2.75 | hints, sub-lines, chips, hint-bar labels |
-| `type.body` | 24 | 3.0 | body, summaries, modal text |
-| `type.label` | 26 | 3.25 | card names, menu rows, buttons |
-| `type.num` | 30 | 3.75 | numbers, prices, timers, headings (tabular numerals) |
-| `type.title` | 36 | 4.5 | screen titles |
+| `type.min` | **20** | 2.5 | hints, sub-lines, chips, hint-bar labels |
+| `type.body` | 22 | 2.75 | body, summaries, modal text |
+| `type.label` | 24 | 3.0 | card names, menu rows, buttons |
+| `type.num` | 28 | 3.5 | numbers, prices, timers, headings (tabular numerals) |
+| `type.title` | 34 | 4.25 | screen titles |
 | `type.display` | 48 | 6.0 | wave intro, results headline (assumption) |
 - **3–4P cap (Q-182, 2026-12-21):** with 3 or 4 players joined, the effective text scale is min(setting, 115%). 130% applies at 1–2P and on screens with no players joined (title, menu, Lab, Settings, Help from the menu). The setting itself is kept and returns when the count drops to 1–2 (`ui-ux.md` §20.7.4). The kit reads one effective scale; no screen checks the player count itself.
-- **The floor is 22 px at every text size and player count.** Today the build steps text down to 18 px (`Ui.MinPx`, the 2026-11-16 text-fit pass); the floor token replaces it. Reflow order when text doesn't fit: (1) wrap onto the lines the box has, (2) step down, but never below 22, (3) the short form (weapon `short` field, Issue 20, replacing `Ui.ShortName`), (4) move it to a modal or a new page. Never "…", and numbers, prices, button verbs and losses are never moved (§20.7.4).
+- **The floor is 20 px at every text size and player count.** Today the build steps text down to 18 px (`Ui.MinPx`, the 2026-11-16 text-fit pass); the floor token replaces it. Reflow order when text doesn't fit: (1) wrap onto the lines the box has, (2) step down, but never below 20, (3) the short form (weapon `short` field, Issue 20, replacing `Ui.ShortName`), (4) move it to a modal or a new page. Never "…", and numbers, prices, button verbs and losses are never moved (§20.7.4).
 - Line pitch 1.18 × px. Weights: Regular 400 and Bold 700 (SemiBold 600 if the chosen font has it).
 - **Numerals:** every number style turns on tabular figures (`tnum`) and, if the font has it, the slashed zero (`zero`) through `FontVariation` OpenType features. Columns of prices, HP and timers stop jittering. This is the "monospace numerals" of Q-167 without a second font.
 - **Crisp at every resolution:** text drawn under the canvas scale must stay sharp at 4K (×2.7). Use MSDF font rendering or oversampling set from `DesignScale` (assumption; tech-architect picks in ADR-0006, and the `ui-matrix` 4K shots check it).
@@ -100,7 +102,7 @@ Needs: SIL OFL 1.1; Latin; Regular + Bold; tabular figures; legible at 22 px on 
 | **IBM Plex Sans** (+ Plex Sans Condensed) | the strongest lab / instrument voice; tabular figures and slashed zero; clear Il1 and 0O | wider than Bahnschrift, so more step-downs and wraps at 4P |
 | **Atkinson Hyperlegible Next** | designed for low-vision legibility; tabular figures in the family | the least "lab"; Reserved Font Names, so it must ship unmodified |
 - Ruled out: monospace-only faces as the only font (JetBrains Mono, Space Mono, Share Tech Mono): too wide for 4P cards. Display "sci-fi" faces (Orbitron and similar): weak at 22 px.
-- Symbols that carry meaning (▲ ▼ ✔ ⚠ ◈ ★ 🔒, device buttons) are glyphs from the atlas (§6), never font characters, as `Ui.cs` already does, so the font choice can't drop them.
+- Symbols that carry meaning (▲ ▼ ✔ ⚠ ◈ ★ 🔒, device buttons) come from our own icons, never from the computer's fonts. In a sentence they are characters of `EvolveSymbols.ttf`, built from the same SVGs (`game/tools/symbol-font.py`; `rules.md` §3).
 - The gallery's type specimen sheet (§12) shows all three at every `type.*` size, at 800p and 1080p, so the user can choose from one screen.
 
 ## 4. The lab-terminal look (Q-167 (a))
@@ -115,6 +117,7 @@ On the current neutral dark base. Each item is a token or a component variant, s
 | Not used | scanlines, CRT curvature, flicker, a blinking caret, chamfered corners (aimed only) |
 
 ## 5. String keys (Q-167: English only, localization-ready)
+**Not built (2027-01-01).** Text lives in code and in content files; tests check its words and symbols there (`rules.md` §2–§3).
 - Every visible string comes from a key: `T("ui.break.ready")`, with named placeholders (`"Starting on {difficulty} in {n}"`). UI chrome text: `game/content/base/strings/en.json` (assumption: the path is tech-architect's call in ADR-0006).
 - Content text (names, descriptions) already lives in content files. Its key is derived from the ID (`weapon/security-smg.name`), and the English source stays in the content file, so no content file has to change (assumption; ADR-0006 confirms).
 - Lint: no string literal reaches `Ui.Text` (an analyzer or source test); every key resolves; unused keys warn.

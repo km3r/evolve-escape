@@ -42,7 +42,7 @@
         ]
       },
       "icon": "◎+",
-      "cardText": "More currency at wave end, for each player"
+      "cardText": "For each player, at wave end"
     },
     {
       "id": "branch-reward/extra-xp",
@@ -52,7 +52,7 @@
         "fractionOfLevel": 0.6
       },
       "icon": "⇧+",
-      "cardText": "More XP at wave end, for each player"
+      "cardText": "For each player, at wave end"
     },
     {
       "id": "branch-reward/bonus-item",
@@ -68,7 +68,7 @@
         "minRarityCard": 2
       },
       "icon": "▣",
-      "cardText": "Pick one of 3 items after this wave"
+      "cardText": "Pick one of 3, after this wave"
     },
     {
       "id": "branch-reward/special-shop",
@@ -78,7 +78,7 @@
         "rules": "specialShop"
       },
       "icon": "★◎",
-      "cardText": "After this wave: 5 offers, rarer stock, a recipe card, cheaper fusions, a team revive charge",
+      "cardText": "After this wave: more and rarer offers, cheaper fusions, a team revive",
       "sellsReviveCharge": true
     },
     {
@@ -92,7 +92,7 @@
         }
       ],
       "icon": "⇄",
-      "cardText": "After this wave: trade with each other (taxed)",
+      "cardText": "After this wave: trade with each other, for a tax",
       "keptOnFail": true
     }
   ]

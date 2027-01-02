@@ -14,7 +14,7 @@
       "id": "wave-type/purge",
       "display": "Purge",
       "objective": "objective/purge",
-      "icon": "✕",
+      "icon": "⫴",
       "hudGoal": "Kill the quota",
       "howTo": "Every kill counts toward the quota"
     },
@@ -22,7 +22,7 @@
       "id": "wave-type/hunt",
       "display": "Hunt",
       "objective": "objective/hunt",
-      "icon": "⊛",
+      "icon": "☠",
       "hudGoal": "Kill the marked targets",
       "howTo": "Follow the markers to the elites",
       "hudFailText": "TARGET ESCAPES IN",
@@ -59,7 +59,7 @@
       "id": "wave-type/ascend",
       "display": "Ascend",
       "objective": "objective/ascend",
-      "icon": "▲",
+      "icon": "⤒",
       "hudGoal": "Keep the engine running",
       "howTo": "If the engine stops, stand beside it",
       "hudFailText": "POWER FAILS IN"
@@ -68,7 +68,7 @@
       "id": "wave-type/boss",
       "display": "Mini-boss",
       "objective": "objective/boss",
-      "icon": "♜",
+      "icon": "♛",
       "hudGoal": "Destroy the mini-boss",
       "hudFailText": "WITHDRAWS IN",
       "cameraArenaFit": true
@@ -77,7 +77,7 @@
       "id": "wave-type/biome-boss",
       "display": "Biome boss",
       "objective": "objective/boss",
-      "icon": "♜",
+      "icon": "♛",
       "hudGoal": "Destroy the boss",
       "hudFailText": "WITHDRAWS IN",
       "cameraArenaFit": true
@@ -86,7 +86,7 @@
       "id": "wave-type/lockdown-ai",
       "display": "Biome boss",
       "objective": "objective/boss",
-      "icon": "♜",
+      "icon": "♛",
       "hudGoal": "Break lit terminals to open the core",
       "howTo": "Arm terminals in different sectors at the same time",
       "hudFailText": "WITHDRAWS IN",

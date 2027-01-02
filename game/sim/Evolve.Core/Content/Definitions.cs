@@ -448,6 +448,10 @@ public sealed record StatDef
 {
     public required string Id { get; init; }
     public required string Display { get; init; }
+    /// <summary>What it does, in one short sentence for the player. Display only.</summary>
+    public string Text { get; init; } = "";
+    /// <summary>Its pictogram on a stat pick (presentation/glyphs.json), or null. Display only.</summary>
+    public string? Glyph { get; init; }
     public StatFormat Format { get; init; } = StatFormat.Flat;
     public float Default { get; init; }
     public float Min { get; init; } = float.MinValue;
@@ -1582,7 +1586,7 @@ public sealed record WaveTypeDef
     public required string Display { get; init; }
     /// <summary>The objective plug-in ID, e.g. <c>objective/survive</c>.</summary>
     public required string Objective { get; init; }
-    /// <summary>HUD glyph (ui-ux §11.2), e.g. "⊛". Display only.</summary>
+    /// <summary>HUD glyph (ui-ux §11.2), one of glyphs.json's symbols, e.g. "☠". Display only.</summary>
     public string Icon { get; init; } = "•";
     /// <summary>One short goal line for the wave intro and vote cards ("Kill the marked targets").</summary>
     public string? HudGoal { get; init; }

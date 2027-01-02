@@ -4,6 +4,8 @@ Status: Approved · Owner: ui-ux-designer · Last updated: 2026-12-22
 
 **Approved by the user 2026-12-21 with one change: no 130% text at 3–4P (Q-182).** C1–C7 are decided as recommended (§12). **2026-12-22 (Q-184 (a)):** the user asked for one cutting pass before N2 builds this. **Approved by the user 2026-12-22**, with S-a to S-e as recommended (§S.6) and the Breakdown as a character sheet (§5.2). This set is the N2 build spec.
 
+**Changed since (2027-01-01, `docs/reviews/2027-01-01-ui-ux-review.md`):** the character sheet (§5.2) is now FULL BUILD, with your own character and weapon pictures; the vote cards, stat picks, results and the objective box were redrawn. `rules.md` has the names and symbols in force.
+
 Part 1 of Issue 22: what every gallery mock-up shows. A builder then composes each one from the Issue 21 kit as a gallery page and renders contact sheets. Rules come from `design-system.md` (Approved), `ui-ux.md` §1–§24, `pause-menu.md` and ADR-0006. The break keeps the icon language of build legibility round 3 (`docs/reviews/2026-12-13-build-legibility-ux-review.md`), but shows less of it at once.
 
 ## Simplify pass (2026-12-22)

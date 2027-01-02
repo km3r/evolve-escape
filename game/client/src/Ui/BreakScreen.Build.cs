@@ -114,13 +114,13 @@ public sealed partial class BreakScreen
             if (s.Section == TradeSection) x.Add(("X", "Cancel"));
             if (s.Section == ReadySection && w.VoteSlot >= 0 && w.VoteOf(p) >= 0) x.Add(("X", "Clear vote"));
         }
-        var help = new List<(string, string)> { ("A", "Do it"), ("B", "Back"), ("Y", "About this") };
+        var help = new List<(string, string)> { ("B", "Back"), ("Y", "Details") };
         help.AddRange(x.Distinct());
         help.Add(("LB", ""));
         help.Add(("RB", paged ? "Pages" : "Tabs"));
-        if (!w.IsPrepBreak) help.Add(("View", "My build"));
+        if (!w.IsPrepBreak) help.Add(("View", "Full build"));
         help.Add(("hold View", "Explain"));
-        return help;
+        return [.. Ui.InOrder(help)];
     }
 
     /// <summary>Which button pictures the players at the screen need: a pad's, the keyboard's, or both.</summary>
@@ -513,7 +513,7 @@ public sealed partial class BreakScreen
         return [.. now, .. later];
     }
 
-    /// <summary>A on a tile: feeding happens at once (free, as before); combining and fusing open the preview; nothing ready: about it.</summary>
+    /// <summary>A on a tile: feeding happens at once (free, as before); combining and fusing open the preview; nothing ready: its details.</summary>
     private void TileAct(World w, int p, Panel s, Item cur)
     {
         List<Deed> ready = [.. Deeds(w, p, cur.Index).Where(d => d.Ready)];
@@ -857,7 +857,7 @@ public sealed partial class BreakScreen
 
     // ================================================================== words
 
-    /// <summary>"About this" for an implant, serum or item you hold: what it does, its strain and sets, what it does for your weapons.</summary>
+    /// <summary>Details for an implant, serum or item you hold: what it does, its strain and sets, what it does for your weapons.</summary>
     private static ModalText OwnedContent(World w, int p, string id, bool item)
     {
         var lines = new List<Line>();

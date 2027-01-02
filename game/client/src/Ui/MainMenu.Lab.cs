@@ -384,7 +384,7 @@ public sealed partial class MainMenu
         if (OnChallenges) { if (ChallengeAt(_labCard) is ChallengeStatus cs) ChallengePane(c, pane, cs); }
         else if (FocusedEntry is LabEntry fe) LabPane(c, pane, fe, ro);
 
-        List<(string, string)> hints = [("↑↓◀▶", "Move"), ("LB", ""), ("RB", "Tab"), ("Y", "More"), ("B", "Back")]; // the unlock button says its own hold
+        List<(string, string)> hints = [("↑↓◀▶", "Move"), ("LB", ""), ("RB", "Tab"), ("Y", "Details"), ("B", "Back")]; // the unlock button says its own hold
         float chipsX = LabDeviceChips(c, Bottom - HintH);
         Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, chipsX - S4 - X0, HintH), hints, Kb);
         _hits.Add((new Rect2(X0, Bottom - HintH, 400, HintH), -2, 0));
@@ -595,7 +595,7 @@ public sealed partial class MainMenu
                 ChallengeStatus? cs = e.Challenge is string ch ? ChallengeRules.Status(content, profile, ch) : null;
                 Ui.Block what = Ui.Layout(cs?.Description ?? "", TBody, w, 3 * Line(TBody), null, 3);
                 float ph = cs != null ? ProgressH(cs) : 0, cy = Body(Line(TBody) * 2 + S1 + what.Height + S2 + ph);
-                Lead(cy, G.Flag, "Unlocked by a challenge:");
+                Lead(cy, G.Star, "Unlocked by a challenge:");
                 cy += Line(TBody);
                 Ui.Text(c, new Vector2(x, cy), cs?.Display ?? e.Challenge ?? "?", TBody, Ui.Txt, Ui.Bold, w);
                 cy += Line(TBody) + S1;

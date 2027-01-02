@@ -79,7 +79,13 @@ public static class Theme
 
     // ------------------------------------------------------------------ font
 
-    /// <summary>The system faces that fill in symbols the bundled font lacks (▲ ▼ ✓ → ★ …; Barlow has none of them).</summary>
+    /// <summary>
+    /// Our own symbols (◎ ✓ ★ → …) as a font, built from the glyph SVGs (tools/symbol-font.py): what Barlow lacks comes from
+    /// here, so a symbol in a line of text is the same picture as the icon beside it, on every computer.
+    /// </summary>
+    private static readonly FontFile? Symbols = LoadFile("symbols/EvolveSymbols.ttf");
+
+    /// <summary>The last resort: letters a player types that neither font has. Our own text never needs it (SymbolFontTests).</summary>
     private static readonly SystemFont Fallback = new() { FontNames = Data.Font.Fallback.Length > 0 ? Data.Font.Fallback : ["Segoe UI Symbol", "DejaVu Sans"] };
 
     public static readonly Font Regular = LoadFont(Data.Font.Regular, 400);
@@ -98,25 +104,28 @@ public static class Theme
     /// </summary>
     private static Font LoadFont(string file, int weight)
     {
-        string path = "res://assets/fonts/" + file;
-        FontFile? f = null;
-        if (file.Length > 0 && ResourceLoader.Exists(path)) f = GD.Load<FontFile>(path);
-        else if (file.Length > 0 && FileAccess.FileExists(path))
-        {
-            f = new FontFile();
-            if (f.LoadDynamicFont(path) != Error.Ok) f = null;
-        }
-        if (f == null)
+        FontFile? f = LoadFile(file);
+        if (f == null || Symbols == null)
         {
             FontsLoaded = false;
-            GD.PrintErr($"ui-theme.json font '{file}' not found under res://assets/fonts/; using system fonts");
+            GD.PrintErr($"ui-theme.json font '{(f == null ? file : "symbols/EvolveSymbols.ttf")}' not found under res://assets/fonts/; using system fonts");
             return new SystemFont { FontNames = Fallback.FontNames, FontWeight = weight };
         }
-        f.Fallbacks = [Fallback];
+        f.Fallbacks = [Symbols, Fallback];
         var v = new FontVariation { BaseFont = f };
         TextServer ts = TextServerManager.GetPrimaryInterface();
         v.OpentypeFeatures = new Godot.Collections.Dictionary { { ts.NameToTag("tnum"), 1 } };
         return v;
+    }
+
+    private static FontFile? LoadFile(string file)
+    {
+        string path = "res://assets/fonts/" + file;
+        if (file.Length == 0) return null;
+        FontFile? f = ResourceLoader.Exists(path) ? GD.Load<FontFile>(path) : new FontFile();
+        if (f is { Data.Length: 0 } && (!FileAccess.FileExists(path) || f.LoadDynamicFont(path) != Error.Ok)) return null;
+        if (f != null) f.ModulateColorGlyphs = true; // the gold in a price dims with a greyed-out button
+        return f;
     }
 }
 
@@ -129,12 +138,12 @@ public static class G
     public const string None = "", Circle = "circle", Triangle = "triangle", Square = "square", Diamond = "diamond",
         Auto = "auto", Aimed = "aimed", Hybrid = "hybrid", Item = "item", Stat = "stat", Serum = "serum", Implant = "implant",
         Cryo = "snowflake", Shock = "bolt", Thermal = "flame", Toxic = "bubbles",
-        Coin = "coin", Star = "star", Chain = "chain", Lock = "lock", Check = "check", Ban = "ban", Reroll = "reroll", Evolved = "evolved",
-        Unlock = "unlock", Flag = "flag", Chip = "chip", Link = "link";
+        Money = "money", Star = "star", Chain = "chain", Lock = "lock", Check = "check", Ban = "ban", Reroll = "reroll", Evolved = "evolved",
+        Unlock = "unlock", Revive = "revive", Up = "gain", Down = "loss", LevelUp = "level-up", Ring = "ring", Boss = "boss", Chip = "chip", Link = "link";
 
     /// <summary>Every name above (the self-test checks each is in glyphs.json).</summary>
     public static readonly string[] All = [Circle, Triangle, Square, Diamond, Auto, Aimed, Hybrid, Item, Stat, Serum, Implant, Cryo, Shock, Thermal, Toxic,
-        Coin, Star, Chain, Lock, Check, Ban, Reroll, Evolved, Unlock, Flag, Chip, Link];
+        Money, Star, Chain, Lock, Check, Ban, Reroll, Evolved, Unlock, Revive, Up, Down, LevelUp, Ring, Boss, Chip, Link];
 }
 
 /// <summary>

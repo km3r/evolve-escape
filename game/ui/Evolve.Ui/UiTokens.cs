@@ -53,6 +53,8 @@ public static class UiTokens
     public const string BarTrack = "bar.track";
     /// <summary>Crafts (combine, fuse, feed) in build screens (build legibility round 3).</summary>
     public const string Craft = "craft";
+    /// <summary>The gold shards you pick up: the money icon and the mark where a bonus ends.</summary>
+    public const string Money = "money";
     /// <summary>A preview's gain / loss, always with ▲ / ▼ or + / − (round 3).</summary>
     public const string DeltaGain = "delta.gain", DeltaLoss = "delta.loss";
     public const string Owner1 = "owner.1";

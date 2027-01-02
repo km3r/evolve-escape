@@ -19,7 +19,7 @@
     },
     {
       "id": "cue/jackpot",
-      "description": "A kill paid out extra currency (The Gambler's Jackpot Gland). Position: the enemy. Value: how much."
+      "description": "A kill paid out extra money (The Gambler's Jackpot Gland). Position: the enemy. Value: how much."
     },
     {
       "id": "cue/wave-roll",

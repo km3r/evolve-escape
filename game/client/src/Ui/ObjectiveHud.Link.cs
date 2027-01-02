@@ -45,7 +45,8 @@ public sealed partial class ObjectiveHud
         const float hpH = 14, railH = 10;
         bool window = link.WindowLeft >= 0;
         float h = S2 + (window ? railH + S2 : 0) + Line(TLabel) + S1 + hpH + S2 + ChipH + S2;
-        Ui.Box(c, new Rect2(x, top, bw, h), Ui.ScrimHud, null, 0, RSm);
+        Ui.Box(c, new Rect2(x, top, bw, h), Plate, null, 0, RSm);
+        _blockEnd = top + h;
         float y = top + S2;
         if (window)
         {
@@ -66,7 +67,7 @@ public sealed partial class ObjectiveHud
             string name = bar.Name.ToUpperInvariant();
             string state = bar.Breather ? "⛨ SHIELDED"
                 : window ? $"FINISH IT · {MathF.Ceiling(link.WindowLeft / (float)SimConstants.TickRate):0}"
-                : bar.Vulnerable ? $"▲ {w.Content.EnemyList[w.FindEnemy(bar.EnemyId)!.Value.Def].OpeningWord ?? "OPEN"}"
+                : bar.Vulnerable ? $"{w.Content.EnemyList[w.FindEnemy(bar.EnemyId)!.Value.Def].OpeningWord ?? "OPEN"}"
                 : link.Enraged ? "ENRAGED" : "";
             if (link.Enraged && state.Length > 0 && state != "ENRAGED") state = $"ENRAGED · {state}";
             if (BossHpPercent) state += $"{(state.Length > 0 ? " · " : "")}{MathF.Ceiling(share * 100f):0}%";
@@ -86,9 +87,10 @@ public sealed partial class ObjectiveHud
         float bw = MathF.Min(Ui.TextScale > 1.2f ? 576 : 590, c.DesignSize.X * 0.46f), x = (c.DesignSize.X - bw) / 2, ix = x + S4, iw = bw - 2 * S4;
         const float hpH = 14;
         float h = S2 + Line(TLabel) + S1 + hpH + S2 + ChipH + S2, y = top + S2, share = Math.Clamp(s.Hp / MathF.Max(1f, s.MaxHp), 0f, 1f);
-        Ui.Box(c, new Rect2(x, top, bw, h), Ui.ScrimHud, null, 0, RSm);
+        Ui.Box(c, new Rect2(x, top, bw, h), Plate, null, 0, RSm);
+        _blockEnd = top + h;
         string name = FightName(w).ToUpperInvariant(), phase = $"PHASE {s.Stage + 1} / {s.Count}";
-        string state = s.OpenPart >= 0 && w.FindEnemy(s.OpenPart) is EnemyState e && w.Content.EnemyList[e.Def] is var d ? $" · ▲ {d.Display.ToUpperInvariant()} {d.OpeningWord ?? "OPEN"}" : "";
+        string state = s.OpenPart >= 0 && w.FindEnemy(s.OpenPart) is EnemyState e && w.Content.EnemyList[e.Def] is var d ? $" · {d.Display.ToUpperInvariant()} {d.OpeningWord ?? "OPEN"}" : "";
         if (BossHpPercent) state += $" · {MathF.Ceiling(share * 100f):0}%";
         string head = Ui.First(iw, TLabel, Ui.Bold, $"{name} · {phase}{state}", $"{phase}{state}", $"{s.Stage + 1} / {s.Count}{state}", phase);
         Ui.TextMid(c, new Vector2(ix, y), Line(TLabel), head, TLabel, Ui.Txt, Ui.Bold, iw, HorizontalAlignment.Center);

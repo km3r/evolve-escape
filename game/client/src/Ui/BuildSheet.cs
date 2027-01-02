@@ -15,11 +15,11 @@ namespace Evolve.Client.Ui;
 public enum SheetSize { Wide, Half, Quad, Column }
 
 /// <summary>
-/// One player's Breakdown, live (mockups.md §5.2, approved 2026-12-22): a character sheet. Weapons, the figure with its
-/// implants, strains, stats, serums and items each have a place and a shape; one of them has the focus, whatever feeds it
-/// (or it feeds) lights up, and one panel puts it into words. The caller owns the frame, the rectangle and the hint bar:
-/// it calls <see cref="Update"/> with the player's buttons, <see cref="Draw"/> with a rectangle, and shows
-/// <see cref="Hints"/>. Read-only; one instance per player keeps that player's focus and page.
+/// FULL BUILD: one player's whole build on a page (mockups.md §5.2, redrawn 2027-01-01 from the UI/UX review's P4). Your own
+/// character wearing its implants, your weapons as pictures, every changed stat with what it comes from, serums and items.
+/// One thing has the focus; whatever feeds it (or it feeds) gets a white frame, and one panel puts it into words. The caller
+/// owns the frame, the rectangle and the hint bar: it calls <see cref="Update"/> with the player's buttons, <see cref="Draw"/>
+/// with a rectangle, and shows <see cref="Hints"/>. Read-only; one instance per player keeps that player's focus and page.
 /// </summary>
 public sealed class BuildSheet
 {
@@ -122,7 +122,7 @@ public sealed class BuildSheet
     public IEnumerable<(string Key, string Label)> Hints(string back = "Back")
     {
         yield return ("B", back);
-        if (_linePages > 1) yield return ("Y", "More");
+        if (_linePages > 1) yield return ("Y", "More text");
         if (_pages <= 1) yield break;
         yield return ("LB", "");
         yield return ("RB", "Page");
@@ -144,7 +144,7 @@ public sealed class BuildSheet
     private sealed record Stat_(string Key, string Name, string Value, List<Source> Sources);
     private sealed record Slot_(string Key, string Word, string Name, string Short, string Strain, string Does);
     private sealed record Strain_(string Key, string Name, string Glyph, int Count, int Of, bool On, List<string> Lines);
-    private sealed record Weapon_(string Key, string Name, string Short, CardKind Mode, int Tier, bool Evolved, string? Element, bool Filled, string Does, string From, string FilledBy, string[] Tags, string Stats);
+    private sealed record Weapon_(string Key, string Id, string Name, string Short, CardKind Mode, int Tier, bool Evolved, string? Element, bool Filled, string Does, string From, string FilledBy, string[] Tags, string Stats);
 
     private readonly record struct Words(string Name, string Title, string From, List<(string Text, bool Strong)> Lines);
 
@@ -188,7 +188,7 @@ public sealed class BuildSheet
                 string? by = w.FillSourceOf(p, ws.Weapon);
                 string from = el == null ? "" : by == null ? $"Its own {el.Display}" : $"{el.Display} from {(content.HasMutation(by) ? content.Mutation(by).Display : w.Character(p)?.Display ?? "your character")}";
                 CardKind mode = Ui.ModeIcon(tags) switch { G.Aimed => CardKind.Aimed, G.Hybrid => CardKind.Hybrid, _ => CardKind.Auto };
-                Weapons.Add(new($"weapon:{i}", d.Display, d.ShortDisplay, mode, ws.Tier, Ui.IsEvolved(d.Tags), el?.Tag, by != null, d.Description, from, by != null ? KeyOf(by) : "", tags, WeaponStats(w, p, i)));
+                Weapons.Add(new($"weapon:{i}", d.Id, d.Display, d.ShortDisplay, mode, ws.Tier, Ui.IsEvolved(d.Tags), el?.Tag, by != null, d.Description, from, by != null ? KeyOf(by) : "", tags, WeaponStats(w, p, i)));
             }
             foreach (IGrouping<string, string> g in mutations.Where(id => content.Mutation(id).Kind == MutationKind.Serum).GroupBy(x => x))
             {
@@ -265,7 +265,8 @@ public sealed class BuildSheet
             float other = bare.Value - StatEvaluator.Evaluate(st, plain, Array.Empty<string>()).Value;
             if (MathF.Abs(other) >= 0.0005f && !bare.WasSet)
                 list.Add(new(8, "", "Other", (other > 0 ? "+" : "−") + BreakSections.Format(st, MathF.Abs(other)), MathF.Abs(other), other < 0, "", SourceFill.Striped));
-            Stats.Add(new("stat:" + st.Id, st.Display, BreakSections.FormatBonus(st, bare.Value), [.. list.OrderBy(x => x.When.Length > 0).ThenBy(x => x.Order)]));
+            bool now = list.Any(x => x.When.Length == 0 && x.Name != "Base"); // else it only changes at times: "+0%" would say it doesn't
+            Stats.Add(new("stat:" + st.Id, st.Display, now ? BreakSections.FormatBonus(st, bare.Value) : "varies", [.. list.OrderBy(x => x.When.Length > 0).ThenBy(x => x.Order)]));
         }
 
         public bool Has(string key) => Weapons.Any(x => x.Key == key) || Slots.Any(x => x.Key == key) || Strains.Any(x => x.Key == key) || Chips.Any(x => x.Key == key) || Stats.Any(x => x.Key == key);
@@ -340,12 +341,6 @@ public sealed class BuildSheet
         /// <summary>Whether something linked is on <paramref name="page"/> (that page's dot gets a tick).</summary>
         public bool LinksTo(Part page) => _linked.Any(k => PartOf(k) == page);
 
-        public List<SourcePiece> Pieces(Stat_ s)
-        {
-            bool part = State(s.Key) == LinkState.Linked;
-            return [.. s.Sources.Select(x => new SourcePiece(x.Size, x.Fill, !part || x.Key == Focus))];
-        }
-
         public Words Say()
         {
             static List<(string, bool)> One(string a, string b = "") => [.. new[] { (a, true), (b, false) }.Where(l => l.Item1.Length > 0)];
@@ -359,7 +354,7 @@ public sealed class BuildSheet
             {
                 string some = string.Join(" · ", s.Sources.Where(x => x.When.Length > 0).Select(x => $"{x.Name} {x.Amount} {x.When}"));
                 return new($"{s.Name} {s.Value}", $"{s.Name} {s.Value}", "",
-                    One(string.Join(" · ", s.Sources.Where(x => x.When.Length == 0).Select(x => $"{x.Name} {(x.Lowers ? "▼ " : "")}{x.Amount}")), some.Length > 0 ? "Sometimes: " + some : ""));
+                    One(string.Join(" · ", s.Sources.Where(x => x.When.Length == 0).Select(x => $"{x.Name} {(x.Lowers ? "⬇ " : "")}{x.Amount}")), some.Length > 0 ? "Sometimes: " + some : ""));
             }
             if (Slots.FirstOrDefault(x => x.Key == Focus) is { } slot)
                 return slot.Name.Length == 0 ? new($"{slot.Word} · empty", $"{slot.Word} empty", "", One($"The next {slot.Word.ToLowerInvariant()} implant goes here without replacing one."))
@@ -444,9 +439,9 @@ public sealed class BuildSheet
 
     /// <summary>
     /// Draw player <paramref name="p"/>'s sheet as a modal in <paramref name="r"/>. <paramref name="title"/>: what the 1P and 2P
-    /// title starts with ("MY BUILD", "BUILD"); a quadrant names its page and the focused thing instead.
+    /// title starts with ("FULL BUILD"); a quadrant names its page and the focused thing instead.
     /// </summary>
-    public void Draw(CanvasItem c, Rect2 r, World w, int p, SheetSize size, string title = "MY BUILD")
+    public void Draw(CanvasItem c, Rect2 r, World w, int p, SheetSize size, string title = "FULL BUILD")
     {
         if (size != _size || Ui.TextScale != _scale) { _size = size; _scale = Ui.TextScale; _page = 0; }
         int own = size is SheetSize.Quad or SheetSize.Column ? 3 : size == SheetSize.Half && Big ? 2 : 1;
@@ -473,7 +468,7 @@ public sealed class BuildSheet
         {
             case SheetSize.Wide: DrawWide(c, r, w, p, b, title); break;
             case SheetSize.Half: DrawHalf(c, r, w, p, b, title, on == Part.Stats); break;
-            default: DrawQuad(c, r, b, (Part)_page, size == SheetSize.Column); break;
+            default: DrawQuad(c, r, w, p, b, (Part)_page, size == SheetSize.Column); break;
         }
     }
 
@@ -516,66 +511,80 @@ public sealed class BuildSheet
 
     private void Spot(string key, Rect2 r) => _spots[key] = r;
 
+    private const float SlotCardW = 212;
+
+    /// <summary>1P: the body and your implants and strains on the left, then weapons, changed stats, serums and items; one box explains the focused thing.</summary>
     private void DrawWide(CanvasItem c, Rect2 r, World w, int p, Build b, string title)
     {
         Rect2 a = Modal(c, r, Heading(r.Size.X - 2 * S4 - 60, title, w, p), _page, _pages, false);
-        float x = a.Position.X, wid = a.Size.X, y = a.Position.Y + S1, gap = 10;
-        var detail = new Rect2(x, a.End.Y - DetailPanelH, wid, DetailPanelH);
-        Detail(c, detail, b);
-        var chips = new Rect2(x, detail.Position.Y - gap - ChipRowH, wid, ChipRowH);
-        Chips(c, chips, b);
-        const float weaponsW = 216, statsW = 364;
-        float medal = Big ? 64 : 72;
-        float strainsY = chips.Position.Y - gap - S1 - medal, h = strainsY - S2 - S1 - y;
-        int cells = Math.Max(4, b.WeaponSlots);
-        Weapons(c, [.. Enumerable.Range(0, cells).Select(i => new Rect2(x, y + i * (h + S2) / cells, weaponsW, (h + S2) / cells - S2))], b, false);
-        var stats = new Rect2(a.End.X - statsW, y, statsW, strainsY + medal - y);
-        if (b.Stats.Count > 0) Stats(c, stats, b, 2, S2, false);
-        else Nothing(c, new Rect2(stats.Position, new Vector2(stats.Size.X, 64)));
-        // The middle: the figure on its scan stand, a card on each side at the height of its body part.
-        var mid = new Rect2(x + weaponsW + S4, y, stats.Position.X - S4 - x - weaponsW - S4, h);
-        Stand(c, mid);
-        float fh = h - S3 * 2, fw = fh * 0.55f, cw = 164, ch = MathF.Max(68, IconCard + Line(TMin) + S3);
-        bool beside = Big || (TorsoAt.Y - HeadAt.Y) * fh < ch + S2; // larger text: the ring goes beside the name, or HEAD and TORSO run into each other
-        if (beside) ch = Line(TMin) + S2;
-        var fig = new Rect2(mid.Position.X + (mid.Size.X - fw) / 2, mid.Position.Y + S3, fw, fh);
-        Body(c, fig, i =>
+        float x = a.Position.X, y = a.Position.Y + S1, end = a.End.Y - DetailPanelH - S3, h = end - y;
+        Detail(c, new Rect2(x, a.End.Y - DetailPanelH, a.Size.X, DetailPanelH), b);
+        float bh = MathF.Min(h, 300 / BuildModels.BodyAspect), bw = bh * BuildModels.BodyAspect;
+        BodyPicture(c, new Rect2(x, y + (h - bh) / 2, bw, bh), w, p, b);
+        x += bw + S5;
+        if (b.Slots.Count + b.Strains.Count > 0)
         {
-            float cy = Math.Clamp(fig.Position.Y + At(i).Y * fh, mid.Position.Y + S2 + ch / 2, mid.End.Y - S2 - ch / 2);
-            return new Rect2(OnRight(i) ? mid.End.X - S2 - cw : mid.Position.X + S2, cy - ch / 2, cw, ch);
-        }, b, beside);
-        Strains(c, new Rect2(x, strainsY, stats.Position.X - S4 - x, medal), b, medal, Math.Clamp(b.Strains.Count, 4, 8), 1);
+            float cy = y, ch = SlotCardH;
+            if (b.Slots.Count > 0) cy += Caps(c, new Vector2(x, cy), "Implants", SlotCardW) + S1;
+            for (int i = 0; i < b.Slots.Count; i++, cy += ch + S1) SlotCardAt(c, new Rect2(x, cy, SlotCardW, ch), b, i);
+            if (b.Strains.Count > 0)
+            {
+                if (b.Slots.Count > 0) cy += S2;
+                cy += Caps(c, new Vector2(x, cy), "Strains", SlotCardW) + S1;
+                StrainRowsAt(c, new Rect2(x, cy, SlotCardW, end - cy), b, 1);
+            }
+            x += SlotCardW + S5;
+        }
+        float right = a.End.X - x;
+        y += Caps(c, new Vector2(x, y), "Weapons", right) + S1;
+        float wh = Big ? 128 : 136;
+        WeaponTiles(c, new Rect2(x, y, right, wh), b, 1);
+        y += wh + S3;
+        // Serums and items at the bottom, the stats take what's left.
+        float chipsY = end - ChipRowH;
+        if (b.Chips.Count > 0)
+        {
+            Chips(c, new Rect2(x, chipsY, right, ChipRowH), b);
+            chipsY -= Line(TMin) + S1;
+            Caps(c, new Vector2(x, chipsY), b.Chips.All(k => k.Serum) ? "Serums" : b.Chips.Any(k => k.Serum) ? "Serums and items" : "Items", right);
+            chipsY -= S2;
+        }
+        else chipsY = end;
+        y += Caps(c, new Vector2(x, y), "Changed stats", right) + S1;
+        StatRows(c, new Rect2(x, y, right, chipsY - y), b);
     }
 
     private static string Heading(float room, string title, World w, int p)
     {
-        string full = w.Character(p)?.Display ?? $"P{p + 1}", tail = $" · Lv {w.Level(p)}";
+        string full = w.Character(p)?.Display ?? $"P{p + 1}", tail = $" · level {w.Level(p)}";
         return Ui.First(room, TLabel, Ui.Bold, $"{title} · {full}{tail}", $"{title} · {CharacterName(full)}{tail}", title + tail);
     }
 
     /// <summary>2P: the three pages stacked over one detail. At 130% the stats get their own page.</summary>
     private void DrawHalf(CanvasItem c, Rect2 r, World w, int p, Build b, string title, bool stats)
     {
-        Rect2 a = Modal(c, r, $"{title} · Lv {w.Level(p)}", _page, _pages, false);
+        Rect2 a = Modal(c, r, Heading(r.Size.X - 2 * S4 - 60, title, w, p), _page, _pages, false);
         if (Big && (stats ? b.LinksTo(Part.Body) || b.LinksTo(Part.Weapons) : b.LinksTo(Part.Stats))) PageTick(c, r, stats ? 0 : 1);
-        float head = Line(TLabel), dy = a.End.Y - 2 * Line(TMin) - head, y = a.Position.Y + S1, end = dy - S2 - S3;
+        float head = Line(TLabel), dy = a.End.Y - 3 * Line(TMin) - head, y = a.Position.Y + S1, end = dy - S2 - S3;
         c.DrawLine(new Vector2(a.Position.X, dy - S2), new Vector2(a.End.X, dy - S2), Ui.Rule, 1);
         Words d = b.Say();
         Ui.Text(c, new Vector2(a.Position.X, dy), Ui.First(a.Size.X, TLabel, Ui.Bold, d.Name, d.Title), TLabel, Ui.Txt, Ui.Bold, a.Size.X);
-        DetailLines(c, new Rect2(a.Position.X, dy + head, a.Size.X, 2 * Line(TMin)), QuadLines(b, d), TMin, 2);
-        if (Big && stats) { PartDraw(c, new Rect2(a.Position.X, y, a.Size.X, end - y), b, Part.Stats); return; }
-        float statsH = Big ? -S4 : b.Stats.Count > 3 ? 2 * StatTileMin(true) + S2 : StatTileMin(false) + S2;
-        float weapons = 2 * 50 + S2 + (b.Chips.Count > 0 ? ChipRowH + S2 : 0), body = end - y - 2 * S4 - statsH - weapons;
-        PartDraw(c, new Rect2(a.Position.X, y, a.Size.X, body), b, Part.Body);
-        PartDraw(c, new Rect2(a.Position.X, y + body + S4, a.Size.X, weapons), b, Part.Weapons);
-        if (!Big) PartDraw(c, new Rect2(a.Position.X, end - statsH, a.Size.X, statsH), b, Part.Stats);
+        DetailLines(c, new Rect2(a.Position.X, dy + head, a.Size.X, 3 * Line(TMin)), QuadLines(b, d), TMin, 3);
+        if (Big && stats) { PartDraw(c, new Rect2(a.Position.X, y, a.Size.X, end - y), w, p, b, Part.Stats); return; }
+        float weapons = 104 + (b.Chips.Count > 0 ? ChipRowH + S2 : 0), rest = end - y - weapons - 2 * S4;
+        float statsH = Big ? 0 : MathF.Min(rest * 0.45f, Math.Max(2, (b.Stats.Count + 1) / 2) * StatRowH), body = MathF.Min(rest - statsH, 300);
+        PartDraw(c, new Rect2(a.Position.X, y, a.Size.X, body), w, p, b, Part.Body);
+        y += body + S4;
+        PartDraw(c, new Rect2(a.Position.X, y, a.Size.X, weapons), w, p, b, Part.Weapons);
+        y += weapons + S4;
+        if (!Big) PartDraw(c, new Rect2(a.Position.X, y, a.Size.X, end - y), w, p, b, Part.Stats);
     }
 
     /// <summary>
     /// 3–4P: one page of three. The title names the page and the focused thing, so the detail starts with what it does. In a
     /// <paramref name="column"/> the title has room for the page only, and the detail gets the name and more lines.
     /// </summary>
-    private void DrawQuad(CanvasItem c, Rect2 r, Build b, Part page, bool column)
+    private void DrawQuad(CanvasItem c, Rect2 r, World w, int p, Build b, Part page, bool column)
     {
         Words d = b.Say();
         string name = page.ToString().ToUpperInvariant();
@@ -590,7 +599,7 @@ public sealed class BuildSheet
         if (column && d.Title.Length > 0) lines = [(d.Title, true), .. lines];
         c.DrawLine(new Vector2(a.Position.X, dy - S1), new Vector2(a.End.X, dy - S1), Ui.Rule, 1);
         DetailLines(c, new Rect2(a.Position.X, dy, a.Size.X, fit * Line(TMin)), lines, TMin, fit);
-        PartDraw(c, new Rect2(a.Position, new Vector2(a.Size.X, dy - S1 - S1 - a.Position.Y)), b, page);
+        PartDraw(c, new Rect2(a.Position, new Vector2(a.Size.X, dy - S1 - S1 - a.Position.Y)), w, p, b, page);
     }
 
     /// <summary>The detail without a "From" column: a weapon's element gets its own line.</summary>
@@ -660,75 +669,147 @@ public sealed class BuildSheet
         foreach ((Vector2 from, Vector2 to) in new[] { (a, b), (b, e), (e, d), (d, a) }) c.DrawDashedLine(from, to, col, 1.5f, 6f);
     }
 
-    private void Weapons(CanvasItem c, Rect2[] cells, Build b, bool oneRow)
+    /// <summary>
+    /// Your character wearing their implants, with a frame on each body slot: white where the focused thing is or comes from,
+    /// dashed where nothing is worn. It turns round for a piece on the back. No model: the flat body.
+    /// </summary>
+    private static void BodyPicture(CanvasItem c, Rect2 r, World w, int p, Build b)
     {
-        for (int i = 0; i < cells.Length; i++)
+        bool behind = b.Slots.Any(s => s.Key == b.Focus && BuildModels.OnTheBack(s.Key["slot:".Length..]));
+        if (BuildModels.BodyOf(w, p, behind) is not BuildModels.Body body)
         {
-            if (i >= b.Weapons.Count) { DashedFrame(c, cells[i], Ui.LineIdle); continue; }
-            Weapon_ w = b.Weapons[i];
-            Tile(c, cells[i], b.State(w.Key), w.Short, w.Mode, w.Tier, w.Evolved, w.Element, w.Filled, oneRow);
-            Spot(w.Key, cells[i]);
+            var on = new HashSet<string>(b.Slots.Where(s => s.Name.Length > 0).Select(s => s.Key["slot:".Length..]));
+            Ui.BodySlot(c, r.Position + new Vector2((r.Size.X - Ui.BodySlotWidth(r.Size.Y)) / 2, 0), r.Size.Y, null, on);
+            return;
+        }
+        c.DrawTextureRect(body.Picture(c, r.Size), r, false);
+        foreach (Slot_ s in b.Slots)
+        {
+            string slot = s.Key["slot:".Length..];
+            if (!behind && BuildModels.OnTheBack(slot) && !b.Lit(s.Key) || !body.Slots.TryGetValue(slot, out Rect2[]? at)) continue; // behind the shoulder: its card says it
+            foreach (Rect2 box in at)
+            {
+                var q = new Rect2(r.Position + box.Position * r.Size, box.Size * r.Size);
+                if (b.Lit(s.Key)) { Ui.Frame(c, q.Grow(4), Ui.Surface0 with { A = 0.7f }, FocusW + 2, RSm); Ui.Frame(c, q.Grow(3), Ui.Focus, b.Focus == s.Key ? FocusW : FrameW, RSm); }
+                else if (s.Name.Length == 0) DashedFrame(c, q.Grow(2), Ui.Txt with { A = 0.4f });
+            }
         }
     }
 
-    // Body slots in registry order: head, arms, torso, legs. Head and torso have their cards on the right.
-    private static bool OnRight(int slot) => slot % 2 == 0;
-    private static Vector2 At(int slot) => slot switch { 0 => HeadAt, 1 => ArmAt, 2 => TorsoAt, _ => LegAt };
+    private static float SlotCardH => 2 * Line(TMin) + S1;
 
-    private void Body(CanvasItem c, Rect2 fig, Func<int, Rect2> card, Build b, bool beside, bool lines = true)
+    /// <summary>"Hydra Gland" over "Arms · Neural"; an empty slot is a dashed card with the slot's name.</summary>
+    private void SlotCardAt(CanvasItem c, Rect2 r, Build b, int i)
     {
-        BodyPart Of(int i) => i < b.Slots.Count ? new(b.Slots[i].Name.Length > 0, b.State(b.Slots[i].Key)) : default;
-        BodyFigure(c, fig, Of(0), Of(1), Of(2), Of(3));
-        int n = Math.Min(4, b.Slots.Count);
-        if (lines) foreach (int i in Enumerable.Range(0, n).OrderBy(i => b.Lit(b.Slots[i].Key) ? 1 : 0)) // lit lines last, so a dim one never crosses them
+        Slot_ s = b.Slots[i];
+        LinkState l = b.State(s.Key);
+        bool empty = s.Name.Length == 0;
+        if (empty && l != LinkState.Focus) DashedFrame(c, r, l == LinkState.Dim ? Ui.LineIdle : Ui.Off);
+        else LinkPlate(c, r, l, RSm);
+        string word = Cap(s.Word.ToLowerInvariant()), strain = Ui.Content?.StrainForTag(s.Strain)?.Display ?? "";
+        float w = r.Size.X - 2 * S2, x = r.Position.X + S2;
+        if (empty) Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, Ui.First(w, TMin, null, $"{word} · empty", word), TMin, Ui.Txt2, null, w);
+        else if (r.Size.Y >= 2 * Line(TMin) - 2)
         {
-            Rect2 r = card(i);
-            SlotLine(c, new Vector2(OnRight(i) ? r.Position.X : r.End.X, r.Position.Y + r.Size.Y / 2), fig.Position + fig.Size * At(i), b.State(b.Slots[i].Key));
+            float y = r.Position.Y + (r.Size.Y - 2 * Line(TMin)) / 2;
+            Ui.Text(c, new Vector2(x, y), Ui.First(w, TMin, Ui.Bold, s.Name, s.Short), TMin, LinkText(l), Ui.Bold, w);
+            Ui.Text(c, new Vector2(x, y + Line(TMin)), Ui.First(w, TMin, null, $"{word} · {strain}", word), TMin, Ui.Txt2, null, w);
         }
-        for (int i = 0; i < n; i++)
-        {
-            Slot_ s = b.Slots[i];
-            Rect2 r = card(i);
-            string name = s.Name.Length == 0 ? "" : !beside && Ui.FitsAt(s.Name, TMin, r.Size.X - 2 * S1, Ui.Bold) ? s.Name : s.Short;
-            SlotCard(c, r, name, StrainGlyph(s.Strain), b.State(s.Key), beside);
-            Spot(s.Key, r);
-        }
+        else Ui.TextMid(c, new Vector2(x, r.Position.Y), r.Size.Y, Ui.First(w, TMin, Ui.Bold, s.Name, s.Short), TMin, LinkText(l), Ui.Bold, w);
+        Spot(s.Key, r);
     }
 
-    private void Strains(CanvasItem c, Rect2 area, Build b, float d, int cols, int rows)
+    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    /// <summary>"◇ Cryo 2/3 ★" per strain, <paramref name="cols"/> across; the star says a set bonus is on.</summary>
+    private void StrainRowsAt(CanvasItem c, Rect2 area, Build b, int cols)
     {
-        (int from, int show, bool more) = Window("+strain", b.Strains.Count, cols * rows);
-        float cw = area.Size.X / cols, ch = area.Size.Y / rows;
-        Rect2 Cell(int i) => new(area.Position + new Vector2(i % cols * cw, i / cols * ch), new Vector2(cw, ch));
+        float rh = Line(TMin) + S1, cw = (area.Size.X - S1 * (cols - 1)) / cols;
+        int rows = Math.Max(1, (int)((area.Size.Y + S1) / (rh + S1)));
+        (int from, int show, bool more) = Window("+strain", b.Strains.Count, rows * cols);
+        Rect2 Cell(int i) => new(area.Position + new Vector2(i % cols * (cw + S1), i / cols * (rh + S1)), new Vector2(cw, rh));
         for (int i = 0; i < show; i++)
         {
             Strain_ s = b.Strains[from + i];
-            Vector2 m = Cell(i).GetCenter();
-            Medallion(c, m, d, s.Glyph, s.Count, s.Of, s.On, b.State(s.Key));
-            Spot(s.Key, new Rect2(m - new Vector2(d, d) / 2, new Vector2(d, d)));
+            Rect2 r = Cell(i);
+            LinkState l = b.State(s.Key);
+            LinkPlate(c, r, l, RSm);
+            float iy = r.Position.Y + (rh - IconMin) / 2, x = r.Position.X + S2, star = s.On ? IconMin + S1 : 0, w = r.End.X - S2 - star - x - IconMin - S1;
+            StrainRing(c, new Vector2(x, iy), IconMin, s.Glyph, LinkIcon(l));
+            Ui.TextMid(c, new Vector2(x + IconMin + S1, r.Position.Y), rh, Ui.First(w, TMin, Ui.Bold, $"{s.Name} {s.Count}/{s.Of}", $"{s.Count}/{s.Of}"), TMin, LinkText(l), Ui.Bold, w);
+            if (s.On) Ui.Draw(c, G.Star, new Vector2(r.End.X - S2 - IconMin, iy), IconMin, LinkIcon(l));
+            Spot(s.Key, r);
         }
-        if (more) MoreCell(c, Cell(show), "+strain", b.Strains.Count - show, b.Strains.Where((_, i) => i < from || i >= from + show).Any(s => b.Lit(s.Key)));
+        if (more) MoreCell(c, Cell(show), "+strain", b.Strains.Count - show, b.Strains.Where((_, i) => i < from || i >= from + show).Any(s => b.Lit(s.Key)), TMin);
     }
 
-    private void Stats(CanvasItem c, Rect2 area, Build b, int cols, float gap, bool wide)
+    /// <summary>Your weapons as BUILD shows them: picture, name and tier, element. Empty slots stay as dashed places.</summary>
+    private void WeaponTiles(CanvasItem c, Rect2 area, Build b, int rows)
     {
-        int fit = Math.Max(1, (int)((area.Size.Y + gap + 0.5f) / (StatTileMin(wide) + gap))), need = (b.Stats.Count + cols - 1) / cols;
-        // A short list keeps the full grid's tile size.
-        int rows = Math.Min(fit, Math.Max(need, cols == 2 ? 4 : wide ? 2 : 1));
+        int cells = Math.Max(4, b.WeaponSlots), cols = (cells + rows - 1) / rows;
+        float tw = (area.Size.X - S2 * (cols - 1)) / cols, th = (area.Size.Y - S2 * (rows - 1)) / rows, line = Line(TMin);
+        for (int i = 0; i < cells; i++)
+        {
+            var r = new Rect2(area.Position + new Vector2(i % cols * (tw + S2), i / cols * (th + S2)), new Vector2(tw, th));
+            if (i >= b.Weapons.Count) { DashedFrame(c, r, Ui.LineIdle); continue; }
+            Weapon_ w = b.Weapons[i];
+            LinkState l = b.State(w.Key);
+            LinkPlate(c, r, l, RSm);
+            string tier = $"{(w.Evolved ? "E" : "T")}{w.Tier}", word = w.Short.Split(' ')[0];
+            float pad = S2, room = tw - 2 * pad, ph = MathF.Min(th - line - S1 - 4, room / BuildModels.WeaponAspect);
+            bool pictured = ph >= 24 && BuildModels.HasWeapon(w.Id);
+            if (pictured && BuildModels.Weapon(w.Id, c, ph) is Texture2D pic)
+            {
+                var size = new Vector2(ph * BuildModels.WeaponAspect, ph);
+                c.DrawTextureRect(pic, new Rect2(r.Position + new Vector2((tw - size.X) / 2, 4 + (th - line - S1 - 4 - ph) / 2), size), false, l == LinkState.Dim ? Ui.White with { A = 0.45f } : Ui.White);
+            }
+            float ty = pictured ? r.End.Y - line - 2 : r.Position.Y + (th - line) / 2;
+            Ui.Text(c, new Vector2(r.Position.X + pad, ty), Ui.First(room, TMin, Ui.Bold, $"{w.Name} {tier}", $"{w.Short} {tier}", $"{word} {tier}", tier), TMin, LinkText(l), Ui.Bold, room, HorizontalAlignment.Center);
+            if (w.Element != null) Ui.Element(c, w.Element, new Vector2(r.End.X - S1 - IconMin, r.Position.Y + S1), IconMin, w.Filled);
+            Spot(w.Key, r);
+        }
+    }
+
+    private static float StatRowH => Line(TMin) + S1;
+
+    /// <summary>
+    /// A changed stat a line: its name, its value, and what it comes from. More stats than lines: two columns without the
+    /// last part (the focused one's sources are in the detail), then "+n".
+    /// </summary>
+    private void StatRows(CanvasItem c, Rect2 area, Build b)
+    {
+        if (b.Stats.Count == 0) { Nothing(c, new Rect2(area.Position, new Vector2(area.Size.X, MathF.Min(area.Size.Y, 64)))); return; }
+        int rows = Math.Max(1, (int)((area.Size.Y + 0.5f) / StatRowH)), cols = area.Size.X < 400 || area.Size.X >= 560 && b.Stats.Count <= rows ? 1 : 2;
         (int from, int show, bool more) = Window("+stat", b.Stats.Count, rows * cols);
-        float h = (area.Size.Y - gap * (rows - 1)) / rows, w = (area.Size.X - gap * (cols - 1)) / cols;
-        if (cols > 2) h = MathF.Min(h, StatTileMin(wide) + 22);
-        Rect2 Cell(int i) => new(area.Position + new Vector2(i % cols * (w + gap), i / cols * (h + gap)), new Vector2(w, h));
+        float cw = (area.Size.X - S4 * (cols - 1)) / cols;
+        Rect2 Cell(int i) => new(area.Position + new Vector2(i / rows * (cw + S4), i % rows * StatRowH), new Vector2(cw, StatRowH));
+        bool sources = cols == 1 && cw >= 560;
+        float name = sources ? cw * 0.38f : cw - 84, value = 84;
         for (int i = 0; i < show; i++)
         {
             Stat_ s = b.Stats[from + i];
-            // The whole name, else its first words ("Dash cooldown reduction" → "Dash cooldown").
+            Rect2 r = Cell(i);
+            LinkState l = b.State(s.Key);
+            if (l is LinkState.Focus or LinkState.Linked) LinkPlate(c, r.Grow(-1), l, RSm);
+            else c.DrawLine(new Vector2(r.Position.X, r.End.Y), r.End, Ui.LineSep, 1);
             string[] words = s.Name.Split(' ');
-            string name = Ui.First(w - 2 * S2, TMin, null, [.. Enumerable.Range(0, words.Length).Select(k => string.Join(" ", words.Take(words.Length - k)))]);
-            StatTile(c, Cell(i), name, s.Value, s.Sources.Any(x => x.Lowers), b.Pieces(s), b.State(s.Key), wide);
-            Spot(s.Key, Cell(i));
+            string shown = Ui.First(name - S2, TMin, null, [.. Enumerable.Range(0, words.Length).Select(k => string.Join(" ", words.Take(words.Length - k)))]);
+            Ui.TextMid(c, r.Position + new Vector2(S2, 0), r.Size.Y, shown, TMin, LinkText(l), null, name - S2);
+            Ui.TextMid(c, r.Position + new Vector2(name, 0), r.Size.Y, s.Value, TMin, LinkText(l), Ui.Bold, value - S2, HorizontalAlignment.Right);
+            Spot(s.Key, r);
+            if (!sources) continue;
+            // What feeds it, as many as fit, then "+n".
+            string[] of = [.. s.Sources.Select(x => x.Name).Where(x => x != "Base").Distinct()];
+            float room = cw - name - value - S4;
+            for (int keep = of.Length; keep > 0; keep--)
+            {
+                string say = string.Join(" · ", of.Take(keep)) + (keep < of.Length ? $" +{of.Length - keep}" : "");
+                if (!Ui.FitsAt(say, TMin, room) && keep > 1) continue;
+                Ui.TextMid(c, r.Position + new Vector2(name + value + S4 - S2, 0), r.Size.Y, say, TMin, Ui.Txt2, null, room, HorizontalAlignment.Right);
+                break;
+            }
         }
-        if (more) MoreCell(c, Cell(show), "+stat", b.Stats.Count - show, b.Stats.Where((_, i) => i < from || i >= from + show).Any(s => b.Lit(s.Key)));
+        if (more) MoreCell(c, Cell(show), "+stat", b.Stats.Count - show, b.Stats.Where((_, i) => i < from || i >= from + show).Any(s => b.Lit(s.Key)), TMin);
     }
 
     /// <summary>"+n": what a window leaves out. It lights up when one of those is linked, so no link goes missing.</summary>
@@ -777,63 +858,36 @@ public sealed class BuildSheet
         if (_chipStarts.Count > 1) MoreCell(c, new Rect2(x + S2, row.Position.Y, more, row.Size.Y), "+chip", b.Chips.Count - (to - from), b.Chips.Where((_, i) => i < from || i >= to).Any(k => b.Lit(k.Key)), TMin);
     }
 
-    /// <summary>The scan stand behind the figure: a dark bay with corner marks and rings on its floor.</summary>
-    private static void Stand(CanvasItem c, Rect2 r)
-    {
-        Ui.Box(c, r, Ui.Surface0, null, 0, RMd);
-        Ticks(c, r.Grow(-6), Ui.LineOff);
-        var m = new Vector2(r.Position.X + r.Size.X / 2, r.End.Y - 20);
-        foreach (float rx in new[] { 0.16f, 0.26f, 0.36f })
-        {
-            var pts = new Vector2[49];
-            for (int i = 0; i < 49; i++) pts[i] = m + new Vector2(MathF.Cos(i * Mathf.Tau / 48) * rx * r.Size.X, MathF.Sin(i * Mathf.Tau / 48) * rx * r.Size.X * 0.12f);
-            c.DrawPolyline(pts, Ui.LineIdle, 1.5f, true);
-        }
-    }
-
     /// <summary>One page's parts (also the stacked thirds of the 2P sheet).</summary>
-    private void PartDraw(CanvasItem c, Rect2 a, Build b, Part page)
+    private void PartDraw(CanvasItem c, Rect2 a, World w, int p, Build b, Part page)
     {
-        float x = a.Position.X, y = a.Position.Y, w = a.Size.X, h = a.Size.Y;
-        bool column = w < 400;
+        float x = a.Position.X, y = a.Position.Y, wid = a.Size.X, h = a.Size.Y;
+        bool column = wid < 400;
         switch (page)
         {
-            case Part.Body when column: // no room beside the figure: its cards go under it (left and right as they'd be)
-            {
-                float medal = b.Strains.Count > 0 ? 48 : 0, ch = Line(TMin) + S2, cw = (w - S2) / 2;
-                float fh = h - 2 * (ch + S2) - (medal > 0 ? medal + S3 : 0) - 2, fw = fh * 0.55f, cy = y + fh + S2;
-                Ui.Box(c, new Rect2(x, y, w, fh + 2), Ui.Surface0, null, 0, RMd);
-                Body(c, new Rect2(x + (w - fw) / 2, y + 1, fw, fh), i => new Rect2(OnRight(i) ? x + cw + S2 : x, cy + (i >= 2 ? ch + S2 : 0), cw, ch), b, true, lines: false);
-                if (medal > 0) Strains(c, new Rect2(x, a.End.Y - medal, w, medal), b, medal, Math.Clamp(b.Strains.Count, 3, 4), 1);
-                break;
-            }
             case Part.Body:
             {
-                bool under = h >= 190 && b.Strains.Count > 0; // tall enough: the strains go under the figure
-                float mw = b.Strains.Count > 0 && !under ? 164 : -S3, full = h;
-                if (under) h -= 56 + S3;
-                float fh = h - 2, fw = fh * 0.55f, cw = 140, ch = MathF.Min(58, (h - S2) / 2);
-                var bay = new Rect2(x, y, w - mw - S3, h);
-                Ui.Box(c, bay, Ui.Surface0, null, 0, RMd);
-                var fig = new Rect2(bay.Position.X + (bay.Size.X - fw) / 2, y + 1, fw, fh);
-                Body(c, fig, i => new Rect2(OnRight(i) ? bay.End.X - S1 - cw : bay.Position.X + S1, y + (h - 2 * ch - S2) / 2 + (i >= 2 ? ch + S2 : 0), cw, ch), b, true);
-                if (under) Strains(c, new Rect2(x, y + full - 56, w, 56), b, 56, Math.Clamp(b.Strains.Count, 4, 8), 1);
-                else if (mw > 0) Strains(c, new Rect2(a.End.X - mw, y, mw, h), b, b.Strains.Count > 4 ? 48 : 56, b.Strains.Count > 4 ? 3 : 2, 2);
+                // The body, and beside it (a column: under it) the slots two across, then the strains.
+                int rows = (b.Slots.Count + 1) / 2, strainCols = column ? 2 : 3, strainRows = b.Strains.Count == 0 ? 0 : Math.Min(2, (b.Strains.Count + strainCols - 1) / strainCols);
+                float sh = strainRows * (Line(TMin) + S1 + S1), ch = column ? Line(TMin) + S2 : MathF.Min(SlotCardH, (h - sh - S1) / Math.Max(1, rows) - S1), cards = rows * (ch + S1) + (sh > 0 ? S1 + sh : 0);
+                float bh = column ? h - cards - S2 : h, bw = MathF.Min(bh * BuildModels.BodyAspect, column ? wid : wid * 0.36f);
+                bh = bw / BuildModels.BodyAspect;
+                BodyPicture(c, new Rect2(column ? x + (wid - bw) / 2 : x, y + (column ? 0 : (h - bh) / 2), bw, bh), w, p, b);
+                float cx = column ? x : x + bw + S4, cw = a.End.X - cx, cy = column ? a.End.Y - cards : y + MathF.Max(0, (h - cards) / 2), half = (cw - S1) / 2;
+                for (int i = 0; i < b.Slots.Count; i++) SlotCardAt(c, new Rect2(cx + i % 2 * (half + S1), cy + i / 2 * (ch + S1), half, ch), b, i);
+                if (sh > 0) StrainRowsAt(c, new Rect2(cx, cy + rows * (ch + S1) + S1, cw, sh), b, strainCols);
                 break;
             }
             case Part.Weapons:
             {
-                int cells = Math.Max(4, b.WeaponSlots), cols = column ? 1 : 2, rows = (cells + cols - 1) / cols;
-                float chip = b.Chips.Count > 0 ? ChipRowH + S2 : 0, th = MathF.Min(56, (h - chip - S2 * (rows - 1)) / rows), tw = (w - S2 * (cols - 1)) / cols;
-                Weapons(c, [.. Enumerable.Range(0, cells).Select(i => new Rect2(x + i % cols * (tw + S2), y + i / cols * (th + S2), tw, th))], b, true);
-                if (chip > 0) Chips(c, new Rect2(x, y + rows * (th + S2), w, ChipRowH), b);
+                float chip = b.Chips.Count > 0 ? ChipRowH + S2 : 0;
+                int cells = Math.Max(4, b.WeaponSlots), rows = column || wid / cells < 104 ? 2 : 1;
+                float th = MathF.Min(h - chip, rows * 132 + S2);
+                WeaponTiles(c, new Rect2(x, y, wid, th), b, rows);
+                if (chip > 0) Chips(c, new Rect2(x, y + th + S2, wid, ChipRowH), b);
                 break;
             }
-            default:
-                if (b.Stats.Count == 0) Nothing(c, new Rect2(x, y, w, MathF.Min(h, 64)));
-                else if (column) Stats(c, a, b, 2, S2, false);
-                else Stats(c, a, b, 3, S2, h + S2 < (b.Stats.Count + 2) / 3 * (StatTileMin(false) + S2)); // the tall tile when every row fits it
-                break;
+            default: StatRows(c, a, b); break;
         }
     }
 

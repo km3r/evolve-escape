@@ -197,19 +197,22 @@ public sealed partial class MainMenu
         {
             CodexEntry e = shown[_codexCard];
             CodexCategory cat = cats[_codexCat];
-            PaneBody(c, pane, e.Known ? e.Display : "???", CodexKind(cat.Def, e), e.Known ? r => CodexPicture(c, e.Id, r, live: true) : null, CodexPaneText(cat, e), pane.End.Y - S4, big: HasModel(e.Id) ? 240 : 128);
+            PaneBody(c, pane, Named(e) ? e.Display : "???", CodexKind(cat.Def, e), Named(e) ? r => CodexPicture(c, e.Id, r, live: true) : null, CodexPaneText(cat, e), pane.End.Y - S4, big: HasModel(e.Id) ? 240 : 128);
         }
 
         float chipsX = LabDeviceChips(c, Bottom - HintH);
-        Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, chipsX - S4 - X0, HintH), [("↑↓◀▶", "Move"), ("LB", ""), ("RB", "Category"), ("Y", "More"), ("B", "Back")], Kb);
+        Kit.Kit.HintBar(c, new Rect2(X0, Bottom - HintH, chipsX - S4 - X0, HintH), [("↑↓◀▶", "Move"), ("LB", ""), ("RB", "Category"), ("Y", "Details"), ("B", "Back")], Kb);
         _hits.Add((new Rect2(X0, Bottom - HintH, 400, HintH), -2, 0));
     }
+
+    /// <summary>Whether an entry shows its name and picture: what you have, and every subject (select and the Lab name the locked ones too).</summary>
+    private bool Named(CodexEntry e) => e.Known || Codex!.Rules.Content.HasCharacter(e.Id);
 
     private void CodexTile(UiCanvas c, Rect2 r, CodexEntry e, bool on)
     {
         LabFrame(c, r, on);
         ContentSet content = Codex!.Rules.Content;
-        if (!e.Known)
+        if (!Named(e))
         {
             // A lock where something unlocks it (the Lab, a challenge); just "???" where you have to find it.
             bool locked = UnlockRules.IsLockable(content, e.Id) && !content.RecipeList.Any(x => x.Result == e.Id);
@@ -222,9 +225,10 @@ public sealed partial class MainMenu
         Ui.Block name = Ui.Layout(SelectScreen.Short(e.Display), TMin, w, 2 * Line(TMin), Ui.Bold, 2);
         float ny = r.End.Y - S1 - name.Height, ph = ny - r.Position.Y - S2;
         CodexPicture(c, e.Id, new Rect2(r.Position.X + S2, r.Position.Y + S1, w, ph).GrowIndividual(-S3, -S2, -S3, 0), live: false);
-        Ui.Draw(c, new Vector2(r.Position.X + S2, ny), name, Ui.Txt, w, HorizontalAlignment.Center);
+        Ui.Draw(c, new Vector2(r.Position.X + S2, ny), name, e.Known ? Ui.Txt : Ui.Txt2, w, HorizontalAlignment.Center);
         // The marks its cards carry elsewhere: a weapon's mode and element, a mutation's strain, an item's rarity.
         Vector2 left = r.Position + new Vector2(S2, S2), right = new(r.End.X - S2 - IconMin, r.Position.Y + S2);
+        if (!e.Known) { Ui.Draw(c, G.Lock, right, IconMin, Ui.Txt2); return; }
         if (content.HasWeapon(e.Id))
         {
             string[] tags = content.Weapon(e.Id).Tags;
@@ -324,7 +328,7 @@ public sealed partial class MainMenu
             float s = MathF.Min(r.Size.X, r.Size.Y) * 0.75f;
             Ui.Draw(c, glyph, r.GetCenter() - new Vector2(s, s) / 2, s, Ui.Txt);
         }
-        if (content.HasCharacter(id)) { if (MayMake(id)) SelectScreen.Figure(c, content, content.Character(id), r, false); }
+        if (content.HasCharacter(id)) { if (MayMake(id)) SelectScreen.Figure(c, content, content.Character(id), r, !CodexNow.View.Available.Contains(id)); }
         else if (content.HasEnemy(id)) { if (MayMake(id)) Fit(live ? Portraits.Get(id, c, MathF.Min(r.Size.X, r.Size.Y)) : Portraits.Still(id, c, MathF.Min(r.Size.X, r.Size.Y))); }
         else if (content.HasWeapon(id))
         {
@@ -346,6 +350,6 @@ public sealed partial class MainMenu
             float s = MathF.Min(r.Size.X, r.Size.Y) * 0.8f;
             Ui.TagMark(c, strain.Tag, r.GetCenter() - new Vector2(s, s) / 2, s);
         }
-        else Icon(G.Flag); // biomes have no picture yet
+        else Icon("wave-hold"); // biomes have no picture yet
     }
 }

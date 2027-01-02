@@ -206,7 +206,7 @@ public sealed class HuntObjective : ObjectiveType<HuntParams>, IObjectiveDirecto
         int total = Count(p.Targets, ctx.PlayerCount);
         int dead = ctx.State.Spawned - ctx.MarkedAlive;
         if (ctx.State.Spawned >= total && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, "Targets down", 1f);
-        return new(ObjectiveStatus.Running, $"HUNT · TARGETS {dead} / {total}", dead / (float)total);
+        return new(ObjectiveStatus.Running, $"HUNT · {dead} / {total} targets", dead / (float)total);
     }
 }
 
@@ -302,7 +302,7 @@ public sealed class HoldObjective : ObjectiveType<HoldParams>, IObjectiveDirecto
         foreach (float v in m) { sum += v; all &= v >= 1f; }
         float avg = sum / m.Length;
         return all ? new(ObjectiveStatus.Success, "Zones charged", 1f)
-                   : new(ObjectiveStatus.Running, $"HOLD  {MathF.Floor(avg * 100f):0}%", avg);
+                   : new(ObjectiveStatus.Running, $"HOLD · {MathF.Floor(avg * 100f):0}%", avg);
     }
 }
 
@@ -379,7 +379,7 @@ public sealed class LockdownObjective : ObjectiveType<LockdownParams>, IObjectiv
         int total = HuntObjective.Count(p.Vents, ctx.PlayerCount);
         if (ctx.State.Spawned > 0 && ctx.MarkedAlive == 0) return new(ObjectiveStatus.Success, p.TargetWord == "vents" ? "All vents shut" : $"All {p.TargetWord} destroyed", 1f);
         int open = ctx.State.Spawned == 0 ? total : ctx.MarkedAlive;
-        return new(ObjectiveStatus.Running, $"LOCKDOWN  {open} / {total} {p.TargetWord} {(p.TargetWord == "vents" ? "open" : "left")}", (total - open) / (float)total);
+        return new(ObjectiveStatus.Running, $"LOCKDOWN · {total - open} / {total} {p.TargetWord} {(p.TargetWord == "vents" ? "shut" : "destroyed")}", (total - open) / (float)total);
     }
 }
 
@@ -577,7 +577,7 @@ public sealed class EscapeObjective : ObjectiveType<EscapeParams>, IObjectiveDir
             int next = Math.Max(0, (ctx.State.Counter + 1) * (int)(p.StepSeconds * SimConstants.TickRate) - ctx.ElapsedTicks);
             int secs = (int)MathF.Ceiling(next / (float)SimConstants.TickRate);
             string gasIn = ctx.State.Counter < p.Steps ? $" · {p.GasLabel} {secs / 60}:{secs % 60:00}" : "";
-            return new(ObjectiveStatus.Running, $"ESCAPE · OPEN BULKHEAD {Math.Min(done + 1, k)} / {k}{gasIn}", done / (float)k * 0.5f);
+            return new(ObjectiveStatus.Running, $"ESCAPE · {done} / {k} bulkheads open{gasIn}", done / (float)k * 0.5f);
         }
         if (!open)
         {

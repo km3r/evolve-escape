@@ -53,7 +53,7 @@ Use these terms in every doc. If a term is missing, add it here instead of inven
 | Hard camera wall | The shared camera stops at max zoom-out and players can't leave the frame; arenas and objectives fit inside it (Q-059) | leash, screen edge |
 | Shop | The between-wave buying phase; level-up picks sit inside each player's shop panel | store |
 | Nudge timer | The countdown (2P+) that starts once all but one player are ready; it prompts the last player but never forces them (Q-051). An optional hard cap is a setting, off by default | ready timer, kick timer |
-| Currency | What enemies drop and the shop accepts (name TBD) | materials, gold |
+| Money | What enemies drop and the shop accepts. The game always says money; design docs and data fields may say currency | coins, materials, gold |
 | Loadout | All weapons a player currently has equipped | inventory, kit (alone; "kit piece" is implant art) |
 | Slot | One weapon position in a loadout (implants use body slots) | |
 | Tag | A `namespace:value` label used by rules to refer to groups of things (see `design/interactions.md`) | type, keyword |

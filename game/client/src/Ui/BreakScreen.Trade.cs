@@ -106,7 +106,7 @@ public sealed partial class BreakScreen
     private static string OfferName(World w, ShopOffer o, bool full = true) =>
         o.Kind == ShopOfferKind.Weapon ? $"{(full ? w.Content.Weapon(o.Id).Display : w.Content.Weapon(o.Id).ShortDisplay)} T{o.Tier}" : w.Content.Item(o.Id).Display;
 
-    private static string PlayerMark(int p) => $"{ShapeMarks[p]} P{p + 1}";
+    private static string PlayerMark(int p) => $"{Ui.ShapeMark(p)} P{p + 1}";
 
     private static string WeaponWord(World w, WeaponSlot ws, bool full) =>
         $"{(full ? w.Content.WeaponList[ws.Weapon].Display : w.Content.WeaponList[ws.Weapon].ShortDisplay)} {TierWord(w, ws)}";
@@ -259,7 +259,7 @@ public sealed partial class BreakScreen
             if (b.Asks[q] <= 0) continue;
             bool paid = (b.PaidMask & (1 << q)) != 0;
             if (paid) sum += b.Asks[q];
-            parts += $" + {ShapeMarks[q]} {(paid ? $"◎{b.Asks[q]} ✓" : "☐")}";
+            parts += $" + {Ui.ShapeMark(q)} {(paid ? $"◎{b.Asks[q]} ✓" : "☐")}";
         }
         ShopOffer? o = w.ShopOffers(b.Initiator)[b.Card];
         string full = o is ShopOffer x ? OfferName(w, x) : b.CardId, few = o is ShopOffer y ? OfferName(w, y, false) : full, total = $"◎{sum} / {b.Price}";
@@ -298,7 +298,7 @@ public sealed partial class BreakScreen
         if (why!.Contains("already have", StringComparison.Ordinal)) return ["one request at a time", "one at a time"];
         if (why.Contains("money", StringComparison.Ordinal)) return [$"{money}: too low to gift", $"{money}: too low"];
         if (why.StartsWith("the fee", StringComparison.Ordinal)) return [$"{money}: under the fee", $"{money}: too low"];
-        if (why.Contains("loadout", StringComparison.Ordinal)) return ["no free slot on the team", "no free slot"];
+        if (why.Contains("weapon slots", StringComparison.Ordinal)) return ["no free slot on the team", "no free slot"];
         if (why.Contains("at least one weapon", StringComparison.Ordinal)) return ["your only weapon", "only weapon"];
         return [Cap(why), "not now"];
     }
@@ -315,7 +315,7 @@ public sealed partial class BreakScreen
         string tax = string.Create(Inv, $"{w.Content.Shop.Exchange.TaxRate * 100:0.#}%");
         string[] rules = CardMode[card] switch
         {
-            0 => ["Send coins to a teammate.", $"The gift is taxed {tax}: they get what's left.", "Your coins are held until they answer. Nothing moves until they say yes."],
+            0 => ["Send money to a teammate.", $"The gift is taxed {tax}: they get what's left.", "Your money is held until they answer. Nothing moves until they say yes."],
             1 => ["Hand one of your weapons to a teammate with a free slot.", "You pay the fee. The weapon and the fee are held until they answer.", "Nothing moves until they say yes, and you always keep one weapon."],
             _ => ["Ask your teammates to help pay for one of your shop cards.", $"Everyone pays the same share, plus {tax} tax on it. You pay the rest.", "The card is locked while you wait. Nothing is paid until everyone says yes."],
         };

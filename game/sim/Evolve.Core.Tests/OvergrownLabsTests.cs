@@ -45,7 +45,7 @@ public class OvergrownLabsTests
     {
         var s = new RunSession(TestContent.Base, new WorldSetup { PlayerCount = players, PlayerWeapons = [.. Enumerable.Repeat("weapon/cattle-prod", players)], Wave = wave, Seed = 5 });
         for (int t = 0; t < 240; t++) s.Step(Idle);
-        Assert.Contains("nests left", s.World.Wave!.Value.Text);
+        Assert.Contains("nests destroyed", s.World.Wave!.Value.Text);
         for (int t = 0; t < 600 && s.World.Wave!.Value.Status == Evolve.Core.Encounters.ObjectiveStatus.Running; t++) { KillAll(s.World); s.Step(Idle); }
         Assert.Equal(Evolve.Core.Encounters.ObjectiveStatus.Success, s.World.Wave!.Value.Status);
     }

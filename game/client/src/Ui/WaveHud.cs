@@ -250,7 +250,7 @@ public sealed class WaveHud
         float mx = r.End.X - 8 - Ui.Width(money, TMin, Ui.Bold);
         Ui.Text(c, new Vector2(mx, y), money, TMin, Ui.Txt, Ui.Bold);
         mx -= S1 + IconMin;
-        Ui.Draw(c, G.Coin, new Vector2(mx, y + (lh - IconMin) / 2), IconMin, Ui.Txt2);
+        Ui.Draw(c, G.Money, new Vector2(mx, y + (lh - IconMin) / 2), IconMin, Ui.Txt2);
         if (w.PendingPicks(p).Count is int picks and > 0)
         {
             string up = $"⇧{picks}";

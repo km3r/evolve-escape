@@ -22,7 +22,7 @@ public class M3ObjectiveTests
         IObjectiveType o = new PurgeObjective();
         ObjectiveResult running = o.Evaluate(p, new ObjectiveContext(600, quota - 1, quota + 5, 10, players, players));
         Assert.Equal(ObjectiveStatus.Running, running.Status);
-        Assert.Equal($"PURGE  {quota - 1} / {quota}", running.Text);
+        Assert.Equal($"PURGE · {quota - 1} / {quota} kills", running.Text);
         Assert.InRange(running.Progress, 0.9f, 1f);
         Assert.Equal(ObjectiveStatus.Success, o.Evaluate(p, new ObjectiveContext(600, quota, quota, 0, players, players)).Status);
     }
@@ -125,7 +125,7 @@ public class HuntTests
         World w = HuntWave(1);
         for (int t = 0; t < 5 * SimConstants.TickRate; t++) w.Step(Idle);
         Assert.Equal(ObjectiveStatus.Running, w.Wave!.Value.Status);
-        Assert.Equal("HUNT · TARGETS 0 / 2", w.Wave!.Value.Text);
+        Assert.Equal("HUNT · 0 / 2 targets", w.Wave!.Value.Text);
         int first = w.MarkedTargets[0];
         w.KillEnemy(first, 0);
         TestSteps.Until(w, () => w.MarkedTargets.Count == 2, 3 * SimConstants.TickRate, "the second target, right after the first dies");

@@ -77,6 +77,8 @@ public static partial class Ui
     public static ContentSet? Content { get; set; }
     /// <summary>A player's shape glyph (glyphs.json <c>players</c>; ui-ux §2).</summary>
     public static string Shape(int slot) => Theme.Glyphs.Player(slot);
+    /// <summary>A player's shape inside a line of text. ● ▲ ■ ◆ mean players and nothing else (docs/design/ui/rules.md).</summary>
+    public static string ShapeMark(int slot) => slot switch { 0 => "●", 1 => "▲", 2 => "■", _ => "◆" };
 
     // ------------------------------------------------------------------ text
 
@@ -473,6 +475,7 @@ public static partial class Ui
     public static float Hints(CanvasItem c, Vector2 pos, float h, IEnumerable<(string Key, string Label)> items, bool keyboard, int size = 20, float maxX = float.MaxValue)
     {
         int glyph = Math.Min(26, (int)h - 4);
+        items = InOrder(items);
         // The drop order is pure layout maths (Evolve.Ui.Kit.HintBarLayout, N1 Issue 21); widths come from the font here.
         float HintWidth(Evolve.Ui.Kit.Hint i)
         {
@@ -505,6 +508,12 @@ public static partial class Ui
         }
         return x;
     }
+
+    /// <summary>Buttons always come in one order: A, B, X, Y, moving around, LB RB, View, Start.</summary>
+    public static IEnumerable<(string Key, string Label)> InOrder(IEnumerable<(string Key, string Label)> hints) => hints.OrderBy(i => (i.Key.StartsWith("hold ", StringComparison.Ordinal) ? i.Key[5..] : i.Key) switch
+    {
+        "A" => 0, "B" => 1, "X" => 2, "Y" => 3, "LB" or "RB" => 5, "View" => 6, "Start" => 7, _ => 4,
+    });
 
     /// <summary>An unlabelled LB drawn tight against the RB after it, so the two read as one control (Evolve.Ui.Kit.HintBarLayout.PairGap).</summary>
     private static bool Paired(string key, string label) => Evolve.Ui.Kit.HintBarLayout.Paired(new Evolve.Ui.Kit.Hint(key, label));

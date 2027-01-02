@@ -515,7 +515,7 @@ public sealed class PauseMenu
             : focused == CoreUi.Note ? Row(focused).Help : "";
         if (help.Length > 0) Ui.Text(c, new Vector2(x, helpY), help, TMin, Ui.Txt2, null, w);
         var hints = new List<(string, string)> { ("A", "Select"), ("B", "Resume") };
-        if (_wordsPages > 1) hints.Add(("Y", "More"));
+        if (_wordsPages > 1) hints.Add(("Y", "More text"));
         hints.Add(("View", "Tips"));
         HintBar(c, new Rect2(x, hintY, w, hintH), hints, kb);
         if (_confirm is string card2) PaintCard(c, card2, kb);
@@ -559,7 +559,7 @@ public sealed class PauseMenu
         }
     }
 
-    /// <summary>Agents' screenshots: open BUILDS as if chosen on the card (WAVE is the card's own pane now).</summary>
+    /// <summary>Agents' screenshots: open BUILD as if chosen on the card (WAVE is the card's own pane now).</summary>
     public void ProbeItem(string which)
     {
         if (which != "builds" || !_items.Contains(CoreUi.Builds)) return;
@@ -577,7 +577,7 @@ public sealed class PauseMenu
             (!_preview.Scored ? _preview.Headline : restart ? $"Counts as abandoned. {_preview.Headline}" : $"The run ends now. {_preview.Headline}", TBody, true),
             (_preview.Breakdown, TMin, false),
         };
-        if (_preview.Scored) body.Add(("Lost: outcome bonus · lost-run floor", TBody, true));
+        if (_preview.Scored) body.Add(("Lost: the research bonus for finishing", TBody, true));
         body.Add((restart ? "Same team and characters · new seed" : "Kept: discoveries · challenge progress", TBody, false));
         CardShell(c, restart ? "RESTART RUN?" : "ABANDON RUN?", body, restart ? "Restart run" : "Abandon run", restart ? "restarting" : "abandoning", kb);
     }

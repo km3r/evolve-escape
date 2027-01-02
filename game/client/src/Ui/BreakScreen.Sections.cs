@@ -32,7 +32,7 @@ public sealed partial class BreakScreen
             case ReadySection:
             {
                 items.Add(new Item(Kind.Ready, 0, 0, 0, l.Ready));
-                float y = sec.Position.Y + (l.Large ? 60 : 0), rh = CheckH(l);
+                float y = sec.Position.Y + ReadyTop(w, l), rh = CheckH(l);
                 List<Check> checks = Checks(w, p);
                 for (int i = 0; i < checks.Count; i++) items.Add(new Item(Kind.Check, i, i + 1, 0, new Rect2(sec.Position.X, y + i * (rh + (l.Large ? S2 : S1)), sec.Size.X, rh)));
                 break;
@@ -79,13 +79,8 @@ public sealed partial class BreakScreen
             yield return new($"{set.Count}-set{SetState(set.Count, now, next)}: {set.Description}", next >= set.Count ? Ui.Txt : Ui.Txt2, Icon: G.Star, IconColor: next >= set.Count ? Ui.StrainColor(st.Tag) : Ui.Off);
     }
 
-    /// <summary>What a stat does, where its name doesn't say it. TBD: only Armor and Luck have words; the other stats have none in the data yet.</summary>
-    private static string StatWords(World w, string id)
-    {
-        if (id == w.Content.Stats.ByRole(StatRole.Armor)?.Id) return $"Cuts damage by armor ÷ (armor + {w.Content.Stats.DamageRules.ArmorConstant:0}).";
-        if (id == w.Content.Stats.ByRole(StatRole.Luck)?.Id) return "Better cards, shop offers and heal drops.";
-        return "";
-    }
+    /// <summary>What a stat does, in a sentence (stats.json).</summary>
+    private static string StatWords(World w, string id) => w.Content.Stats.Contains(id) ? w.Content.Stats.Get(id).Text : "";
 
     // ================================================================== SHOP
 
@@ -147,6 +142,14 @@ public sealed partial class BreakScreen
 
     private const int VoteCheck = -1;
 
+    /// <summary>Where the checklist starts: at 1P under the title and the next wave's card.</summary>
+    private static float ReadyTop(World w, Lay l) => !l.Large ? 0 : 60 + (NextWaveKnown(w) ? NextCardH + S4 : 0);
+
+    private static float NextCardH => 120 + 2 * S5;
+
+    /// <summary>The next wave is settled: not past the end, and not still a vote.</summary>
+    private static bool NextWaveKnown(World w) => w.Run is RunView run && w.NextSlot < run.WaveCount && w.VoteSlot < 0 && !w.SlotAt(w.NextSlot).IsChoice;
+
     private static float CheckH(Lay l) => l.Large ? MathF.Max(44, Line(TLabel) + 12) : MathF.Max(36, Line(TLabel) + 6);
 
     /// <summary>The warnings: money that would buy a card on offer, picks waiting, requests waiting on you, and a vote not cast (or yours, to change).</summary>
@@ -157,7 +160,7 @@ public sealed partial class BreakScreen
         if (SectionEnabled(w, p, 1))
             foreach (ShopOffer? o in w.ShopOffers(p))
                 if (o is ShopOffer x && x.Price <= money) { list.Add(new Check($"◎ {Money(money)} unspent", "SHOP", 1)); break; }
-        if (picks > 0) list.Add(new Check(picks == 1 ? "1 pick waiting" : $"{picks} picks waiting", "PICKS", 0));
+        if (picks > 0) list.Add(new Check(picks == 1 ? "⇧ 1 pick waiting" : $"⇧ {picks} picks waiting", "PICKS", 0));
         if (w.ExchangeOpen && Incoming(w, p) is int inbox && inbox > 0) list.Add(new Check(inbox == 1 ? "1 request waiting on you" : $"{inbox} requests waiting on you", "TRADE", TradeSection));
         if (w.VoteSlot >= 0)
         {
@@ -179,8 +182,10 @@ public sealed partial class BreakScreen
         float y = s.Position.Y;
         if (l.Large) // at 2P+ the shared strip has it
         {
-            Ui.TextMid(c, s.Position, 44, NextLine(w), TTitle, Ui.Txt, Ui.Bold, s.Size.X);
-            y += 60;
+            bool known = NextWaveKnown(w);
+            Ui.TextMid(c, s.Position, 44, known ? "NEXT WAVE" : NextLine(w), TTitle, Ui.Txt, Ui.Bold, s.Size.X);
+            if (known) NextWaveCard(c, w, new Rect2(s.Position + new Vector2(0, 60), new Vector2(s.Size.X, NextCardH)));
+            y += ReadyTop(w, l);
         }
         List<Check> checks = Checks(w, p);
         foreach (Item it in items)
@@ -190,5 +195,23 @@ public sealed partial class BreakScreen
             ListRow(c, it.Rect, k.Text, k.To.Length > 0 ? "→ " + k.To : "", On(cur, it));
         }
         if (checks.Count == 0) Ui.Text(c, new Vector2(s.Position.X, y), "Nothing left to do.", TBody, Ui.Txt2, null, s.Size.X);
+    }
+
+    /// <summary>1P: the wave that comes next, as its vote card shows it.</summary>
+    private static void NextWaveCard(CanvasItem c, World w, Rect2 r)
+    {
+        CompiledWave next = w.Content.Wave(w.WaveIdAt(w.NextSlot));
+        const float side = 120;
+        Ui.Box(c, r, Ui.Card, Ui.CardLine, Hair, RMd);
+        Ui.Draw(c, Theme.Glyphs.Symbol(next.Type.Icon), r.Position + new Vector2(S5, S5), side, Ui.Txt);
+        float x = r.Position.X + S5 + side + S5, wid = r.End.X - S5 - x;
+        bool boss = w.SlotAt(w.NextSlot).Role != null;
+        string goal = next.Def.HudGoal ?? next.Type.HudGoal ?? "", prize = ObjectiveHud.RewardAtStake(w, w.NextSlot) is string rw ? $"Win it, get {rw}" : "";
+        Ui.Block say = Ui.Layout(goal, TBody, wid, Line(TBody) * 2 + 1, null, 2);
+        float y = r.Position.Y + (r.Size.Y - Line(TNum) - S1 - say.Height - (prize.Length > 0 ? S2 + Line(TBody) : 0)) / 2;
+        Ui.Text(c, new Vector2(x, y), $"{ObjectiveHud.SlotLabel(w, w.NextSlot)} · {(boss ? next.Def.Display : next.Type.Display)}".ToUpperInvariant(), TNum, Ui.Txt, Ui.Bold, wid);
+        y += Line(TNum) + S1;
+        y += Ui.Draw(c, new Vector2(x, y), say, Ui.Txt, wid) + S2;
+        if (prize.Length > 0) Ui.Text(c, new Vector2(x, y), prize, TBody, Ui.Txt2, null, wid);
     }
 }

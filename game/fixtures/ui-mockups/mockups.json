@@ -289,7 +289,7 @@
   "help": {
     "topics": [ ["BASICS", ""], ["", "Moving and dashing"], ["", "Auto and aimed weapons"], ["", "Waves and limits"], ["BUILD", ""], ["", "Picks and level-ups"], ["", "Shop"], ["", "Combine & fusion"], ["", "Strains and sets"], ["", "Elements and reactions"], ["CO-OP", ""], ["", "Reviving"], ["", "The Exchange"], ["CONTROLS", ""], ["", "Controller › In a wave"], ["", "Keyboard + mouse"] ],
     "page": { "title": "Combine & fusion", "pages": "1 / 2",
-      "blocks": [ ["chain", "Combine", "Two copies of a weapon at the same tier become one at the next tier, in BUILD."], ["reroll", "Fuse", "Two partner weapons at tier 2+ become an Evolved weapon. Costs a fee; can't be undone."], ["evolved", "Feed", "Feed a parent weapon into an Evolved one to raise its E-tier."], ["flag", "Hints", "BUILD lists recipes you're one step from; shop ribbons mark partners."] ] },
+      "blocks": [ ["chain", "Combine", "Two copies of a weapon at the same tier become one at the next tier, in BUILD."], ["reroll", "Fuse", "Two partner weapons at tier 2+ become an Evolved weapon. Costs a fee; can't be undone."], ["evolved", "Feed", "Feed a parent weapon into an Evolved one to raise its E-tier."], ["star", "Hints", "BUILD lists recipes you're one step from; shop ribbons mark partners."] ] },
     "controls": { "title": "Controller › In a wave", "rows": [ ["LS", "Move"], ["RS", "Aim (aimed weapons)"], ["LT", "Dash"], ["RT", "Focus / fire"], ["LB", "Interact"], ["RB", "Reserved"], ["Start", "Pause"], ["View", "Quick mark (playtest)"], ["A", "Revive (stand on the marker)"] ] }
   }
 }

@@ -2,7 +2,7 @@
   "id": "item/lockbox",
   "display": "Lockbox",
   "glyph": "item-lockbox",
-  "description": "Wave end: gain 10% of unspent currency (max 15).",
+  "description": "Wave end: gain 10% of your unspent money (max 15).",
   "short": "Interest on saved money",
   "tags": [],
   "price": 42,

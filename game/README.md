@@ -112,6 +112,7 @@ pwsh game/tools/bench.ps1 [-GpuIndex 1 -Resolution 1280x800 -Label igpu]       #
 pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run w5-hold      # a real 4P Biome 1 scene (w3-survive w5-hold warden escape lockdown-ai labs-hold labs-escape labs-boss break break-shop break-loadout); add -Overdraw -Census for draw calls and overdraw
 pwsh game/tools/bench.ps1 -GpuIndex 1 -Resolution 1280x800 -Run lockdown-ai -Cold -Label cold   # first launch on a new machine (empty shader cache): frames over 25 ms; -Trace names first-use materials (BUG-0012)
 pwsh game/tools/bench.ps1 -Smoke                                              # 3 s bench, checks the report columns
+uv run game/tools/symbol-font.py   # the symbols in our text (◎ ⬆ ⛓ …) as a font, from presentation/glyphs.json "symbols": run it after changing one of those icons, and commit the font
 ```
 
 - The client keeps a replay of every play session (N1 Issue 2) in `%APPDATA%/Godot/app_userdata/Evolve/replays/`: `<date>_<time>.replay.json` plus a `<date>_<time>.summary.json` run summary (content fingerprint, characters, difficulty, players, result, wave reached, per-wave builds). Nothing is overwritten; the oldest go once there are more than the profile setting `data.replaysKept` allows (20 / 50 / **100** / 0 = all; no menu row until the N2 UI redesign). `last.replay.json` is a copy of the newest (demo sessions write only that). Local only; nothing is sent anywhere. Verify one with `evolve-runner replay <file>`.

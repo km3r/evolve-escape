@@ -1,7 +1,7 @@
 {
   "id": "mutation/stim-drip",
   "display": "Stim Drip",
-  "description": "Picking up currency: you and allies near you attack 15% faster for 3 s.",
+  "description": "Picking up money: you and allies near you attack 15% faster for 3 s.",
   "kind": "implant",
   "strain": "strain:cardio",
   "slot": "slot:arms",
@@ -22,7 +22,7 @@
     }
   ],
   "mk2": {
-    "description": "Picking up currency: you and allies near you attack 25% faster for 3 s.",
+    "description": "Picking up money: you and allies near you attack 25% faster for 3 s.",
     "effects": [
       {
         "on": "trigger:on-pickup",
