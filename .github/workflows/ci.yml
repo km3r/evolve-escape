@@ -116,6 +116,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
+      details: ${{ steps.version.outputs.details }}
     steps:
       - uses: actions/checkout@v7
         with: # the version counts commits since the last tag; file contents of old commits aren't needed
@@ -131,6 +132,9 @@ jobs:
           Write-Host $version
           "version=$version" >> $env:GITHUB_OUTPUT
           "EVOLVE_VERSION=$version" >> $env:GITHUB_ENV
+          # What Explorer must show for the Windows program: config/version as four numbers (0.2.0.0 for v0.2.0-beta.1).
+          $number = (Select-String -Path game/client/project.godot -Pattern '^config/version="([^"]+)"').Matches[0].Groups[1].Value
+          "details=$number.0" >> $env:GITHUB_OUTPUT
       - name: Change notes
         if: github.ref_type == 'tag'
         shell: pwsh
@@ -195,14 +199,12 @@ jobs:
       - name: Run the Windows build's self-test
         shell: pwsh
         env:
-          VERSION: ${{ needs.build.outputs.version }}
+          DETAILS: ${{ needs.build.outputs.details }}
         run: |
           tar -xf Evolve-windows.zip
-          # The file details in Explorer come from project.godot: four numbers, 0.2.0.0 for v0.2.0-beta.1. A push build counts from
-          # the last tag, and project.godot may already say the next version, so only tags are compared.
+          # Godot writes these on Linux, where nothing can read them back: so here, on every build.
           $shown = (Get-Item Evolve-windows/Evolve.exe).VersionInfo.ProductVersion
-          $number = ($env:VERSION -replace '[-+].*') + ".0"
-          if ($env:VERSION -notmatch '\+' -and $shown -ne $number) { Write-Host "::error::file details say $shown, not $number"; exit 1 }
+          if ($shown -ne $env:DETAILS) { Write-Host "::error::the program's file details say version '$shown', not $env:DETAILS"; exit 1 }
           & ./Evolve-windows/Evolve.console.exe --headless -- --selftest 2>&1 | Tee-Object selftest.log
           $code = $LASTEXITCODE
           if (Select-String -Path selftest.log -Pattern "^ERROR: System\.|Unhandled exception" -Quiet) { exit 1 }
