@@ -38,7 +38,7 @@ internal static class InterestCommand
         string from = Opt("--values-from") is string other ? "difficulty/" + other : id;
         StageValues Values(string stage)
         {
-            string file = Path.Combine(outDir, $"values-{from.Split('/')[1]}-{stage}.json");
+            string file = Path.Combine(outDir, $"values-{from.Split('/')[1]}-{stage}-{content.Fingerprint[..8]}.json"); // other content, other values
             if (File.Exists(file)) return JsonSerializer.Deserialize<StageValues>(File.ReadAllText(file))!;
             int slots = content.RunSlotCount(content.Difficulty(from)!.Run!);
             RunIncome income = Income(from);

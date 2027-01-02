@@ -49,9 +49,9 @@ try
         "golden" => Golden(args),
         "goldens" => Goldens(args),
         "sweep" => TryLoad(args, out ContentSet sweepContent, out string sweepRoot) ? SweepCommand.Run(args, sweepContent, CrashDir(sweepRoot)) : 2,
-        "interest" => TryLoad(args, out ContentSet interestContent, out string interestRoot) ? InterestCommand.Run(args, interestContent, interestRoot) : 2,
-        "broken" => TryLoad(args, out ContentSet brokenContent, out string brokenRoot) ? BrokenCommand.Run(args, brokenContent, brokenRoot) : 2,
-        "hunt" => TryLoad(args, out ContentSet huntContent, out string huntRoot) ? HuntCommand.Run(args, huntContent, huntRoot) : 2,
+        "interest" => TryLoad(args, out ContentSet interestContent, out string interestRoot) ? Plain(() => InterestCommand.Run(args, interestContent, interestRoot)) : 2,
+        "broken" => TryLoad(args, out ContentSet brokenContent, out string brokenRoot) ? Plain(() => BrokenCommand.Run(args, brokenContent, brokenRoot)) : 2,
+        "hunt" => TryLoad(args, out ContentSet huntContent, out string huntRoot) ? Plain(() => HuntCommand.Run(args, huntContent, huntRoot)) : 2,
         "economy" => Economy(args),
         "odds" => Odds(args),
         "lab" => LabCommand.Run(args, ContentRoot(args)),
@@ -89,6 +89,12 @@ static int New(string[] args)
     int code = Validate(["validate", "--content", root]);
     Console.WriteLine(code == 0 ? "new: validate PASS" : "new: validate FAILED (the files above stay; fix them, or undo with --remove)");
     return code == 0 ? 0 : 1;
+}
+// A mistyped number, bot or step is the caller's mistake: one line and exit 2, no stack trace.
+static int Plain(Func<int> command)
+{
+    try { return command(); }
+    catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException) { Console.Error.WriteLine(ex.Message); return 2; }
 }
 static int Usage(int code)
 {
