@@ -47,7 +47,7 @@ Share of shops, in %, with at least two good cards, by the wave just finished. *
 - **Characters, average player, Hard** (30 runs each, ±10 to 17): Breaker 40%, Cryo Failure, Swarm Host and The Gambler 37; **Baseline 13, Medic Specimen and Overclocked 10, Carrier 7**.
 - **Good player, A5:** Bulwark 93, Breaker and Meltdown 90; Medic Specimen 47, **Baseline 37**.
 
-- **The ladder flatters Hard.** Its runs are played with no character at all; over the 13 real characters an average player wins **26%** there, not 41% (Normal 71 against 75, good player on A5 70 against 73).
+- **These runs predate the fix for hurt bots**, which lifts new and average players. Win rates by character with fixed bots (24 runs each, ±17 to 20): average player on Hard: Breaker, Meltdown and Swarm Host 67%, Carrier 25, **Overclocked 17**; good player on A5: Breaker and Meltdown 96, Medic Specimen 62, **Baseline 42**.
 
 ## Piece values
 How much tougher the enemies are that an ordinary build handles with one more copy of the piece, in %, ± 95%. Early = after wave 3, late = the last biome. An item is measured only in builds that can use it. A weapon replaces the build's last weapon, so its value is next to other weapons.
@@ -82,8 +82,7 @@ No two items, serums or implants qualify. "Same job" compares stats, tags, trigg
 ## Recommendation
 1. **Look at the shop after waves 4 to 6** (Issue 13 and Q-183): it offers the least choice just when it matters most.
 2. **Have the verdicts ask of each weapon whether it changes how you play**, not only what it does. Aiming is where builds are most alike.
-3. **Measure the ladder over all characters** from now on.
-4. **Settle Bone Saw against Riot Shield and Flare Pistol against Revolver** in Issue 12.
+3. **Settle Bone Saw against Riot Shield and Flare Pistol against Revolver** in Issue 12.
 
 ## Limits
 - **Melee is undersold here:** one melee weapon swapped into a ranged build is not played up close. Don't cut a melee weapon on these numbers.
@@ -96,6 +95,8 @@ No two items, serums or implants qualify. "Same job" compares stats, tags, trigg
 dotnet run --project game/tools/Evolve.Runner -c Release -- interest --step hard --profile human-normal --per-piece 120 --out game/build/interest
 dotnet run --project game/tools/Evolve.Runner -c Release -- interest --step a3 --profile skilled --values-from a5 --out game/build/interest
 ```
+The content review page reads these values from `docs/balance/piece-measures.json`, written by `tools/bots-v2/piece_measures.py`.
+
 New piece values take about 15 to 40 minutes a step; after that a step takes one or two.
 
 ## Every piece

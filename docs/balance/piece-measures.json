@@ -1,0 +1,1205 @@
+{
+ "version": "0.1.1",
+ "content": "05D2D53B29109305",
+ "report": "docs/balance/2027-01-01-interest-measures.md",
+ "pieces": {
+  "character/baseline": {
+   "value": {
+    "hard": 38,
+    "a1": 71,
+    "a3": 42
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/breaker": {
+   "value": {
+    "hard": 67,
+    "a1": 100,
+    "a3": 96
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/bulwark": {
+   "value": {
+    "hard": 62,
+    "a1": 88,
+    "a3": 92
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/carrier": {
+   "value": {
+    "hard": 25,
+    "a1": 75,
+    "a3": 75
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/cryo-failure": {
+   "value": {
+    "hard": 58,
+    "a1": 83,
+    "a3": 71
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/medic-specimen": {
+   "value": {
+    "hard": 42,
+    "a1": 79,
+    "a3": 62
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/meltdown": {
+   "value": {
+    "hard": 67,
+    "a1": 96,
+    "a3": 96
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/overclocked": {
+   "value": {
+    "hard": 17,
+    "a1": 67,
+    "a3": 79
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/sightline": {
+   "value": {
+    "hard": 29,
+    "a1": 83,
+    "a3": 71
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/swarm-host": {
+   "value": {
+    "hard": 67,
+    "a1": 83,
+    "a3": 71
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/the-gambler": {
+   "value": {
+    "hard": 42,
+    "a1": 83,
+    "a3": 83
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/triage": {
+   "value": {
+    "hard": 29,
+    "a1": 75,
+    "a3": 79
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "character/twin": {
+   "value": {
+    "hard": 62,
+    "a1": 92,
+    "a3": 83
+   },
+   "note": "% of 24 bot runs won alone: average player on Hard, good player on A1 and A5."
+  },
+  "item/adrenaline-patch": {
+   "value": {
+    "hard": 3,
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +3 ± 4, late +2 ± 3; A5 early +1 ± 6, late +2 ± 3."
+  },
+  "item/auto-loader": {
+   "value": {
+    "hard": 2,
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +2 ± 2; A5 early +8 ± 6, late +3 ± 3."
+  },
+  "item/autopilot": {
+   "value": {
+    "hard": 1,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late +0 ± 2; A5 early +3 ± 6, late +2 ± 2."
+  },
+  "item/ballistics-chip": {
+   "value": {
+    "hard": 1,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early +0 ± 4, late +1 ± 2; A5 early +3 ± 5, late +3 ± 3."
+  },
+  "item/black-budget": {
+   "value": {
+    "hard": 9,
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: Hard early +10 ± 4, late +8 ± 2; A5 early +7 ± 6, late +4 ± 3."
+  },
+  "item/blast-casing": {
+   "value": {
+    "hard": 4,
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: Hard early +4 ± 6, late +4 ± 6; A5 early -1 ± 13, late +1 ± 3."
+  },
+  "item/blood-pump": {
+   "value": {
+    "hard": 6,
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late +10 ± 11; A5 early -1 ± 5, late +2 ± 5."
+  },
+  "item/courier-boots": {
+   "value": {
+    "hard": 2,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +0 ± 4, late +3 ± 2; A5 early +1 ± 6, late +3 ± 3."
+  },
+  "item/cracked-ampoule": {
+   "value": {
+    "hard": -4,
+    "a3": -6
+   },
+   "note": "% tougher enemies handled with one more: Hard early -6 ± 4, late -2 ± 3; A5 early -9 ± 7, late -2 ± 3."
+  },
+  "item/crash-cart": {
+   "value": {
+    "hard": 1,
+    "a3": 4
+   },
+   "note": "% tougher enemies handled with one more: Hard early +3 ± 4, late -1 ± 10; A5 early -1 ± 6, late +9 ± 6."
+  },
+  "item/culture-medium": {
+   "value": {
+    "hard": 4,
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +4 ± 9; A5 early -8 ± 15, late +9 ± 12."
+  },
+  "item/docking-bay": {
+   "value": {
+    "hard": 3,
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: Hard early +5 ± 9, late +1 ± 4; A5 early +10 ± 16, late -0 ± 6."
+  },
+  "item/donor-bag": {
+   "value": {
+    "hard": 3,
+    "a3": -3
+   },
+   "note": "% tougher enemies handled with one more: Hard early +3 ± 4, late +4 ± 7; A5 early -5 ± 6, late -1 ± 6."
+  },
+  "item/element-mixer": {
+   "value": {
+    "hard": 2,
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +4 ± 3, late +0 ± 7; A5 early +1 ± 6, late +0 ± 6."
+  },
+  "item/feedback-loop": {
+   "value": {
+    "hard": 8,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late +14 ± 14; A5 early +3 ± 6, late +4 ± 6."
+  },
+  "item/field-drip": {
+   "value": {
+    "hard": 4,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +7 ± 4, late +1 ± 5; A5 early +4 ± 5, late +1 ± 6."
+  },
+  "item/firing-solution": {
+   "value": {
+    "hard": 1,
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 3, late +0 ± 6; A5 early -1 ± 6, late +1 ± 6."
+  },
+  "item/hollow-needles": {
+   "value": {
+    "hard": 2,
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late +2 ± 2; A5 early -0 ± 6, late +2 ± 2."
+  },
+  "item/hot-mic": {
+   "value": {
+    "hard": 2,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 3, late +1 ± 6; A5 early -0 ± 7, late +5 ± 5."
+  },
+  "item/lead-apron": {
+   "value": {
+    "hard": 6,
+    "a3": 7
+   },
+   "note": "% tougher enemies handled with one more: Hard early +9 ± 4, late +3 ± 3; A5 early +11 ± 7, late +4 ± 3."
+  },
+  "item/lockbox": {
+   "value": {
+    "hard": 1,
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late -0 ± 5; A5 early -5 ± 6, late +3 ± 6."
+  },
+  "item/loose-change": {
+   "value": {
+    "hard": 2,
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +4 ± 5; A5 early -3 ± 6, late +2 ± 6."
+  },
+  "item/magnet-glove": {
+   "value": {
+    "hard": 2,
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +4 ± 4, late +1 ± 3; A5 early +4 ± 5, late -2 ± 3."
+  },
+  "item/matched-set": {
+   "value": {
+    "hard": 2,
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +4 ± 5; A5 early -1 ± 7, late -1 ± 6."
+  },
+  "item/minimalist-kit": {
+   "value": {
+    "hard": 2,
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late +1 ± 4; A5 early -3 ± 5, late +2 ± 6."
+  },
+  "item/nerve-stapler": {
+   "value": {
+    "hard": 4,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +8 ± 7; A5 early -0 ± 5, late +5 ± 5."
+  },
+  "item/overflow-valve": {
+   "value": {
+    "hard": -2,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early -1 ± 4, late -3 ± 6; A5 early +4 ± 6, late +2 ± 6."
+  },
+  "item/pain-loop": {
+   "value": {
+    "hard": 4,
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: Hard early +7 ± 4, late +1 ± 7; A5 early +7 ± 7, late +5 ± 5."
+  },
+  "item/panic-button": {
+   "value": {
+    "hard": 5,
+    "a3": 4
+   },
+   "note": "% tougher enemies handled with one more: Hard early +4 ± 4, late +6 ± 5; A5 early +4 ± 6, late +5 ± 7."
+  },
+  "item/patient-zero": {
+   "value": {
+    "hard": 8,
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: Hard early +6 ± 4, late +10 ± 12; A5 early +2 ± 6, late +9 ± 7."
+  },
+  "item/phase-lining": {
+   "value": {
+    "hard": 4,
+    "a3": 7
+   },
+   "note": "% tougher enemies handled with one more: Hard early +5 ± 4, late +3 ± 5; A5 early +9 ± 6, late +4 ± 7."
+  },
+  "item/power-cell": {
+   "value": {
+    "hard": 0,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 8, late -1 ± 10; A5 early +4 ± 15, late +1 ± 10."
+  },
+  "item/quick-release-heels": {
+   "value": {
+    "hard": 1,
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +1 ± 5; A5 early -5 ± 6, late +4 ± 5."
+  },
+  "item/recipe-scanner": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early -3 ± 6, late +4 ± 6."
+  },
+  "item/rejection-meds": {
+   "value": {
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: A5 early +5 ± 5, late +2 ± 6."
+  },
+  "item/relay-sight": {
+   "value": {
+    "hard": 1,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late -0 ± 5; A5 early +1 ± 7, late +5 ± 5."
+  },
+  "item/ricochet-rounds": {
+   "value": {
+    "hard": 5,
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +4 ± 4, late +6 ± 8; A5 early -1 ± 8, late +4 ± 9."
+  },
+  "item/riot-vest": {
+   "value": {
+    "hard": 9,
+    "a3": 8
+   },
+   "note": "% tougher enemies handled with one more: Hard early +13 ± 4, late +5 ± 3; A5 early +10 ± 6, late +6 ± 3."
+  },
+  "item/scar-tissue": {
+   "value": {
+    "hard": 14,
+    "a3": 14
+   },
+   "note": "% tougher enemies handled with one more: Hard early +20 ± 4, late +8 ± 8; A5 early +15 ± 6, late +14 ± 7."
+  },
+  "item/scope-shard": {
+   "value": {
+    "hard": 4,
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: Hard early +5 ± 4, late +2 ± 2; A5 early +1 ± 7, late +2 ± 3."
+  },
+  "item/shared-battery": {
+   "value": {
+    "hard": 3,
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: Hard early +3 ± 4, late +4 ± 5; A5 early +2 ± 7, late -3 ± 6."
+  },
+  "item/slipstream-coil": {
+   "value": {
+    "hard": 0,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early +0 ± 4, late +0 ± 4; A5 early +1 ± 6, late +5 ± 5."
+  },
+  "item/spiked-harness": {
+   "value": {
+    "hard": -3,
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: Hard early -0 ± 4, late -5 ± 7; A5 early -5 ± 6, late +1 ± 7."
+  },
+  "item/splinter-rounds": {
+   "value": {
+    "hard": 1,
+    "a3": -4
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late -0 ± 5; A5 early -5 ± 6, late -3 ± 7."
+  },
+  "item/surgical-steel": {
+   "value": {
+    "hard": 5,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +9 ± 4, late +1 ± 2; A5 early +4 ± 6, late +1 ± 2."
+  },
+  "item/trigger-grip": {
+   "value": {
+    "hard": 0,
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: Hard early -2 ± 3, late +1 ± 2; A5 early -7 ± 7, late +2 ± 3."
+  },
+  "item/volatile-samples": {
+   "value": {
+    "hard": 15,
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: Hard early +4 ± 4, late +27 ± 11; A5 early -5 ± 6, late +4 ± 7."
+  },
+  "item/wide-charge": {
+   "value": {
+    "hard": 3,
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: Hard early +2 ± 4, late +4 ± 9; A5 early +1 ± 6, late +12 ± 6."
+  },
+  "mutation/accelerant-serum": {
+   "value": {
+    "a3": -7
+   },
+   "note": "% tougher enemies handled with one more: A5 early -10 ± 6, late -5 ± 6."
+  },
+  "mutation/acid-jets": {
+   "value": {
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -4 ± 6, late +6 ± 6."
+  },
+  "mutation/adaptive-cortex-serum": {
+   "value": {
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: A5 early +3 ± 14, late +0 ± 6."
+  },
+  "mutation/adrenal-serum": {
+   "value": {
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: A5 early +2 ± 6, late +1 ± 5."
+  },
+  "mutation/antivenom-sac": {
+   "value": {
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -7 ± 7, late +9 ± 7."
+  },
+  "mutation/arc-gauntlets": {
+   "value": {
+    "a3": 4
+   },
+   "note": "% tougher enemies handled with one more: A5 early +5 ± 7, late +3 ± 6."
+  },
+  "mutation/backup-cortex": {
+   "value": {
+    "a3": 13
+   },
+   "note": "% tougher enemies handled with one more: A5 early +16 ± 6, late +10 ± 6."
+  },
+  "mutation/brood-serum": {
+   "value": {
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: A5 early +2 ± 7, late +3 ± 5."
+  },
+  "mutation/carapace-nest": {
+   "value": {
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: A5 early +1 ± 7, late +6 ± 9."
+  },
+  "mutation/caustic-serum": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -5 ± 6, late +2 ± 7."
+  },
+  "mutation/cauterizer": {
+   "value": {
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: A5 early +3 ± 6, late +6 ± 6."
+  },
+  "mutation/cold-core": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -7 ± 6, late +6 ± 7."
+  },
+  "mutation/contagion-grips": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 6, late +3 ± 6."
+  },
+  "mutation/coolant-serum": {
+   "value": {
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 5, late +4 ± 5."
+  },
+  "mutation/core-breach": {
+   "value": {
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: A5 early +6 ± 16, late -1 ± 36."
+  },
+  "mutation/cryo-lattice-implant": {
+   "value": {
+    "a3": 9
+   },
+   "note": "% tougher enemies handled with one more: A5 early +5 ± 7, late +14 ± 6."
+  },
+  "mutation/discharge-coil": {
+   "value": {
+    "a3": 7
+   },
+   "note": "% tougher enemies handled with one more: A5 early +7 ± 10, late +6 ± 9."
+  },
+  "mutation/donor-serum": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 6, late +0 ± 6."
+  },
+  "mutation/drop-pods": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -3 ± 7, late +2 ± 6."
+  },
+  "mutation/dynamo-heart": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 6, late +3 ± 5."
+  },
+  "mutation/flashpoint": {
+   "value": {
+    "a3": 8
+   },
+   "note": "% tougher enemies handled with one more: A5 early +2 ± 5, late +15 ± 7."
+  },
+  "mutation/focus-serum": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 6, late +3 ± 5."
+  },
+  "mutation/frost-halo": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -1 ± 6, late -0 ± 6."
+  },
+  "mutation/frost-treads": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -5 ± 6, late +3 ± 6."
+  },
+  "mutation/galvanic-serum": {
+   "value": {
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: A5 early -1 ± 6, late +13 ± 7."
+  },
+  "mutation/ghost-step": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -4 ± 6, late -1 ± 6."
+  },
+  "mutation/hatchery-grips": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early +0 ± 6, late -1 ± 5."
+  },
+  "mutation/hive-mind": {
+   "value": {
+    "a3": -3
+   },
+   "note": "% tougher enemies handled with one more: A5 early -3 ± 7, late -3 ± 6."
+  },
+  "mutation/hive-spine": {
+   "value": {
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -1 ± 6, late +4 ± 5."
+  },
+  "mutation/hot-soles": {
+   "value": {
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: A5 early -1 ± 6, late +10 ± 7."
+  },
+  "mutation/hydra-gland": {
+   "value": {
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -0 ± 6, late +3 ± 6."
+  },
+  "mutation/hypertrophy-serum": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 6, late +1 ± 8."
+  },
+  "mutation/hypothermic-serum": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -6 ± 7, late +2 ± 6."
+  },
+  "mutation/incubator": {
+   "value": {
+    "a3": -3
+   },
+   "note": "% tougher enemies handled with one more: A5 early -3 ± 13."
+  },
+  "mutation/ionized-serum": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -6 ± 7, late +2 ± 7."
+  },
+  "mutation/jackpot-gland": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 15."
+  },
+  "mutation/killer-instinct": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 6, late +2 ± 5."
+  },
+  "mutation/kindling-serum": {
+   "value": {
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: A5 early +3 ± 6, late +3 ± 6."
+  },
+  "mutation/magma-grips": {
+   "value": {
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: A5 early +0 ± 6, late +5 ± 9."
+  },
+  "mutation/mutagen-serum": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -7 ± 7, late +3 ± 6."
+  },
+  "mutation/neurotoxin-serum": {
+   "value": {
+    "a3": 1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -4 ± 6, late +5 ± 6."
+  },
+  "mutation/overclock-serum": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 7, late -1 ± 6."
+  },
+  "mutation/pheromone-serum": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early +1 ± 6, late -0 ± 5."
+  },
+  "mutation/piston-grips": {
+   "value": {
+    "a3": -3
+   },
+   "note": "% tougher enemies handled with one more: A5 early -2 ± 7, late -3 ± 7."
+  },
+  "mutation/plague-eye": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early +2 ± 7, late -1 ± 6."
+  },
+  "mutation/plasma-serum": {
+   "value": {
+    "a3": 7
+   },
+   "note": "% tougher enemies handled with one more: A5 early +8 ± 6, late +6 ± 6."
+  },
+  "mutation/pulse-boots": {
+   "value": {
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: A5 early +3 ± 7, late +1 ± 6."
+  },
+  "mutation/reactive-plating": {
+   "value": {
+    "a3": 14
+   },
+   "note": "% tougher enemies handled with one more: A5 early +15 ± 6, late +12 ± 7."
+  },
+  "mutation/reflex-serum": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -3 ± 6, late -1 ± 7."
+  },
+  "mutation/royal-serum": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -1 ± 6, late -1 ± 6."
+  },
+  "mutation/second-heart": {
+   "value": {
+    "a3": 8
+   },
+   "note": "% tougher enemies handled with one more: A5 early +12 ± 6, late +5 ± 6."
+  },
+  "mutation/shard-spine": {
+   "value": {
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: A5 early +6 ± 15."
+  },
+  "mutation/spotter-lens": {
+   "value": {
+    "a3": -10
+   },
+   "note": "% tougher enemies handled with one more: A5 early -10 ± 11."
+  },
+  "mutation/spring-tendons": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early +1 ± 6, late -0 ± 6."
+  },
+  "mutation/static-soles": {
+   "value": {
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: A5 early -0 ± 7, late +6 ± 6."
+  },
+  "mutation/stim-drip": {
+   "value": {
+    "a3": -10
+   },
+   "note": "% tougher enemies handled with one more: A5 early -10 ± 11."
+  },
+  "mutation/stim-injectors": {
+   "value": {
+    "a3": 12
+   },
+   "note": "% tougher enemies handled with one more: A5 early +17 ± 20, late +8 ± 10."
+  },
+  "mutation/synapse-relay": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 early +2 ± 6, late -1 ± 6."
+  },
+  "mutation/synced-cortex": {
+   "value": {
+    "a3": -8
+   },
+   "note": "% tougher enemies handled with one more: A5 early -1 ± 19, late -15 ± 17."
+  },
+  "mutation/targeting-eye": {
+   "value": {
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: A5 early +4 ± 6, late +2 ± 6."
+  },
+  "mutation/taunt-gland": {
+   "value": {
+    "a3": 13
+   },
+   "note": "% tougher enemies handled with one more: A5 early +15 ± 11, late +11 ± 16."
+  },
+  "mutation/transfusion-grips": {
+   "value": {
+    "a3": 11
+   },
+   "note": "% tougher enemies handled with one more: A5 early +14 ± 7, late +7 ± 6."
+  },
+  "mutation/vigor-serum": {
+   "value": {
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: A5 early -0 ± 6, late -3 ± 6."
+  },
+  "mutation/vital-scanner": {
+   "value": {
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: A5 early +2 ± 6, late +2 ± 6."
+  },
+  "mutation/volatile-serum": {
+   "value": {
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: A5 early -3 ± 6, late +2 ± 7."
+  },
+  "mutation/wrecking-knuckles": {
+   "value": {
+    "a3": 10
+   },
+   "note": "% tougher enemies handled with one more: A5 early +9 ± 13, late +12 ± 11."
+  },
+  "weapon/acid-sprayer": {
+   "value": {
+    "hard": -1,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early -2 ± 4, late +1 ± 7; A5 early +2 ± 8, late +2 ± 8."
+  },
+  "weapon/arc-saw": {
+   "value": {
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: A5 late +2 ± 11.",
+   "duplicates": [
+    "weapon/cattle-prod",
+    "weapon/bone-saw",
+    "weapon/riot-shield"
+   ]
+  },
+  "weapon/attack-drone": {
+   "value": {
+    "hard": 0,
+    "a3": -5
+   },
+   "note": "% tougher enemies handled with one more: Hard early +0 ± 4, late -0 ± 7; A5 early -4 ± 8, late -6 ± 11."
+  },
+  "weapon/auto-shotgun": {
+   "value": {
+    "hard": -3,
+    "a3": -3
+   },
+   "note": "% tougher enemies handled with one more: Hard early -5 ± 4, late -1 ± 5; A5 early -2 ± 8, late -5 ± 9."
+  },
+  "weapon/auto-turret": {
+   "value": {
+    "hard": -1,
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +0 ± 4, late -1 ± 7; A5 early -1 ± 8, late -3 ± 9.",
+   "duplicates": [
+    "weapon/cryo-mine-layer"
+   ]
+  },
+  "weapon/backdraft": {
+   "value": {
+    "a3": 50
+   },
+   "note": "% tougher enemies handled with one more: A5 late +50 ± 12."
+  },
+  "weapon/bone-saw": {
+   "value": {
+    "hard": -7,
+    "a3": -7
+   },
+   "note": "% tougher enemies handled with one more: Hard early -11 ± 4, late -3 ± 6; A5 early -1 ± 8, late -12 ± 10.",
+   "duplicates": [
+    "weapon/riot-shield",
+    "weapon/arc-saw",
+    "weapon/cattle-prod",
+    "weapon/plasma-cutter"
+   ]
+  },
+  "weapon/breacher": {
+   "value": {
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: A5 late +2 ± 10."
+  },
+  "weapon/cattle-prod": {
+   "value": {
+    "hard": -1,
+    "a3": -4
+   },
+   "note": "% tougher enemies handled with one more: Hard early -3 ± 4, late -0 ± 7; A5 early -3 ± 7, late -4 ± 12.",
+   "duplicates": [
+    "weapon/riot-shield",
+    "weapon/arc-saw",
+    "weapon/bone-saw"
+   ]
+  },
+  "weapon/coilgun": {
+   "value": {
+    "a3": 27
+   },
+   "note": "% tougher enemies handled with one more: A5 late +27 ± 13."
+  },
+  "weapon/crop-duster": {
+   "value": {
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: A5 late -0 ± 8."
+  },
+  "weapon/cryo-grenade": {
+   "value": {
+    "hard": 8,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early +6 ± 4, late +10 ± 6; A5 early -1 ± 6, late +7 ± 7.",
+   "duplicates": [
+    "weapon/whaler",
+    "weapon/revolver"
+   ]
+  },
+  "weapon/cryo-mine-layer": {
+   "value": {
+    "hard": 7,
+    "a3": -4
+   },
+   "note": "% tougher enemies handled with one more: Hard early -1 ± 4, late +17 ± 6; A5 early -7 ± 7, late -1 ± 11.",
+   "duplicates": [
+    "weapon/auto-turret"
+   ]
+  },
+  "weapon/cryoflare-beacon": {
+   "value": {
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: A5 late +5 ± 8."
+  },
+  "weapon/dragons-breath": {
+   "value": {
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: A5 late +6 ± 7."
+  },
+  "weapon/eel-lash": {
+   "value": {
+    "hard": -7,
+    "a3": -6
+   },
+   "note": "% tougher enemies handled with one more: Hard early -10 ± 4, late -5 ± 6; A5 early -9 ± 7, late -2 ± 11."
+  },
+  "weapon/flare-pistol": {
+   "value": {
+    "hard": 4,
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: Hard early +0 ± 4, late +7 ± 8; A5 early -6 ± 6, late +6 ± 7.",
+   "duplicates": [
+    "weapon/revolver"
+   ]
+  },
+  "weapon/frost-harpoon": {
+   "value": {
+    "hard": 19,
+    "a3": 8
+   },
+   "note": "% tougher enemies handled with one more: Hard early +12 ± 4, late +27 ± 6; A5 early +11 ± 7, late +5 ± 8."
+  },
+  "weapon/fumigator": {
+   "value": {
+    "hard": -2,
+    "a3": -8
+   },
+   "note": "% tougher enemies handled with one more: Hard early -8 ± 4, late +5 ± 6; A5 early -13 ± 8, late -2 ± 7."
+  },
+  "weapon/gravity-gun": {
+   "value": {
+    "hard": 6,
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +13 ± 8; A5 early +8 ± 8, late +2 ± 10."
+  },
+  "weapon/gunship-drone": {
+   "value": {
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: A5 late +6 ± 11."
+  },
+  "weapon/incinerator": {
+   "value": {
+    "hard": 3,
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: Hard early -1 ± 4, late +8 ± 7; A5 early -2 ± 8, late +12 ± 7."
+  },
+  "weapon/leech-nest": {
+   "value": {
+    "a3": 8
+   },
+   "note": "% tougher enemies handled with one more: A5 late +8 ± 10."
+  },
+  "weapon/leech-swarm": {
+   "value": {
+    "hard": 1,
+    "a3": -1
+   },
+   "note": "% tougher enemies handled with one more: Hard early -1 ± 5, late +4 ± 6; A5 early -3 ± 8, late +0 ± 6."
+  },
+  "weapon/napalm-lance": {
+   "value": {
+    "a3": 7
+   },
+   "note": "% tougher enemies handled with one more: A5 late +7 ± 7."
+  },
+  "weapon/needle-gun": {
+   "value": {
+    "hard": 3,
+    "a3": -2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +5 ± 6; A5 early -4 ± 7, late -0 ± 7."
+  },
+  "weapon/parasite": {
+   "value": {
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: A5 late +5 ± 8.",
+   "duplicates": [
+    "weapon/viper"
+   ]
+  },
+  "weapon/permafrost-mortar": {
+   "value": {
+    "a3": 6
+   },
+   "note": "% tougher enemies handled with one more: A5 late +6 ± 8."
+  },
+  "weapon/plasma-cutter": {
+   "value": {
+    "hard": -4,
+    "a3": -6
+   },
+   "note": "% tougher enemies handled with one more: Hard early -2 ± 4, late -5 ± 7; A5 early -4 ± 8, late -8 ± 9.",
+   "duplicates": [
+    "weapon/riot-shield",
+    "weapon/bone-saw"
+   ]
+  },
+  "weapon/railgun": {
+   "value": {
+    "hard": 3,
+    "a3": 4
+   },
+   "note": "% tougher enemies handled with one more: Hard early +6 ± 4, late +1 ± 5; A5 early +6 ± 6, late +1 ± 8."
+  },
+  "weapon/revolver": {
+   "value": {
+    "hard": 2,
+    "a3": 0
+   },
+   "note": "% tougher enemies handled with one more: Hard early +3 ± 4, late +1 ± 5; A5 early +2 ± 6, late -2 ± 8.",
+   "duplicates": [
+    "weapon/flare-pistol",
+    "weapon/cryo-grenade"
+   ]
+  },
+  "weapon/riot-shield": {
+   "value": {
+    "hard": -7,
+    "a3": -7
+   },
+   "note": "% tougher enemies handled with one more: Hard early -7 ± 4, late -8 ± 6; A5 early -3 ± 8, late -12 ± 9.",
+   "duplicates": [
+    "weapon/bone-saw",
+    "weapon/cattle-prod",
+    "weapon/plasma-cutter",
+    "weapon/arc-saw"
+   ]
+  },
+  "weapon/rot-grinder": {
+   "value": {
+    "a3": -6
+   },
+   "note": "% tougher enemies handled with one more: A5 late -6 ± 9."
+  },
+  "weapon/security-smg": {
+   "value": {
+    "hard": 2,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early +1 ± 4, late +4 ± 6; A5 early +0 ± 7, late +3 ± 10."
+  },
+  "weapon/shatter-baton": {
+   "value": {
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: A5 late +5 ± 10."
+  },
+  "weapon/siege-ram": {
+   "value": {
+    "a3": -6
+   },
+   "note": "% tougher enemies handled with one more: A5 late -6 ± 11."
+  },
+  "weapon/slag-hammer": {
+   "value": {
+    "a3": 4
+   },
+   "note": "% tougher enemies handled with one more: A5 late +4 ± 12."
+  },
+  "weapon/sledge": {
+   "value": {
+    "hard": -8,
+    "a3": -9
+   },
+   "note": "% tougher enemies handled with one more: Hard early -4 ± 5, late -11 ± 5; A5 early -4 ± 7, late -14 ± 8."
+  },
+  "weapon/spore-pod": {
+   "value": {
+    "hard": 1,
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: Hard early -4 ± 4, late +6 ± 8; A5 early +3 ± 8, late +1 ± 7."
+  },
+  "weapon/storm-well": {
+   "value": {
+    "a3": 35
+   },
+   "note": "% tougher enemies handled with one more: A5 late +35 ± 18."
+  },
+  "weapon/stormshot": {
+   "value": {
+    "a3": 14
+   },
+   "note": "% tougher enemies handled with one more: A5 late +14 ± 11."
+  },
+  "weapon/sunlance": {
+   "value": {
+    "a3": 5
+   },
+   "note": "% tougher enemies handled with one more: A5 late +5 ± 7."
+  },
+  "weapon/tesla-coil": {
+   "value": {
+    "hard": 1,
+    "a3": 3
+   },
+   "note": "% tougher enemies handled with one more: Hard early -5 ± 4, late +7 ± 8; A5 early -11 ± 8, late +19 ± 13."
+  },
+  "weapon/tesla-tower": {
+   "value": {
+    "a3": 30
+   },
+   "note": "% tougher enemies handled with one more: A5 late +30 ± 13."
+  },
+  "weapon/trapline": {
+   "value": {
+    "a3": 18
+   },
+   "note": "% tougher enemies handled with one more: A5 late +18 ± 9."
+  },
+  "weapon/vacuum": {
+   "value": {
+    "a3": 2
+   },
+   "note": "% tougher enemies handled with one more: A5 late +2 ± 7."
+  },
+  "weapon/viper": {
+   "value": {
+    "a3": 8
+   },
+   "note": "% tougher enemies handled with one more: A5 late +8 ± 8.",
+   "duplicates": [
+    "weapon/parasite"
+   ]
+  },
+  "weapon/whaler": {
+   "value": {
+    "a3": 12
+   },
+   "note": "% tougher enemies handled with one more: A5 late +12 ± 9.",
+   "duplicates": [
+    "weapon/cryo-grenade"
+   ]
+  }
+ }
+}

@@ -1,14 +1,14 @@
 # Two open findings: the Lockdown AI, and stacked items (2027-01-01)
 
-Status: Report, no content changed · Owner: balance-analyst · Last updated: 2027-01-01 · Follows: `2027-01-01-bot-fixes.md`
+Status: Report, bot fault fixed, no content changed · Owner: balance-analyst · Last updated: 2027-01-01 · Follows: `2027-01-01-bot-fixes.md`
 
 ## Result
 1. **Much of the Lockdown AI's toll is a bot fault, not the boss.** Below a set health, bots back away for the rest of the fight and never return to the terminals, so the core stays shut. Without that habit, new players win the fight 86% of the time instead of 60% (Normal), and average players 86% instead of 71% (Hard).
-2. **So the ladder reads too low for new and average players.** Over whole runs alone on Normal, a new player goes from 25 to 42–59% and an average one from 75 to 91–94%.
+2. **Fixed the same day, and the ladder measured again.** Alone on Normal, a new player goes from 25 to 59% and an average one from 75 to 94%. The new table is in `2027-01-01-bot-fixes.md`.
 3. **What is left is a test of dodging, not of builds.** A good player wins it 96 to 99% of the time with the very same builds.
 4. **Stacked copies are not what makes good players strong on Hard.** With at most one of each item they win as often (85%). Having many items matters; having them twice doesn't.
 
-**Recommendation:** fix the retreat habit and measure the ladder again before anyone retunes anything. Leave the boss alone until then.
+**Recommendation:** leave the boss alone. With fixed bots it costs new and average players 1 in 6 on Normal and 1 in 7 on Hard, which suits a biome boss. Judge it in the recorded runs.
 
 Bots compare well but predict people badly; these are solo runs.
 
@@ -54,13 +54,25 @@ One player, same 150 seeds as the ladder. Share won, and share of those reaching
 
 - **How people behave lies somewhere between.** They do step back when hurt, but they go back in, because health doesn't return by waiting.
 - The QA session found the same fault on its own: bots waiting up to 97 s outside Hold zones, nests and terminals.
-- The older `-v1` bots have it too, so **every earlier solo result for new and average players leans low**.
+- The older `-v1` bots have it too, so **every earlier result for new and average players leans low**.
 - Good players hardly change, so the hunter and broken-build results stand.
 
+### The fix (`StaysInTheFight`)
+A hurt bot now backs off only from what is close to it, and never from a Hold zone, nest or terminal that still needs it. New, average and good bots have it; `Perfect` and the `-v1` bots stay as they were.
+
+| | Before | After |
+|---|---|---|
+| Hold, nest and Lockdown AI waves with the bot kept at 20% health: finished, of 6 each | 0 / 0 / 0 | 6 / 6 / 6 |
+| Lockdown AI fight won: average, Hard (366 builds) | 68% | **86%** |
+| Lockdown AI fight won: new, Normal (328 builds) | 53% | **82%** |
+| Runs that stall, new player on Easy, of 100 | 4 | 1 |
+
+- **Still a test of dodging:** fixed bots that dodge like a good player win 94% on both, and either the sweep laser or the purge ring without damage gives 91 to 97%.
+- **Some stalls are left:** 34 in about 23,700 runs, all at the Lockdown AI's terminals. They end by themselves.
+
 ### What to do
-1. **Fix the bots:** hurt bots step back from danger, but still go to lit terminals, Hold zones and nests, and return once the way is clear. Then measure the ladder again. `Perfect` and the `-v1` bots stay as they are.
-2. **If the boss still stands out afterwards**, the knobs that work are the sweep laser's and purge ring's damage, or a spare life handed back before the fight. Core health helps less; the open time doesn't help.
-3. **Watch in the recorded runs** how often people are hit by the purge ring. Dashing through it is easy to learn, and bots may be too bad at it.
+1. **If the boss stands out in recorded runs**, the knobs that work are the sweep laser's and purge ring's damage, or a spare life handed back before the fight. Core health helps less; the open time doesn't help.
+2. **Watch in the recorded runs** how often people are hit by the purge ring. Dashing through it is easy to learn, and bots may be too bad at it.
 
 ## Stacked copies on Hard (good player)
 An ordinary finished Hard build holds **64 items, 40 different**: 23 extra copies, mostly Black Budget (+4.1), Lead Apron (+2.6), Riot Vest (+2.5), Hollow Needles (+2.3) and Scope Shard (+2.2).

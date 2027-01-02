@@ -3,7 +3,7 @@
 Status: Report, tool built; the bar is Proposed (Q-264) · Owner: balance-analyst · Last updated: 2027-01-01 · Issue 7 of `docs/plan/issues/0.2-rounded-set.md` · Related: `2027-01-01-build-hunter.md`
 
 ## Result
-1. **Ascension is within the limit (5% of runs) for average players and over it for good ones:** 1 to 2% against 3 to 8%. From Ascension 3, good players are at 6 to 8%.
+1. **Ascension is within the limit (5% of runs) for average players, and over it for good ones from Ascension 3:** 1 to 3% against 6 to 9%.
 2. **Easy to Hard is over its stricter limit (1%) nearly everywhere:** about 4% on Easy, 3 to 5% on Normal, 1 to 2% on Hard.
 3. **Three causes stand out:** the **Frost Harpoon** on Easy and Normal (most of all with Breaker), **Meltdown** from Hard up, and the **Backdraft** fusion on Ascension.
 4. **Two builds get there with a single piece:** Meltdown with a Tesla Coil on Hard (`BUG-0018`), and Breaker with a Frost Harpoon on Easy and Normal (`BUG-0019`).
@@ -17,7 +17,7 @@ The roadmap suggested "still wins at 1.5× the step's toughness". That would cal
 So strength is measured next to **the step's ordinary build**, and broken means **handling enemies twice as tough as that build does**. At 1.5× the bar sits inside ordinary luck: 8% of Hard and 20% of Ascension 5 builds pass it.
 
 ## How often
-Builds: 390 finished ones a step and shopper, 13 characters, 95% margin. Runs: builds × the share of solo ladder runs that reach the last biome.
+Builds: 390 finished ones a step and shopper, 13 characters, 95% margin. Runs: builds × the share of solo runs over all characters that reach the last biome.
 
 | Step | Ordinary build wins half at | Broken builds: average / good | **Broken runs: average / good** | Limit |
 |---|---|---|---|---|
@@ -27,10 +27,8 @@ Builds: 390 finished ones a step and shopper, 13 characters, 95% margin. Runs: b
 | Ascension 1 | 8.6× | 4% (2 to 6) / 3% (2 to 5) | **1% / 3%** | 5% |
 | Ascension 2 | 7.8× | 4% (3 to 7) / 4% (3 to 7) | **1% / 4%** | 5% |
 | Ascension 3 | 8.1× | 7% (5 to 10) / 7% (5 to 10) | **2% / 6%** | 5% |
-| Ascension 4 | 6.7× | 11% (8 to 15) / 9% (7 to 13) | **2% / 8%** | 5% |
-| Ascension 5 | 6.1× | 9% (7 to 13) / 11% (8 to 15) | **1% / 8%** | 5% |
-
-Average players' runs will read higher once the bots' retreat habit is fixed, because more of them will reach the end (`2027-01-01-lockdown-and-stacking.md`).
+| Ascension 4 | 6.7× | 11% (8 to 15) / 9% (7 to 13) | **3% / 8%** | 5% |
+| Ascension 5 | 6.1× | 9% (7 to 13) / 11% (8 to 15) | **2% / 9%** | 5% |
 
 ## What causes the excess
 | Cause | Where | Evidence |
@@ -85,8 +83,9 @@ None on any step. Up to 1,229 effects waited at once (A3); the game works throug
 ## Limits
 - **Finished builds come from runs without fights**, with the income of runs in which nobody is hurt. They see all waves, so they are slightly rich.
 - **All fights are flown by the good bot, alone.**
-- **Reaching the last biome** is taken from ladder runs without a character, so a strong character's share of broken runs is understated.
+- **Reaching the last biome** is an average over all characters, so a strong character's share of broken runs is understated.
 - **On Easy and Normal the scale is less certain** (1.1 ± 0.25), so strengths there could be a quarter lower. Breaker on Normal stays over the bar even then; on Easy it would drop to 1.8×.
+- Measured before hurt bots were taught to stay in the fight. Good bots back off only under 30% health, so little should change.
 - One fight is noisy. Builds near the bar are fought six more times, the others once.
 
 ## Run it again
