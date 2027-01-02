@@ -133,6 +133,7 @@ class Ratings:
             for x in g["pieces"]:
                 x["state"] = self._public(doc["pieces"].get(x["id"]), x["print"])
                 x["measured"] = ((measures or {}).get("pieces") or {}).get(x["id"])
+                x["caution"] = p.caution(x["id"]) if x["measured"] else ""
         return {"groups": groups, "version": p.version, "content": p.fingerprint, "maxNote": MAX_NOTE,
                 "measures": {k: measures.get(k) for k in ("version", "content", "report")} if measures else None}
 

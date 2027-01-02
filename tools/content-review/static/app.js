@@ -134,7 +134,10 @@ function measured(x) {
   const m = x.measured;
   if (!m) return el("p", { class: "dim" }, data.measures ? "Not measured." : "Measured value: not available yet.");
   const steps = { hard: "Easy to Hard", a1: "Ascension 1–2", a3: "Ascension 3+" };
-  return el("p", {}, "Measured value: " + Object.entries(steps).filter(([k]) => m.value?.[k] != null).map(([k, n]) => `${n} ${m.value[k]}`).join(" · "), m.note ? `. ${m.note}` : "");
+  const wins = x.id.startsWith("character/"), number = v => (wins || v <= 0 ? "" : "+") + String(v).replace("-", "−") + "%";
+  return el("div", {}, el("p", {}, "Measured with bots: " + Object.entries(steps).filter(([k]) => m.value?.[k] != null).map(([k, n]) => `${n} ${number(m.value[k])}`).join(" · ")),
+    m.note && el("p", { class: "small dim" }, m.note, wins ? "" : " A value smaller than its ± is no clear effect."),
+    x.caution && el("p", { class: "small warn" }, x.caution));
 }
 
 function alike(x) {

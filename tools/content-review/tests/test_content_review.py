@@ -160,6 +160,19 @@ def test_measures_show_when_the_file_is_there(tmp_path):
     assert next(x for x in state["groups"][0]["pieces"] if x["id"] == GUN)["measured"]["duplicates"] == ["weapon/revolver"]
 
 
+def test_what_bots_cannot_judge_says_so():
+    p = Pieces()
+    assert "melee" in p.caution("weapon/bone-saw") and "teammates" not in p.caution("weapon/bone-saw")
+    assert "teammates" in p.caution("item/shared-battery")
+    assert "teammates" in p.caution("character/medic-specimen")
+    assert p.caution(GUN) == ""
+
+
+def test_the_real_measures_are_for_pieces_that_exist():
+    p = Pieces()
+    assert set(p.measures()["pieces"]) <= set(p.content.pieces)
+
+
 def test_over_http(store):
     srv = app.Server(0, store, ["https://box.example.ts.net:8450"], app.Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()

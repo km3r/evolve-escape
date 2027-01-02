@@ -281,6 +281,15 @@ class Pieces:
                             "picture": None, "glyph": False, "alike": [], "play": self.play.get(i), "print": None, "verdict": False})
         return out
 
+    def caution(self, piece):
+        """What the bots that took the measurements can't see in this piece (limits of Issue 5's report)."""
+        out = []
+        if "family:melee" in self.content.files[piece].get("tags", []):
+            out.append("Bots don't play melee up close, so this undersells it. Don't cut it on this number alone.")
+        if {"healer", "support"} & {s["id"] for s in self.map.styles_of(piece)}:
+            out.append("Measured alone: what it does for teammates isn't counted.")
+        return " ".join(out)
+
     def measures(self):
         """Issue 5's numbers (docs/balance/piece-measures.json), once there are any. See README.md for the format."""
         return load(self.measures_path) if self.measures_path.is_file() else None
