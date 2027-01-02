@@ -72,13 +72,15 @@ internal static class InterestCommand
     {
         var inv = CultureInfo.InvariantCulture;
         string Name(string id) => UnlockRules.Display(c, id);
-        string Pct(PieceValue? p) => p == null || p.Builds < 2 ? "-" : string.Create(inv, $"{100 * (Math.Exp(p.Value) - 1):+0;-0} ± {196 * p.Error:0}");
+        string Signed(double climb) => Math.Round(100 * (Math.Exp(climb * LastStand.RealScale) - 1)).ToString("+0;-0;0", inv);
+        string Margin(double error) => (196 * error * LastStand.RealScale).ToString("0", inv);
+        string Pct(PieceValue? p) => p == null || p.Builds < 2 ? "-" : $"{Signed(p.Value)} ± {Margin(p.Error)}";
         var md = new StringBuilder();
         md.AppendLine(string.Create(inv, $"# Is it interesting? {c.Difficulty(r.Step)!.Display}, {profile} bots"));
         md.AppendLine();
         md.AppendLine("| Measure | Result |\n|---|---|");
         md.AppendLine(string.Create(inv, $"| Shops with at least two good cards | {100 * r.Choice:0}% |"));
-        md.AppendLine(string.Create(inv, $"| by wave | {string.Join(" ", r.ChoiceByWave.Select(x => (100 * x).ToString("0", inv)))} |"));
+        md.AppendLine(string.Create(inv, $"| in the shop after each wave | {string.Join(" ", r.ChoiceByWave.Select(x => (100 * x).ToString("0", inv)))} |"));
         md.AppendLine(string.Create(inv, $"| Items worth wanting (effective number) | {r.WorthWanting:0.0} of {r.Items} |"));
         md.AppendLine(string.Create(inv, $"| Different main weapons that win (effective number) | {r.MainWeapons:0.0} over {r.Winners} wins in {r.Runs} runs |"));
         md.AppendLine(string.Create(inv, $"| A pair beats its parts by | {100 * r.PairGain:+0;-0}% |"));
@@ -96,7 +98,7 @@ internal static class InterestCommand
             md.AppendLine(string.Create(inv, $"| {Name(p.Id)} ({p.Id.Split('/')[0]}) | {Pct(early.Of(p.Id))} | {Pct(late.Of(p.Id))} | {100 * p.Fits:0}% |"));
         md.AppendLine("\n| Pair | Together | More than the parts |\n|---|---|---|");
         foreach (PairValue p in early.Pairs.Where(p => p.Builds >= 8).OrderByDescending(p => p.Extra / Math.Max(1e-6, p.Error)))
-            md.AppendLine(string.Create(inv, $"| {Name(p.A)} + {Name(p.B)} | {100 * (Math.Exp(p.Together) - 1):+0;-0} | {100 * (Math.Exp(p.Extra) - 1):+0;-0} ± {196 * p.Error:0} |"));
+            md.AppendLine(string.Create(inv, $"| {Name(p.A)} + {Name(p.B)} | {Signed(p.Together)} | {Signed(p.Extra)} ± {Margin(p.Error)} |"));
         md.AppendLine("\nPossible duplicates (the same job, values that can't be told apart):\n");
         foreach (TwinPieces t in r.Twins) md.AppendLine(string.Create(inv, $"- {Name(t.A)} and {Name(t.B)}: {100 * t.SameJob:0}% the same job"));
         return md.ToString();

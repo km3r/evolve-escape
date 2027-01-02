@@ -1,6 +1,7 @@
-// Two one-off measurements behind docs/balance/2027-01-01-lockdown-and-stacking.md.
+// One-off measurements behind docs/balance/2027-01-01-lockdown-and-stacking.md and 2027-01-01-broken-builds.md.
 //   boss  <content> <step> <bot> <variants file> [runs] [jobs] [wave]   real runs up to a wave; then every build that got there fights that wave again, with one thing changed at a time
 //   stack <content> <step> [builds] [jobs]                             how much of a good shopper's strength comes from several copies of the same item
+//   given <content> <step> <character> <ids,comma separated> [builds] [jobs]  ordinary builds of one character (or any), handed these pieces at the end: how strong next to the step's ordinary build
 //   caps  <content> <step> [runs] [jobs]                               whole runs by a good player who never buys more than N copies of an item
 using System.Globalization;
 using Evolve.Core.Balance;
@@ -22,6 +23,7 @@ switch (args[0])
 {
     case "boss": Boss(BotProfile.ByName(args[3]), args[4], Number(5, 360), Number(6, 8), Number(7, 7) - 1); break;
     case "stack": Stack(Number(3, 130), Number(4, 8)); break;
+    case "given": Given(args[3], args[4].Split(','), Number(5, 96), Number(6, 8)); break;
     case "caps": Caps(Number(3, 390), Number(4, 8)); break;
 }
 
@@ -117,9 +119,48 @@ void Caps(int runs, int jobs)
     }
 }
 
+void Given(string who, string[] pieces, int n, int jobs)
+{
+    BotRunOptions o = Options(jobs);
+    RunIncome income = RunIncome.Measure(shipped, o);
+    var stand = new LastStand(shipped, step, BotProfile.Skilled);
+    HeldBuild[] Shop(Func<int, string> character, int count, ulong first)
+    {
+        var b = new HeldBuild[count];
+        All(count, jobs, i => b[i] = HeldBuild.Of(FastRun.Play(shipped, o with { Character = character(i) }, first + (ulong)i, Shoppers(99), income), 0));
+        return b;
+    }
+    (double Mean, double Error) Climb(HeldBuild[] b)
+    {
+        var p = new double[b.Length];
+        All(b.Length, jobs, i => p[i] = stand.Climb(b[i], (ulong)(300 + i)).Power * LastStand.RealScale);
+        double m = p.Average();
+        return (m, Math.Sqrt(p.Sum(x => (x - m) * (x - m)) / (p.Length - 1) / p.Length));
+    }
+    (double usual, double e0) = Climb(Shop(i => characters[i % characters.Length], 195, 6_000));
+    HeldBuild[] own = Shop(i => who == "any" ? characters[i % characters.Length] : who, n, 600_001);
+    void Say(string what, HeldBuild[] b)
+    {
+        (double m, double e) = Climb(b);
+        double w = 2 * Math.Sqrt(e * e + e0 * e0);
+        Console.WriteLine($"{what,-60} x{Math.Exp(m - usual):0.00} ({Math.Exp(m - usual - w):0.00} to {Math.Exp(m - usual + w):0.00})");
+    }
+    Say($"{args[2]}: {who} as shopped", own);
+    for (int k = 1; k <= pieces.Length; k++) Say("  + " + string.Join(", ", pieces[..k]), [.. own.Select(b => pieces[..k].Aggregate(b, Add))]);
+}
+
+// A piece the build lacks; a weapon takes the last slot (a fused one at tier 1, others at the tier it replaces).
+HeldBuild Add(HeldBuild b, string id) =>
+    b.Count(id) > 0 ? b
+    : id.StartsWith("item/") ? b with { Items = [.. b.Items, id] }
+    : id.StartsWith("mutation/") ? b with { Mutations = [.. b.Mutations, id] }
+    : b with { Weapons = [.. b.Weapons[..^1], $"{id}@{(shipped.RecipeByResult(id) != null ? '1' : b.Weapons[^1][^1])}"] };
+
+BotRunOptions Options(int jobs) => new() { Run = run, Difficulty = step, Available = open, Profile = BotProfile.Skilled, Policies = ["sensible"], Seeds = 12, FirstSeed = 40_001, Jobs = jobs, BudgetMsPerTick = 1e9 };
+
 void Stack(int n, int jobs)
 {
-    var o = new BotRunOptions { Run = run, Difficulty = step, Available = open, Profile = BotProfile.Skilled, Policies = ["sensible"], Seeds = 12, FirstSeed = 40_001, Jobs = jobs, BudgetMsPerTick = 1e9 };
+    BotRunOptions o = Options(jobs);
     RunIncome income = RunIncome.Measure(shipped, o);
     var stand = new LastStand(shipped, step, BotProfile.Skilled);
     HeldBuild[] Shop(int cap)
